@@ -1,0 +1,170 @@
+import { afterEach, describe, expect, it } from 'vitest';
+import { z } from 'zod';
+import {
+  CLIENT_EVENT_SCHEMAS,
+  GAME_REGISTRY,
+  GameMovePayloadSchema,
+  HostSetRolePayloadSchema,
+  HostTransferHostPayloadSchema,
+  REACTION_EMOJIS,
+  RoomCreatePayloadSchema,
+  RoomJoinPayloadSchema,
+  RoomLeavePayloadSchema,
+  RoomReactionPayloadSchema,
+  TURN_TIMER_OPTIONS,
+  getGamePlugin,
+  listGameMetas,
+  registerGamePlugin,
+  requireGamePlugin,
+  type AckResponse,
+  type GamePlugin,
+  type RoomSessionAckData,
+} from './index';
+
+afterEach(() => {
+  GAME_REGISTRY.clear();
+});
+
+describe('RoomCreatePayloadSchema & RoomJoinPayloadSchema', () => {
+  it('validates room:create payload and trims nickname', () => {
+    const parsed = RoomCreatePayloadSchema.parse({
+      nickname: '  Олена  ',
+      gameId: 'checkers',
+      turnTimerSec: 60,
+      gameConfig: { flyingKings: true },
+    });
+
+    expect(parsed.nickname).toBe('Олена');
+    expect(parsed.gameId).toBe('checkers');
+    expect(parsed.turnTimerSec).toBe(60);
+  });
+
+  it('rejects invalid room:create timer and empty nickname with Ukrainian messages', () => {
+    const emptyNick = RoomCreatePayloadSchema.safeParse({
+      nickname: '   ',
+      gameId: 'durak',
+      turnTimerSec: 30,
+    });
+    expect(emptyNick.success).toBe(false);
+    if (!emptyNick.success) {
+      expect(emptyNick.error.issues[0]?.message).toContain('нікнейм');
+    }
+
+    const badTimer = RoomCreatePayloadSchema.safeParse({
+      nickname: 'Тарас',
+      gameId: 'durak',
+      turnTimerSec: 45,
+    });
+    expect(badTimer.success).toBe(false);
+    expect(TURN_TIMER_OPTIONS).toEqual([0, 30, 60, 90]);
+  });
+
+  it('normalizes room:join 6-char code to uppercase and validates format', () => {
+    const valid = RoomJoinPayloadSchema.parse({
+      code: ' k9p2xa ',
+      nickname: 'Андрій',
+      preferredRole: 'spectator',
+    });
+    expect(valid.code).toBe('K9P2XA');
+    expect(valid.preferredRole).toBe('spectator');
+
+    expect(RoomJoinPayloadSchema.safeParse({ code: 'SHORT' }).success).toBe(false);
+    expect(RoomJoinPayloadSchema.safeParse({ code: 'AB_12!' }).success).toBe(false);
+  });
+});
+
+describe('Game, host, and reaction protocol schemas', () => {
+  it('accepts empty or undefined payloads on action-only events', () => {
+    expect(RoomLeavePayloadSchema.parse({})).toEqual({});
+    expect(RoomLeavePayloadSchema.parse(undefined)).toEqual({});
+    expect(CLIENT_EVENT_SCHEMAS['game:start'].parse({})).toEqual({});
+    expect(CLIENT_EVENT_SCHEMAS['game:restart'].parse(undefined)).toEqual({});
+    expect(CLIENT_EVENT_SCHEMAS['host:togglePause'].parse({})).toEqual({});
+    expect(CLIENT_EVENT_SCHEMAS['host:forceSkip'].parse({})).toEqual({});
+  });
+
+  it('validates game:move and rejects missing move field', () => {
+    const ok = GameMovePayloadSchema.safeParse({ move: { from: [2, 1], to: [3, 2] } });
+    expect(ok.success).toBe(true);
+
+    const missing = GameMovePayloadSchema.safeParse({});
+    expect(missing.success).toBe(false);
+  });
+
+  it('validates host:setRole, host:transferHost, and room:reaction', () => {
+    expect(
+      HostSetRolePayloadSchema.parse({ targetPlayerId: ' p1 ', role: 'player' }),
+    ).toEqual({ targetPlayerId: 'p1', role: 'player' });
+
+    expect(HostTransferHostPayloadSchema.parse({ targetPlayerId: 'p2' })).toEqual({
+      targetPlayerId: 'p2',
+    });
+
+    for (const emoji of REACTION_EMOJIS) {
+      expect(RoomReactionPayloadSchema.parse({ emoji })).toEqual({ emoji });
+    }
+    expect(RoomReactionPayloadSchema.safeParse({ emoji: '🚀' }).success).toBe(false);
+  });
+});
+
+describe('Typed AckResponse and GamePlugin registry', () => {
+  it('supports void and data-carrying AckResponse unions', () => {
+    const emptyOk: AckResponse = { ok: true };
+    const sessionOk: AckResponse<RoomSessionAckData> = {
+      ok: true,
+      code: 'ABCDEF',
+      playerId: 'p1',
+      sessionToken: 'tok-1',
+    };
+    const errRes: AckResponse<RoomSessionAckData> = {
+      ok: false,
+      code: 'ROOM_FULL',
+      errorUk: 'Кімната вже заповнена',
+    };
+
+    expect(emptyOk.ok).toBe(true);
+    expect(sessionOk.ok && sessionOk.code).toBe('ABCDEF');
+    expect(!errRes.ok && errRes.errorUk).toBe('Кімната вже заповнена');
+  });
+
+  it('registers and retrieves strongly-typed GamePlugin instances', () => {
+    const configSchema = z
+      .object({ mandatoryCapture: z.boolean().default(true) })
+      .default({ mandatoryCapture: true });
+    const moveSchema = z.object({ step: z.number().int() });
+
+    const mockPlugin: GamePlugin<
+      z.infer<typeof configSchema>,
+      { turn: string },
+      z.infer<typeof moveSchema>,
+      { myTurn: boolean }
+    > = {
+      meta: {
+        id: 'checkers',
+        titleUk: 'Шашки',
+        descriptionUk: 'Класичні шашки на дошці 8x8',
+        minPlayers: 2,
+        maxPlayers: 2,
+      },
+      configSchema,
+      moveSchema,
+      createInitialState: (players) => ({ turn: players[0]?.id ?? '' }),
+      getTimerTargetPlayerId: (state) => state.turn,
+      validateMove: () => ({ valid: true }),
+      applyMove: (state) => state,
+      applyTimeoutOrSkip: (state) => ({
+        nextState: state,
+        noticeUk: 'Час ходу вичерпано',
+      }),
+      handlePlayerRemoved: (state) => ({ nextState: state }),
+      getView: (state, viewerId) => ({ myTurn: state.turn === viewerId }),
+      getResult: () => null,
+    };
+
+    registerGamePlugin(mockPlugin);
+    expect(getGamePlugin('checkers')?.meta.titleUk).toBe('Шашки');
+    expect(requireGamePlugin('checkers').meta.id).toBe('checkers');
+    expect(listGameMetas()).toHaveLength(1);
+    expect(() => requireGamePlugin('durak')).toThrow(/durak/);
+  });
+});

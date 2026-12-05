@@ -1,0 +1,13 @@
+{
+  "name": "boardgame-pt",
+  "version": "0.1.0",
+  "private": true,
+  "packageManager": "pnpm@9.15.4",
+  "scripts": {
+    "build": "pnpm --filter @boardgame/shared build && pnpm --filter \"!@boardgame/shared\" -r build",
+    "test": "pnpm --filter @boardgame/shared build && pnpm -r --if-present test",
+    "typecheck": "pnpm --filter @boardgame/shared build && pnpm -r --if-present typecheck",
+    "dev:server": "pnpm --filter @boardgame/shared build && pnpm --filter @boardgame/server dev",
+    "dev:web": "pnpm --filter @boardgame/shared build && pnpm --filter @boardgame/web dev"
+  }
+}

@@ -1,0 +1,129 @@
+export const GAME_IDS = ['checkers', 'durak'] as const;
+export type GameId = (typeof GAME_IDS)[number];
+
+export const TURN_TIMER_OPTIONS = [0, 30, 60, 90] as const;
+export type TurnTimerOption = (typeof TURN_TIMER_OPTIONS)[number];
+
+export const PARTICIPANT_ROLES = ['player', 'spectator'] as const;
+export type ParticipantRole = (typeof PARTICIPANT_ROLES)[number];
+
+export const REACTION_EMOJIS = ['👏', '🔥', '😄', '😮', '😢', '👍'] as const;
+export type ReactionEmoji = (typeof REACTION_EMOJIS)[number];
+
+export const ROOM_STATUSES = ['lobby', 'playing', 'finished'] as const;
+export type RoomStatus = (typeof ROOM_STATUSES)[number];
+
+export interface PlayerInfo {
+  id: string;
+  nickname: string;
+  avatarSeed: string;
+}
+
+export interface ParticipantView {
+  id: string;
+  nickname: string;
+  avatarSeed: string;
+  role: ParticipantRole;
+  isHost: boolean;
+  isConnected: boolean;
+  seatIndex: number | null;
+}
+
+export interface RoomTimerView {
+  enabled: boolean;
+  durationMs: number;
+  remainingMs: number;
+  endsAtServerMs: number | null;
+  paused: boolean;
+  targetPlayerId: string | null;
+  serverNowMs: number;
+}
+
+export interface GameResult {
+  status: 'win' | 'draw';
+  winnerId?: string;
+  loserId?: string;
+  reasonUk: string;
+}
+
+export interface GameMeta {
+  id: GameId;
+  titleUk: string;
+  descriptionUk: string;
+  minPlayers: number;
+  maxPlayers: number;
+}
+
+export type MoveValidation =
+  | { valid: true }
+  | { valid: false; reasonUk: string };
+
+export type RngFn = () => number;
+
+export interface ValidationIssue {
+  readonly path: (string | number)[];
+  readonly message: string;
+}
+
+export interface ValidationErrorLike {
+  readonly issues: ValidationIssue[];
+}
+
+export type SafeValidationResult<TOutput> =
+  | { success: true; data: TOutput }
+  | { success: false; error: ValidationErrorLike };
+
+export interface ValidationSchema<TOutput> {
+  parse(data: unknown): TOutput;
+  safeParse(data: unknown): SafeValidationResult<TOutput>;
+}
+
+export interface TimeoutOrSkipOutcome<TState> {
+  nextState: TState;
+  noticeUk: string;
+}
+
+export interface PlayerRemovedOutcome<TState> {
+  nextState: TState;
+  noticeUk?: string;
+}
+
+export interface GamePlugin<
+  TConfig = unknown,
+  TState = unknown,
+  TMove = unknown,
+  TView = unknown,
+> {
+  readonly meta: GameMeta;
+  readonly configSchema: ValidationSchema<TConfig>;
+  readonly moveSchema: ValidationSchema<TMove>;
+  createInitialState(players: PlayerInfo[], config: TConfig, rng?: RngFn): TState;
+  getTimerTargetPlayerId(state: TState): string | null;
+  validateMove(state: TState, playerId: string, move: TMove): MoveValidation;
+  applyMove(state: TState, playerId: string, move: TMove): TState;
+  applyTimeoutOrSkip(state: TState, targetPlayerId: string): TimeoutOrSkipOutcome<TState>;
+  handlePlayerRemoved(state: TState, playerId: string): PlayerRemovedOutcome<TState>;
+  getView(state: TState, viewerId: string, role: ParticipantRole): TView;
+  getResult(state: TState): GameResult | null;
+}
+
+export interface RoomSelfView {
+  id: string;
+  role: ParticipantRole;
+  isHost: boolean;
+}
+
+export interface RoomStateView<TView = unknown> {
+  code: string;
+  gameId: GameId;
+  status: RoomStatus;
+  turnTimerSec: TurnTimerOption;
+  gameConfig: unknown;
+  isPaused: boolean;
+  hostId: string;
+  me: RoomSelfView;
+  participants: ParticipantView[];
+  timer: RoomTimerView;
+  gameView: TView | null;
+  result: GameResult | null;
+}
