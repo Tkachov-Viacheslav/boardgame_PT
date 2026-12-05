@@ -4,10 +4,10 @@
   "private": true,
   "packageManager": "pnpm@9.15.4",
   "scripts": {
-    "build": "pnpm --filter @boardgame/shared build && pnpm --filter \"!@boardgame/shared\" -r build",
-    "test": "pnpm --filter @boardgame/shared build && pnpm -r --if-present test",
-    "typecheck": "pnpm --filter @boardgame/shared build && pnpm -r --if-present typecheck",
-    "dev:server": "pnpm --filter @boardgame/shared build && pnpm --filter @boardgame/server dev",
-    "dev:web": "pnpm --filter @boardgame/shared build && pnpm --filter @boardgame/web dev"
+    "build": "corepack pnpm --filter @boardgame/shared build && corepack pnpm --filter \"!@boardgame/shared\" -r build",
+    "test": "corepack pnpm --filter @boardgame/shared build && corepack pnpm -r --if-present test",
+    "typecheck": "corepack pnpm --filter @boardgame/shared build && corepack pnpm -r --if-present typecheck",
+    "dev:server": "corepack pnpm --filter @boardgame/shared build && corepack pnpm --filter @boardgame/server dev",
+    "dev:web": "corepack pnpm --filter @boardgame/shared build && corepack pnpm --filter @boardgame/web dev"
   }
 }
