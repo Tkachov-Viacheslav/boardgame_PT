@@ -1,0 +1,207 @@
+import type {
+  AckResponse,
+  ClientToServerEvents,
+  RoomErrorEvent,
+  RoomSessionAckData,
+  RoomStateView,
+  ServerToClientEvents,
+} from '@boardgame/shared';
+import { io as ioClient, type Socket as ClientSocket } from 'socket.io-client';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { createServer, type ServerBundle } from '../server';
+import { registerMockPlugins, type MockGameView } from './mock-plugin';
+
+type TypedClientSocket = ClientSocket<ServerToClientEvents, ClientToServerEvents>;
+
+function emitWithAck<T = Record<string, never>>(
+  emitFn: (ack: (res: AckResponse<T>) => void) => void,
+): Promise<AckResponse<T>> {
+  return new Promise((resolve) => {
+    emitFn((res) => resolve(res));
+  });
+}
+
+function waitForNextState(
+  socket: TypedClientSocket,
+  predicate: (state: RoomStateView) => boolean = () => true,
+): Promise<RoomStateView> {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => {
+      socket.off('room:state', onState);
+      reject(new Error('Timed out waiting for room:state'));
+    }, 3_000);
+
+    const onState = (state: RoomStateView): void => {
+      if (predicate(state)) {
+        clearTimeout(timer);
+        socket.off('room:state', onState);
+        resolve(state);
+      }
+    };
+    socket.on('room:state', onState);
+  });
+}
+
+describe('Fastify + Socket.IO Server Integration', () => {
+  let bundle: ServerBundle;
+  let baseUrl: string;
+  const clients: TypedClientSocket[] = [];
+
+  async function connectClient(): Promise<TypedClientSocket> {
+    const client: TypedClientSocket = ioClient(baseUrl, {
+      transports: ['websocket'],
+      forceNew: true,
+    });
+    clients.push(client);
+    await new Promise<void>((resolve, reject) => {
+      client.once('connect', () => resolve());
+      client.once('connect_error', reject);
+    });
+    return client;
+  }
+
+  beforeEach(async () => {
+    registerMockPlugins();
+    bundle = await createServer({ corsOrigin: true });
+    const address = await bundle.fastify.listen({ port: 0, host: '127.0.0.1' });
+    baseUrl = address;
+  });
+
+  afterEach(async () => {
+    for (const client of clients) {
+      client.disconnect();
+    }
+    clients.length = 0;
+    await bundle.fastify.close();
+  });
+
+  it('serves GET /health and delivers strictly personalized RoomStateView per socket', async () => {
+    const healthRes = await bundle.fastify.inject({ method: 'GET', url: '/health' });
+    expect(healthRes.statusCode).toBe(200);
+    const healthBody = healthRes.json<{
+      status: string;
+      activeRooms: number;
+      timestamp: string;
+    }>();
+    expect(healthBody.status).toBe('ok');
+    expect(healthBody.activeRooms).toBe(0);
+    expect(typeof healthBody.timestamp).toBe('string');
+
+    const clientA = await connectClient();
+    const clientB = await connectClient();
+    const clientSpec = await connectClient();
+
+    const created = await emitWithAck<RoomSessionAckData>((ack) =>
+      clientA.emit('room:create', { nickname: 'Аліса', gameId: 'checkers', turnTimerSec: 30 }, ack),
+    );
+    expect(created.ok).toBe(true);
+    if (!created.ok) throw new Error('Create failed');
+
+    const joinedB = await emitWithAck<RoomSessionAckData>((ack) =>
+      clientB.emit('room:join', { code: created.code, nickname: 'Богдан' }, ack),
+    );
+    expect(joinedB.ok).toBe(true);
+    if (!joinedB.ok) throw new Error('Join B failed');
+
+    const joinedSpec = await emitWithAck<RoomSessionAckData>((ack) =>
+      clientSpec.emit(
+        'room:join',
+        { code: created.code, nickname: 'Віктор', preferredRole: 'spectator' },
+        ack,
+      ),
+    );
+    expect(joinedSpec.ok).toBe(true);
+    if (!joinedSpec.ok) throw new Error('Join Spec failed');
+
+    // Start game and verify each socket gets its own individualized gameView + me
+    const stateAPromise = waitForNextState(clientA, (s) => s.status === 'playing');
+    const stateBPromise = waitForNextState(clientB, (s) => s.status === 'playing');
+    const stateSpecPromise = waitForNextState(clientSpec, (s) => s.status === 'playing');
+
+    const startAck = await emitWithAck((ack) => clientA.emit('game:start', {}, ack));
+    expect(startAck).toEqual({ ok: true });
+
+    const [stateA, stateB, stateSpec] = await Promise.all([
+      stateAPromise,
+      stateBPromise,
+      stateSpecPromise,
+    ]);
+
+    const viewA = stateA.gameView as MockGameView;
+    const viewB = stateB.gameView as MockGameView;
+    const viewSpec = stateSpec.gameView as MockGameView;
+
+    expect(stateA.me).toEqual({ id: created.playerId, role: 'player', isHost: true });
+    expect(stateB.me).toEqual({ id: joinedB.playerId, role: 'player', isHost: false });
+    expect(stateSpec.me).toEqual({ id: joinedSpec.playerId, role: 'spectator', isHost: false });
+
+    expect(viewA.mySecret).toContain('SECRET_Аліса');
+    expect(viewB.mySecret).toContain('SECRET_Богдан');
+    expect(viewA.mySecret).not.toBe(viewB.mySecret);
+    expect(viewSpec.mySecret).toBeNull();
+
+    // Move -> Pause (blocks move) -> Unpause -> Winning move -> Restart
+    expect(await emitWithAck((ack) => clientA.emit('game:move', { move: { type: 'step' } }, ack))).toEqual({
+      ok: true,
+    });
+
+    expect(await emitWithAck((ack) => clientA.emit('host:togglePause', {}, ack))).toEqual({
+      ok: true,
+    });
+    const pausedMove = await emitWithAck((ack) =>
+      clientB.emit('game:move', { move: { type: 'step' } }, ack),
+    );
+    expect(pausedMove).toEqual({
+      ok: false,
+      code: 'GAME_PAUSED',
+      errorUk: 'Гра зараз на паузі',
+    });
+
+    expect(await emitWithAck((ack) => clientA.emit('host:togglePause', {}, ack))).toEqual({
+      ok: true,
+    });
+
+    const finishedPromise = waitForNextState(clientA, (s) => s.status === 'finished');
+    expect(await emitWithAck((ack) => clientB.emit('game:move', { move: { type: 'win' } }, ack))).toEqual({
+      ok: true,
+    });
+    const finishedState = await finishedPromise;
+    expect(finishedState.result?.winnerId).toBe(joinedB.playerId);
+
+    const restartedPromise = waitForNextState(clientA, (s) => s.status === 'playing');
+    expect(await emitWithAck((ack) => clientA.emit('game:restart', {}, ack))).toEqual({
+      ok: true,
+    });
+    const restartedState = await restartedPromise;
+    expect((restartedState.gameView as MockGameView).turnCount).toBe(0);
+  });
+
+  it('validates payloads with Zod and safely handles omitted ack callbacks', async () => {
+    const client = await connectClient();
+
+    const errorPromise = new Promise<RoomErrorEvent>((resolve) => {
+      client.once('room:error', resolve);
+    });
+
+    const invalidAck = await emitWithAck<RoomSessionAckData>((ack) =>
+      client.emit('room:create', { nickname: '', gameId: 'checkers', turnTimerSec: 30 }, ack),
+    );
+    expect(invalidAck.ok).toBe(false);
+    if (!invalidAck.ok) {
+      expect(invalidAck.code).toBe('VALIDATION_ERROR');
+    }
+
+    const emittedError = await errorPromise;
+    expect(emittedError.code).toBe('VALIDATION_ERROR');
+
+    // Omitting ack callback must not crash server and should emit room:error
+    const noAckErrorPromise = new Promise<RoomErrorEvent>((resolve) => {
+      client.once('room:error', resolve);
+    });
+    (client as unknown as { emit: (ev: string, payload: unknown) => void }).emit('room:join', {
+      code: 'BAD',
+    });
+    const noAckError = await noAckErrorPromise;
+    expect(noAckError.code).toBe('VALIDATION_ERROR');
+  });
+});

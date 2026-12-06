@@ -1,4 +1,4 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import { Literata, Manrope } from 'next/font/google';
 import type { ReactNode } from 'react';
 import './globals.css';
@@ -16,8 +16,15 @@ const manrope = Manrope({
 });
 
 export const metadata: Metadata = {
-  title: 'Вечір настільних ігор — Шашки та Дурень онлайн',
-  description: 'Затишний онлайн-стіл для гри в шашки та дурня з друзями',
+  title: 'PIXEL TABLE SPACE — Онлайн-настілки з друзями',
+  description: 'Затишний простір для партій із друзями без реєстрації',
+};
+
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  maximumScale: 1,
+  themeColor: '#F6F1E7',
 };
 
 export default function RootLayout({
@@ -27,7 +34,7 @@ export default function RootLayout({
 }>): JSX.Element {
   return (
     <html lang="uk" className={`${literata.variable} ${manrope.variable}`}>
-      <body className="min-h-screen bg-canvas font-sans text-textPrimary antialiased">
+      <body className="min-h-[100dvh] bg-canvas font-sans text-textPrimary antialiased">
         {children}
       </body>
     </html>

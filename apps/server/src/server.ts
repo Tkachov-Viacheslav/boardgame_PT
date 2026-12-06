@@ -1,0 +1,82 @@
+import cors from '@fastify/cors';
+import Fastify, { type FastifyInstance } from 'fastify';
+import { Server as SocketIOServer } from 'socket.io';
+import type { ClientToServerEvents, ServerToClientEvents } from '@boardgame/shared';
+import { RoomManager, type RoomManagerOptions } from './room-manager';
+import { registerSocketHandlers } from './socket-handlers';
+
+export interface ServerOptions extends RoomManagerOptions {
+  corsOrigin?: string | boolean;
+}
+
+export interface ServerBundle {
+  fastify: FastifyInstance;
+  io: SocketIOServer<ClientToServerEvents, ServerToClientEvents>;
+  roomManager: RoomManager;
+}
+
+export function parseCorsOrigin(rawOrigin?: string | boolean): boolean | string | string[] {
+  if (typeof rawOrigin === 'boolean') {
+    return rawOrigin;
+  }
+  if (!rawOrigin) {
+    return true;
+  }
+
+  const trimmed = rawOrigin.trim();
+  if (trimmed.length === 0 || trimmed === '*') {
+    return true;
+  }
+
+  const origins = trimmed
+    .split(',')
+    .map((entry) => entry.trim())
+    .filter((entry) => entry.length > 0);
+
+  if (origins.length === 0) {
+    return true;
+  }
+  return origins.length === 1 ? (origins[0] ?? true) : origins;
+}
+
+function normalizeServerOptions(input?: ServerOptions | string | boolean): ServerOptions {
+  if (typeof input === 'string' || typeof input === 'boolean') {
+    return { corsOrigin: input };
+  }
+  return input ?? {};
+}
+
+export async function createServer(
+  optionsInput?: ServerOptions | string | boolean,
+): Promise<ServerBundle> {
+  const options = normalizeServerOptions(optionsInput);
+  const corsOrigin = parseCorsOrigin(options.corsOrigin ?? process.env.CORS_ORIGIN);
+
+  const fastify = Fastify({ logger: false });
+  await fastify.register(cors, { origin: corsOrigin });
+
+  const roomManager = new RoomManager({
+    emptyRoomTtlMs: options.emptyRoomTtlMs,
+    hostTransferDelayMs: options.hostTransferDelayMs,
+    reactionCooldownMs: options.reactionCooldownMs,
+  });
+
+  fastify.get('/health', async () => ({
+    status: 'ok',
+    activeRooms: roomManager.getActiveRoomCount(),
+    timestamp: new Date().toISOString(),
+  }));
+
+  const io = new SocketIOServer<ClientToServerEvents, ServerToClientEvents>(fastify.server, {
+    cors: { origin: corsOrigin },
+  });
+
+  registerSocketHandlers(io, roomManager);
+
+  fastify.addHook('onClose', async () => {
+    roomManager.dispose();
+    await io.close();
+  });
+
+  return { fastify, io, roomManager };
+}

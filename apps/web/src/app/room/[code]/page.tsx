@@ -1,0 +1,143 @@
+'use client';
+
+import { useState } from 'react';
+import Link from 'next/link';
+import { useParams, useRouter } from 'next/navigation';
+import { AlertCircle, Loader2 } from 'lucide-react';
+import { useRoomSocket } from '@/hooks/useRoomSocket';
+import { useSoundSettings } from '@/hooks/useSoundSettings';
+import { GameTableSlot } from '@/components/games/GameTableSlot';
+import { RoomTopBar } from '@/components/room/RoomTopBar';
+import { RoomBanners } from '@/components/room/RoomBanners';
+import { JoinRoomModal } from '@/components/room/JoinRoomModal';
+import { RoomLobbyView } from '@/components/room/RoomLobbyView';
+import { HostDrawer } from '@/components/room/HostDrawer';
+import { ReactionBar } from '@/components/room/ReactionBar';
+import { GameResultModal } from '@/components/room/GameResultModal';
+
+function RoomErrorScreen({ messageUk }: { messageUk: string }): JSX.Element {
+  return (
+    <div className="flex flex-1 items-center justify-center p-4">
+      <div className="w-full max-w-md rounded-3xl border border-borderWarm bg-surface p-7 text-center shadow-[0_18px_46px_-18px_rgba(58,44,32,0.18)]">
+        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-terracotta/12 text-terracotta">
+          <AlertCircle className="h-6 w-6" />
+        </div>
+        <h1 className="mt-4 font-serif text-2xl font-semibold text-textPrimary">
+          Не вдалося відкрити кімнату
+        </h1>
+        <p className="mt-2 text-sm text-textMuted">{messageUk}</p>
+        <Link
+          href="/"
+          className="mt-6 inline-flex items-center justify-center rounded-xl bg-terracotta px-6 py-3 text-sm font-semibold text-surface transition hover:bg-[#B14F32]"
+        >
+          Повернутися до каталогу
+        </Link>
+      </div>
+    </div>
+  );
+}
+
+function RoomLoadingScreen({ code }: { code: string }): JSX.Element {
+  return (
+    <div className="flex flex-1 flex-col items-center justify-center gap-3 p-4 text-center">
+      <Loader2 className="h-7 w-7 animate-spin text-terracotta" />
+      <p className="font-serif text-lg font-medium text-textPrimary">
+        Підключаємося до кімнати {code}…
+      </p>
+    </div>
+  );
+}
+
+export default function RoomPage(): JSX.Element {
+  const params = useParams<{ code: string }>();
+  const router = useRouter();
+  const rawCode = typeof params?.code === 'string' ? params.code : '';
+  const [drawerOpen, setDrawerOpen] = useState<boolean>(false);
+
+  const room = useRoomSocket(rawCode);
+  const { isMuted, toggleMute } = useSoundSettings();
+
+  const handleLeaveRoom = (): void => {
+    void room.leaveRoom().finally(() => {
+      router.push('/');
+    });
+  };
+
+  return (
+    <div className="flex h-[100dvh] flex-col overflow-hidden bg-canvas">
+      {room.roomState && (
+        <RoomTopBar
+          roomState={room.roomState}
+          isMuted={isMuted}
+          onToggleMute={toggleMute}
+          onOpenDrawer={() => setDrawerOpen(true)}
+          onLeaveRoom={handleLeaveRoom}
+          onCopiedCode={() => room.pushToast('Скопійовано', 'success')}
+        />
+      )}
+
+      <RoomBanners
+        roomState={room.roomState}
+        isConnected={room.isConnected}
+        toasts={room.toasts}
+        onDismissToast={room.dismissToast}
+        onResumeGame={() => void room.togglePause()}
+      />
+
+      {room.fatalErrorUk ? (
+        <RoomErrorScreen messageUk={room.fatalErrorUk} />
+      ) : room.needsJoinDialog ? (
+        <JoinRoomModal
+          code={room.code}
+          isSubmitting={room.isJoining}
+          serverErrorUk={room.joinErrorUk}
+          onSubmit={room.submitJoin}
+        />
+      ) : !room.roomState ? (
+        <RoomLoadingScreen code={room.code} />
+      ) : (
+        <main className="relative flex flex-1 min-h-0 flex-col overflow-hidden">
+          {room.roomState.status === 'lobby' ? (
+            <RoomLobbyView
+              roomState={room.roomState}
+              onStartGame={() => void room.startGame()}
+              onSwitchOwnRole={(role) => void room.switchOwnLobbyRole(role)}
+              onCopied={(msg) => room.pushToast(msg, 'success')}
+            />
+          ) : (
+            <GameTableSlot
+              roomState={room.roomState}
+              onMove={room.sendMove}
+              activeReactions={room.activeReactions}
+              isMuted={isMuted}
+            />
+          )}
+
+          <ReactionBar
+            reactionFeed={room.reactionFeed}
+            onSendReaction={(emoji) => void room.sendReaction(emoji)}
+          />
+
+          <HostDrawer
+            isOpen={drawerOpen}
+            roomState={room.roomState}
+            onClose={() => setDrawerOpen(false)}
+            onTogglePause={() => void room.togglePause()}
+            onForceSkip={() => void room.forceSkip()}
+            onRestartGame={() => {
+              void room.restartGame();
+              setDrawerOpen(false);
+            }}
+            onSetRole={(id, role) => void room.setParticipantRole(id, role)}
+            onTransferHost={(id) => void room.transferHost(id)}
+          />
+
+          <GameResultModal
+            roomState={room.roomState}
+            onRestartGame={() => void room.restartGame()}
+          />
+        </main>
+      )}
+    </div>
+  );
+}

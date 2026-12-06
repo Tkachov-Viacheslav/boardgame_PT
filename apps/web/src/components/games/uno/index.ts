@@ -1,0 +1,1 @@
+export { UnoTable } from './UnoTable';

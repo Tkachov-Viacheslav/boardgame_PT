@@ -1,0 +1,89 @@
+import type { RoomStateView } from '@boardgame/shared';
+
+export const SESSION_TOKEN_KEY = 'boardgame_session_token';
+export const NICKNAME_KEY = 'boardgame_nickname';
+
+export interface CreatedRoomHandoff {
+  code: string;
+  socketId: string;
+  state: RoomStateView | null;
+  createdAtMs: number;
+}
+
+let pendingRoomHandoff: CreatedRoomHandoff | null = null;
+
+export function getStoredSessionToken(): string | null {
+  if (typeof window === 'undefined') {
+    return null;
+  }
+  try {
+    const raw = window.localStorage.getItem(SESSION_TOKEN_KEY)?.trim();
+    return raw && raw.length > 0 ? raw : null;
+  } catch {
+    return null;
+  }
+}
+
+export function setStoredSessionToken(token: string): void {
+  if (typeof window === 'undefined') {
+    return;
+  }
+  const trimmed = token.trim();
+  if (!trimmed) {
+    return;
+  }
+  try {
+    window.localStorage.setItem(SESSION_TOKEN_KEY, trimmed);
+  } catch {
+    // Ігноруємо обмеження сховища
+  }
+}
+
+export function getStoredNickname(): string {
+  if (typeof window === 'undefined') {
+    return '';
+  }
+  try {
+    return window.localStorage.getItem(NICKNAME_KEY)?.trim() ?? '';
+  } catch {
+    return '';
+  }
+}
+
+export function setStoredNickname(nickname: string): void {
+  if (typeof window === 'undefined') {
+    return;
+  }
+  const trimmed = nickname.trim();
+  if (!trimmed) {
+    return;
+  }
+  try {
+    window.localStorage.setItem(NICKNAME_KEY, trimmed);
+  } catch {
+    // Ігноруємо обмеження сховища
+  }
+}
+
+export function saveCreatedRoomHandoff(handoff: CreatedRoomHandoff): void {
+  pendingRoomHandoff = handoff;
+}
+
+export function consumeCreatedRoomHandoff(
+  code: string,
+  currentSocketId: string | undefined,
+): RoomStateView | null {
+  if (!pendingRoomHandoff) {
+    return null;
+  }
+  const handoff = pendingRoomHandoff;
+  const isFresh = Date.now() - handoff.createdAtMs < 15_000;
+  const matchesSocket =
+    Boolean(currentSocketId) && handoff.socketId === currentSocketId;
+
+  if (handoff.code === code.toUpperCase() && isFresh && matchesSocket) {
+    pendingRoomHandoff = null;
+    return handoff.state;
+  }
+  return null;
+}

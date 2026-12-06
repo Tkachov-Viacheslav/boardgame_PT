@@ -1,0 +1,110 @@
+import type { GamePlugin, GameResult } from '../../types';
+import { applyDurakTimeoutOrSkip, pickLowestAttackCard } from './bot';
+import { getBoutLimit } from './bout';
+import {
+  INITIAL_HAND_SIZE,
+  canBeatCard,
+  compareDurakCards,
+  createDurakDeck,
+  dealInitialCards,
+  findLowestTrumpPlayerSeat,
+  hasMatchingRankOnTable,
+  shuffleDeck,
+  sortHandCards,
+} from './deck';
+import {
+  applyDurakMove,
+  createInitialDurakState,
+  getDurakTimerTargetPlayerId,
+  handleDurakPlayerRemoved,
+  validateDurakMove,
+} from './rules';
+import {
+  DURAK_36_RANKS,
+  DURAK_52_RANKS,
+  DURAK_DECK_SIZES,
+  DURAK_META,
+  DURAK_PHASES,
+  DURAK_RANKS,
+  DURAK_SUITS,
+  DurakConfigSchema,
+  DurakMoveSchema,
+  type DurakCard,
+  type DurakConfig,
+  type DurakDeckSize,
+  type DurakLegalActions,
+  type DurakMove,
+  type DurakPhase,
+  type DurakPlayerState,
+  type DurakPlayerView,
+  type DurakRank,
+  type DurakState,
+  type DurakSuit,
+  type DurakTablePair,
+  type DurakView,
+} from './types';
+import { canTransferTable } from './transfer';
+import { computeDurakLegalActions, getDurakView } from './view';
+
+export function getDurakResult(state: DurakState): GameResult | null {
+  return state.result ? { ...state.result } : null;
+}
+
+export const durakPlugin: GamePlugin<DurakConfig, DurakState, DurakMove, DurakView> = {
+  meta: DURAK_META,
+  configSchema: DurakConfigSchema,
+  moveSchema: DurakMoveSchema,
+  createInitialState: createInitialDurakState,
+  getTimerTargetPlayerId: getDurakTimerTargetPlayerId,
+  validateMove: validateDurakMove,
+  applyMove: applyDurakMove,
+  applyTimeoutOrSkip: applyDurakTimeoutOrSkip,
+  handlePlayerRemoved: handleDurakPlayerRemoved,
+  getView: getDurakView,
+  getResult: getDurakResult,
+};
+
+export {
+  DURAK_36_RANKS,
+  DURAK_52_RANKS,
+  DURAK_DECK_SIZES,
+  DURAK_META,
+  DURAK_PHASES,
+  DURAK_RANKS,
+  DURAK_SUITS,
+  DurakConfigSchema,
+  DurakMoveSchema,
+  INITIAL_HAND_SIZE,
+  applyDurakMove,
+  applyDurakTimeoutOrSkip,
+  canBeatCard,
+  canTransferTable,
+  compareDurakCards,
+  computeDurakLegalActions,
+  createDurakDeck,
+  createInitialDurakState,
+  dealInitialCards,
+  findLowestTrumpPlayerSeat,
+  getBoutLimit,
+  getDurakTimerTargetPlayerId,
+  getDurakView,
+  handleDurakPlayerRemoved,
+  hasMatchingRankOnTable,
+  pickLowestAttackCard,
+  shuffleDeck,
+  sortHandCards,
+  validateDurakMove,
+  type DurakCard,
+  type DurakConfig,
+  type DurakDeckSize,
+  type DurakLegalActions,
+  type DurakMove,
+  type DurakPhase,
+  type DurakPlayerState,
+  type DurakPlayerView,
+  type DurakRank,
+  type DurakState,
+  type DurakSuit,
+  type DurakTablePair,
+  type DurakView,
+};

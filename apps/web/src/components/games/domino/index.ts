@@ -1,0 +1,1 @@
+export { DominoTable } from './DominoTable';

@@ -1,0 +1,1 @@
+export { BattleshipTable } from './BattleshipTable';

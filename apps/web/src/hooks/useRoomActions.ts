@@ -1,0 +1,169 @@
+'use client';
+
+import { useCallback } from 'react';
+import type {
+  AckResponse,
+  ParticipantRole,
+  ReactionEmoji,
+  RoomStateView,
+} from '@boardgame/shared';
+import { getStoredSessionToken, setStoredSessionToken } from '@/lib/session';
+import {
+  clearBufferedRoomState,
+  getRoomSocket,
+  joinRoomViaSocket,
+  withAckTimeout,
+} from '@/lib/socketClient';
+import type { RoomToastVariant } from '@/hooks/useRoomFeedback';
+
+export interface RoomActions {
+  leaveRoom: () => Promise<void>;
+  startGame: () => Promise<AckResponse>;
+  restartGame: () => Promise<AckResponse>;
+  sendMove: (move: unknown) => Promise<AckResponse>;
+  togglePause: () => Promise<AckResponse>;
+  forceSkip: () => Promise<AckResponse>;
+  setParticipantRole: (
+    targetPlayerId: string,
+    role: ParticipantRole,
+  ) => Promise<AckResponse>;
+  switchOwnLobbyRole: (nextRole: ParticipantRole) => Promise<AckResponse>;
+  transferHost: (targetPlayerId: string) => Promise<AckResponse>;
+  sendReaction: (emoji: ReactionEmoji) => Promise<AckResponse>;
+}
+
+interface UseRoomActionsParams {
+  code: string;
+  roomState: RoomStateView | null;
+  onStateUpdated: (state: RoomStateView) => void;
+  onResetSocketJoin: () => void;
+  pushToast: (messageUk: string, variant?: RoomToastVariant) => void;
+}
+
+export function useRoomActions({
+  code,
+  roomState,
+  onStateUpdated,
+  onResetSocketJoin,
+  pushToast,
+}: UseRoomActionsParams): RoomActions {
+  const runAction = useCallback(
+    async (send: () => Promise<AckResponse>): Promise<AckResponse> => {
+      const res = await send();
+      if (!res.ok) {
+        pushToast(res.errorUk, 'error');
+      }
+      return res;
+    },
+    [pushToast],
+  );
+
+  const leaveRoom = useCallback(async (): Promise<void> => {
+    const socket = getRoomSocket();
+    onResetSocketJoin();
+    clearBufferedRoomState();
+    if (socket.connected) {
+      await withAckTimeout((ack) => socket.emit('room:leave', {}, ack));
+    }
+  }, [onResetSocketJoin]);
+
+  const startGame = useCallback(
+    () => runAction(() => withAckTimeout((ack) => getRoomSocket().emit('game:start', {}, ack))),
+    [runAction],
+  );
+
+  const restartGame = useCallback(
+    () => runAction(() => withAckTimeout((ack) => getRoomSocket().emit('game:restart', {}, ack))),
+    [runAction],
+  );
+
+  const sendMove = useCallback(
+    (move: unknown) =>
+      runAction(() => withAckTimeout((ack) => getRoomSocket().emit('game:move', { move }, ack))),
+    [runAction],
+  );
+
+  const togglePause = useCallback(
+    () =>
+      runAction(() => withAckTimeout((ack) => getRoomSocket().emit('host:togglePause', {}, ack))),
+    [runAction],
+  );
+
+  const forceSkip = useCallback(
+    () =>
+      runAction(() => withAckTimeout((ack) => getRoomSocket().emit('host:forceSkip', {}, ack))),
+    [runAction],
+  );
+
+  const setParticipantRole = useCallback(
+    (targetPlayerId: string, role: ParticipantRole) =>
+      runAction(() =>
+        withAckTimeout((ack) =>
+          getRoomSocket().emit('host:setRole', { targetPlayerId, role }, ack),
+        ),
+      ),
+    [runAction],
+  );
+
+  const transferHost = useCallback(
+    (targetPlayerId: string) =>
+      runAction(() =>
+        withAckTimeout((ack) =>
+          getRoomSocket().emit('host:transferHost', { targetPlayerId }, ack),
+        ),
+      ),
+    [runAction],
+  );
+
+  const sendReaction = useCallback(
+    (emoji: ReactionEmoji) =>
+      runAction(() =>
+        withAckTimeout((ack) => getRoomSocket().emit('room:reaction', { emoji }, ack)),
+      ),
+    [runAction],
+  );
+
+  const switchOwnLobbyRole = useCallback(
+    async (nextRole: ParticipantRole): Promise<AckResponse> => {
+      if (!roomState) {
+        return { ok: false, errorUk: 'Стан кімнати ще завантажується' };
+      }
+      if (roomState.me.isHost) {
+        return setParticipantRole(roomState.me.id, nextRole);
+      }
+      const me = roomState.participants.find((p) => p.id === roomState.me.id);
+      const socket = getRoomSocket();
+      await withAckTimeout((ack) => socket.emit('room:leave', {}, ack));
+      const token = getStoredSessionToken();
+      const rejoin = await joinRoomViaSocket(socket, {
+        code,
+        nickname: me?.nickname ?? 'Гравець',
+        preferredRole: nextRole,
+        ...(token ? { sessionToken: token } : {}),
+      });
+      if (!rejoin.ok) {
+        pushToast(rejoin.errorUk, 'error');
+        return rejoin;
+      }
+      setStoredSessionToken(rejoin.sessionToken);
+      if (rejoin.state) {
+        onStateUpdated(rejoin.state);
+      }
+      return { ok: true };
+    },
+    [code, onStateUpdated, pushToast, roomState, setParticipantRole],
+  );
+
+  return {
+    leaveRoom,
+    startGame,
+    restartGame,
+    sendMove,
+    togglePause,
+    forceSkip,
+    setParticipantRole,
+    switchOwnLobbyRole,
+    transferHost,
+    sendReaction,
+  };
+}

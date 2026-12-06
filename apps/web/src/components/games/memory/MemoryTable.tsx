@@ -1,0 +1,138 @@
+'use client';
+
+import { useMemo } from 'react';
+import type { MemoryCardView, ParticipantView } from '@boardgame/shared';
+import type { GameTableSlotProps } from '@/components/games/GameTableSlot';
+import { MemoryCardTile } from './MemoryCardTile';
+import { MemoryScoreStrip } from './MemoryScoreStrip';
+import {
+  getMemoryStatusText,
+  isMemoryView,
+  useMatchSound,
+  useMemoryFlip,
+  useMismatchPeek,
+} from './useMemoryTable';
+
+function MemoryCardGrid({
+  cards,
+  peekMap,
+  canFlipSet,
+  lastMatchedSet,
+  onFlip,
+}: {
+  cards: readonly MemoryCardView[];
+  peekMap: Map<number, number>;
+  canFlipSet: Set<number>;
+  lastMatchedSet: Set<number>;
+  onFlip: (index: number) => void;
+}): JSX.Element {
+  return (
+    <div className="flex min-h-0 w-full flex-1 items-center justify-center px-2.5 py-1.5 sm:px-6 sm:py-2">
+      <div
+        role="grid"
+        aria-label="Поле Меморі із совами 4 на 4"
+        className="grid aspect-square w-[min(100%,calc(100dvh-210px),540px)] grid-cols-4 grid-rows-4 gap-2 sm:gap-3"
+      >
+        {cards.map((card) => {
+          const peekOwlId = !card.isRevealed ? (peekMap.get(card.index) ?? null) : null;
+          const isMismatchPeek = peekOwlId !== null;
+          return (
+            <MemoryCardTile
+              key={card.index}
+              card={card}
+              displayOwlId={card.owlId ?? peekOwlId}
+              isFaceUp={card.isRevealed || card.isMatched || isMismatchPeek}
+              isMismatchPeek={isMismatchPeek}
+              isLastMatched={card.isMatched && lastMatchedSet.has(card.index)}
+              canFlip={canFlipSet.has(card.index)}
+              onFlip={onFlip}
+            />
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function MemoryStatusBar({
+  statusText,
+  matchedPairs,
+  totalPairs,
+}: {
+  statusText: string;
+  matchedPairs: number;
+  totalPairs: number;
+}): JSX.Element {
+  return (
+    <div className="flex w-full shrink-0 flex-wrap items-center justify-center gap-2 px-3 pb-2 pt-1 sm:pb-3">
+      <span className="rounded-full border border-[#E2D6C1] bg-[#FFFDF8]/90 px-3 py-1 text-xs font-semibold text-[#3A2C20] shadow-sm sm:text-sm">
+        {statusText}
+      </span>
+      <span className="rounded-full bg-[#56704F]/15 px-2.5 py-1 text-xs font-bold text-[#3A4D35] sm:text-sm">
+        Знайдено пар: {matchedPairs} / {totalPairs}
+      </span>
+    </div>
+  );
+}
+
+export function MemoryTable({
+  roomState,
+  onMove,
+  activeReactions,
+  isMuted,
+}: GameTableSlotProps): JSX.Element {
+  const view = isMemoryView(roomState.gameView) ? roomState.gameView : null;
+  const isSpectator = roomState.me.role === 'spectator';
+  const { peekMap, clearPeek } = useMismatchPeek(view);
+  const { isSubmitting, errorUk, submitFlip } = useMemoryFlip(onMove, isMuted, clearPeek);
+  useMatchSound(view?.matchedPairs ?? null, isMuted);
+
+  const participantsById = useMemo(() => {
+    const map: Record<string, ParticipantView> = {};
+    roomState.participants.forEach((p) => { map[p.id] = p; });
+    return map;
+  }, [roomState.participants]);
+
+  if (!view) {
+    return (
+      <div className="flex h-full w-full items-center justify-center bg-[#EAE0CE] p-4 text-sm font-medium text-[#7A6A58]">
+        Завантаження столу «Меморі із совами»…
+      </div>
+    );
+  }
+
+  const isDisabled =
+    isSpectator || roomState.isPaused || roomState.status !== 'playing' || Boolean(view.result) || isSubmitting;
+  const canFlipSet = new Set<number>(isDisabled ? [] : view.canFlipIndices);
+  const lastMatchedSet = new Set<number>(view.lastMatch?.indices ?? []);
+  const statusText = getMemoryStatusText(view, roomState.me.id, isSpectator, roomState.isPaused);
+
+  return (
+    <div className="flex h-full w-full flex-col overflow-hidden bg-[#EAE0CE] px-2 pb-2 pt-1 sm:px-5 sm:pb-3 sm:pt-2">
+      <div className="relative flex min-h-0 flex-1 flex-col items-center justify-between overflow-hidden rounded-[28px] border-[4px] border-[#D5BF9E] bg-[#DDE5D7] shadow-[inset_0_2px_16px_rgba(58,44,32,0.08)] sm:rounded-[44px] sm:border-[5px]">
+        <MemoryScoreStrip
+          players={view.players}
+          selfPlayerId={roomState.me.id}
+          participantsById={participantsById}
+          activeReactions={activeReactions}
+        />
+        <MemoryCardGrid
+          cards={view.cards}
+          peekMap={peekMap}
+          canFlipSet={canFlipSet}
+          lastMatchedSet={lastMatchedSet}
+          onFlip={(idx) => { if (!isDisabled && canFlipSet.has(idx)) void submitFlip(idx); }}
+        />
+        <MemoryStatusBar statusText={statusText} matchedPairs={view.matchedPairs} totalPairs={view.totalPairs} />
+        {errorUk && (
+          <div
+            role="alert"
+            className="pointer-events-none absolute bottom-11 left-1/2 z-30 -translate-x-1/2 rounded-full border border-[#C45D3E]/40 bg-[#FFFDF8] px-3.5 py-1 text-xs font-semibold text-[#C45D3E] shadow-md"
+          >
+            {errorUk}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

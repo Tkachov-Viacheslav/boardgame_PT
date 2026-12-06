@@ -1,4 +1,4 @@
-export const GAME_IDS = ['checkers', 'durak'] as const;
+export const GAME_IDS = ['checkers', 'durak', 'battleship', 'chess', 'uno', 'domino', 'memory'] as const;
 export type GameId = (typeof GAME_IDS)[number];
 
 export const TURN_TIMER_OPTIONS = [0, 30, 60, 90] as const;

@@ -1,0 +1,244 @@
+'use client';
+
+import { useEffect, useMemo, useState } from 'react';
+import type { DurakCard, DurakMove, ParticipantView } from '@boardgame/shared';
+import type { GameTableSlotProps } from '@/components/games/GameTableSlot';
+import { playCardFlip } from '@/lib/sound';
+import { getPhaseStatusMessage, isDurakView, orderOpponents } from './cardMeta';
+import { DeckPile } from './DeckPile';
+import { DiscardPile } from './DiscardPile';
+import { DurakActionBar } from './DurakActionBar';
+import { OpponentStrip } from './OpponentStrip';
+import { TableBoutArea } from './TableBoutArea';
+
+export function DurakTable({
+  roomState,
+  onMove,
+  activeReactions,
+  isMuted,
+}: GameTableSlotProps): JSX.Element {
+  const [selectedCardId, setSelectedCardId] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [errorUk, setErrorUk] = useState<string | null>(null);
+
+  const view = isDurakView(roomState.gameView) ? roomState.gameView : null;
+  const isSpectator = roomState.me.role === 'spectator';
+
+  useEffect(() => {
+    setSelectedCardId(null);
+  }, [view?.phase, view?.tablePairs.length, view?.activePlayerId]);
+
+  useEffect(() => {
+    if (!errorUk) {
+      return;
+    }
+    const timer = window.setTimeout(() => setErrorUk(null), 3200);
+    return () => window.clearTimeout(timer);
+  }, [errorUk]);
+
+  const participantsById = useMemo(() => {
+    const map: Record<string, ParticipantView> = {};
+    roomState.participants.forEach((p) => {
+      map[p.id] = p;
+    });
+    return map;
+  }, [roomState.participants]);
+
+  if (!view) {
+    return (
+      <div className="flex h-full w-full items-center justify-center bg-[#EAE0CE] p-4 text-sm font-medium text-[#7A6A58]">
+        Завантаження карткового столу «Дурень»…
+      </div>
+    );
+  }
+
+  const opponents = orderOpponents(view.players, roomState.me.id);
+  const isDisabled =
+    isSpectator ||
+    roomState.isPaused ||
+    roomState.status !== 'playing' ||
+    view.phase === 'finished' ||
+    isSubmitting;
+
+  const playableCardIds = new Set(isDisabled ? [] : view.legalActions.playableCardIds);
+  const transferableCardIds = new Set(
+    !isDisabled && view.phase === 'defending' ? view.legalActions.transferableCardIds : [],
+  );
+  const activeSelectedId =
+    selectedCardId && playableCardIds.has(selectedCardId) ? selectedCardId : null;
+  const canTransferSelected = Boolean(
+    activeSelectedId && view.phase === 'defending' && transferableCardIds.has(activeSelectedId),
+  );
+  const targetablePairIndices = new Set(
+    activeSelectedId && view.phase === 'defending'
+      ? (view.legalActions.defendablePairsByCardId[activeSelectedId] ?? [])
+      : [],
+  );
+
+  const statusMessage = getPhaseStatusMessage(
+    view,
+    roomState.me.id,
+    isSpectator,
+    roomState.isPaused,
+    Boolean(activeSelectedId),
+    canTransferSelected,
+  );
+
+  async function submitMove(move: DurakMove, playSound: boolean): Promise<void> {
+    if (isSubmitting) {
+      return;
+    }
+    setIsSubmitting(true);
+    setErrorUk(null);
+    if (playSound && !isMuted) {
+      playCardFlip();
+    }
+    try {
+      const ack = await onMove(move);
+      if (!ack.ok) {
+        setErrorUk(ack.errorUk ?? 'Не вдалося виконати хід');
+      }
+    } catch {
+      setErrorUk('Помилка зʼєднання при надсиланні ходу');
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
+
+  function handleCardTap(card: DurakCard): void {
+    if (isDisabled || !playableCardIds.has(card.id)) {
+      return;
+    }
+    if (view?.phase === 'defending') {
+      const targets = view.legalActions.defendablePairsByCardId[card.id] ?? [];
+      const canTransfer = transferableCardIds.has(card.id);
+      if (canTransfer && targets.length === 0) {
+        setSelectedCardId(null);
+        void submitMove({ type: 'transfer', cardId: card.id }, true);
+        return;
+      }
+      if (canTransfer || targets.length > 1) {
+        setSelectedCardId((prev) => (prev === card.id ? null : card.id));
+        return;
+      }
+      if (targets.length === 1) {
+        setSelectedCardId(null);
+        void submitMove({ type: 'defend', cardId: card.id, pairIndex: targets[0] }, true);
+      }
+      return;
+    }
+    setSelectedCardId(null);
+    void submitMove({ type: 'attack', cardId: card.id }, true);
+  }
+
+  function handleSelectTargetPair(pairIndex: number): void {
+    if (isDisabled || !activeSelectedId) {
+      return;
+    }
+    const cardId = activeSelectedId;
+    setSelectedCardId(null);
+    void submitMove({ type: 'defend', cardId, pairIndex }, true);
+  }
+
+  function handleTransferSelected(): void {
+    if (isDisabled || !activeSelectedId || !canTransferSelected) {
+      return;
+    }
+    const cardId = activeSelectedId;
+    setSelectedCardId(null);
+    void submitMove({ type: 'transfer', cardId }, true);
+  }
+
+  const modeBadges: Array<{ label: string; tone: string }> = [];
+  if (view.deckSize === 52) {
+    modeBadges.push({ label: '52 карти', tone: 'border-[#C8D4BF] text-[#4A6344]' });
+  }
+  if (view.transferable) {
+    modeBadges.push({ label: '⇄ Перевідний', tone: 'border-[#D8B894] text-[#8F5A2B]' });
+  }
+  if (view.teamMode) {
+    modeBadges.push({ label: '2 на 2', tone: 'border-[#56704F]/40 text-[#3E5538]' });
+  }
+  if (view.neighborsOnly) {
+    modeBadges.push({ label: 'Сусіди', tone: 'border-[#C8B9A6] text-[#6B5B4A]' });
+  }
+  if (view.jokers) {
+    modeBadges.push({ label: '2 Джокери', tone: 'border-[#E2AF38]/60 text-[#9A6E1B]' });
+  }
+
+  return (
+    <div className="flex h-full w-full flex-col overflow-hidden bg-[#EAE0CE] px-2 pb-1.5 pt-1 sm:px-5 sm:pb-3 sm:pt-2">
+      <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-[28px] border-[4px] border-[#D5BF9E] bg-[#DDE5D7] shadow-[inset_0_2px_16px_rgba(58,44,32,0.08)] sm:rounded-[48px] sm:border-[5px]">
+        {modeBadges.length > 0 && (
+          <div className="pointer-events-none absolute right-2.5 top-2 z-20 flex max-w-[55%] flex-wrap justify-end gap-1 sm:right-5 sm:top-3">
+            {modeBadges.map((badge) => (
+              <span
+                key={badge.label}
+                className={`rounded-full border bg-[#FFFDF8]/90 px-2 py-0.5 text-[10px] font-bold tracking-wide shadow-sm sm:px-2.5 sm:text-[11px] ${badge.tone}`}
+              >
+                {badge.label}
+              </span>
+            ))}
+          </div>
+        )}
+
+        <OpponentStrip
+          opponents={opponents}
+          participantsById={participantsById}
+          activeReactions={activeReactions}
+          teamMode={view.teamMode}
+        />
+
+        <div className="relative flex min-h-0 flex-1 items-center justify-center">
+          <DeckPile
+            deckCount={view.deckCount}
+            discardCount={view.discardCount}
+            trumpSuit={view.trumpSuit}
+            trumpCard={view.trumpCard}
+            className="absolute left-1.5 top-1 z-10 origin-top-left scale-[0.8] sm:left-5 sm:top-1/2 sm:-translate-y-1/2 sm:scale-100 md:left-7"
+          />
+
+          <TableBoutArea
+            tablePairs={view.tablePairs}
+            trumpSuit={view.trumpSuit}
+            targetablePairIndices={targetablePairIndices}
+            statusMessage={statusMessage}
+            onSelectTargetPair={handleSelectTargetPair}
+          />
+
+          <DiscardPile
+            discardCount={view.discardCount}
+            className="absolute right-1.5 top-1 z-10 origin-top-right scale-[0.78] sm:right-5 sm:top-1/2 sm:-translate-y-1/2 sm:scale-100 md:right-7"
+          />
+        </div>
+
+        {errorUk && (
+          <div
+            role="alert"
+            className="pointer-events-none absolute bottom-2 left-1/2 z-30 -translate-x-1/2 rounded-full border border-[#C45D3E]/40 bg-[#FFFDF8] px-3.5 py-1 text-xs font-semibold text-[#C45D3E] shadow-md"
+          >
+            {errorUk}
+          </div>
+        )}
+      </div>
+
+      <DurakActionBar
+        isSpectator={isSpectator}
+        cards={view.myHand}
+        trumpSuit={view.trumpSuit}
+        playableCardIds={playableCardIds}
+        transferableCardIds={transferableCardIds}
+        selectedCardId={activeSelectedId}
+        isInteractive={!isDisabled}
+        passLabel={view.legalActions.passLabelUk ?? 'Бито'}
+        canPass={!isDisabled && view.legalActions.canPass}
+        canTake={!isDisabled && view.legalActions.canTake}
+        canTransferSelected={canTransferSelected}
+        onCardTap={handleCardTap}
+        onPass={() => void submitMove({ type: 'pass' }, false)}
+        onTake={() => void submitMove({ type: 'take' }, false)}
+        onTransfer={handleTransferSelected}
+      />
+    </div>
+  );
+}

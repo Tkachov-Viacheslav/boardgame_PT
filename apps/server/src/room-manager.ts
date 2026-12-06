@@ -1,0 +1,280 @@
+import { randomInt } from 'node:crypto';
+import type {
+  GameMovePayload,
+  HostSetRolePayload,
+  HostTransferHostPayload,
+  RoomCreatePayload,
+  RoomJoinPayload,
+  RoomReactionPayload,
+} from '@boardgame/shared';
+import { RoomSession } from './room-session';
+import {
+  DEFAULT_EMPTY_ROOM_TTL_MS,
+  DEFAULT_HOST_TRANSFER_DELAY_MS,
+  DEFAULT_REACTION_COOLDOWN_MS,
+  RoomDomainError,
+  errorResult,
+  okResult,
+  type ParticipantSocket,
+  type RoomActionResult,
+  type RoomJoinResult,
+} from './room-types';
+
+const ROOM_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const ROOM_CODE_LENGTH = 6;
+
+export interface SocketRoomBinding {
+  code: string;
+  playerId: string;
+}
+
+export interface RoomManagerOptions {
+  emptyRoomTtlMs?: number;
+  hostTransferDelayMs?: number;
+  reactionCooldownMs?: number;
+}
+
+export class RoomManager {
+  private readonly rooms = new Map<string, RoomSession>();
+  private readonly socketBindings = new Map<string, SocketRoomBinding>();
+  private readonly emptyRoomTimers = new Map<string, ReturnType<typeof setTimeout>>();
+  private readonly emptyRoomTtlMs: number;
+  private readonly hostTransferDelayMs: number;
+  private readonly reactionCooldownMs: number;
+
+  public constructor(options: RoomManagerOptions = {}) {
+    this.emptyRoomTtlMs = options.emptyRoomTtlMs ?? DEFAULT_EMPTY_ROOM_TTL_MS;
+    this.hostTransferDelayMs = options.hostTransferDelayMs ?? DEFAULT_HOST_TRANSFER_DELAY_MS;
+    this.reactionCooldownMs = options.reactionCooldownMs ?? DEFAULT_REACTION_COOLDOWN_MS;
+  }
+
+  public getActiveRoomCount(): number {
+    return this.rooms.size;
+  }
+
+  public getRoom(code: string): RoomSession | undefined {
+    return this.rooms.get(code.toUpperCase());
+  }
+
+  public createRoom(socket: ParticipantSocket, payload: RoomCreatePayload): RoomJoinResult {
+    this.detachSocketIfBound(socket.id);
+
+    try {
+      const code = this.generateUniqueCode();
+      const room = new RoomSession({
+        code,
+        gameId: payload.gameId,
+        turnTimerSec: payload.turnTimerSec,
+        hostNickname: payload.nickname,
+        hostSocket: socket,
+        hostSessionToken: payload.sessionToken,
+        gameConfig: payload.gameConfig,
+        hostTransferDelayMs: this.hostTransferDelayMs,
+        reactionCooldownMs: this.reactionCooldownMs,
+      });
+
+      this.rooms.set(code, room);
+      const ackData = room.getHostSessionAck();
+      this.socketBindings.set(socket.id, { code, playerId: ackData.playerId });
+      this.syncEmptyRoomTimer(room);
+      room.broadcastState();
+
+      return { ok: true, ...ackData };
+    } catch (err: unknown) {
+      if (err instanceof RoomDomainError) {
+        return errorResult(err.code, err.errorUk);
+      }
+      return errorResult('ROOM_CREATE_FAILED', 'Не вдалося створити кімнату');
+    }
+  }
+
+  public joinRoom(socket: ParticipantSocket, payload: RoomJoinPayload): RoomJoinResult {
+    const code = payload.code.toUpperCase();
+    const room = this.rooms.get(code);
+    if (!room) {
+      return errorResult('ROOM_NOT_FOUND', 'Кімнату з таким кодом не знайдено');
+    }
+
+    const existingBinding = this.socketBindings.get(socket.id);
+    if (existingBinding) {
+      const sameParticipant =
+        existingBinding.code === code &&
+        room.matchesParticipantToken(existingBinding.playerId, payload.sessionToken);
+      if (!sameParticipant) {
+        this.detachSocketIfBound(socket.id);
+      }
+    }
+
+    const joinRes = room.join({
+      socket,
+      nickname: payload.nickname,
+      sessionToken: payload.sessionToken,
+      preferredRole: payload.preferredRole,
+    });
+
+    if (joinRes.ok) {
+      this.socketBindings.set(socket.id, { code, playerId: joinRes.playerId });
+      this.syncEmptyRoomTimer(room);
+    }
+    return joinRes;
+  }
+
+  public leaveRoom(socketId: string): RoomActionResult {
+    const binding = this.socketBindings.get(socketId);
+    if (!binding) {
+      return okResult();
+    }
+
+    const room = this.rooms.get(binding.code);
+    this.socketBindings.delete(socketId);
+    if (!room) {
+      return okResult();
+    }
+
+    const detached = room.leaveParticipant(binding.playerId);
+    for (const sock of detached) {
+      this.socketBindings.delete(sock.id);
+    }
+    this.syncEmptyRoomTimer(room);
+    return okResult();
+  }
+
+  public handleDisconnect(socketId: string): void {
+    const binding = this.socketBindings.get(socketId);
+    if (!binding) {
+      return;
+    }
+
+    this.socketBindings.delete(socketId);
+    const room = this.rooms.get(binding.code);
+    if (!room) {
+      return;
+    }
+
+    room.disconnectSocket(socketId);
+    this.syncEmptyRoomTimer(room);
+  }
+
+  public startGame(socketId: string): RoomActionResult {
+    return this.withBoundParticipant(socketId, (room, playerId) => room.startGame(playerId));
+  }
+
+  public restartGame(socketId: string): RoomActionResult {
+    return this.withBoundParticipant(socketId, (room, playerId) => room.restartGame(playerId));
+  }
+
+  public applyMove(socketId: string, payload: GameMovePayload): RoomActionResult {
+    return this.withBoundParticipant(socketId, (room, playerId) =>
+      room.applyMove(playerId, payload.move),
+    );
+  }
+
+  public togglePause(socketId: string): RoomActionResult {
+    return this.withBoundParticipant(socketId, (room, playerId) => room.togglePause(playerId));
+  }
+
+  public forceSkip(socketId: string): RoomActionResult {
+    return this.withBoundParticipant(socketId, (room, playerId) => room.forceSkip(playerId));
+  }
+
+  public setRole(socketId: string, payload: HostSetRolePayload): RoomActionResult {
+    return this.withBoundParticipant(socketId, (room, playerId) =>
+      room.setRole(playerId, payload.targetPlayerId, payload.role),
+    );
+  }
+
+  public transferHost(socketId: string, payload: HostTransferHostPayload): RoomActionResult {
+    return this.withBoundParticipant(socketId, (room, playerId) =>
+      room.transferHost(playerId, payload.targetPlayerId),
+    );
+  }
+
+  public sendReaction(socketId: string, payload: RoomReactionPayload): RoomActionResult {
+    return this.withBoundParticipant(socketId, (room, playerId) =>
+      room.sendReaction(playerId, payload.emoji),
+    );
+  }
+
+  public dispose(): void {
+    for (const timer of this.emptyRoomTimers.values()) {
+      clearTimeout(timer);
+    }
+    this.emptyRoomTimers.clear();
+
+    for (const room of this.rooms.values()) {
+      room.dispose();
+    }
+    this.rooms.clear();
+    this.socketBindings.clear();
+  }
+
+  private detachSocketIfBound(socketId: string): void {
+    const prev = this.socketBindings.get(socketId);
+    if (!prev) {
+      return;
+    }
+    this.socketBindings.delete(socketId);
+    const prevRoom = this.rooms.get(prev.code);
+    if (prevRoom) {
+      prevRoom.disconnectSocket(socketId);
+      this.syncEmptyRoomTimer(prevRoom);
+    }
+  }
+
+  private withBoundParticipant(
+    socketId: string,
+    fn: (room: RoomSession, playerId: string) => RoomActionResult,
+  ): RoomActionResult {
+    const binding = this.socketBindings.get(socketId);
+    if (!binding) {
+      return errorResult('NOT_IN_ROOM', 'Ви не перебуваєте в кімнаті');
+    }
+    const room = this.rooms.get(binding.code);
+    if (!room) {
+      this.socketBindings.delete(socketId);
+      return errorResult('ROOM_NOT_FOUND', 'Кімнату не знайдено');
+    }
+    return fn(room, binding.playerId);
+  }
+
+  private syncEmptyRoomTimer(room: RoomSession): void {
+    if (room.getConnectedCount() > 0) {
+      this.clearEmptyTimer(room.code);
+      return;
+    }
+    if (this.emptyRoomTimers.has(room.code)) {
+      return;
+    }
+
+    const handle = setTimeout(() => {
+      this.emptyRoomTimers.delete(room.code);
+      const targetRoom = this.rooms.get(room.code);
+      if (targetRoom && targetRoom.getConnectedCount() === 0) {
+        targetRoom.dispose();
+        this.rooms.delete(room.code);
+      }
+    }, this.emptyRoomTtlMs);
+    this.emptyRoomTimers.set(room.code, handle);
+  }
+
+  private clearEmptyTimer(code: string): void {
+    const existing = this.emptyRoomTimers.get(code);
+    if (existing !== undefined) {
+      clearTimeout(existing);
+      this.emptyRoomTimers.delete(code);
+    }
+  }
+
+  private generateUniqueCode(): string {
+    for (let attempt = 0; attempt < 128; attempt += 1) {
+      let code = '';
+      for (let i = 0; i < ROOM_CODE_LENGTH; i += 1) {
+        code += ROOM_CODE_ALPHABET[randomInt(ROOM_CODE_ALPHABET.length)];
+      }
+      if (!this.rooms.has(code)) {
+        return code;
+      }
+    }
+    throw new RoomDomainError('CODE_GENERATION_FAILED', 'Не вдалося згенерувати код кімнати');
+  }
+}

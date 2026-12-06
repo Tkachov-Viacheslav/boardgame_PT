@@ -1,0 +1,110 @@
+import type { GamePlugin, GameResult } from '../../types';
+import {
+  applyUnoTimeoutOrSkip,
+  chooseWildColor,
+  pickBestPlayableUnoCard,
+} from './bot';
+import {
+  UNO_INITIAL_HAND_SIZE,
+  canJumpInUnoCard,
+  canPlayUnoCard,
+  cloneUnoState,
+  createUnoDeck,
+  drawCardsFromPile,
+  getActiveUnoPlayers,
+  getNextActiveUnoPlayerId,
+  getTopDiscardCard,
+  isWildUnoCard,
+  shuffleUnoCards,
+} from './deck';
+import { createInitialUnoState, handleUnoPlayerRemoved } from './lifecycle';
+import {
+  applyUnoMove,
+  getUnoTimerTargetPlayerId,
+  validateUnoMove,
+} from './rules';
+import {
+  UNO_ACTION_VALUES,
+  UNO_COLORS,
+  UNO_META,
+  UNO_NUMBER_VALUES,
+  UNO_VALUES,
+  UNO_WILD_VALUES,
+  UnoConfigSchema,
+  UnoMoveSchema,
+  type UnoCard,
+  type UnoCardColor,
+  type UnoCardValue,
+  type UnoColor,
+  type UnoConfig,
+  type UnoDirection,
+  type UnoLegalActions,
+  type UnoMove,
+  type UnoPlayerState,
+  type UnoPlayerView,
+  type UnoState,
+  type UnoView,
+} from './types';
+import { computeUnoLegalActions, getUnoView } from './view';
+
+export function getUnoResult(state: UnoState): GameResult | null {
+  return state.result ? { ...state.result } : null;
+}
+
+export const unoPlugin: GamePlugin<UnoConfig, UnoState, UnoMove, UnoView> = {
+  meta: UNO_META,
+  configSchema: UnoConfigSchema,
+  moveSchema: UnoMoveSchema,
+  createInitialState: createInitialUnoState,
+  getTimerTargetPlayerId: getUnoTimerTargetPlayerId,
+  validateMove: validateUnoMove,
+  applyMove: applyUnoMove,
+  applyTimeoutOrSkip: applyUnoTimeoutOrSkip,
+  handlePlayerRemoved: handleUnoPlayerRemoved,
+  getView: getUnoView,
+  getResult: getUnoResult,
+};
+
+export {
+  UNO_ACTION_VALUES,
+  UNO_COLORS,
+  UNO_INITIAL_HAND_SIZE,
+  UNO_META,
+  UNO_NUMBER_VALUES,
+  UNO_VALUES,
+  UNO_WILD_VALUES,
+  UnoConfigSchema,
+  UnoMoveSchema,
+  applyUnoMove,
+  applyUnoTimeoutOrSkip,
+  canJumpInUnoCard,
+  canPlayUnoCard,
+  chooseWildColor,
+  cloneUnoState,
+  computeUnoLegalActions,
+  createInitialUnoState,
+  createUnoDeck,
+  drawCardsFromPile,
+  getActiveUnoPlayers,
+  getNextActiveUnoPlayerId,
+  getTopDiscardCard,
+  getUnoTimerTargetPlayerId,
+  getUnoView,
+  handleUnoPlayerRemoved,
+  isWildUnoCard,
+  pickBestPlayableUnoCard,
+  shuffleUnoCards,
+  validateUnoMove,
+  type UnoCard,
+  type UnoCardColor,
+  type UnoCardValue,
+  type UnoColor,
+  type UnoConfig,
+  type UnoDirection,
+  type UnoLegalActions,
+  type UnoMove,
+  type UnoPlayerState,
+  type UnoPlayerView,
+  type UnoState,
+  type UnoView,
+};

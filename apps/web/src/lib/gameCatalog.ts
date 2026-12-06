@@ -1,0 +1,168 @@
+import type { DurakDeckSize, GameId, TurnTimerOption } from '@boardgame/shared';
+
+export interface CatalogGameItem {
+  id: GameId;
+  titleUk: string;
+  playersPillUk: string;
+  minPlayers: number;
+  maxPlayers: number;
+  summaryUk: string;
+  rulesHighlightsUk: readonly string[];
+}
+
+export const CATALOG_GAME_ORDER: readonly GameId[] = [
+  'checkers',
+  'durak',
+  'battleship',
+  'chess',
+  'uno',
+  'domino',
+  'memory',
+];
+
+export const CATALOG_GAMES: Record<GameId, CatalogGameItem> = {
+  checkers: {
+    id: 'checkers',
+    titleUk: 'Шашки',
+    playersPillUk: '2 гравці',
+    minPlayers: 2,
+    maxPlayers: 2,
+    summaryUk:
+      'Класична дуель або Піддавки на дерев’яній дошці 8×8 з обов’язковим взяттям і дамками.',
+    rulesHighlightsUk: [
+      'Режими на вибір: Класичні шашки або Піддавки',
+      'Обов’язкове взяття та ланцюгові стрибки за один хід',
+      'Дамка рухається та б’є по всій діагоналі',
+    ],
+  },
+  durak: {
+    id: 'durak',
+    titleUk: 'Дурень',
+    playersPillUk: '2–6 гравців',
+    minPlayers: 2,
+    maxPlayers: 6,
+    summaryUk:
+      'Підкидний, перевідний, командний 2 на 2, із сусідами або 2 Джокерами на 36 чи 52 карти.',
+    rulesHighlightsUk: [
+      'Колода 36 або 52 карти з відкритим козирем під стосом',
+      'Гнучкі режими: Перевідний, 2 на 2, Тільки сусіди, 2 Джокери',
+      'Добір до 6 карт після кожного раунду до вичерпання колоди',
+    ],
+  },
+  battleship: {
+    id: 'battleship',
+    titleUk: 'Морський бій',
+    playersPillUk: '2 гравці',
+    minPlayers: 2,
+    maxPlayers: 2,
+    summaryUk:
+      'Класична морська дуель на полі 10×10 із прихованим флотом та серією пострілів.',
+    rulesHighlightsUk: [
+      'Класичний флот із 10 кораблів (4, 3, 2 та 1 палуба)',
+      'Кораблі не торкаються один одного навіть кутами',
+      'Влучний постріл дає право на додатковий хід',
+    ],
+  },
+  chess: {
+    id: 'chess',
+    titleUk: 'Шахи',
+    playersPillUk: '2 гравці',
+    minPlayers: 2,
+    maxPlayers: 2,
+    summaryUk:
+      'Класичні шахи 8×8 за правилами FIDE з рокіровкою, шахом, матом і перетворенням пішака.',
+    rulesHighlightsUk: [
+      'Повні правила FIDE: рокіровка, взяття на проході, перетворення',
+      'Підсвітка легальних ходів та попередження про шах',
+      'Автоматичне визначення мату, пату й нічиєї',
+    ],
+  },
+  uno: {
+    id: 'uno',
+    titleUk: 'UNO',
+    playersPillUk: '2–8 гравців',
+    minPlayers: 2,
+    maxPlayers: 8,
+    summaryUk:
+      'Динамічна карткова гра для компанії зі зміною напрямку, +2/+4, 7–0 та Jump-In!',
+    rulesHighlightsUk: [
+      'Класична колода зі 108 карт: хід за кольором, номіналом або дикою картою',
+      'Режими: складання +2/+4, «7–0», тягни до придатної, Jump-In',
+      'Натисніть «UNO!», коли лишається 1 карта, щоб уникнути штрафу +2',
+    ],
+  },
+  domino: {
+    id: 'domino',
+    titleUk: 'Доміно',
+    playersPillUk: '2–4 гравці',
+    minPlayers: 2,
+    maxPlayers: 4,
+    summaryUk:
+      'Затишна класика з 28 кісток: викладайте ланцюжок за номіналом і першим звільніть руку.',
+    rulesHighlightsUk: [
+      'Набір із 28 кісток (0–6), по 7 кісток на старті партії',
+      'Добір із базару, якщо немає підходящої кістки на руках',
+      'Перемагає перший без кісток або з найменшою сумою при «рибі»',
+    ],
+  },
+  memory: {
+    id: 'memory',
+    titleUk: 'Меморі із совами',
+    playersPillUk: '2–4 гравці',
+    minPlayers: 2,
+    maxPlayers: 4,
+    summaryUk:
+      'Тепла гра на пам’ять із піксельними совами: відкривайте пари карток і збирайте найбільше збігів.',
+    rulesHighlightsUk: [
+      'Поле з парними картками милих піксельних сов',
+      'Знайдена пара приносить бал і дає право на додатковий хід',
+      'Перемагає гравець із найбільшою кількістю зібраних пар',
+    ],
+  },
+};
+
+export function formatTurnTimerLabel(sec: TurnTimerOption): string {
+  return sec === 0 ? 'Без ліміту' : `${sec} с`;
+}
+
+function readConfigBool(gameConfig: unknown, key: string, fallback = false): boolean {
+  if (gameConfig === null || typeof gameConfig !== 'object' || !(key in gameConfig)) {
+    return fallback;
+  }
+  const value = (gameConfig as Record<string, unknown>)[key];
+  return typeof value === 'boolean' ? value : fallback;
+}
+
+export function isTransferableDurakConfig(gameId: GameId, gameConfig: unknown): boolean {
+  return gameId === 'durak' && readConfigBool(gameConfig, 'transferable', false);
+}
+
+export function getDurakDeckSize(gameId: GameId, gameConfig: unknown): DurakDeckSize {
+  if (gameId !== 'durak' || gameConfig === null || typeof gameConfig !== 'object') {
+    return 36;
+  }
+  return (gameConfig as Record<string, unknown>).deckSize === 52 ? 52 : 36;
+}
+
+export function isUnoStackingEnabled(gameId: GameId, gameConfig: unknown): boolean {
+  return gameId === 'uno' && readConfigBool(gameConfig, 'stacking', true);
+}
+
+export function getRoomModeBadgesUk(gameId: GameId, gameConfig: unknown): string[] {
+  const badges: string[] = [];
+  if (gameId === 'checkers') {
+    if (readConfigBool(gameConfig, 'giveaway')) badges.push('Піддавки');
+  } else if (gameId === 'durak') {
+    if (readConfigBool(gameConfig, 'transferable')) badges.push('Перевідний');
+    if (getDurakDeckSize(gameId, gameConfig) === 52) badges.push('52 карти');
+    if (readConfigBool(gameConfig, 'teamMode')) badges.push('2 на 2');
+    if (readConfigBool(gameConfig, 'neighborsOnly')) badges.push('Тільки сусіди');
+    if (readConfigBool(gameConfig, 'jokers')) badges.push('2 Джокери');
+  } else if (gameId === 'uno') {
+    if (readConfigBool(gameConfig, 'stacking', true)) badges.push('+2/+4 стек');
+    if (readConfigBool(gameConfig, 'sevenZero')) badges.push('7–0');
+    if (readConfigBool(gameConfig, 'drawUntilPlayable')) badges.push('До придатної');
+    if (readConfigBool(gameConfig, 'jumpIn')) badges.push('Jump-In');
+  }
+  return badges;
+}

@@ -17,11 +17,66 @@
 }
 
 @layer base {
+  html {
+    color-scheme: light;
+    caret-color: var(--terracotta);
+    -webkit-tap-highlight-color: rgba(196, 93, 62, 0.14);
+  }
+
   body {
     background-color: var(--bg-canvas);
+    background-image:
+      radial-gradient(circle at 50% 0%, rgba(255, 253, 248, 0.72), transparent 70%),
+      repeating-linear-gradient(
+        0deg,
+        rgba(143, 106, 74, 0.022) 0px,
+        rgba(143, 106, 74, 0.022) 1px,
+        transparent 1px,
+        transparent 4px
+      ),
+      repeating-linear-gradient(
+        90deg,
+        rgba(143, 106, 74, 0.018) 0px,
+        rgba(143, 106, 74, 0.018) 1px,
+        transparent 1px,
+        transparent 4px
+      );
     color: var(--text-primary);
     font-family: var(--font-manrope), system-ui, sans-serif;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
+
+  ::selection {
+    background-color: rgba(196, 93, 62, 0.2);
+    color: var(--text-primary);
+  }
+
+  :focus-visible {
+    outline: 2px solid rgba(196, 93, 62, 0.65);
+    outline-offset: 2px;
+  }
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #D3C3AA transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+  background-color: #D3C3AA;
+  border-radius: 9999px;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background-color: #BDA88B;
 }

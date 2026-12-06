@@ -1,16 +1,35 @@
-import { GAME_IDS } from '@boardgame/shared';
+'use client';
+
+import { useState } from 'react';
+import type { GameId } from '@boardgame/shared';
+import { PortalHeader } from '@/components/portal/PortalHeader';
+import { CatalogCards } from '@/components/portal/CatalogCards';
+import { CreateRoomModal } from '@/components/portal/CreateRoomModal';
 
 export default function HomePage(): JSX.Element {
+  const [selectedGame, setSelectedGame] = useState<GameId | null>(null);
+
   return (
-    <main className="mx-auto flex min-h-screen max-w-2xl flex-col items-center justify-center px-6 py-12 text-center">
-      <div className="rounded-2xl border border-borderWarm bg-surface p-8 shadow-sm">
-        <h1 className="font-serif text-3xl font-semibold text-textPrimary">
-          Вечір настільних ігор
-        </h1>
-        <p className="mt-3 text-base text-textMuted">
-          Оберіть гру ({GAME_IDS.join(', ')}) та запросіть друзів за спільний стіл.
-        </p>
-      </div>
-    </main>
+    <div className="flex min-h-[100dvh] flex-col">
+      <PortalHeader />
+
+      <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col items-center justify-center px-4 pb-16 pt-10 sm:px-8 sm:pt-14">
+        <div className="mb-10 max-w-xl text-center sm:mb-12">
+          <h1 className="font-serif text-4xl font-medium tracking-tight text-textPrimary sm:text-5xl">
+            Оберіть гру
+          </h1>
+          <p className="mt-3 text-base leading-relaxed text-textMuted sm:text-lg">
+            Затишний простір для партій із друзями без реєстрації
+          </p>
+        </div>
+
+        <CatalogCards onSelectGame={setSelectedGame} />
+      </main>
+
+      <CreateRoomModal
+        gameId={selectedGame}
+        onClose={() => setSelectedGame(null)}
+      />
+    </div>
   );
 }

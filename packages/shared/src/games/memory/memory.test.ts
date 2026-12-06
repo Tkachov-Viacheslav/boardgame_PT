@@ -1,0 +1,202 @@
+import { describe, expect, it } from 'vitest';
+import type { PlayerInfo } from '../../types';
+import {
+  MEMORY_CARD_COUNT,
+  MEMORY_META,
+  MEMORY_OWL_NAMES_UK,
+  MEMORY_TOTAL_PAIRS,
+  memoryPlugin,
+  type MemoryState,
+} from './index';
+
+function makePlayers(count: number): PlayerInfo[] {
+  return Array.from({ length: count }, (_, idx) => ({
+    id: `p${idx + 1}`,
+    nickname: `Гравець ${idx + 1}`,
+    avatarSeed: `seed-${idx + 1}`,
+  }));
+}
+
+function createSeededRng(seed = 42): () => number {
+  let state = seed >>> 0;
+  return () => {
+    state = (1664525 * state + 1013904223) >>> 0;
+    return state / 0x100000000;
+  };
+}
+
+function findPairIndices(state: MemoryState, owlId: number): [number, number] {
+  const found = state.cards.filter((c) => c.owlId === owlId).map((c) => c.index);
+  return [found[0], found[1]];
+}
+
+function findMismatchPair(state: MemoryState): [number, number] {
+  const first = state.cards.find((c) => c.matchedBy === null)!;
+  const second = state.cards.find((c) => c.matchedBy === null && c.owlId !== first.owlId)!;
+  return [first.index, second.index];
+}
+
+describe('memoryPlugin — setup & shuffle', () => {
+  it('exposes valid meta, owl catalog, and rejects invalid player counts', () => {
+    expect(MEMORY_META.id).toBe('memory');
+    expect(MEMORY_OWL_NAMES_UK).toHaveLength(MEMORY_TOTAL_PAIRS);
+    expect(() => memoryPlugin.createInitialState(makePlayers(1), {})).toThrow();
+    expect(() => memoryPlugin.createInitialState(makePlayers(5), {})).toThrow();
+  });
+
+  it('creates 16 shuffled cards with exactly 2 copies of each owlId 0..7', () => {
+    const state = memoryPlugin.createInitialState(makePlayers(2), {}, createSeededRng(7));
+    expect(state.cards).toHaveLength(MEMORY_CARD_COUNT);
+    const counts = new Map<number, number>();
+    for (const card of state.cards) {
+      counts.set(card.owlId, (counts.get(card.owlId) ?? 0) + 1);
+      expect(card.matchedBy).toBeNull();
+    }
+    expect(counts.size).toBe(MEMORY_TOTAL_PAIRS);
+    for (let owlId = 0; owlId < MEMORY_TOTAL_PAIRS; owlId += 1) {
+      expect(counts.get(owlId)).toBe(2);
+    }
+  });
+});
+
+describe('memoryPlugin — turns, matches & mismatches', () => {
+  it('keeps turn and increments score on match, and rejects duplicate/matched flips', () => {
+    let state = memoryPlugin.createInitialState(makePlayers(2), {}, createSeededRng(11));
+    const [a, b] = findPairIndices(state, 0);
+
+    state = memoryPlugin.applyMove(state, 'p1', { type: 'flip', index: a });
+    expect(state.currentFlips).toEqual([a]);
+    expect(state.activePlayerId).toBe('p1');
+    expect(memoryPlugin.validateMove(state, 'p1', { type: 'flip', index: a }).valid).toBe(false);
+    expect(memoryPlugin.validateMove(state, 'p2', { type: 'flip', index: b }).valid).toBe(false);
+
+    state = memoryPlugin.applyMove(state, 'p1', { type: 'flip', index: b });
+    expect(state.activePlayerId).toBe('p1');
+    expect(state.currentFlips).toEqual([]);
+    expect(state.matchedPairs).toBe(1);
+    expect(state.players[0].score).toBe(1);
+    expect(state.lastMatch).toEqual({ playerId: 'p1', owlId: 0, indices: [a, b] });
+    expect(memoryPlugin.validateMove(state, 'p1', { type: 'flip', index: a }).valid).toBe(false);
+  });
+
+  it('records lastMismatch with turnSeq and switches turn on mismatch', () => {
+    let state = memoryPlugin.createInitialState(makePlayers(3), {}, createSeededRng(19));
+    const [a, b] = findMismatchPair(state);
+
+    state = memoryPlugin.applyMove(state, 'p1', { type: 'flip', index: a });
+    state = memoryPlugin.applyMove(state, 'p1', { type: 'flip', index: b });
+
+    expect(state.activePlayerId).toBe('p2');
+    expect(state.currentFlips).toEqual([]);
+    expect(state.lastMismatch).toEqual({
+      playerId: 'p1',
+      cards: [
+        { index: a, owlId: state.cards[a].owlId },
+        { index: b, owlId: state.cards[b].owlId },
+      ],
+      turnSeq: 1,
+    });
+
+    // Next player's first flip clears lastMismatch
+    const nextState = memoryPlugin.applyMove(state, 'p2', { type: 'flip', index: a });
+    expect(nextState.lastMismatch).toBeNull();
+  });
+});
+
+describe('memoryPlugin — finish win & draw', () => {
+  it('declares winner with highest score when all 8 pairs are matched', () => {
+    let state = memoryPlugin.createInitialState(makePlayers(2), {}, createSeededRng(23));
+    for (let owlId = 0; owlId < MEMORY_TOTAL_PAIRS; owlId += 1) {
+      const [a, b] = findPairIndices(state, owlId);
+      state = memoryPlugin.applyMove(state, 'p1', { type: 'flip', index: a });
+      state = memoryPlugin.applyMove(state, 'p1', { type: 'flip', index: b });
+    }
+    expect(state.matchedPairs).toBe(MEMORY_TOTAL_PAIRS);
+    expect(memoryPlugin.getTimerTargetPlayerId(state)).toBeNull();
+    expect(memoryPlugin.getResult(state)).toMatchObject({ status: 'win', winnerId: 'p1' });
+  });
+
+  it('declares draw when top players tie for first place (4-4)', () => {
+    let state = memoryPlugin.createInitialState(makePlayers(2), {}, createSeededRng(29));
+    for (let owlId = 0; owlId < 4; owlId += 1) {
+      const [a, b] = findPairIndices(state, owlId);
+      state = memoryPlugin.applyMove(state, 'p1', { type: 'flip', index: a });
+      state = memoryPlugin.applyMove(state, 'p1', { type: 'flip', index: b });
+    }
+    const [m1, m2] = findMismatchPair(state);
+    state = memoryPlugin.applyMove(state, 'p1', { type: 'flip', index: m1 });
+    state = memoryPlugin.applyMove(state, 'p1', { type: 'flip', index: m2 });
+    expect(state.activePlayerId).toBe('p2');
+
+    for (let owlId = 4; owlId < MEMORY_TOTAL_PAIRS; owlId += 1) {
+      const [a, b] = findPairIndices(state, owlId);
+      state = memoryPlugin.applyMove(state, 'p2', { type: 'flip', index: a });
+      state = memoryPlugin.applyMove(state, 'p2', { type: 'flip', index: b });
+    }
+    expect(memoryPlugin.getResult(state)?.status).toBe('draw');
+  });
+});
+
+describe('memoryPlugin — timeout bot & player removal', () => {
+  it('completes a full turn on timeout from 0 flips and from 1 flip', () => {
+    const initial = memoryPlugin.createInitialState(makePlayers(2), {}, createSeededRng(31));
+    const fromZero = memoryPlugin.applyTimeoutOrSkip(initial, 'p1');
+    expect(fromZero.nextState.currentFlips).toEqual([]);
+    expect(fromZero.nextState.turnSeq).toBe(1);
+
+    const afterOne = memoryPlugin.applyMove(initial, 'p1', { type: 'flip', index: 0 });
+    const fromOne = memoryPlugin.applyTimeoutOrSkip(afterOne, 'p1');
+    expect(fromOne.nextState.currentFlips).toEqual([]);
+    expect(fromOne.nextState.turnSeq).toBe(1);
+  });
+
+  it('handles player removal by advancing turn in 3p and technical win in 2p', () => {
+    let state3 = memoryPlugin.createInitialState(makePlayers(3), {}, createSeededRng(37));
+    state3 = memoryPlugin.applyMove(state3, 'p1', { type: 'flip', index: 0 });
+    const removedActive = memoryPlugin.handlePlayerRemoved(state3, 'p1');
+    expect(removedActive.nextState.players[0].isRemoved).toBe(true);
+    expect(removedActive.nextState.currentFlips).toEqual([]);
+    expect(removedActive.nextState.activePlayerId).toBe('p2');
+    expect(removedActive.nextState.result).toBeNull();
+
+    const state2 = memoryPlugin.createInitialState(makePlayers(2), {}, createSeededRng(41));
+    const techWin = memoryPlugin.handlePlayerRemoved(state2, 'p1');
+    expect(techWin.nextState.result).toMatchObject({ status: 'win', winnerId: 'p2' });
+    expect(memoryPlugin.getTimerTargetPlayerId(techWin.nextState)).toBeNull();
+  });
+});
+
+describe('memoryPlugin — strict getView privacy', () => {
+  it('never leaks owlId of unflipped unmatched cards and scopes canFlipIndices', () => {
+    let state = memoryPlugin.createInitialState(makePlayers(2), {}, createSeededRng(53));
+    const [m1, m2] = findMismatchPair(state);
+    state = memoryPlugin.applyMove(state, 'p1', { type: 'flip', index: m1 });
+
+    const p1View = memoryPlugin.getView(state, 'p1', 'player');
+    const p2View = memoryPlugin.getView(state, 'p2', 'player');
+    const specView = memoryPlugin.getView(state, 'spec', 'spectator');
+
+    expect(p1View.cards[m1].isRevealed).toBe(true);
+    expect(p1View.cards[m1].owlId).toBe(state.cards[m1].owlId);
+    expect(p1View.canFlipIndices).toHaveLength(MEMORY_CARD_COUNT - 1);
+    expect(p1View.canFlipIndices).not.toContain(m1);
+    expect(p2View.canFlipIndices).toEqual([]);
+    expect(specView.canFlipIndices).toEqual([]);
+
+    for (const card of p1View.cards) {
+      if (card.index !== m1) {
+        expect(card.isRevealed).toBe(false);
+        expect(card.owlId).toBeNull();
+      }
+    }
+
+    // After mismatch, cards stay hidden in view.cards while lastMismatch carries both owls
+    state = memoryPlugin.applyMove(state, 'p1', { type: 'flip', index: m2 });
+    const afterMismatch = memoryPlugin.getView(state, 'p2', 'player');
+    expect(afterMismatch.lastMismatch?.cards).toHaveLength(2);
+    for (const card of afterMismatch.cards) {
+      expect(card.owlId).toBeNull();
+      expect(card.isRevealed).toBe(false);
+    }
+  });
+});

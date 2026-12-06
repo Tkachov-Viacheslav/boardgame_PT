@@ -1,0 +1,162 @@
+'use client';
+
+import type { DurakCard, DurakSuit } from '@boardgame/shared';
+import { Eye } from 'lucide-react';
+import { cn } from '@/lib/cn';
+import { PlayerHandFan } from './PlayerHandFan';
+
+export interface DurakActionBarProps {
+  isSpectator: boolean;
+  cards: DurakCard[];
+  trumpSuit: DurakSuit;
+  playableCardIds: Set<string>;
+  transferableCardIds: Set<string>;
+  selectedCardId: string | null;
+  isInteractive: boolean;
+  passLabel: string;
+  canPass: boolean;
+  canTake: boolean;
+  canTransferSelected: boolean;
+  onCardTap: (card: DurakCard) => void;
+  onPass: () => void;
+  onTake: () => void;
+  onTransfer: () => void;
+}
+
+interface ActionButtonProps {
+  label: string;
+  enabled: boolean;
+  tone: 'olive' | 'terracotta' | 'amber';
+  fullFlex?: boolean;
+  onClick: () => void;
+}
+
+function ActionButton({
+  label,
+  enabled,
+  tone,
+  fullFlex = false,
+  onClick,
+}: ActionButtonProps): JSX.Element {
+  const toneClass =
+    tone === 'olive'
+      ? enabled
+        ? 'bg-[#56704F] hover:bg-[#496043]'
+        : 'bg-[#56704F] cursor-not-allowed opacity-40'
+      : tone === 'amber'
+        ? enabled
+          ? 'bg-[#B57B3E] hover:bg-[#9D6832] ring-2 ring-[#FFFDF8]/70'
+          : 'bg-[#B57B3E] cursor-not-allowed opacity-40'
+        : enabled
+          ? 'bg-[#C45D3E] hover:bg-[#AE4E31]'
+          : 'bg-[#C45D3E] cursor-not-allowed opacity-40';
+
+  return (
+    <button
+      type="button"
+      disabled={!enabled}
+      onClick={onClick}
+      className={cn(
+        'min-h-[44px] rounded-xl px-5 py-2.5 text-sm font-bold text-[#FFFDF8] shadow-sm transition active:scale-[0.98] sm:min-w-[144px] sm:text-base',
+        toneClass,
+        fullFlex && 'flex-1',
+      )}
+    >
+      {label}
+    </button>
+  );
+}
+
+interface PrimaryActionInput {
+  canTransferSelected: boolean;
+  canTake: boolean;
+  canPass: boolean;
+  passLabel: string;
+  onTransfer: () => void;
+  onTake: () => void;
+  onPass: () => void;
+}
+
+function resolvePrimaryAction({
+  canTransferSelected,
+  canTake,
+  canPass,
+  passLabel,
+  onTransfer,
+  onTake,
+  onPass,
+}: PrimaryActionInput): Omit<ActionButtonProps, 'fullFlex'> {
+  if (canTransferSelected) {
+    return { label: '⇄ Перевести', enabled: true, tone: 'amber', onClick: onTransfer };
+  }
+  if (canTake) {
+    return { label: 'Взяти', enabled: true, tone: 'terracotta', onClick: onTake };
+  }
+  if (canPass) {
+    return { label: passLabel, enabled: true, tone: 'olive', onClick: onPass };
+  }
+  return { label: passLabel, enabled: false, tone: 'olive', onClick: onPass };
+}
+
+export function DurakActionBar({
+  isSpectator,
+  cards,
+  trumpSuit,
+  playableCardIds,
+  transferableCardIds,
+  selectedCardId,
+  isInteractive,
+  passLabel,
+  canPass,
+  canTake,
+  canTransferSelected,
+  onCardTap,
+  onPass,
+  onTake,
+  onTransfer,
+}: DurakActionBarProps): JSX.Element {
+  if (isSpectator) {
+    return (
+      <div className="mt-1.5 flex shrink-0 items-center justify-center gap-2 rounded-2xl border border-[#E2D6C1] bg-[#FFFDF8]/85 px-4 py-2.5 text-xs font-semibold text-[#7A6A58] sm:mt-2.5 sm:text-sm">
+        <Eye className="h-4 w-4 text-[#56704F]" />
+        <span>Режим глядача — карти гравців приховані</span>
+      </div>
+    );
+  }
+
+  const primaryAction = resolvePrimaryAction({
+    canTransferSelected,
+    canTake,
+    canPass,
+    passLabel,
+    onTransfer,
+    onTake,
+    onPass,
+  });
+
+  return (
+    <div className="flex shrink-0 flex-col sm:-mt-5 sm:flex-row sm:items-end sm:justify-between sm:gap-4 sm:px-3">
+      <div className="hidden shrink-0 lg:block lg:w-[260px]" aria-hidden="true" />
+
+      <div className="min-w-0 flex-1">
+        <PlayerHandFan
+          cards={cards}
+          trumpSuit={trumpSuit}
+          playableCardIds={playableCardIds}
+          transferableCardIds={transferableCardIds}
+          selectedCardId={selectedCardId}
+          isInteractive={isInteractive}
+          onCardTap={onCardTap}
+        />
+      </div>
+
+      <div className="hidden shrink-0 pb-2 sm:block">
+        <ActionButton {...primaryAction} />
+      </div>
+
+      <div className="flex w-full px-1 pb-0.5 pt-1 sm:hidden">
+        <ActionButton {...primaryAction} fullFlex />
+      </div>
+    </div>
+  );
+}

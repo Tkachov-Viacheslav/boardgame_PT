@@ -1,0 +1,15 @@
+.git
+.gitignore
+node_modules
+**/node_modules
+apps/web
+**/.next
+**/dist
+**/coverage
+.env*
+**/*.test.ts
+**/*.spec.ts
+*.tsbuildinfo
+*.log
+.DS_Store
+README.md

@@ -1,4 +1,11 @@
 import type { GameId, GameMeta, GamePlugin } from '../types';
+import { battleshipPlugin } from './battleship';
+import { checkersPlugin } from './checkers';
+import { chessPlugin } from './chess';
+import { dominoPlugin } from './domino';
+import { durakPlugin } from './durak';
+import { memoryPlugin } from './memory';
+import { unoPlugin } from './uno';
 
 export const GAME_REGISTRY = new Map<GameId, GamePlugin>();
 
@@ -28,3 +35,11 @@ export function requireGamePlugin(gameId: GameId): GamePlugin {
 export function listGameMetas(): GameMeta[] {
   return Array.from(GAME_REGISTRY.values(), (plugin) => plugin.meta);
 }
+
+registerGamePlugin(checkersPlugin);
+registerGamePlugin(durakPlugin);
+registerGamePlugin(battleshipPlugin);
+registerGamePlugin(chessPlugin);
+registerGamePlugin(unoPlugin);
+registerGamePlugin(dominoPlugin);
+registerGamePlugin(memoryPlugin);

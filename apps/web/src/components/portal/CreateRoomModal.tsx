@@ -1,0 +1,304 @@
+'use client';
+
+import { useEffect, useState, type FormEvent } from 'react';
+import { useRouter } from 'next/navigation';
+import { AnimatePresence, motion } from 'framer-motion';
+import { Clock, SlidersHorizontal, X } from 'lucide-react';
+import {
+  DURAK_DECK_SIZES,
+  NicknameSchema,
+  TURN_TIMER_OPTIONS,
+  type DurakDeckSize,
+  type GameId,
+  type TurnTimerOption,
+} from '@boardgame/shared';
+import { cn } from '@/lib/cn';
+import { CATALOG_GAMES, formatTurnTimerLabel, type CatalogGameItem } from '@/lib/gameCatalog';
+import { getStoredNickname } from '@/lib/session';
+import { createRoomViaSocket } from '@/lib/socketClient';
+
+export interface CreateRoomModalProps {
+  gameId: GameId | null;
+  onClose: () => void;
+}
+
+interface ModeOptionsState {
+  giveaway: boolean;
+  transferable: boolean;
+  deckSize: DurakDeckSize;
+  teamMode: boolean;
+  neighborsOnly: boolean;
+  jokers: boolean;
+  stacking: boolean;
+  sevenZero: boolean;
+  drawUntilPlayable: boolean;
+  jumpIn: boolean;
+}
+
+const DEFAULT_MODE_OPTIONS: ModeOptionsState = {
+  giveaway: false,
+  transferable: false,
+  deckSize: 36,
+  teamMode: false,
+  neighborsOnly: false,
+  jokers: false,
+  stacking: true,
+  sevenZero: false,
+  drawUntilPlayable: false,
+  jumpIn: false,
+};
+
+function ModeChip({
+  active,
+  label,
+  tone = 'olive',
+  onClick,
+}: {
+  active: boolean;
+  label: string;
+  tone?: 'olive' | 'terracotta';
+  onClick: () => void;
+}): JSX.Element {
+  const activeStyle =
+    tone === 'olive'
+      ? 'border-olive bg-olive text-surface shadow-sm'
+      : 'border-terracotta bg-terracotta text-surface shadow-sm';
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={cn(
+        'rounded-xl border px-3 py-1.5 text-xs font-semibold transition sm:text-sm',
+        active ? activeStyle : 'border-borderWarm bg-canvas/70 text-textPrimary hover:bg-table/70',
+      )}
+    >
+      {label}
+    </button>
+  );
+}
+
+function GameModeSelectors({
+  gameId,
+  opts,
+  onPatch,
+}: {
+  gameId: GameId;
+  opts: ModeOptionsState;
+  onPatch: (patch: Partial<ModeOptionsState>) => void;
+}): JSX.Element | null {
+  if (gameId === 'checkers') {
+    return (
+      <div>
+        <span className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-textMuted">
+          <SlidersHorizontal className="h-3.5 w-3.5" />
+          Режим гри
+        </span>
+        <div className="mt-2 grid grid-cols-2 gap-2">
+          <ModeChip active={!opts.giveaway} tone="terracotta" label="Класичні" onClick={() => onPatch({ giveaway: false })} />
+          <ModeChip active={opts.giveaway} tone="olive" label="Піддавки" onClick={() => onPatch({ giveaway: true })} />
+        </div>
+      </div>
+    );
+  }
+  if (gameId === 'durak') {
+    return (
+      <div className="space-y-3">
+        <div>
+          <span className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-textMuted">
+            <SlidersHorizontal className="h-3.5 w-3.5" />
+            Режим та колода
+          </span>
+          <div className="mt-2 grid grid-cols-2 gap-2">
+            <ModeChip active={!opts.transferable} tone="terracotta" label="Підкидний" onClick={() => onPatch({ transferable: false })} />
+            <ModeChip active={opts.transferable} tone="olive" label="Перевідний" onClick={() => onPatch({ transferable: true })} />
+            {DURAK_DECK_SIZES.map((size) => (
+              <ModeChip key={size} active={opts.deckSize === size} tone="terracotta" label={size === 36 ? '36 карт' : '52 карти'} onClick={() => onPatch({ deckSize: size })} />
+            ))}
+          </div>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <ModeChip active={opts.teamMode} label="2 на 2 (4 гравці)" onClick={() => onPatch({ teamMode: !opts.teamMode })} />
+          <ModeChip active={opts.neighborsOnly} label="Тільки сусіди" onClick={() => onPatch({ neighborsOnly: !opts.neighborsOnly })} />
+          <ModeChip active={opts.jokers} label="Із 2 Джокерами" onClick={() => onPatch({ jokers: !opts.jokers })} />
+        </div>
+      </div>
+    );
+  }
+  if (gameId === 'uno') {
+    return (
+      <div>
+        <span className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-textMuted">
+          <SlidersHorizontal className="h-3.5 w-3.5" />
+          Правила UNO
+        </span>
+        <div className="mt-2 flex flex-wrap gap-2">
+          <ModeChip active={opts.stacking} label="Складання +2/+4" onClick={() => onPatch({ stacking: !opts.stacking })} />
+          <ModeChip active={opts.sevenZero} label="Режим «7–0»" onClick={() => onPatch({ sevenZero: !opts.sevenZero })} />
+          <ModeChip active={opts.drawUntilPlayable} label="Тягни до придатної" onClick={() => onPatch({ drawUntilPlayable: !opts.drawUntilPlayable })} />
+          <ModeChip active={opts.jumpIn} label="Jump-In" onClick={() => onPatch({ jumpIn: !opts.jumpIn })} />
+        </div>
+      </div>
+    );
+  }
+  return null;
+}
+
+function buildGameConfig(gameId: GameId, o: ModeOptionsState): Record<string, unknown> | undefined {
+  if (gameId === 'checkers') return { giveaway: o.giveaway };
+  if (gameId === 'durak') {
+    return {
+      transferable: o.transferable,
+      deckSize: o.deckSize,
+      teamMode: o.teamMode,
+      neighborsOnly: o.neighborsOnly,
+      jokers: o.jokers,
+    };
+  }
+  if (gameId === 'uno') {
+    return {
+      stacking: o.stacking,
+      sevenZero: o.sevenZero,
+      drawUntilPlayable: o.drawUntilPlayable,
+      jumpIn: o.jumpIn,
+    };
+  }
+  return undefined;
+}
+
+function CreateRoomDialogCard({ game, onClose }: { game: CatalogGameItem; onClose: () => void }): JSX.Element {
+  const router = useRouter();
+  const [nickname, setNickname] = useState<string>(() => getStoredNickname());
+  const [turnTimerSec, setTurnTimerSec] = useState<TurnTimerOption>(60);
+  const [opts, setOpts] = useState<ModeOptionsState>(DEFAULT_MODE_OPTIONS);
+  const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
+  const [errorUk, setErrorUk] = useState<string | null>(null);
+
+  useEffect(() => {
+    setNickname((prev) => prev || getStoredNickname());
+    setOpts(DEFAULT_MODE_OPTIONS);
+    setErrorUk(null);
+    setIsSubmitting(false);
+  }, [game.id]);
+
+  const handleSubmit = async (e: FormEvent<HTMLFormElement>): Promise<void> => {
+    e.preventDefault();
+    if (isSubmitting) return;
+    const parsedNick = NicknameSchema.safeParse(nickname);
+    if (!parsedNick.success) {
+      setErrorUk(parsedNick.error.issues[0]?.message ?? 'Введіть нікнейм');
+      return;
+    }
+    setErrorUk(null);
+    setIsSubmitting(true);
+    const gameConfig = buildGameConfig(game.id, opts);
+    const res = await createRoomViaSocket({
+      nickname: parsedNick.data,
+      gameId: game.id,
+      turnTimerSec,
+      ...(gameConfig ? { gameConfig } : {}),
+    });
+    if (!res.ok) {
+      setIsSubmitting(false);
+      setErrorUk(res.errorUk);
+      return;
+    }
+    router.push(`/room/${res.code}`);
+  };
+
+  return (
+    <motion.div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="create-room-title"
+      initial={{ opacity: 0, y: 12, scale: 0.98 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      exit={{ opacity: 0, y: 8, scale: 0.98 }}
+      transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+      onClick={(e) => e.stopPropagation()}
+      className="max-h-[92dvh] w-full max-w-md overflow-y-auto rounded-3xl border border-borderWarm bg-surface p-6 shadow-[0_24px_60px_-15px_rgba(58,44,32,0.3)] sm:p-7"
+    >
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <div className="flex items-center gap-2.5">
+            <h2 id="create-room-title" className="font-serif text-2xl font-semibold text-textPrimary">
+              {game.titleUk}
+            </h2>
+            <span className="rounded-lg border border-borderWarm bg-canvas px-2.5 py-0.5 text-xs font-semibold text-textMuted">
+              {game.playersPillUk}
+            </span>
+          </div>
+          <p className="mt-1 text-sm text-textMuted">{game.summaryUk}</p>
+        </div>
+        <button type="button" onClick={onClose} aria-label="Закрити вікно" className="rounded-xl p-1.5 text-textMuted transition hover:bg-table hover:text-textPrimary">
+          <X className="h-5 w-5" />
+        </button>
+      </div>
+
+      <form onSubmit={(e) => void handleSubmit(e)} className="mt-5 space-y-4">
+        <div>
+          <label htmlFor="creator-nickname" className="block text-xs font-semibold uppercase tracking-wide text-textMuted">
+            Ваш нікнейм за столом
+          </label>
+          <input
+            id="creator-nickname"
+            type="text"
+            autoFocus
+            maxLength={24}
+            value={nickname}
+            onChange={(e) => setNickname(e.target.value)}
+            placeholder="Наприклад, Олена"
+            className="mt-1.5 h-11 w-full rounded-xl border border-borderWarm bg-surface px-3.5 text-sm font-medium text-textPrimary placeholder:text-textMuted/70 focus:border-terracotta"
+          />
+        </div>
+
+        <GameModeSelectors gameId={game.id} opts={opts} onPatch={(p) => setOpts((prev) => ({ ...prev, ...p }))} />
+
+        <div>
+          <label className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-textMuted">
+            <Clock className="h-3.5 w-3.5" />
+            Таймер на хід
+          </label>
+          <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
+            {TURN_TIMER_OPTIONS.map((option) => (
+              <ModeChip key={option} active={turnTimerSec === option} tone="terracotta" label={formatTurnTimerLabel(option)} onClick={() => setTurnTimerSec(option)} />
+            ))}
+          </div>
+        </div>
+
+        {errorUk && (
+          <p className="rounded-xl border border-terracotta/30 bg-terracotta/10 px-3.5 py-2 text-xs font-medium text-terracotta">
+            {errorUk}
+          </p>
+        )}
+
+        <button
+          type="submit"
+          disabled={isSubmitting}
+          className="w-full rounded-xl bg-terracotta py-3.5 text-sm font-semibold text-surface shadow-[0_4px_14px_rgba(196,93,62,0.28)] transition hover:bg-[#B14F32] disabled:cursor-not-allowed disabled:opacity-65 sm:text-base"
+        >
+          {isSubmitting ? 'Створюємо кімнату…' : 'Створити та увійти'}
+        </button>
+      </form>
+    </motion.div>
+  );
+}
+
+export function CreateRoomModal({ gameId, onClose }: CreateRoomModalProps): JSX.Element {
+  const game = gameId ? CATALOG_GAMES[gameId] : null;
+  return (
+    <AnimatePresence>
+      {game && (
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.16 }}
+          onClick={onClose}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#2A1E14]/45 p-4 backdrop-blur-[2px]"
+        >
+          <CreateRoomDialogCard game={game} onClose={onClose} />
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
+}

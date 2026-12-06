@@ -1,45 +1,64 @@
 import { pathToFileURL } from 'node:url';
-import cors from '@fastify/cors';
-import Fastify, { type FastifyInstance } from 'fastify';
-import { Server as SocketIOServer } from 'socket.io';
-import {
-  GAME_IDS,
-  type ClientToServerEvents,
-  type ServerToClientEvents,
-} from '@boardgame/shared';
+import { createServer, type ServerBundle } from './server';
 
-export interface ServerBundle {
-  fastify: FastifyInstance;
-  io: SocketIOServer<ClientToServerEvents, ServerToClientEvents>;
-}
+export { TurnTimer, type TurnTimerOptions } from './turn-timer';
+export { RoomSession } from './room-session';
+export { RoomManager, type RoomManagerOptions, type SocketRoomBinding } from './room-manager';
+export { registerSocketHandlers } from './socket-handlers';
+export {
+  createServer,
+  parseCorsOrigin,
+  type ServerBundle,
+  type ServerOptions,
+} from './server';
+export {
+  DEFAULT_EMPTY_ROOM_TTL_MS,
+  DEFAULT_HOST_TRANSFER_DELAY_MS,
+  DEFAULT_REACTION_COOLDOWN_MS,
+  RoomDomainError,
+  type ParticipantSocket,
+  type RoomActionResult,
+  type RoomJoinParams,
+  type RoomJoinResult,
+  type RoomSessionOptions,
+} from './room-types';
 
-export async function createServer(corsOrigin: string | boolean = true): Promise<ServerBundle> {
-  const fastify = Fastify({ logger: false });
-  await fastify.register(cors, { origin: corsOrigin });
+function attachGracefulShutdown(bundle: ServerBundle): void {
+  let isShuttingDown = false;
 
-  fastify.get('/health', async () => ({
-    status: 'ok',
-    supportedGames: GAME_IDS,
-  }));
+  const shutdown = async (signal: string): Promise<void> => {
+    if (isShuttingDown) {
+      return;
+    }
+    isShuttingDown = true;
+    process.stdout.write(`Отримано ${signal}. Завершення роботи сервера...\n`);
 
-  const io = new SocketIOServer<ClientToServerEvents, ServerToClientEvents>(fastify.server, {
-    cors: { origin: corsOrigin },
+    try {
+      await bundle.fastify.close();
+      process.exit(0);
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Невідома помилка зупинки';
+      process.stderr.write(`Помилка під час зупинки сервера: ${msg}\n`);
+      process.exit(1);
+    }
+  };
+
+  process.once('SIGTERM', () => {
+    void shutdown('SIGTERM');
   });
-
-  fastify.addHook('onClose', async () => {
-    await io.close();
+  process.once('SIGINT', () => {
+    void shutdown('SIGINT');
   });
-
-  return { fastify, io };
 }
 
 async function startFromCli(): Promise<void> {
-  const port = Number(process.env.PORT ?? 4000);
+  const port = Number(process.env.PORT ?? 8080);
   const host = process.env.HOST ?? '0.0.0.0';
-  const { fastify } = await createServer(process.env.CORS_ORIGIN ?? true);
+  const bundle = await createServer({ corsOrigin: process.env.CORS_ORIGIN ?? true });
+  attachGracefulShutdown(bundle);
 
   try {
-    await fastify.listen({ port, host });
+    await bundle.fastify.listen({ port, host });
     process.stdout.write(`Сервер запущено на http://${host}:${port}\n`);
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : 'Невідома помилка запуску сервера';

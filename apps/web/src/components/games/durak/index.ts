@@ -1,0 +1,1 @@
+export { DurakTable } from './DurakTable';
