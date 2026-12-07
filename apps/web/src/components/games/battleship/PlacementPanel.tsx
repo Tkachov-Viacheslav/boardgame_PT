@@ -166,7 +166,7 @@ export function PlacementPanel({
   }
 
   return (
-    <div className="mx-auto flex min-h-0 w-full max-w-4xl flex-1 flex-col items-center justify-center gap-2 md:flex-row md:gap-5">
+    <div className="mx-auto flex min-h-0 w-full max-w-4xl flex-1 flex-col items-center justify-center gap-2 pb-12 md:flex-row md:gap-5 md:pb-0">
       <div className="w-full max-w-[min(320px,46dvh)] shrink-0 sm:max-w-[min(370px,54dvh)] md:max-w-[min(400px,62dvh)]">
         <BattleshipGrid
           cells={draft.draftCells}

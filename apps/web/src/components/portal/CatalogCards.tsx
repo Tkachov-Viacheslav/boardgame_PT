@@ -1,96 +1,116 @@
 'use client';
 
 import type { GameId } from '@boardgame/shared';
+import { BookOpen } from 'lucide-react';
 import {
   CATALOG_GAMES,
   CATALOG_GAME_ORDER,
   type CatalogGameItem,
 } from '@/lib/gameCatalog';
+import { MobileSpotlightCarousel } from './MobileSpotlightCarousel';
 
 const GAME_ICON_SRC: Record<GameId, string> = {
-  checkers: '/games/checkers.jpg',
-  durak: '/games/durak.jpg',
-  battleship: '/games/battleship.jpg',
-  chess: '/games/chess.jpg',
-  uno: '/games/uno.jpg',
-  domino: '/games/domino.png',
-  memory: '/games/memory.png',
+  checkers: '/games/checkers.webp',
+  durak: '/games/durak.webp',
+  battleship: '/games/battleship.webp',
+  chess: '/games/chess.webp',
+  uno: '/games/uno.webp',
+  domino: '/games/domino.webp',
+  memory: '/games/memory.webp',
+  backgammon: '/games/backgammon.webp',
 };
 
-function GameIllustration({
-  gameId,
-  titleUk,
+function QuickListRow({
+  game,
+  onSelectGame,
+  onOpenRules,
 }: {
-  gameId: GameId;
-  titleUk: string;
+  game: CatalogGameItem;
+  onSelectGame: (gameId: GameId) => void;
+  onOpenRules: (gameId: GameId) => void;
 }): JSX.Element {
   return (
-    /* eslint-disable-next-line @next/next/no-img-element */
-    <img
-      src={GAME_ICON_SRC[gameId]}
-      alt={titleUk}
-      className="aspect-square w-full max-w-[208px] rounded-2xl object-contain"
-    />
-  );
-}
-
-interface ActiveGameCardProps {
-  game: CatalogGameItem;
-  onCreateRoom: (gameId: GameId) => void;
-}
-
-function ActiveGameCard({ game, onCreateRoom }: ActiveGameCardProps): JSX.Element {
-  return (
-    <article className="group flex flex-col rounded-[24px] border border-[#EAE0CE] bg-surface p-2.5 shadow-[0_14px_34px_-12px_rgba(58,44,32,0.15)] transition duration-200 hover:-translate-y-0.5 hover:shadow-[0_20px_40px_-14px_rgba(58,44,32,0.2)]">
-      <div className="flex h-full flex-col justify-between rounded-[18px] border border-borderWarm px-4 pb-5 pt-5 sm:px-5">
-        <div className="flex items-center justify-center py-2 transition-transform duration-300 group-hover:scale-[1.02]">
-          <GameIllustration gameId={game.id} titleUk={game.titleUk} />
-        </div>
-
-        <div className="mt-4">
-          <div className="flex items-center justify-between gap-2">
-            <h2 className="font-serif text-xl font-medium text-textPrimary sm:text-2xl">
-              {game.titleUk}
-            </h2>
-            <span className="shrink-0 rounded-lg border border-[#C9B99F] bg-[#F5EFE2] px-2 py-0.5 text-[11px] font-semibold text-textPrimary sm:text-xs">
-              {game.playersPillUk}
-            </span>
-          </div>
-
-          <p className="mt-2 line-clamp-2 text-xs leading-relaxed text-textMuted sm:text-sm">
-            {game.summaryUk}
+    <div className="flex items-center justify-between gap-3 px-3 py-2.5 sm:px-4 sm:py-3">
+      <div className="flex min-w-0 items-center gap-3">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={GAME_ICON_SRC[game.id]}
+          alt={game.titleUk}
+          width={44}
+          height={44}
+          loading="lazy"
+          decoding="async"
+          className="h-11 w-11 shrink-0 rounded-xl border border-borderWarm/70 bg-canvas object-contain p-0.5"
+        />
+        <div className="min-w-0">
+          <p className="truncate font-serif text-base font-medium text-textPrimary sm:text-lg">
+            {game.titleUk}
           </p>
-
-          <button
-            type="button"
-            onClick={() => onCreateRoom(game.id)}
-            className="mt-4 w-full rounded-xl bg-terracotta py-2.5 text-sm font-semibold text-surface shadow-[0_4px_12px_rgba(196,93,62,0.24)] transition hover:bg-[#B14F32] active:translate-y-px sm:py-3 sm:text-base"
-          >
-            Створити кімнату
-          </button>
+          <span className="inline-block text-xs font-medium text-textMuted">
+            {game.playersPillUk}
+          </span>
         </div>
       </div>
-    </article>
+
+      <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+        <button
+          type="button"
+          onClick={() => onOpenRules(game.id)}
+          aria-label={`Правила гри ${game.titleUk}`}
+          title="Правила"
+          className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-borderWarm bg-canvas/80 text-textMuted transition hover:bg-table hover:text-textPrimary active:scale-95 sm:w-auto sm:gap-1.5 sm:px-3"
+        >
+          <BookOpen className="h-4 w-4" />
+          <span className="hidden text-xs font-semibold text-textPrimary sm:inline">
+            Правила
+          </span>
+        </button>
+        <button
+          type="button"
+          onClick={() => onSelectGame(game.id)}
+          className="rounded-xl bg-terracotta px-4 py-2 text-xs font-semibold text-surface shadow-sm transition hover:bg-[#B14F32] active:scale-95 sm:px-5 sm:py-2.5 sm:text-sm"
+        >
+          Грати
+        </button>
+      </div>
+    </div>
   );
 }
 
 export interface CatalogCardsProps {
   onSelectGame: (gameId: GameId) => void;
+  onOpenRules: (gameId: GameId) => void;
 }
 
-export function CatalogCards({ onSelectGame }: CatalogCardsProps): JSX.Element {
+export function CatalogCards({
+  onSelectGame,
+  onOpenRules,
+}: CatalogCardsProps): JSX.Element {
   return (
     <section
       aria-label="Каталог настільних ігор"
-      className="mx-auto grid w-full max-w-7xl grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
+      className="mx-auto w-full max-w-2xl"
     >
-      {CATALOG_GAME_ORDER.map((gameId) => (
-        <ActiveGameCard
-          key={gameId}
-          game={CATALOG_GAMES[gameId]}
-          onCreateRoom={onSelectGame}
-        />
-      ))}
+      <MobileSpotlightCarousel
+        gameIds={CATALOG_GAME_ORDER}
+        gameIconSrc={GAME_ICON_SRC}
+        onSelectGame={onSelectGame}
+        onOpenRules={onOpenRules}
+      />
+
+      <div
+        id="mobile-all-games"
+        className="mt-4 divide-y divide-borderWarm/70 rounded-2xl border border-borderWarm bg-surface shadow-sm sm:mt-6"
+      >
+        {CATALOG_GAME_ORDER.map((gameId) => (
+          <QuickListRow
+            key={`row-${gameId}`}
+            game={CATALOG_GAMES[gameId]}
+            onSelectGame={onSelectGame}
+            onOpenRules={onOpenRules}
+          />
+        ))}
+      </div>
     </section>
   );
 }

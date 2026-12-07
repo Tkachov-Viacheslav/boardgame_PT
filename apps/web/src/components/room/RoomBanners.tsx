@@ -1,7 +1,7 @@
 'use client';
 
 import { AnimatePresence, motion } from 'framer-motion';
-import { Eye, PauseCircle, Play, WifiOff, X } from 'lucide-react';
+import { Eye, Handshake, PauseCircle, Play, WifiOff, X } from 'lucide-react';
 import type { RoomStateView } from '@boardgame/shared';
 import type { RoomToastItem } from '@/hooks/useRoomFeedback';
 import { cn } from '@/lib/cn';
@@ -12,6 +12,7 @@ export interface RoomBannersProps {
   toasts: RoomToastItem[];
   onDismissToast: (id: string) => void;
   onResumeGame: () => void;
+  onRespondDraw?: (accept: boolean) => void;
 }
 
 const TOAST_STYLES: Record<RoomToastItem['variant'], string> = {
@@ -27,11 +28,20 @@ export function RoomBanners({
   toasts,
   onDismissToast,
   onResumeGame,
+  onRespondDraw,
 }: RoomBannersProps): JSX.Element {
   const showSpectatorRibbon =
     roomState !== null &&
     roomState.status !== 'lobby' &&
     roomState.me.role === 'spectator';
+  const incomingDrawOffer =
+    roomState &&
+    roomState.status === 'playing' &&
+    roomState.me.role === 'player' &&
+    roomState.drawOffer &&
+    !roomState.drawOffer.acceptedByIds.includes(roomState.me.id)
+      ? roomState.drawOffer
+      : null;
 
   return (
     <>
@@ -65,6 +75,31 @@ export function RoomBanners({
         <div className="flex shrink-0 items-center justify-center gap-1.5 border-b border-borderWarm bg-felt/60 px-3 py-1 text-xs font-medium text-textPrimary">
           <Eye className="h-3.5 w-3.5 text-olive" />
           <span>Режим глядача — ви спостерігаєте за партією</span>
+        </div>
+      )}
+
+      {incomingDrawOffer && onRespondDraw && (
+        <div className="flex shrink-0 flex-wrap items-center justify-center gap-2.5 border-b border-olive/30 bg-felt px-3 py-1.5 text-xs font-semibold text-textPrimary sm:text-sm">
+          <span className="inline-flex items-center gap-1.5">
+            <Handshake className="h-4 w-4 text-olive" />
+            {incomingDrawOffer.fromNickname} пропонує нічию
+          </span>
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => onRespondDraw(true)}
+              className="rounded-lg bg-olive px-3 py-1 text-xs font-semibold text-surface transition hover:bg-[#496043]"
+            >
+              Прийняти
+            </button>
+            <button
+              type="button"
+              onClick={() => onRespondDraw(false)}
+              className="rounded-lg border border-borderWarm bg-surface px-3 py-1 text-xs font-semibold text-textPrimary transition hover:bg-table"
+            >
+              Відхилити
+            </button>
+          </div>
         </div>
       )}
 

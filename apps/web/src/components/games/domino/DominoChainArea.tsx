@@ -127,12 +127,31 @@ export function DominoChainArea(props: DominoChainAreaProps): JSX.Element {
 
       <div className="flex min-h-0 w-full flex-1 items-center justify-center overflow-y-auto px-1 py-2">
         {props.chain.length === 0 ? (
-          <div className="flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-[#CBB594] bg-[#EFE6D5]/60 px-6 py-5 text-center">
-            <p className="text-sm font-bold text-[#5E4D3B]">Стіл порожній</p>
-            <p className="mt-1 text-xs text-[#7A6A58]">
-              Викладіть першу кістяшку, щоб розпочати ланцюжок
-            </p>
-          </div>
+          props.isChoosingSide ? (
+            <motion.button
+              type="button"
+              onClick={() => props.onChooseSide('left')}
+              initial={{ scale: 0.94, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              whileHover={{ scale: 1.03 }}
+              whileTap={{ scale: 0.97 }}
+              className="flex flex-col items-center justify-center rounded-2xl border-2 border-[#FFFDF8]/85 bg-[#56704F] px-7 py-5 text-center text-[#FFFDF8] shadow-[0_10px_28px_rgba(86,112,79,0.4)] transition hover:bg-[#496043]"
+            >
+              <span className="text-sm font-extrabold sm:text-base">
+                Викласти кістяшку на стіл
+              </span>
+              <span className="mt-1 text-xs text-[#FFFDF8]/85">
+                Натисніть сюди, щоб розпочати ланцюжок
+              </span>
+            </motion.button>
+          ) : (
+            <div className="flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-[#CBB594] bg-[#EFE6D5]/60 px-6 py-5 text-center">
+              <p className="text-sm font-bold text-[#5E4D3B]">Стіл порожній</p>
+              <p className="mt-1 text-xs text-[#7A6A58]">
+                Оберіть кістяшку в руці, щоб розпочати ланцюжок
+              </p>
+            </div>
+          )
         ) : (
           <ChainTilesFlow
             chain={props.chain}
@@ -155,7 +174,9 @@ export function DominoChainArea(props: DominoChainAreaProps): JSX.Element {
           onClick={props.onCancelSelection}
           className="rounded-full border border-[#D5BF9E] bg-[#FFFDF8]/90 px-3 py-0.5 text-[11px] font-semibold text-[#7A6A58] transition hover:text-[#3A2C20]"
         >
-          Оберіть край ланцюжка або скасуйте вибір
+          {props.chain.length === 0
+            ? 'Натисніть на зелену кнопку на столі або скасуйте вибір'
+            : 'Оберіть край ланцюжка або скасуйте вибір'}
         </button>
       </div>
     </div>

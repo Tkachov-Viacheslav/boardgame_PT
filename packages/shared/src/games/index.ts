@@ -1,4 +1,5 @@
 import type { GameId, GameMeta, GamePlugin } from '../types';
+import { backgammonPlugin } from './backgammon';
 import { battleshipPlugin } from './battleship';
 import { checkersPlugin } from './checkers';
 import { chessPlugin } from './chess';
@@ -43,3 +44,4 @@ registerGamePlugin(chessPlugin);
 registerGamePlugin(unoPlugin);
 registerGamePlugin(dominoPlugin);
 registerGamePlugin(memoryPlugin);
+registerGamePlugin(backgammonPlugin);

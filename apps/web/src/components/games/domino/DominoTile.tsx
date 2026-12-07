@@ -103,7 +103,7 @@ export function DominoTile({
         isSelected
           ? 'border-[#56704F] shadow-[0_6px_14px_rgba(86,112,79,0.32)] ring-2 ring-[#56704F]'
           : isPlayable
-            ? 'border-[#C8B294] shadow-[0_3px_0_#C8B294,0_5px_10px_rgba(58,44,32,0.16)] ring-1 ring-[#56704F]/45'
+            ? 'border-[#56704F]/85 shadow-[0_0_12px_rgba(86,112,79,0.35),0_3px_0_#9EAD96] ring-1 ring-[#56704F]/70'
             : 'border-[#D5C3A8] shadow-[0_2px_0_#C9B69A,0_2px_5px_rgba(58,44,32,0.1)]',
         isDimmed && 'opacity-45 saturate-75',
         className,

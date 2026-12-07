@@ -99,6 +99,14 @@ describe('durakPlugin — роздача, козир та перший хід', 
         jokers: true,
       },
     });
+    expect(DurakConfigSchema.safeParse({ deckSize: 36, jokers: true })).toEqual({
+      success: true,
+      data: {
+        ...DEFAULT_CONFIG,
+        deckSize: 36,
+        jokers: false,
+      },
+    });
     expect(DurakConfigSchema.safeParse({ deckSize: 40 }).success).toBe(false);
     expect(DurakMoveSchema.safeParse({ type: 'attack', cardId: 'hearts-6' }).success).toBe(true);
     expect(DurakMoveSchema.safeParse({ type: 'transfer', cardId: 'hearts-6' }).success).toBe(true);
@@ -608,6 +616,7 @@ describe('durakPlugin — командний режим 2v2, тільки сус
     expect(canBeatCard(redJoker, blackJoker, 'spades')).toBe(false);
 
     let state = buildCustomState({
+      deckSize: 52,
       jokers: true,
       transferable: true,
       trumpSuit: 'spades',

@@ -5,7 +5,6 @@ import type {
   ParticipantView,
   RoomReactionEvent,
 } from '@boardgame/shared';
-import { AnimatePresence, motion } from 'framer-motion';
 import { AvatarBadge } from '@/components/ui/AvatarBadge';
 import { cn } from '@/lib/cn';
 
@@ -13,29 +12,6 @@ export interface DominoOpponentStripProps {
   opponents: readonly DominoPlayerView[];
   participantsById: Record<string, ParticipantView>;
   activeReactions: Record<string, RoomReactionEvent>;
-}
-
-function OpponentReactionBubble({
-  reaction,
-}: {
-  reaction?: RoomReactionEvent;
-}): JSX.Element {
-  return (
-    <AnimatePresence>
-      {reaction && (
-        <motion.span
-          key={reaction.id}
-          initial={{ opacity: 0, scale: 0.6, y: 6 }}
-          animate={{ opacity: 1, scale: 1, y: 0 }}
-          exit={{ opacity: 0, scale: 0.7, y: -6 }}
-          aria-label={`Реакція ${reaction.emoji}`}
-          className="pointer-events-none absolute -bottom-3 -right-1 z-20 rounded-full border border-[#E2D6C1] bg-[#FFFDF8] px-1.5 py-0.5 text-sm shadow-md sm:text-base"
-        >
-          {reaction.emoji}
-        </motion.span>
-      )}
-    </AnimatePresence>
-  );
 }
 
 function OpponentStats({ player }: { player: DominoPlayerView }): JSX.Element {
@@ -64,12 +40,10 @@ function OpponentStats({ player }: { player: DominoPlayerView }): JSX.Element {
 function OpponentCard({
   player,
   participant,
-  reaction,
   compact,
 }: {
   player: DominoPlayerView;
   participant?: ParticipantView;
-  reaction?: RoomReactionEvent;
   compact: boolean;
 }): JSX.Element {
   const isActive = player.isActiveTurn && !player.isRemoved;
@@ -96,7 +70,6 @@ function OpponentCard({
         </span>
         <OpponentStats player={player} />
       </div>
-      <OpponentReactionBubble reaction={reaction} />
     </div>
   );
 }
@@ -104,7 +77,6 @@ function OpponentCard({
 export function DominoOpponentStrip({
   opponents,
   participantsById,
-  activeReactions,
 }: DominoOpponentStripProps): JSX.Element {
   const compact = opponents.length >= 3;
 
@@ -119,7 +91,6 @@ export function DominoOpponentStrip({
             key={player.id}
             player={player}
             participant={participantsById[player.id]}
-            reaction={activeReactions[player.id]}
             compact={compact}
           />
         ))}

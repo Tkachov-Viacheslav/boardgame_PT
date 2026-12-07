@@ -1,7 +1,6 @@
 'use client';
 
 import type { BattleshipBoardView, RoomReactionEvent } from '@boardgame/shared';
-import { AnimatePresence, motion } from 'framer-motion';
 import { Anchor, CheckCircle2, Clock } from 'lucide-react';
 import { AvatarBadge } from '@/components/ui/AvatarBadge';
 import { cn } from '@/lib/cn';
@@ -16,33 +15,12 @@ export interface FleetHeaderBarProps {
   isPlacementPhase?: boolean;
 }
 
-function ReactionPill({ reaction }: { reaction?: RoomReactionEvent }): JSX.Element {
-  return (
-    <AnimatePresence>
-      {reaction && (
-        <motion.div
-          key={reaction.id}
-          initial={{ opacity: 0, scale: 0.65, y: 6 }}
-          animate={{ opacity: 1, scale: 1, y: 0 }}
-          exit={{ opacity: 0, scale: 0.7, y: -6 }}
-          transition={{ type: 'spring', stiffness: 460, damping: 26 }}
-          aria-label={`Реакція ${reaction.emoji}`}
-          className="pointer-events-none absolute -top-2 right-2 z-20 flex h-8 w-8 items-center justify-center rounded-full border border-borderWarm bg-surface text-base shadow-[0_8px_18px_-6px_rgba(58,44,32,0.28)]"
-        >
-          <span>{reaction.emoji}</span>
-        </motion.div>
-      )}
-    </AnimatePresence>
-  );
-}
-
 interface PlayerFleetCardProps {
   board: BattleshipBoardView;
   isActiveTurn: boolean;
   isMe: boolean;
   isOnline: boolean;
   isPlacementPhase: boolean;
-  reaction?: RoomReactionEvent;
 }
 
 function PlayerFleetCard({
@@ -51,7 +29,6 @@ function PlayerFleetCard({
   isMe,
   isOnline,
   isPlacementPhase,
-  reaction,
 }: PlayerFleetCardProps): JSX.Element {
   return (
     <div
@@ -102,8 +79,6 @@ function PlayerFleetCard({
           )}
         </div>
       </div>
-
-      <ReactionPill reaction={reaction} />
     </div>
   );
 }
@@ -113,7 +88,6 @@ export function FleetHeaderBar({
   activePlayerId,
   myPlayerId,
   onlineMap,
-  activeReactions,
   isPlacementPhase = false,
 }: FleetHeaderBarProps): JSX.Element {
   const orderedBoards =
@@ -129,7 +103,6 @@ export function FleetHeaderBar({
           isMe={board.playerId === myPlayerId}
           isOnline={onlineMap.get(board.playerId) ?? false}
           isPlacementPhase={isPlacementPhase}
-          reaction={activeReactions[board.playerId]}
         />
       ))}
     </div>

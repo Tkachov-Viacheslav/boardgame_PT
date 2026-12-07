@@ -135,6 +135,34 @@ export function registerSocketHandlers(io: TypedServer, roomManager: RoomManager
     );
 
     socket.on(
+      'host:updateSettings',
+      bindValidatedEvent(socket, CLIENT_EVENT_SCHEMAS['host:updateSettings'], (payload) =>
+        roomManager.updateSettings(socket.id, payload),
+      ),
+    );
+
+    socket.on(
+      'game:resign',
+      bindValidatedEvent(socket, CLIENT_EVENT_SCHEMAS['game:resign'], () =>
+        roomManager.resignGame(socket.id),
+      ),
+    );
+
+    socket.on(
+      'game:offerDraw',
+      bindValidatedEvent(socket, CLIENT_EVENT_SCHEMAS['game:offerDraw'], () =>
+        roomManager.offerDraw(socket.id),
+      ),
+    );
+
+    socket.on(
+      'game:respondDraw',
+      bindValidatedEvent(socket, CLIENT_EVENT_SCHEMAS['game:respondDraw'], (payload) =>
+        roomManager.respondDraw(socket.id, payload),
+      ),
+    );
+
+    socket.on(
       'room:reaction',
       bindValidatedEvent(socket, CLIENT_EVENT_SCHEMAS['room:reaction'], (payload) =>
         roomManager.sendReaction(socket.id, payload),

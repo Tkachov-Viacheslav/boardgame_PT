@@ -64,7 +64,7 @@ function MemoryStatusBar({
   totalPairs: number;
 }): JSX.Element {
   return (
-    <div className="flex w-full shrink-0 flex-wrap items-center justify-center gap-2 px-3 pb-2 pt-1 sm:pb-3">
+    <div className="flex w-full shrink-0 flex-wrap items-center justify-center gap-2 pl-14 pr-3 pb-2 pt-1 sm:px-3 sm:pb-3">
       <span className="rounded-full border border-[#E2D6C1] bg-[#FFFDF8]/90 px-3 py-1 text-xs font-semibold text-[#3A2C20] shadow-sm sm:text-sm">
         {statusText}
       </span>

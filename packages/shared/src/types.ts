@@ -1,4 +1,13 @@
-export const GAME_IDS = ['checkers', 'durak', 'battleship', 'chess', 'uno', 'domino', 'memory'] as const;
+export const GAME_IDS = [
+  'checkers',
+  'durak',
+  'battleship',
+  'chess',
+  'uno',
+  'domino',
+  'memory',
+  'backgammon',
+] as const;
 export type GameId = (typeof GAME_IDS)[number];
 
 export const TURN_TIMER_OPTIONS = [0, 30, 60, 90] as const;
@@ -7,7 +16,20 @@ export type TurnTimerOption = (typeof TURN_TIMER_OPTIONS)[number];
 export const PARTICIPANT_ROLES = ['player', 'spectator'] as const;
 export type ParticipantRole = (typeof PARTICIPANT_ROLES)[number];
 
-export const REACTION_EMOJIS = ['👏', '🔥', '😄', '😮', '😢', '👍'] as const;
+export const REACTION_EMOJIS = [
+  '👏',
+  '🔥',
+  '😄',
+  '😮',
+  '😢',
+  '👍',
+  '🧙',
+  '☕',
+  '🍳',
+  '🔍',
+  '🎧',
+  '👑',
+] as const;
 export type ReactionEmoji = (typeof REACTION_EMOJIS)[number];
 
 export const ROOM_STATUSES = ['lobby', 'playing', 'finished'] as const;
@@ -113,6 +135,13 @@ export interface RoomSelfView {
   isHost: boolean;
 }
 
+export interface DrawOfferView {
+  fromPlayerId: string;
+  fromNickname: string;
+  acceptedByIds: string[];
+  requiredCount: number;
+}
+
 export interface RoomStateView<TView = unknown> {
   code: string;
   gameId: GameId;
@@ -126,4 +155,5 @@ export interface RoomStateView<TView = unknown> {
   timer: RoomTimerView;
   gameView: TView | null;
   result: GameResult | null;
+  drawOffer?: DrawOfferView | null;
 }

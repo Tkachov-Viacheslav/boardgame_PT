@@ -12,12 +12,13 @@ export interface CatalogGameItem {
 
 export const CATALOG_GAME_ORDER: readonly GameId[] = [
   'checkers',
-  'durak',
-  'battleship',
   'chess',
-  'uno',
+  'battleship',
+  'backgammon',
   'domino',
   'memory',
+  'durak',
+  'uno',
 ];
 
 export const CATALOG_GAMES: Record<GameId, CatalogGameItem> = {
@@ -119,6 +120,20 @@ export const CATALOG_GAMES: Record<GameId, CatalogGameItem> = {
       'Перемагає гравець із найбільшою кількістю зібраних пар',
     ],
   },
+  backgammon: {
+    id: 'backgammon',
+    titleUk: 'Нарди',
+    playersPillUk: '2 гравці',
+    minPlayers: 2,
+    maxPlayers: 2,
+    summaryUk:
+      'Короткі або довгі нарди на дерев’яній дошці: кидайте кубики, ведіть фішки до дому й виводьте першим.',
+    rulesHighlightsUk: [
+      'Два режими: Короткі нарди (з биттям) та Довгі нарди (з голови без биття)',
+      'Дубль подвоює хід — чотири переміщення за один кидок',
+      'Перемагає гравець, який першим виведе всі 15 фішок із дошки',
+    ],
+  },
 };
 
 export function formatTurnTimerLabel(sec: TurnTimerOption): string {
@@ -163,6 +178,12 @@ export function getRoomModeBadgesUk(gameId: GameId, gameConfig: unknown): string
     if (readConfigBool(gameConfig, 'sevenZero')) badges.push('7–0');
     if (readConfigBool(gameConfig, 'drawUntilPlayable')) badges.push('До придатної');
     if (readConfigBool(gameConfig, 'jumpIn')) badges.push('Jump-In');
+  } else if (gameId === 'backgammon') {
+    const isLong =
+      gameConfig !== null &&
+      typeof gameConfig === 'object' &&
+      (gameConfig as Record<string, unknown>).variant === 'long';
+    badges.push(isLong ? 'Довгі' : 'Короткі');
   }
   return badges;
 }

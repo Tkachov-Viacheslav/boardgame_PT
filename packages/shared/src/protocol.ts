@@ -5,6 +5,7 @@ import {
   REACTION_EMOJIS,
   type ReactionEmoji,
   type RoomStateView,
+  type TurnTimerOption,
 } from './types';
 
 export const NicknameSchema = z
@@ -135,6 +136,31 @@ export const RoomReactionPayloadSchema = z.object({
 export const RoomReactionSchema = RoomReactionPayloadSchema;
 export type RoomReactionPayload = z.infer<typeof RoomReactionPayloadSchema>;
 
+export interface HostUpdateSettingsPayload {
+  turnTimerSec?: TurnTimerOption;
+  gameConfig?: unknown;
+}
+
+export const HostUpdateSettingsPayloadSchema: z.ZodType<
+  HostUpdateSettingsPayload,
+  z.ZodTypeDef,
+  unknown
+> = z.object({
+  turnTimerSec: TurnTimerOptionSchema.optional(),
+  gameConfig: z.unknown().optional(),
+});
+
+export const GameResignPayloadSchema = EmptyEventObjectSchema;
+export type GameResignPayload = z.input<typeof GameResignPayloadSchema>;
+
+export const GameOfferDrawPayloadSchema = EmptyEventObjectSchema;
+export type GameOfferDrawPayload = z.input<typeof GameOfferDrawPayloadSchema>;
+
+export const GameRespondDrawPayloadSchema = z.object({
+  accept: z.boolean(),
+});
+export type GameRespondDrawPayload = z.infer<typeof GameRespondDrawPayloadSchema>;
+
 export type AckError = {
   ok: false;
   code?: string;
@@ -194,6 +220,10 @@ export interface ClientToServerEvents {
   'host:forceSkip': (payload: HostForceSkipPayload, ack: AckCallback) => void;
   'host:setRole': (payload: HostSetRolePayload, ack: AckCallback) => void;
   'host:transferHost': (payload: HostTransferHostPayload, ack: AckCallback) => void;
+  'host:updateSettings': (payload: HostUpdateSettingsPayload, ack: AckCallback) => void;
+  'game:resign': (payload: GameResignPayload, ack: AckCallback) => void;
+  'game:offerDraw': (payload: GameOfferDrawPayload, ack: AckCallback) => void;
+  'game:respondDraw': (payload: GameRespondDrawPayload, ack: AckCallback) => void;
   'room:reaction': (payload: RoomReactionPayload, ack: AckCallback) => void;
 }
 
@@ -215,5 +245,9 @@ export const CLIENT_EVENT_SCHEMAS = {
   'host:forceSkip': HostForceSkipPayloadSchema,
   'host:setRole': HostSetRolePayloadSchema,
   'host:transferHost': HostTransferHostPayloadSchema,
+  'host:updateSettings': HostUpdateSettingsPayloadSchema,
+  'game:resign': GameResignPayloadSchema,
+  'game:offerDraw': GameOfferDrawPayloadSchema,
+  'game:respondDraw': GameRespondDrawPayloadSchema,
   'room:reaction': RoomReactionPayloadSchema,
 } as const;

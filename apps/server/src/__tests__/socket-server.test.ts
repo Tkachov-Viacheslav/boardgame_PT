@@ -168,12 +168,13 @@ describe('Fastify + Socket.IO Server Integration', () => {
     const finishedState = await finishedPromise;
     expect(finishedState.result?.winnerId).toBe(joinedB.playerId);
 
-    const restartedPromise = waitForNextState(clientA, (s) => s.status === 'playing');
+    const returnedToLobbyPromise = waitForNextState(clientA, (s) => s.status === 'lobby');
     expect(await emitWithAck((ack) => clientA.emit('game:restart', {}, ack))).toEqual({
       ok: true,
     });
-    const restartedState = await restartedPromise;
-    expect((restartedState.gameView as MockGameView).turnCount).toBe(0);
+    const lobbyState = await returnedToLobbyPromise;
+    expect(lobbyState.gameView).toBeNull();
+    expect(lobbyState.result).toBeNull();
   });
 
   it('validates payloads with Zod and safely handles omitted ack callbacks', async () => {

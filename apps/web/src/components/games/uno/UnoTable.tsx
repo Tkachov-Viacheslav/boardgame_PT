@@ -178,8 +178,8 @@ export function UnoTable({
   }
 
   return (
-    <div className="flex h-full w-full flex-col overflow-hidden bg-[#EAE0CE] px-2 pb-1.5 pt-1 sm:px-5 sm:pb-3 sm:pt-2">
-      <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-[28px] border-[4px] border-[#D5BF9E] bg-[#DDE5D7] shadow-[inset_0_2px_16px_rgba(58,44,32,0.08)] sm:rounded-[48px] sm:border-[5px]">
+    <div className="flex h-full w-full flex-col overflow-x-clip bg-[#EAE0CE] px-2 pb-1.5 pt-1 sm:px-5 sm:pb-3 sm:pt-2">
+      <div className="relative z-10 flex min-h-0 flex-1 flex-col overflow-hidden rounded-[28px] border-[4px] border-[#D5BF9E] bg-[#DDE5D7] shadow-[inset_0_2px_16px_rgba(58,44,32,0.08)] sm:rounded-[48px] sm:border-[5px]">
         <UnoModeBadges view={view} />
         <UnoOpponentStrip
           opponents={opponents}

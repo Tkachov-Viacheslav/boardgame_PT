@@ -154,7 +154,7 @@ export function DurakActionBar({
         <ActionButton {...primaryAction} />
       </div>
 
-      <div className="flex w-full px-1 pb-0.5 pt-1 sm:hidden">
+      <div className="flex w-full pl-14 pr-1 pb-0.5 pt-1 sm:hidden">
         <ActionButton {...primaryAction} fullFlex />
       </div>
     </div>

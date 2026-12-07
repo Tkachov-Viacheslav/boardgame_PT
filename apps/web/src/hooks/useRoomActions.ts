@@ -6,6 +6,7 @@ import type {
   ParticipantRole,
   ReactionEmoji,
   RoomStateView,
+  TurnTimerOption,
 } from '@boardgame/shared';
 import { getStoredSessionToken, setStoredSessionToken } from '@/lib/session';
 import {
@@ -29,6 +30,13 @@ export interface RoomActions {
   ) => Promise<AckResponse>;
   switchOwnLobbyRole: (nextRole: ParticipantRole) => Promise<AckResponse>;
   transferHost: (targetPlayerId: string) => Promise<AckResponse>;
+  updateSettings: (payload: {
+    turnTimerSec?: TurnTimerOption;
+    gameConfig?: unknown;
+  }) => Promise<AckResponse>;
+  resignGame: () => Promise<AckResponse>;
+  offerDraw: () => Promise<AckResponse>;
+  respondDraw: (accept: boolean) => Promise<AckResponse>;
   sendReaction: (emoji: ReactionEmoji) => Promise<AckResponse>;
 }
 
@@ -115,6 +123,36 @@ export function useRoomActions({
     [runAction],
   );
 
+  const updateSettings = useCallback(
+    (payload: { turnTimerSec?: TurnTimerOption; gameConfig?: unknown }) =>
+      runAction(() =>
+        withAckTimeout((ack) =>
+          getRoomSocket().emit('host:updateSettings', payload, ack),
+        ),
+      ),
+    [runAction],
+  );
+
+  const resignGame = useCallback(
+    () =>
+      runAction(() => withAckTimeout((ack) => getRoomSocket().emit('game:resign', {}, ack))),
+    [runAction],
+  );
+
+  const offerDraw = useCallback(
+    () =>
+      runAction(() => withAckTimeout((ack) => getRoomSocket().emit('game:offerDraw', {}, ack))),
+    [runAction],
+  );
+
+  const respondDraw = useCallback(
+    (accept: boolean) =>
+      runAction(() =>
+        withAckTimeout((ack) => getRoomSocket().emit('game:respondDraw', { accept }, ack)),
+      ),
+    [runAction],
+  );
+
   const sendReaction = useCallback(
     (emoji: ReactionEmoji) =>
       runAction(() =>
@@ -164,6 +202,10 @@ export function useRoomActions({
     setParticipantRole,
     switchOwnLobbyRole,
     transferHost,
+    updateSettings,
+    resignGame,
+    offerDraw,
+    respondDraw,
     sendReaction,
   };
 }

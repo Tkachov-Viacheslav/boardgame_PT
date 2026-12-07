@@ -215,7 +215,7 @@ export function ChessBoard({
 
   return (
     <div
-      className="aspect-square w-[min(100%,calc(100dvh-220px))] max-w-[600px] shrink-0 rounded-2xl border border-[#7A5739] bg-[linear-gradient(145deg,#C49C71_0%,#9E7650_48%,#86603F_100%)] p-2 shadow-[0_18px_36px_-14px_rgba(58,40,24,0.42),inset_0_1px_1px_rgba(255,244,225,0.45)] sm:p-3"
+      className="aspect-square w-[min(96vw,calc(100dvh-185px),560px)] shrink-0 rounded-2xl border border-[#7A5739] bg-[linear-gradient(145deg,#C49C71_0%,#9E7650_48%,#86603F_100%)] p-1.5 shadow-[0_18px_36px_-14px_rgba(58,40,24,0.42),inset_0_1px_1px_rgba(255,244,225,0.45)] sm:w-[min(100%,calc(100dvh-210px),600px)] sm:p-3"
       role="grid"
       aria-label="Шахова дошка 8 на 8"
     >

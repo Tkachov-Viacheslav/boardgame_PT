@@ -42,7 +42,7 @@ export function createInitialDurakState(
   }
 
   const deckSize: DurakDeckSize = config?.deckSize === 52 ? 52 : 36;
-  const jokers = Boolean(config?.jokers);
+  const jokers = deckSize === 52 && Boolean(config?.jokers);
   const teamMode = Boolean(config?.teamMode) && players.length === 4;
   const neighborsOnly = Boolean(config?.neighborsOnly);
   const dealt = dealInitialCards(

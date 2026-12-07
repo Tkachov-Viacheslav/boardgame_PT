@@ -29,8 +29,8 @@ import {
 export class RoomSession {
   public readonly code: string;
   public readonly gameId: GameId;
-  public readonly turnTimerSec: TurnTimerOption;
-  public readonly gameConfig: unknown;
+  public turnTimerSec: TurnTimerOption;
+  public gameConfig: unknown;
 
   private readonly plugin: GamePlugin;
   private readonly roster: ParticipantRoster;
@@ -135,6 +135,7 @@ export class RoomSession {
       timer: this.match.getTimerView(),
       gameView: this.match.getGameView(participant.id, participant.role),
       result: this.match.getResult(),
+      drawOffer: this.match.getDrawOfferView(),
     };
   }
 
@@ -290,6 +291,59 @@ export class RoomSession {
     return res;
   }
 
+  public updateSettings(
+    callerId: string,
+    payload: { turnTimerSec?: TurnTimerOption; gameConfig?: unknown },
+  ): RoomActionResult {
+    const hostErr = this.requireHost(callerId);
+    if (hostErr) return hostErr;
+
+    let validatedConfig: unknown;
+    if (payload.gameConfig !== undefined) {
+      const parsed = this.plugin.configSchema.safeParse(payload.gameConfig);
+      if (!parsed.success) {
+        const msg = parsed.error.issues[0]?.message ?? 'Некоректні налаштування гри';
+        return errorResult('INVALID_GAME_CONFIG', msg);
+      }
+      validatedConfig = parsed.data;
+    }
+
+    const res = this.match.updateSettings(payload.turnTimerSec, validatedConfig);
+    if (!res.ok) return res;
+
+    if (payload.turnTimerSec !== undefined) this.turnTimerSec = payload.turnTimerSec;
+    if (validatedConfig !== undefined) this.gameConfig = validatedConfig;
+    this.broadcastState();
+    return okResult();
+  }
+
+  public resignGame(playerId: string): RoomActionResult {
+    const player = this.requireSeatedPlayer(playerId);
+    if ('error' in player) return player.error;
+
+    const res = this.match.resign(player.id, player.nickname, this.roster.getPlayerInfos());
+    if (res.ok) this.broadcastState();
+    return res;
+  }
+
+  public offerDraw(playerId: string): RoomActionResult {
+    const player = this.requireSeatedPlayer(playerId);
+    if ('error' in player) return player.error;
+
+    const res = this.match.offerDraw(player.id, player.nickname, this.roster.getSeatedPlayers().length);
+    if (res.ok) this.broadcastState();
+    return res;
+  }
+
+  public respondDraw(playerId: string, accept: boolean): RoomActionResult {
+    const player = this.requireSeatedPlayer(playerId);
+    if ('error' in player) return player.error;
+
+    const res = this.match.respondDraw(player.id, player.nickname, accept);
+    if (res.ok) this.broadcastState();
+    return res;
+  }
+
   public sendReaction(playerId: string, emoji: ReactionEmoji): RoomActionResult {
     return this.roster.sendReaction(playerId, emoji);
   }
@@ -336,5 +390,15 @@ export class RoomSession {
     return callerId === this.roster.getHostId()
       ? null
       : errorResult('FORBIDDEN', 'Тільки хост може виконати цю дію');
+  }
+
+  private requireSeatedPlayer(
+    playerId: string,
+  ): ParticipantRecord | { error: RoomActionResult } {
+    const participant = this.roster.get(playerId);
+    if (!participant || participant.role !== 'player') {
+      return { error: errorResult('NOT_A_PLAYER', 'Лише активні гравці можуть виконати цю дію') };
+    }
+    return participant;
   }
 }

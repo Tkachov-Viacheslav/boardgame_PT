@@ -1,0 +1,1 @@
+export { BackgammonTable } from './BackgammonTable';

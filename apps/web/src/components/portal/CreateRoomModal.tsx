@@ -8,6 +8,7 @@ import {
   DURAK_DECK_SIZES,
   NicknameSchema,
   TURN_TIMER_OPTIONS,
+  type BackgammonVariant,
   type DurakDeckSize,
   type GameId,
   type TurnTimerOption,
@@ -24,6 +25,7 @@ export interface CreateRoomModalProps {
 
 interface ModeOptionsState {
   giveaway: boolean;
+  backgammonVariant: BackgammonVariant;
   transferable: boolean;
   deckSize: DurakDeckSize;
   teamMode: boolean;
@@ -37,6 +39,7 @@ interface ModeOptionsState {
 
 const DEFAULT_MODE_OPTIONS: ModeOptionsState = {
   giveaway: false,
+  backgammonVariant: 'short',
   transferable: false,
   deckSize: 36,
   teamMode: false,
@@ -112,14 +115,28 @@ function GameModeSelectors({
             <ModeChip active={!opts.transferable} tone="terracotta" label="Підкидний" onClick={() => onPatch({ transferable: false })} />
             <ModeChip active={opts.transferable} tone="olive" label="Перевідний" onClick={() => onPatch({ transferable: true })} />
             {DURAK_DECK_SIZES.map((size) => (
-              <ModeChip key={size} active={opts.deckSize === size} tone="terracotta" label={size === 36 ? '36 карт' : '52 карти'} onClick={() => onPatch({ deckSize: size })} />
+              <ModeChip
+                key={size}
+                active={opts.deckSize === size}
+                tone="terracotta"
+                label={size === 36 ? '36 карт' : '52 карти'}
+                onClick={() =>
+                  onPatch(
+                    size === 36
+                      ? { deckSize: 36, jokers: false }
+                      : { deckSize: 52 },
+                  )
+                }
+              />
             ))}
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
           <ModeChip active={opts.teamMode} label="2 на 2 (4 гравці)" onClick={() => onPatch({ teamMode: !opts.teamMode })} />
           <ModeChip active={opts.neighborsOnly} label="Тільки сусіди" onClick={() => onPatch({ neighborsOnly: !opts.neighborsOnly })} />
-          <ModeChip active={opts.jokers} label="Із 2 Джокерами" onClick={() => onPatch({ jokers: !opts.jokers })} />
+          {opts.deckSize === 52 && (
+            <ModeChip active={opts.jokers} label="Із 2 Джокерами" onClick={() => onPatch({ jokers: !opts.jokers })} />
+          )}
         </div>
       </div>
     );
@@ -140,18 +157,43 @@ function GameModeSelectors({
       </div>
     );
   }
+  if (gameId === 'backgammon') {
+    return (
+      <div>
+        <span className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-textMuted">
+          <SlidersHorizontal className="h-3.5 w-3.5" />
+          Різновид нардів
+        </span>
+        <div className="mt-2 grid grid-cols-2 gap-2">
+          <ModeChip
+            active={opts.backgammonVariant === 'short'}
+            tone="terracotta"
+            label="Короткі"
+            onClick={() => onPatch({ backgammonVariant: 'short' })}
+          />
+          <ModeChip
+            active={opts.backgammonVariant === 'long'}
+            tone="olive"
+            label="Довгі"
+            onClick={() => onPatch({ backgammonVariant: 'long' })}
+          />
+        </div>
+      </div>
+    );
+  }
   return null;
 }
 
 function buildGameConfig(gameId: GameId, o: ModeOptionsState): Record<string, unknown> | undefined {
   if (gameId === 'checkers') return { giveaway: o.giveaway };
+  if (gameId === 'backgammon') return { variant: o.backgammonVariant };
   if (gameId === 'durak') {
     return {
       transferable: o.transferable,
       deckSize: o.deckSize,
       teamMode: o.teamMode,
       neighborsOnly: o.neighborsOnly,
-      jokers: o.jokers,
+      jokers: o.deckSize === 52 ? o.jokers : false,
     };
   }
   if (gameId === 'uno') {

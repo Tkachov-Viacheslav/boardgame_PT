@@ -1,5 +1,6 @@
 'use client';
 
+import { useMemo } from 'react';
 import type { DominoTile as DominoTileModel } from '@boardgame/shared';
 import { motion } from 'framer-motion';
 import { Eye } from 'lucide-react';
@@ -77,32 +78,32 @@ function ActionButton({
 
 function HandTileButton({
   tile,
+  canSelect,
   isPlayable,
   isSelected,
-  isDimmed,
   onTap,
 }: {
   tile: DominoTileModel;
+  canSelect: boolean;
   isPlayable: boolean;
   isSelected: boolean;
-  isDimmed: boolean;
   onTap: (tile: DominoTileModel) => void;
 }): JSX.Element {
   return (
     <motion.button
       type="button"
-      disabled={!isPlayable}
+      disabled={!canSelect}
       onClick={() => onTap(tile)}
       aria-label={formatDominoAriaLabel(tile.a, tile.b)}
       aria-pressed={isSelected}
       initial={false}
-      animate={{ y: isSelected ? -10 : isPlayable ? -4 : 0 }}
-      whileHover={isPlayable ? { y: -12 } : undefined}
-      whileTap={isPlayable ? { scale: 0.96 } : undefined}
+      animate={{ y: isSelected ? -12 : 0 }}
+      whileHover={canSelect ? { y: -10 } : undefined}
+      whileTap={canSelect ? { scale: 0.96 } : undefined}
       transition={{ type: 'spring', stiffness: 420, damping: 28 }}
       className={cn(
         'relative shrink-0 rounded-[9px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C45D3E]',
-        isPlayable ? 'cursor-pointer' : 'cursor-default',
+        canSelect ? 'cursor-pointer' : 'cursor-default',
       )}
     >
       <DominoTile
@@ -112,7 +113,6 @@ function HandTileButton({
         size="lg"
         isPlayable={isPlayable}
         isSelected={isSelected}
-        isDimmed={isDimmed}
       />
     </motion.button>
   );
@@ -129,7 +129,12 @@ function HandTilesRow({
   DominoHandBarProps,
   'tiles' | 'playableTileIds' | 'selectedTileId' | 'isMyTurn' | 'isInteractive' | 'onTileTap'
 >): JSX.Element {
-  if (tiles.length === 0) {
+  const sortedTiles = useMemo(
+    () => [...tiles].sort((left, right) => left.a - right.a || left.b - right.b),
+    [tiles],
+  );
+
+  if (sortedTiles.length === 0) {
     return (
       <div className="flex h-[84px] items-center justify-center text-xs font-medium text-[#7A6A58] sm:h-[100px] sm:text-sm">
         У вас не залишилося кістяшок
@@ -137,25 +142,24 @@ function HandTilesRow({
     );
   }
 
+  const canSelect = isInteractive && isMyTurn;
+
   return (
     <div
       aria-label="Ваші кістяшки"
       className="flex w-full items-end overflow-x-auto px-2 pb-1 pt-3 sm:px-3 sm:pt-4"
     >
       <div className="mx-auto flex items-end justify-center gap-1.5 sm:gap-2">
-        {tiles.map((tile) => {
-          const isPlayable = isInteractive && playableTileIds.has(tile.id);
-          return (
-            <HandTileButton
-              key={tile.id}
-              tile={tile}
-              isPlayable={isPlayable}
-              isSelected={isPlayable && selectedTileId === tile.id}
-              isDimmed={isInteractive && isMyTurn && !isPlayable}
-              onTap={onTileTap}
-            />
-          );
-        })}
+        {sortedTiles.map((tile) => (
+          <HandTileButton
+            key={tile.id}
+            tile={tile}
+            canSelect={canSelect}
+            isPlayable={canSelect && playableTileIds.has(tile.id)}
+            isSelected={canSelect && selectedTileId === tile.id}
+            onTap={onTileTap}
+          />
+        ))}
       </div>
     </div>
   );
@@ -189,7 +193,7 @@ export function DominoHandBar(props: DominoHandBarProps): JSX.Element {
       <div className="hidden shrink-0 pb-1.5 sm:block">
         <ActionButton action={action} />
       </div>
-      <div className="flex w-full px-1 pb-0.5 pt-1 sm:hidden">
+      <div className="flex w-full pl-14 pr-1 pb-0.5 pt-1 sm:hidden">
         <ActionButton action={action} fullWidth />
       </div>
     </div>

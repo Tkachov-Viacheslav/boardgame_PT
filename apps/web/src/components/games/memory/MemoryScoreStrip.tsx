@@ -5,7 +5,6 @@ import type {
   ParticipantView,
   RoomReactionEvent,
 } from '@boardgame/shared';
-import { AnimatePresence, motion } from 'framer-motion';
 import { AvatarBadge } from '@/components/ui/AvatarBadge';
 import { cn } from '@/lib/cn';
 
@@ -20,34 +19,13 @@ interface PlayerScoreCardProps {
   player: MemoryPlayerView;
   isSelf: boolean;
   participant?: ParticipantView;
-  reaction?: RoomReactionEvent;
   compact: boolean;
-}
-
-function ReactionBubble({ reaction }: { reaction?: RoomReactionEvent }): JSX.Element {
-  return (
-    <AnimatePresence>
-      {reaction && (
-        <motion.span
-          key={reaction.id}
-          initial={{ opacity: 0, scale: 0.6, y: 6 }}
-          animate={{ opacity: 1, scale: 1, y: 0 }}
-          exit={{ opacity: 0, scale: 0.7, y: -6 }}
-          aria-label={`Реакція ${reaction.emoji}`}
-          className="pointer-events-none absolute -bottom-3 -right-1 z-20 rounded-full border border-[#E2D6C1] bg-[#FFFDF8] px-1.5 py-0.5 text-sm shadow-md sm:text-base"
-        >
-          {reaction.emoji}
-        </motion.span>
-      )}
-    </AnimatePresence>
-  );
 }
 
 function PlayerScoreCard({
   player,
   isSelf,
   participant,
-  reaction,
   compact,
 }: PlayerScoreCardProps): JSX.Element {
   const isActive = player.isActiveTurn && !player.isRemoved;
@@ -91,7 +69,6 @@ function PlayerScoreCard({
           )}
         </div>
       </div>
-      <ReactionBubble reaction={reaction} />
     </div>
   );
 }
@@ -100,7 +77,6 @@ export function MemoryScoreStrip({
   players,
   selfPlayerId,
   participantsById,
-  activeReactions,
 }: MemoryScoreStripProps): JSX.Element {
   const compact = players.length >= 3;
 
@@ -116,7 +92,6 @@ export function MemoryScoreStrip({
             player={player}
             isSelf={player.id === selfPlayerId}
             participant={participantsById[player.id]}
-            reaction={activeReactions[player.id]}
             compact={compact}
           />
         ))}

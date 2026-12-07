@@ -18,20 +18,20 @@ export interface UnoCardProps {
 
 const SIZE_CLASSES: Record<UnoCardSize, string> = {
   sm: 'h-[78px] w-[54px] rounded-[9px] p-[3px]',
-  md: 'h-[98px] w-[68px] rounded-[11px] p-[3.5px] sm:h-[118px] sm:w-[82px] sm:rounded-[13px] sm:p-1',
-  lg: 'h-[88px] w-[62px] rounded-[10px] p-[3px] sm:h-[112px] sm:w-[78px] sm:rounded-[12px] sm:p-1 md:h-[126px] md:w-[88px] lg:h-[138px] lg:w-[96px] lg:rounded-[14px]',
+  md: 'h-[96px] w-[68px] rounded-[11px] p-[3.5px] sm:h-[118px] sm:w-[82px] sm:rounded-[13px] sm:p-1',
+  lg: 'h-[106px] w-[74px] rounded-[11px] p-[3.5px] sm:h-[112px] sm:w-[78px] sm:rounded-[12px] sm:p-1 md:h-[126px] md:w-[88px] lg:h-[138px] lg:w-[96px] lg:rounded-[14px]',
 };
 
 const CORNER_TEXT_CLASSES: Record<UnoCardSize, string> = {
   sm: 'text-[10px] leading-none',
-  md: 'text-[11px] leading-none sm:text-[13px]',
-  lg: 'text-[10px] leading-none sm:text-[13px] lg:text-[15px]',
+  md: 'text-[12px] leading-none sm:text-[13px]',
+  lg: 'text-[12px] leading-none sm:text-[13px] lg:text-[15px]',
 };
 
 const CENTER_TEXT_CLASSES: Record<UnoCardSize, string> = {
   sm: 'text-xl',
-  md: 'text-2xl sm:text-3xl',
-  lg: 'text-2xl sm:text-3xl lg:text-[38px]',
+  md: 'text-[26px] sm:text-3xl',
+  lg: 'text-[28px] sm:text-3xl lg:text-[38px]',
 };
 
 function WildDiamondQuadrants(): JSX.Element {

@@ -1,7 +1,8 @@
 'use client';
 
+import { useRef } from 'react';
 import type { DurakCard, DurakSuit } from '@boardgame/shared';
-import { motion } from 'framer-motion';
+import { motion, type PanInfo } from 'framer-motion';
 import { cn } from '@/lib/cn';
 import { formatCardAriaLabel } from './cardMeta';
 import { PlayingCard } from './PlayingCard';
@@ -50,8 +51,24 @@ export function PlayerHandFan({
   isInteractive,
   onCardTap,
 }: PlayerHandFanProps): JSX.Element {
+  const draggedCardIdRef = useRef<{ id: string; at: number } | null>(null);
   const overlapClass = getOverlapClass(cards.length);
   const hasAnyPlayable = playableCardIds.size > 0;
+
+  function handleCardClick(card: DurakCard): void {
+    const lastDrag = draggedCardIdRef.current;
+    if (lastDrag && lastDrag.id === card.id && Date.now() - lastDrag.at < 120) {
+      return;
+    }
+    onCardTap(card);
+  }
+
+  function handleCardDragEnd(card: DurakCard, isPlayable: boolean, info: PanInfo): void {
+    draggedCardIdRef.current = { id: card.id, at: Date.now() };
+    if (isPlayable && (info.offset.y < -52 || info.velocity.y < -420)) {
+      onCardTap(card);
+    }
+  }
 
   if (cards.length === 0) {
     return (
@@ -64,7 +81,12 @@ export function PlayerHandFan({
   return (
     <div
       aria-label="Ваші карти"
-      className="flex w-full items-end justify-center overflow-x-auto px-3 pb-1 pt-4 sm:px-4 sm:pt-5"
+      className={cn(
+        'flex w-full items-end justify-center px-3 pb-1 sm:px-4',
+        cards.length > 9
+          ? '-mt-10 overflow-x-auto pt-14 sm:-mt-8 sm:pt-12'
+          : 'overflow-visible pt-4 sm:pt-5',
+      )}
     >
       <div className="flex items-end justify-center">
         {cards.map((card, index) => {
@@ -79,7 +101,15 @@ export function PlayerHandFan({
               key={card.id}
               type="button"
               disabled={!isPlayable}
-              onClick={() => onCardTap(card)}
+              onClick={() => handleCardClick(card)}
+              drag={isPlayable ? 'y' : false}
+              dragSnapToOrigin
+              dragElastic={0.35}
+              dragConstraints={{ top: -130, bottom: 10 }}
+              onDragStart={() => {
+                draggedCardIdRef.current = { id: card.id, at: Date.now() };
+              }}
+              onDragEnd={(_, info) => handleCardDragEnd(card, isPlayable, info)}
               aria-label={formatCardAriaLabel(card)}
               aria-pressed={isSelected}
               initial={false}
@@ -88,13 +118,16 @@ export function PlayerHandFan({
                 y: isSelected ? -16 : translateY,
               }}
               whileHover={isPlayable && !isSelected ? { y: translateY - 10 } : undefined}
+              whileDrag={isPlayable ? { scale: 1.05, zIndex: 50 } : undefined}
               whileTap={isPlayable ? { scale: 0.97 } : undefined}
               transition={{ type: 'spring', stiffness: 420, damping: 30 }}
               style={{ zIndex: isSelected ? 40 : index + 1 }}
               className={cn(
                 'relative shrink-0 rounded-[11px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C45D3E]',
                 index > 0 && overlapClass,
-                isPlayable ? 'cursor-pointer' : 'cursor-default',
+                isPlayable
+                  ? 'cursor-grab touch-pan-x active:cursor-grabbing'
+                  : 'cursor-default',
               )}
             >
               <PlayingCard

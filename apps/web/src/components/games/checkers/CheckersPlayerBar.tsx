@@ -1,7 +1,6 @@
 'use client';
 
 import type { CheckersPlayerSummary, RoomReactionEvent } from '@boardgame/shared';
-import { AnimatePresence, motion } from 'framer-motion';
 import { Crown } from 'lucide-react';
 import { AvatarBadge } from '@/components/ui/AvatarBadge';
 import { cn } from '@/lib/cn';
@@ -31,46 +30,11 @@ function PieceColorChip({ color }: { color: CheckersPlayerSummary['color'] }): J
   );
 }
 
-function ReactionBubble({
-  reaction,
-  position,
-}: {
-  reaction?: RoomReactionEvent;
-  position: 'top' | 'bottom';
-}): JSX.Element {
-  return (
-    <AnimatePresence>
-      {reaction && (
-        <motion.div
-          key={reaction.id}
-          initial={{ opacity: 0, scale: 0.65, y: position === 'top' ? 6 : -6 }}
-          animate={{ opacity: 1, scale: 1, y: 0 }}
-          exit={{ opacity: 0, scale: 0.7, y: position === 'top' ? -6 : 6 }}
-          transition={{ type: 'spring', stiffness: 460, damping: 26 }}
-          aria-label={`Реакція ${reaction.emoji}`}
-          className={cn(
-            'pointer-events-none absolute -right-12 z-20 flex h-10 w-10 items-center justify-center rounded-full border border-borderWarm bg-surface text-xl shadow-[0_8px_18px_-6px_rgba(58,44,32,0.28)] sm:-right-14',
-            position === 'top' ? '-top-1' : '-bottom-1',
-          )}
-        >
-          <span>{reaction.emoji}</span>
-          <span
-            aria-hidden="true"
-            className="absolute -left-1 bottom-2 h-2.5 w-2.5 rotate-45 border-b border-l border-borderWarm bg-surface"
-          />
-        </motion.div>
-      )}
-    </AnimatePresence>
-  );
-}
-
 export function CheckersPlayerBar({
   player,
   isActiveTurn,
   isOnline,
   isMe,
-  position,
-  reaction,
 }: CheckersPlayerBarProps): JSX.Element {
   return (
     <div className="relative flex items-center justify-center">
@@ -116,8 +80,6 @@ export function CheckersPlayerBar({
           )}
         </div>
       </div>
-
-      <ReactionBubble reaction={reaction} position={position} />
     </div>
   );
 }

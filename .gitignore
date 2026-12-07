@@ -9,3 +9,6 @@ coverage
 .turbo
 .DS_Store
 *.log
+
+.vercel
+.env*

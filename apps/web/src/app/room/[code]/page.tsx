@@ -1,5 +1,6 @@
 'use client';
 
+import dynamic from 'next/dynamic';
 import { useState } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
@@ -11,9 +12,22 @@ import { RoomTopBar } from '@/components/room/RoomTopBar';
 import { RoomBanners } from '@/components/room/RoomBanners';
 import { JoinRoomModal } from '@/components/room/JoinRoomModal';
 import { RoomLobbyView } from '@/components/room/RoomLobbyView';
-import { HostDrawer } from '@/components/room/HostDrawer';
 import { ReactionBar } from '@/components/room/ReactionBar';
-import { GameResultModal } from '@/components/room/GameResultModal';
+
+const HostDrawer = dynamic(
+  () => import('@/components/room/HostDrawer').then((m) => m.HostDrawer),
+  { ssr: false },
+);
+
+const GameResultModal = dynamic(
+  () => import('@/components/room/GameResultModal').then((m) => m.GameResultModal),
+  { ssr: false },
+);
+
+const GameRulesModal = dynamic(
+  () => import('@/components/shared/GameRulesModal').then((m) => m.GameRulesModal),
+  { ssr: false },
+);
 
 function RoomErrorScreen({ messageUk }: { messageUk: string }): JSX.Element {
   return (
@@ -53,6 +67,7 @@ export default function RoomPage(): JSX.Element {
   const router = useRouter();
   const rawCode = typeof params?.code === 'string' ? params.code : '';
   const [drawerOpen, setDrawerOpen] = useState<boolean>(false);
+  const [rulesOpen, setRulesOpen] = useState<boolean>(false);
 
   const room = useRoomSocket(rawCode);
   const { isMuted, toggleMute } = useSoundSettings();
@@ -70,6 +85,7 @@ export default function RoomPage(): JSX.Element {
           roomState={room.roomState}
           isMuted={isMuted}
           onToggleMute={toggleMute}
+          onOpenRules={() => setRulesOpen(true)}
           onOpenDrawer={() => setDrawerOpen(true)}
           onLeaveRoom={handleLeaveRoom}
           onCopiedCode={() => room.pushToast('Скопійовано', 'success')}
@@ -82,6 +98,7 @@ export default function RoomPage(): JSX.Element {
         toasts={room.toasts}
         onDismissToast={room.dismissToast}
         onResumeGame={() => void room.togglePause()}
+        onRespondDraw={(accept) => void room.respondDraw(accept)}
       />
 
       {room.fatalErrorUk ? (
@@ -102,6 +119,8 @@ export default function RoomPage(): JSX.Element {
               roomState={room.roomState}
               onStartGame={() => void room.startGame()}
               onSwitchOwnRole={(role) => void room.switchOwnLobbyRole(role)}
+              onOpenRules={() => setRulesOpen(true)}
+              onUpdateSettings={(payload) => void room.updateSettings(payload)}
               onCopied={(msg) => room.pushToast(msg, 'success')}
             />
           ) : (
@@ -130,6 +149,10 @@ export default function RoomPage(): JSX.Element {
             }}
             onSetRole={(id, role) => void room.setParticipantRole(id, role)}
             onTransferHost={(id) => void room.transferHost(id)}
+            onOfferDraw={() => void room.offerDraw()}
+            onRespondDraw={(accept) => void room.respondDraw(accept)}
+            onResign={() => void room.resignGame()}
+            onCopied={(msg) => room.pushToast(msg, 'success')}
           />
 
           <GameResultModal
@@ -138,6 +161,11 @@ export default function RoomPage(): JSX.Element {
           />
         </main>
       )}
+
+      <GameRulesModal
+        gameId={rulesOpen && room.roomState ? room.roomState.gameId : null}
+        onClose={() => setRulesOpen(false)}
+      />
     </div>
   );
 }

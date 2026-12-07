@@ -1,8 +1,10 @@
 import { randomInt } from 'node:crypto';
 import type {
   GameMovePayload,
+  GameRespondDrawPayload,
   HostSetRolePayload,
   HostTransferHostPayload,
+  HostUpdateSettingsPayload,
   RoomCreatePayload,
   RoomJoinPayload,
   RoomReactionPayload,
@@ -186,6 +188,26 @@ export class RoomManager {
   public transferHost(socketId: string, payload: HostTransferHostPayload): RoomActionResult {
     return this.withBoundParticipant(socketId, (room, playerId) =>
       room.transferHost(playerId, payload.targetPlayerId),
+    );
+  }
+
+  public updateSettings(socketId: string, payload: HostUpdateSettingsPayload): RoomActionResult {
+    return this.withBoundParticipant(socketId, (room, playerId) =>
+      room.updateSettings(playerId, payload),
+    );
+  }
+
+  public resignGame(socketId: string): RoomActionResult {
+    return this.withBoundParticipant(socketId, (room, playerId) => room.resignGame(playerId));
+  }
+
+  public offerDraw(socketId: string): RoomActionResult {
+    return this.withBoundParticipant(socketId, (room, playerId) => room.offerDraw(playerId));
+  }
+
+  public respondDraw(socketId: string, payload: GameRespondDrawPayload): RoomActionResult {
+    return this.withBoundParticipant(socketId, (room, playerId) =>
+      room.respondDraw(playerId, payload.accept),
     );
   }
 

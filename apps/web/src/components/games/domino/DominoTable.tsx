@@ -15,7 +15,6 @@ import { DominoChainArea } from './DominoChainArea';
 import { DominoHandBar } from './DominoHandBar';
 import { DominoOpponentStrip } from './DominoOpponentStrip';
 import {
-  buildPlayableSidesMap,
   getDominoStatusText,
   isDominoView,
   orderDominoOpponents,
@@ -91,20 +90,27 @@ function DominoTableContent({
     setSelectedTileId(null);
   }, [view.activePlayerId, view.chain.length, view.myHand.length]);
 
+  const isMyTurn = !isSpectator && view.activePlayerId === roomState.me.id;
   const isDisabled =
     isSpectator || roomState.isPaused || roomState.status !== 'playing' || Boolean(view.result) || isSubmitting;
-  const playableSidesMap = buildPlayableSidesMap(isDisabled ? [] : view.legalActions.playableMoves);
-  const selectedSides = selectedTileId ? playableSidesMap.get(selectedTileId) : undefined;
-  const isChoosingSide = Boolean(selectedSides && selectedSides.length === 2);
+  const isChoosingSide = Boolean(selectedTileId && !isDisabled && isMyTurn);
+  const playableTileIds = useMemo(
+    () => new Set(view.legalActions.playableMoves.map((move) => move.tileId)),
+    [view.legalActions.playableMoves],
+  );
 
   function handleTileTap(tile: DominoTileModel): void {
-    const sides = isDisabled ? undefined : playableSidesMap.get(tile.id);
-    if (!sides || sides.length === 0) {
+    if (isDisabled || !isMyTurn) {
       return;
     }
-    if (sides.length === 1 && sides[0]) {
+    const playable = view.legalActions.playableMoves.find((move) => move.tileId === tile.id);
+    const firstSide = playable?.sides[0];
+    if (!playable || !firstSide) {
+      return;
+    }
+    if (view.chain.length === 0 || playable.sides.length === 1) {
       setSelectedTileId(null);
-      void submitMove({ type: 'play', tileId: tile.id, side: sides[0] }, true);
+      void submitMove({ type: 'play', tileId: tile.id, side: firstSide }, true);
       return;
     }
     setSelectedTileId((prev) => (prev === tile.id ? null : tile.id));
@@ -150,9 +156,9 @@ function DominoTableContent({
       <DominoHandBar
         isSpectator={isSpectator}
         tiles={view.myHand}
-        playableTileIds={new Set(playableSidesMap.keys())}
+        playableTileIds={playableTileIds}
         selectedTileId={selectedTileId}
-        isMyTurn={!isSpectator && view.activePlayerId === roomState.me.id}
+        isMyTurn={isMyTurn}
         isInteractive={!isDisabled}
         canDraw={!isDisabled && view.legalActions.canDraw}
         canPass={!isDisabled && view.legalActions.canPass}

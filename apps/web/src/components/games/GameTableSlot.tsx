@@ -1,17 +1,13 @@
 'use client';
 
+import dynamic from 'next/dynamic';
+import type { ComponentType } from 'react';
+import { Loader2 } from 'lucide-react';
 import type {
   AckResponse,
   RoomReactionEvent,
   RoomStateView,
 } from '@boardgame/shared';
-import { BattleshipTable } from './battleship';
-import { CheckersTable } from './checkers';
-import { ChessTable } from './chess';
-import { DominoTable } from './domino';
-import { DurakTable } from './durak';
-import { MemoryTable } from './memory';
-import { UnoTable } from './uno';
 
 export interface GameTableSlotProps {
   roomState: RoomStateView;
@@ -19,6 +15,46 @@ export interface GameTableSlotProps {
   activeReactions: Record<string, RoomReactionEvent>;
   isMuted: boolean;
 }
+
+function GameTableLoading(): JSX.Element {
+  return (
+    <div className="flex flex-1 flex-col items-center justify-center gap-2.5 p-4 text-center">
+      <Loader2 className="h-6 w-6 animate-spin text-terracotta" />
+      <p className="text-sm font-medium text-textMuted">Завантаження столу…</p>
+    </div>
+  );
+}
+
+function loadTable(
+  loader: () => Promise<ComponentType<GameTableSlotProps>>,
+): ComponentType<GameTableSlotProps> {
+  return dynamic(loader, { ssr: false, loading: GameTableLoading });
+}
+
+const BattleshipTable = loadTable(() =>
+  import('./battleship').then((m) => m.BattleshipTable),
+);
+const CheckersTable = loadTable(() =>
+  import('./checkers').then((m) => m.CheckersTable),
+);
+const ChessTable = loadTable(() =>
+  import('./chess').then((m) => m.ChessTable),
+);
+const DominoTable = loadTable(() =>
+  import('./domino').then((m) => m.DominoTable),
+);
+const DurakTable = loadTable(() =>
+  import('./durak').then((m) => m.DurakTable),
+);
+const MemoryTable = loadTable(() =>
+  import('./memory').then((m) => m.MemoryTable),
+);
+const UnoTable = loadTable(() =>
+  import('./uno').then((m) => m.UnoTable),
+);
+const BackgammonTable = loadTable(() =>
+  import('./backgammon').then((m) => m.BackgammonTable),
+);
 
 export function GameTableSlot(props: GameTableSlotProps): JSX.Element {
   switch (props.roomState.gameId) {
@@ -36,5 +72,7 @@ export function GameTableSlot(props: GameTableSlotProps): JSX.Element {
       return <DominoTable {...props} />;
     case 'memory':
       return <MemoryTable {...props} />;
+    case 'backgammon':
+      return <BackgammonTable {...props} />;
   }
 }

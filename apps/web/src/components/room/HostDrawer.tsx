@@ -1,17 +1,24 @@
 'use client';
 
+import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   ArrowLeftRight,
+  Check,
+  Copy,
   Crown,
+  Flag,
+  Handshake,
+  Link2,
   Pause,
   Play,
-  RotateCcw,
   SkipForward,
+  Undo2,
   X,
 } from 'lucide-react';
 import type { ParticipantRole, ParticipantView, RoomStateView } from '@boardgame/shared';
 import { AvatarBadge } from '@/components/ui/AvatarBadge';
+import { copyTextToClipboard } from '@/lib/clipboard';
 import { cn } from '@/lib/cn';
 
 export interface HostDrawerProps {
@@ -23,6 +30,69 @@ export interface HostDrawerProps {
   onRestartGame: () => void;
   onSetRole: (targetPlayerId: string, role: ParticipantRole) => void;
   onTransferHost: (targetPlayerId: string) => void;
+  onOfferDraw: () => void;
+  onRespondDraw: (accept: boolean) => void;
+  onResign: () => void;
+  onCopied?: (messageUk: string) => void;
+}
+
+function DrawerInviteCard({
+  code,
+  onCopied,
+}: {
+  code: string;
+  onCopied?: (messageUk: string) => void;
+}): JSX.Element {
+  const [copiedType, setCopiedType] = useState<'code' | 'link' | null>(null);
+
+  const handleCopy = async (type: 'code' | 'link'): Promise<void> => {
+    const value =
+      type === 'code' ? code : typeof window !== 'undefined' ? window.location.href : code;
+    const ok = await copyTextToClipboard(value);
+    if (!ok) return;
+    setCopiedType(type);
+    onCopied?.(type === 'code' ? 'Код скопійовано' : 'Посилання скопійовано');
+    window.setTimeout(() => setCopiedType(null), 1800);
+  };
+
+  return (
+    <div className="rounded-2xl border border-borderWarm bg-canvas/75 px-3.5 py-2.5">
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-[11px] font-bold uppercase tracking-wider text-textMuted">
+          Код кімнати
+        </span>
+        <span className="font-mono text-base font-bold tracking-widest text-textPrimary">
+          {code}
+        </span>
+      </div>
+      <div className="mt-2 flex gap-2">
+        <button
+          type="button"
+          onClick={() => void handleCopy('code')}
+          className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-borderWarm bg-surface py-1.5 text-xs font-semibold text-textPrimary transition hover:bg-table"
+        >
+          {copiedType === 'code' ? (
+            <Check className="h-3.5 w-3.5 text-olive" />
+          ) : (
+            <Copy className="h-3.5 w-3.5 text-textMuted" />
+          )}
+          Код
+        </button>
+        <button
+          type="button"
+          onClick={() => void handleCopy('link')}
+          className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-olive py-1.5 text-xs font-semibold text-surface transition hover:bg-[#496043]"
+        >
+          {copiedType === 'link' ? (
+            <Check className="h-3.5 w-3.5" />
+          ) : (
+            <Link2 className="h-3.5 w-3.5" />
+          )}
+          Посилання
+        </button>
+      </div>
+    </div>
+  );
 }
 
 interface ParticipantRowProps {
@@ -129,14 +199,29 @@ export function HostDrawer({
   onRestartGame,
   onSetRole,
   onTransferHost,
+  onOfferDraw,
+  onRespondDraw,
+  onResign,
+  onCopied,
 }: HostDrawerProps): JSX.Element {
+  const [confirmResign, setConfirmResign] = useState<boolean>(false);
+
+  useEffect(() => {
+    if (!isOpen) setConfirmResign(false);
+  }, [isOpen]);
+
   const players = roomState.participants
     .filter((p) => p.role === 'player')
     .sort((a, b) => (a.seatIndex ?? 99) - (b.seatIndex ?? 99));
   const spectators = roomState.participants.filter((p) => p.role === 'spectator');
   const isHost = roomState.me.isHost;
+  const isPlayer = roomState.me.role === 'player';
   const isPlaying = roomState.status === 'playing';
   const canRestart = roomState.status === 'playing' || roomState.status === 'finished';
+  const drawOffer = roomState.drawOffer ?? null;
+  const alreadyAcceptedDraw = Boolean(
+    drawOffer && drawOffer.acceptedByIds.includes(roomState.me.id),
+  );
 
   return (
     <AnimatePresence>
@@ -154,7 +239,7 @@ export function HostDrawer({
           <motion.aside
             role="dialog"
             aria-modal="true"
-            aria-label={isHost ? 'Панель хоста' : 'Учасники кімнати'}
+            aria-label="Меню кімнати"
             initial={{ x: '100%' }}
             animate={{ x: 0 }}
             exit={{ x: '100%' }}
@@ -163,7 +248,7 @@ export function HostDrawer({
           >
             <div className="flex items-center justify-between border-b border-borderWarm px-5 py-4">
               <h2 className="font-serif text-xl font-semibold text-textPrimary">
-                {isHost ? 'Панель хоста' : 'Учасники кімнати'}
+                Меню кімнати
               </h2>
               <button
                 type="button"
@@ -176,6 +261,89 @@ export function HostDrawer({
             </div>
 
             <div className="flex-1 space-y-5 overflow-y-auto px-5 py-4">
+              <DrawerInviteCard code={roomState.code} onCopied={onCopied} />
+
+              {isPlaying && isPlayer && (
+                <div className="space-y-2.5">
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-textMuted">
+                    Дії у партії
+                  </h3>
+                  {drawOffer ? (
+                    alreadyAcceptedDraw ? (
+                      <div className="rounded-xl border border-olive/35 bg-felt px-3 py-2 text-center text-xs font-semibold text-olive">
+                        Нічию запропоновано ({drawOffer.acceptedByIds.length}/{drawOffer.requiredCount})
+                      </div>
+                    ) : (
+                      <div className="space-y-2 rounded-xl border border-olive/35 bg-felt/80 p-3">
+                        <p className="text-xs font-semibold text-textPrimary">
+                          {drawOffer.fromNickname} пропонує нічию
+                        </p>
+                        <div className="flex gap-2">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              onRespondDraw(true);
+                              onClose();
+                            }}
+                            className="flex-1 rounded-lg bg-olive py-1.5 text-xs font-semibold text-surface transition hover:bg-[#496043]"
+                          >
+                            Прийняти
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => onRespondDraw(false)}
+                            className="flex-1 rounded-lg border border-borderWarm bg-surface py-1.5 text-xs font-semibold text-textPrimary transition hover:bg-table"
+                          >
+                            Відхилити
+                          </button>
+                        </div>
+                      </div>
+                    )
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => onOfferDraw()}
+                      className="flex w-full items-center justify-center gap-2 rounded-xl border border-borderWarm bg-surface py-2.5 text-sm font-semibold text-textPrimary shadow-sm transition hover:bg-table"
+                    >
+                      <Handshake className="h-4 w-4 text-olive" />
+                      Запропонувати нічию
+                    </button>
+                  )}
+
+                  {confirmResign ? (
+                    <div className="flex gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onResign();
+                          setConfirmResign(false);
+                          onClose();
+                        }}
+                        className="flex-1 rounded-xl bg-terracotta py-2.5 text-xs font-bold text-surface shadow-sm transition hover:bg-[#B14F32]"
+                      >
+                        Підтвердити здачу
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setConfirmResign(false)}
+                        className="rounded-xl border border-borderWarm bg-surface px-3 py-2.5 text-xs font-semibold text-textMuted transition hover:bg-table"
+                      >
+                        Скасувати
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setConfirmResign(true)}
+                      className="flex w-full items-center justify-center gap-2 rounded-xl border border-terracotta/35 bg-terracotta/10 py-2.5 text-sm font-semibold text-terracotta transition hover:bg-terracotta/15"
+                    >
+                      <Flag className="h-4 w-4" />
+                      Здатися
+                    </button>
+                  )}
+                </div>
+              )}
+
               {isHost && (isPlaying || canRestart) && (
                 <div className="space-y-2.5">
                   {isPlaying && (
@@ -215,8 +383,8 @@ export function HostDrawer({
                       onClick={onRestartGame}
                       className="flex w-full items-center justify-center gap-2 rounded-xl bg-terracotta py-2.5 text-sm font-semibold text-surface shadow-sm transition hover:bg-[#B14F32]"
                     >
-                      <RotateCcw className="h-4 w-4" />
-                      Нова партія
+                      <Undo2 className="h-4 w-4" />
+                      Повернутися в лобі
                     </button>
                   )}
                 </div>

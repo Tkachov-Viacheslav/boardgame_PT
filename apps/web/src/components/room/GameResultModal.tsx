@@ -2,9 +2,12 @@
 
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Eye, Handshake, RotateCcw } from 'lucide-react';
+import { Eye, Undo2 } from 'lucide-react';
 import type { RoomStateView } from '@boardgame/shared';
 import { AvatarBadge } from '@/components/ui/AvatarBadge';
+import { cn } from '@/lib/cn';
+
+type ViewerOutcome = 'winner' | 'durak_loser' | 'loser' | 'draw';
 
 const CONFETTI_COLORS = ['#C45D3E', '#F2C12E', '#56704F', '#3C6E9C', '#FFFDF8'] as const;
 
@@ -64,14 +67,8 @@ function PixelConfettiBurst(): JSX.Element {
   );
 }
 
-function ResultEmblem({
-  isDurakLoser,
-  isDraw,
-}: {
-  isDurakLoser: boolean;
-  isDraw: boolean;
-}): JSX.Element {
-  if (isDurakLoser) {
+function ResultEmblem({ outcome }: { outcome: ViewerOutcome }): JSX.Element {
+  if (outcome === 'durak_loser') {
     return (
       <div className="relative mx-auto flex h-24 w-24 items-center justify-center">
         {[0, 1, 2].map((starIdx) => (
@@ -102,24 +99,122 @@ function ResultEmblem({
     );
   }
 
-  if (isDraw) {
+  if (outcome === 'draw') {
     return (
-      <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl border border-[#DFC9A4] bg-[#FBF2E1] text-[#B8863B] shadow-sm">
-        <Handshake className="h-8 w-8" />
+      <div className="relative mx-auto flex h-24 w-24 items-center justify-center">
+        <motion.span
+          animate={{ scale: [0.92, 1.08, 0.92], opacity: [0.35, 0.65, 0.35] }}
+          transition={{ duration: 2.4, repeat: Infinity, ease: 'easeInOut' }}
+          className="pointer-events-none absolute h-20 w-20 rounded-full bg-olive/25 blur-md"
+        />
+        <motion.img
+          src="/owls/memory/owl-1.png"
+          alt="Кавова сова — нічия"
+          initial={{ scale: 0.7, rotate: -10, opacity: 0 }}
+          animate={{ scale: [1, 1.04, 1], y: [0, -6, 0], rotate: [-3, 3, -3], opacity: 1 }}
+          transition={{
+            opacity: { duration: 0.25 },
+            y: { duration: 2.1, repeat: Infinity, ease: 'easeInOut' },
+            rotate: { duration: 3.0, repeat: Infinity, ease: 'easeInOut' },
+            scale: { duration: 2.1, repeat: Infinity, ease: 'easeInOut' },
+          }}
+          className="relative z-10 h-20 w-20 drop-shadow-[0_6px_10px_rgba(58,44,32,0.18)] [image-rendering:pixelated]"
+        />
+      </div>
+    );
+  }
+
+  if (outcome === 'loser') {
+    return (
+      <div className="relative mx-auto flex h-24 w-24 items-center justify-center">
+        {['z', 'Z'].map((glyph, idx) => (
+          <motion.span
+            key={glyph}
+            initial={{ opacity: 0, y: 6, x: 10 }}
+            animate={{ opacity: [0, 0.9, 0], y: -22 - idx * 10, x: 14 + idx * 8 }}
+            transition={{ duration: 2.2, delay: idx * 0.75, repeat: Infinity, ease: 'easeOut' }}
+            className="pointer-events-none absolute right-2 top-3 font-serif text-xs font-bold text-textMuted"
+          >
+            {glyph}
+          </motion.span>
+        ))}
+        <motion.img
+          src="/owls/stickers/sleep.png"
+          alt="Сонна сова"
+          initial={{ scale: 0.8, opacity: 0 }}
+          animate={{ y: [0, 3, 0], rotate: [-2, 2, -2], scale: [1, 0.96, 1], opacity: 1 }}
+          transition={{
+            opacity: { duration: 0.25 },
+            y: { duration: 2.4, repeat: Infinity, ease: 'easeInOut' },
+            rotate: { duration: 3.2, repeat: Infinity, ease: 'easeInOut' },
+            scale: { duration: 2.4, repeat: Infinity, ease: 'easeInOut' },
+          }}
+          className="h-20 w-20 opacity-95 drop-shadow-[0_4px_8px_rgba(58,44,32,0.16)] [image-rendering:pixelated]"
+        />
       </div>
     );
   }
 
   return (
-    <motion.img
-      src="/owls/memory/owl-6.png"
-      alt="Сова-переможець"
-      animate={{ y: [0, -8, 0], scale: [1, 1.04, 1] }}
-      transition={{ duration: 1.4, repeat: Infinity, ease: 'easeInOut' }}
-      className="mx-auto h-20 w-20 drop-shadow-[0_6px_12px_rgba(58,44,32,0.22)] [image-rendering:pixelated]"
-    />
+    <div className="relative mx-auto flex h-24 w-24 items-center justify-center">
+      <motion.span
+        animate={{ scale: [0.9, 1.15, 0.9], opacity: [0.45, 0.8, 0.45] }}
+        transition={{ duration: 1.8, repeat: Infinity, ease: 'easeInOut' }}
+        className="pointer-events-none absolute h-20 w-20 rounded-full bg-[#F2C12E]/35 blur-md"
+      />
+      {[0, 1, 2, 3].map((idx) => (
+        <motion.span
+          key={idx}
+          animate={{
+            y: [4, -14, 4],
+            opacity: [0.25, 1, 0.25],
+            scale: [0.8, 1.2, 0.8],
+          }}
+          transition={{ duration: 1.6, delay: idx * 0.35, repeat: Infinity, ease: 'easeInOut' }}
+          style={{
+            top: idx % 2 === 0 ? '4px' : '18px',
+            left: idx < 2 ? `${8 + idx * 14}%` : `${64 + (idx - 2) * 18}%`,
+          }}
+          className="pointer-events-none absolute h-2 w-2 rotate-45 bg-[#F2C12E] shadow-sm"
+        />
+      ))}
+      <motion.img
+        src="/owls/memory/owl-6.png"
+        alt="Королівська сова-переможець"
+        initial={{ scale: 0.65, y: 12, opacity: 0 }}
+        animate={{ y: [0, -10, 0], rotate: [0, -4, 4, 0], scale: [1, 1.07, 1], opacity: 1 }}
+        transition={{
+          opacity: { duration: 0.25 },
+          y: { duration: 1.35, repeat: Infinity, ease: 'easeInOut' },
+          rotate: { duration: 2.2, repeat: Infinity, ease: 'easeInOut' },
+          scale: { duration: 1.35, repeat: Infinity, ease: 'easeInOut' },
+        }}
+        className="relative z-10 h-20 w-20 drop-shadow-[0_8px_14px_rgba(58,44,32,0.25)] [image-rendering:pixelated]"
+      />
+    </div>
   );
 }
+
+function resolveViewerOutcome(roomState: RoomStateView): ViewerOutcome {
+  const result = roomState.result;
+  if (!result || result.status === 'draw') {
+    return 'draw';
+  }
+  if (roomState.gameId === 'durak' && result.loserId === roomState.me.id) {
+    return 'durak_loser';
+  }
+  if (roomState.me.role === 'player' && result.winnerId !== roomState.me.id) {
+    return 'loser';
+  }
+  return 'winner';
+}
+
+const OUTCOME_HEADINGS: Record<ViewerOutcome, string> = {
+  winner: 'Перемога!',
+  durak_loser: 'Ви залишились Дурнем!',
+  loser: 'Цього разу не пощастило',
+  draw: 'Нічия!',
+};
 
 export interface GameResultModalProps {
   roomState: RoomStateView;
@@ -143,12 +238,10 @@ export function GameResultModal({
   }
 
   const { result } = roomState;
+  const outcome = resolveViewerOutcome(roomState);
   const winner = result.winnerId
     ? roomState.participants.find((p) => p.id === result.winnerId)
     : undefined;
-  const isDraw = result.status === 'draw';
-  const isDurakLoser =
-    roomState.gameId === 'durak' && result.loserId === roomState.me.id;
 
   if (inspectingTable) {
     return (
@@ -166,19 +259,13 @@ export function GameResultModal({
             onClick={onRestartGame}
             className="inline-flex items-center gap-1.5 rounded-xl bg-terracotta px-3.5 py-2 text-xs font-semibold text-surface transition hover:bg-[#B14F32]"
           >
-            <RotateCcw className="h-3.5 w-3.5" />
-            Нова партія
+            <Undo2 className="h-3.5 w-3.5" />
+            У лобі
           </button>
         )}
       </div>
     );
   }
-
-  const headingUk = isDurakLoser
-    ? 'Ви залишились Дурнем!'
-    : isDraw
-      ? 'Нічия!'
-      : 'Партію завершено';
 
   return (
     <AnimatePresence>
@@ -188,7 +275,7 @@ export function GameResultModal({
         exit={{ opacity: 0 }}
         className="fixed inset-0 z-40 flex items-center justify-center bg-[#2A1E14]/45 p-4 backdrop-blur-[2px]"
       >
-        {!isDurakLoser && !isDraw && <PixelConfettiBurst />}
+        {outcome === 'winner' && <PixelConfettiBurst />}
 
         <motion.div
           role="dialog"
@@ -197,18 +284,21 @@ export function GameResultModal({
           initial={{ opacity: 0, y: 16, scale: 0.96 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
           transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
-          className="relative z-10 w-full max-w-md rounded-3xl border border-borderWarm bg-surface p-6 text-center shadow-[0_24px_60px_-15px_rgba(58,44,32,0.32)] sm:p-8"
+          className={cn(
+            'relative z-10 w-full max-w-md rounded-3xl border border-borderWarm p-6 text-center shadow-[0_24px_60px_-15px_rgba(58,44,32,0.32)] sm:p-8',
+            outcome === 'loser' ? 'bg-[#F8F3EA]' : 'bg-surface',
+          )}
         >
-          <ResultEmblem isDurakLoser={isDurakLoser} isDraw={isDraw} />
+          <ResultEmblem outcome={outcome} />
 
           <h2
             id="game-result-heading"
             className="mt-3 font-serif text-3xl font-semibold text-textPrimary"
           >
-            {headingUk}
+            {OUTCOME_HEADINGS[outcome]}
           </h2>
 
-          {!isDraw && winner && (
+          {outcome !== 'draw' && winner && (
             <div className="mt-4 inline-flex items-center gap-2.5 rounded-full border border-borderWarm bg-canvas px-4 py-1.5">
               <AvatarBadge
                 nickname={winner.nickname}
@@ -242,15 +332,15 @@ export function GameResultModal({
                 onClick={onRestartGame}
                 className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-terracotta py-3 text-sm font-semibold text-surface shadow-[0_4px_14px_rgba(196,93,62,0.28)] transition hover:bg-[#B14F32]"
               >
-                <RotateCcw className="h-4 w-4" />
-                Нова партія
+                <Undo2 className="h-4 w-4" />
+                У лобі
               </button>
             )}
           </div>
 
           {!roomState.me.isHost && (
             <p className="mt-3 text-xs text-textMuted">
-              Очікуємо рішення хоста щодо нової партії
+              Очікуємо, поки хост поверне кімнату до лобі
             </p>
           )}
         </motion.div>

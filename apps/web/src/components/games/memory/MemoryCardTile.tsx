@@ -77,6 +77,9 @@ function CardFrontOwl({
       <img
         src={`/owls/memory/owl-${owlId}.png`}
         alt={owlName}
+        width={128}
+        height={128}
+        decoding="async"
         draggable={false}
         className="h-[80%] w-[80%] select-none object-contain [image-rendering:pixelated]"
       />

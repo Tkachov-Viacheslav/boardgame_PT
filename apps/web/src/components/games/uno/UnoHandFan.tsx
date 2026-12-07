@@ -1,14 +1,14 @@
 'use client';
 
+import { useEffect, useRef, useState, type TouchEvent } from 'react';
 import type { UnoCard as UnoCardModel } from '@boardgame/shared';
-import { motion } from 'framer-motion';
+import { motion, type PanInfo } from 'framer-motion';
 import { Eye } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { UnoCard } from './UnoCard';
 import {
   formatUnoCardAriaLabel,
   getHandFanTransform,
-  getHandOverlapClass,
   sortUnoHand,
 } from './unoMeta';
 
@@ -111,6 +111,121 @@ function ActionControls({
   );
 }
 
+function computeOverlapPx(containerWidth: number, cardCount: number): number {
+  if (cardCount <= 1 || containerWidth <= 0) {
+    return 0;
+  }
+  const cardWidth = containerWidth >= 700 ? 96 : containerWidth >= 520 ? 84 : 74;
+  const usableWidth = Math.max(200, containerWidth - 24);
+  const idealStep = cardCount <= 6 ? 62 : 52;
+  const maxStep = (usableWidth - cardWidth) / (cardCount - 1);
+  const step = Math.max(12, Math.min(idealStep, maxStep));
+  return Math.max(0, Math.round(cardWidth - step));
+}
+
+function useMeasuredWidth(): { ref: React.RefObject<HTMLDivElement>; width: number } {
+  const ref = useRef<HTMLDivElement>(null);
+  const [width, setWidth] = useState<number>(360);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    setWidth(el.clientWidth);
+    const observer = new ResizeObserver((entries) => {
+      const nextWidth = entries[0]?.contentRect.width;
+      if (nextWidth) setWidth(nextWidth);
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  return { ref, width };
+}
+
+interface UnoHandCardButtonProps {
+  card: UnoCardModel;
+  index: number;
+  total: number;
+  overlapPx: number;
+  isPlayable: boolean;
+  isJumpIn: boolean;
+  isHighlighted: boolean;
+  isDimmed: boolean;
+  isPeeked: boolean;
+  onPeek: (index: number) => void;
+  onClick: (card: UnoCardModel) => void;
+  onDragEnd: (card: UnoCardModel, info: PanInfo) => void;
+}
+
+function UnoHandCardButton({
+  card,
+  index,
+  total,
+  overlapPx,
+  isPlayable,
+  isJumpIn,
+  isHighlighted,
+  isDimmed,
+  isPeeked,
+  onPeek,
+  onClick,
+  onDragEnd,
+}: UnoHandCardButtonProps): JSX.Element {
+  const isClickable = isPlayable || isJumpIn;
+  const { rotate, translateY } = getHandFanTransform(index, total);
+  const restY = isPeeked
+    ? translateY - 22
+    : isHighlighted
+      ? translateY - 12
+      : isJumpIn
+        ? translateY - 8
+        : translateY;
+
+  return (
+    <motion.button
+      type="button"
+      data-card-index={index}
+      disabled={!isClickable}
+      drag={isClickable ? 'y' : false}
+      dragSnapToOrigin
+      dragElastic={0.35}
+      dragConstraints={{ top: -130, bottom: 10 }}
+      onDragStart={() => onPeek(index)}
+      onDragEnd={isClickable ? (_, info) => onDragEnd(card, info) : undefined}
+      onMouseEnter={() => onPeek(index)}
+      title={isJumpIn ? 'Перехопити поза чергою' : undefined}
+      onClick={() => onClick(card)}
+      aria-label={
+        isJumpIn
+          ? `${formatUnoCardAriaLabel(card)} — перехопити поза чергою`
+          : formatUnoCardAriaLabel(card)
+      }
+      initial={false}
+      animate={{ rotate: isPeeked ? 0 : rotate, y: restY, scale: isPeeked ? 1.07 : 1 }}
+      whileTap={isClickable ? { scale: 0.96 } : undefined}
+      whileDrag={{ zIndex: 60, scale: 1.06, rotate: 0 }}
+      transition={{ type: 'spring', stiffness: 420, damping: 28 }}
+      style={{
+        zIndex: isPeeked ? 50 : isHighlighted || isJumpIn ? 35 : index + 1,
+        marginLeft: index > 0 ? `-${overlapPx}px` : undefined,
+      }}
+      className={cn(
+        'relative shrink-0 touch-none rounded-[12px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C45D3E]',
+        isClickable ? 'cursor-pointer' : 'cursor-default',
+      )}
+    >
+      <UnoCard
+        card={card}
+        size="lg"
+        isPlayable={isPlayable}
+        isHighlighted={isHighlighted}
+        isJumpIn={isJumpIn}
+        isDimmed={isDimmed}
+      />
+    </motion.button>
+  );
+}
+
 type HandCardsRowProps = Pick<
   UnoHandFanProps,
   'cards' | 'playableCardIds' | 'jumpInCardIds' | 'drawnPlayableCardId' | 'isInteractive' | 'onCardTap'
@@ -124,58 +239,74 @@ function HandCardsRow({
   isInteractive,
   onCardTap,
 }: HandCardsRowProps): JSX.Element {
-  const overlapClass = getHandOverlapClass(cards.length);
-  const hasAnyActionable = playableCardIds.size > 0 || jumpInCardIds.size > 0;
+  const { ref, width } = useMeasuredWidth();
+  const lastDragThrowRef = useRef<{ cardId: string; at: number } | null>(null);
+  const [peekIndex, setPeekIndex] = useState<number | null>(null);
+
+  function handleCardClick(card: UnoCardModel): void {
+    const last = lastDragThrowRef.current;
+    if (last && last.cardId === card.id && Date.now() - last.at < 140) return;
+    setPeekIndex(null);
+    onCardTap(card);
+  }
+
+  function handleCardDragEnd(card: UnoCardModel, info: PanInfo): void {
+    if (info.offset.y < -52 || info.velocity.y < -420) {
+      lastDragThrowRef.current = { cardId: card.id, at: Date.now() };
+      setPeekIndex(null);
+      onCardTap(card);
+    }
+  }
+
+  function handleTouchMove(event: TouchEvent<HTMLDivElement>): void {
+    const touch = event.touches[0];
+    if (!touch) return;
+    const hit = document.elementFromPoint(touch.clientX, touch.clientY)?.closest('[data-card-index]');
+    const idxAttr = hit?.getAttribute('data-card-index');
+    if (idxAttr !== null && idxAttr !== undefined) setPeekIndex(Number(idxAttr));
+  }
 
   if (cards.length === 0) {
     return (
-      <div className="flex h-[88px] items-center justify-center text-xs font-medium text-[#7A6A58] sm:h-[112px] sm:text-sm">
+      <div className="flex h-[106px] items-center justify-center text-xs font-medium text-[#7A6A58] sm:h-[112px] sm:text-sm">
         У вас немає карт на руках
       </div>
     );
   }
 
+  const overlapPx = computeOverlapPx(width, cards.length);
+  const hasAnyActionable = playableCardIds.size > 0 || jumpInCardIds.size > 0;
+
   return (
-    <div aria-label="Ваші карти" className="flex w-full items-end overflow-x-auto px-3 pb-1 pt-4 sm:px-4 sm:pt-5">
-      <div className="mx-auto flex items-end justify-center">
+    <div
+      ref={ref}
+      aria-label="Ваші карти"
+      onMouseLeave={() => setPeekIndex(null)}
+      onTouchMove={handleTouchMove}
+      onTouchEnd={() => setPeekIndex(null)}
+      onTouchCancel={() => setPeekIndex(null)}
+      className="flex w-full touch-none items-end justify-center overflow-visible px-3 pb-1 pt-5 sm:px-4 sm:pt-6"
+    >
+      <div className="flex items-end justify-center overflow-visible">
         {cards.map((card, index) => {
           const isPlayable = isInteractive && playableCardIds.has(card.id);
           const isJumpIn = isInteractive && !isPlayable && jumpInCardIds.has(card.id);
-          const isClickable = isPlayable || isJumpIn;
-          const isHighlighted = isPlayable && drawnPlayableCardId === card.id;
-          const isDimmed = isInteractive && hasAnyActionable && !isClickable;
-          const { rotate, translateY } = getHandFanTransform(index, cards.length);
-          const restY = isHighlighted ? translateY - 12 : isJumpIn ? translateY - 8 : translateY;
-
           return (
-            <motion.button
+            <UnoHandCardButton
               key={card.id}
-              type="button"
-              disabled={!isClickable}
-              title={isJumpIn ? 'Перехопити поза чергою' : undefined}
-              onClick={() => onCardTap(card)}
-              aria-label={isJumpIn ? `${formatUnoCardAriaLabel(card)} — перехопити поза чергою` : formatUnoCardAriaLabel(card)}
-              initial={false}
-              animate={{ rotate, y: restY }}
-              whileHover={isClickable ? { y: translateY - 14, zIndex: 40 } : undefined}
-              whileTap={isClickable ? { scale: 0.96 } : undefined}
-              transition={{ type: 'spring', stiffness: 420, damping: 30 }}
-              style={{ zIndex: isHighlighted || isJumpIn ? 35 : index + 1 }}
-              className={cn(
-                'relative shrink-0 rounded-[12px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C45D3E]',
-                index > 0 && overlapClass,
-                isClickable ? 'cursor-pointer' : 'cursor-default',
-              )}
-            >
-              <UnoCard
-                card={card}
-                size="lg"
-                isPlayable={isPlayable}
-                isHighlighted={isHighlighted}
-                isJumpIn={isJumpIn}
-                isDimmed={isDimmed}
-              />
-            </motion.button>
+              card={card}
+              index={index}
+              total={cards.length}
+              overlapPx={overlapPx}
+              isPlayable={isPlayable}
+              isJumpIn={isJumpIn}
+              isHighlighted={isPlayable && drawnPlayableCardId === card.id}
+              isDimmed={isInteractive && hasAnyActionable && !isPlayable && !isJumpIn}
+              isPeeked={peekIndex === index}
+              onPeek={setPeekIndex}
+              onClick={handleCardClick}
+              onDragEnd={handleCardDragEnd}
+            />
           );
         })}
       </div>
@@ -203,9 +334,9 @@ export function UnoHandFan(props: UnoHandFanProps): JSX.Element {
   );
 
   return (
-    <div className="flex shrink-0 flex-col sm:-mt-4 sm:flex-row sm:items-end sm:justify-between sm:gap-3 sm:px-3">
+    <div className="relative z-20 flex shrink-0 flex-col overflow-visible sm:-mt-4 sm:flex-row sm:items-end sm:justify-between sm:gap-3 sm:px-3">
       <div className="hidden shrink-0 lg:block lg:w-[260px]" aria-hidden="true" />
-      <div className="min-w-0 flex-1">
+      <div className="min-w-0 flex-1 overflow-visible">
         <HandCardsRow
           cards={sortedCards}
           playableCardIds={props.playableCardIds}
@@ -218,7 +349,7 @@ export function UnoHandFan(props: UnoHandFanProps): JSX.Element {
       <div className="hidden shrink-0 pb-2 sm:block">
         <ActionControls action={primaryAction} canCallUno={props.canCallUno} onCallUno={props.onCallUno} />
       </div>
-      <div className="flex w-full px-1 pb-0.5 pt-1 sm:hidden">
+      <div className="flex w-full pl-14 pr-1 pb-0.5 pt-1 sm:hidden">
         <ActionControls action={primaryAction} canCallUno={props.canCallUno} onCallUno={props.onCallUno} fullWidth />
       </div>
     </div>

@@ -1,4 +1,5 @@
 import type {
+  DrawOfferView,
   GamePlugin,
   GameResult,
   NoticeSeverity,
@@ -16,10 +17,17 @@ export interface RoomMatchCallbacks {
   onStateChanged: () => void;
 }
 
+interface DrawOfferInternal {
+  fromPlayerId: string;
+  fromNickname: string;
+  acceptedByIds: Set<string>;
+  requiredCount: number;
+}
+
 export class RoomMatch {
   private readonly plugin: GamePlugin;
-  private readonly turnTimerSec: TurnTimerOption;
-  private readonly gameConfig: unknown;
+  private turnTimerSec: TurnTimerOption;
+  private gameConfig: unknown;
   private readonly callbacks: RoomMatchCallbacks;
   private readonly turnTimer: TurnTimer;
 
@@ -27,6 +35,7 @@ export class RoomMatch {
   private isPaused = false;
   private gameState: unknown = null;
   private result: GameResult | null = null;
+  private drawOffer: DrawOfferInternal | null = null;
 
   public constructor(params: {
     plugin: GamePlugin;
@@ -55,6 +64,30 @@ export class RoomMatch {
     return this.result;
   }
 
+  public getDrawOfferView(): DrawOfferView | null {
+    if (!this.drawOffer) return null;
+    return {
+      fromPlayerId: this.drawOffer.fromPlayerId,
+      fromNickname: this.drawOffer.fromNickname,
+      acceptedByIds: Array.from(this.drawOffer.acceptedByIds),
+      requiredCount: this.drawOffer.requiredCount,
+    };
+  }
+
+  public updateSettings(turnTimerSec?: TurnTimerOption, gameConfig?: unknown): RoomActionResult {
+    if (this.status !== 'lobby') {
+      return errorResult('INVALID_STATE', 'Налаштування можна змінювати лише у лобі');
+    }
+    if (turnTimerSec !== undefined) {
+      this.turnTimerSec = turnTimerSec;
+    }
+    if (gameConfig !== undefined) {
+      this.gameConfig = gameConfig;
+    }
+    this.callbacks.emitNotice('info', 'Налаштування кімнати оновлено');
+    return okResult();
+  }
+
   public getTimerView(): RoomTimerView {
     return this.turnTimer.getView();
   }
@@ -80,6 +113,7 @@ export class RoomMatch {
 
     this.status = 'playing';
     this.isPaused = false;
+    this.drawOffer = null;
     this.applyState(this.plugin.createInitialState(players, this.gameConfig));
     return okResult();
   }
@@ -103,28 +137,23 @@ export class RoomMatch {
       return errorResult('ILLEGAL_MOVE', validation.reasonUk);
     }
 
+    this.drawOffer = null;
     this.applyState(this.plugin.applyMove(this.gameState, playerId, parsed.data));
     return okResult();
   }
 
-  public restart(players: PlayerInfo[]): RoomActionResult {
+  public restart(_players: PlayerInfo[]): RoomActionResult {
     if (this.status === 'lobby') {
-      return errorResult('INVALID_STATE', 'Гра ще не розпочалася');
+      return errorResult('INVALID_STATE', 'Кімната вже перебуває в лобі');
     }
 
+    this.status = 'lobby';
     this.isPaused = false;
-    const { minPlayers, maxPlayers } = this.plugin.meta;
-    if (players.length >= minPlayers && players.length <= maxPlayers) {
-      this.status = 'playing';
-      this.applyState(this.plugin.createInitialState(players, this.gameConfig));
-      this.callbacks.emitNotice('info', 'Розпочато нову партію');
-    } else {
-      this.status = 'lobby';
-      this.gameState = null;
-      this.result = null;
-      this.turnTimer.stop();
-      this.callbacks.emitNotice('info', 'Кімнату повернуто до лобі: недостатньо гравців');
-    }
+    this.drawOffer = null;
+    this.gameState = null;
+    this.result = null;
+    this.turnTimer.stop();
+    this.callbacks.emitNotice('info', 'Кімнату повернуто до лобі');
     return okResult();
   }
 
@@ -163,9 +192,80 @@ export class RoomMatch {
     if (this.status !== 'playing' || this.gameState === null) {
       return;
     }
+    this.drawOffer = null;
     const outcome = this.plugin.handlePlayerRemoved(this.gameState, playerId);
     this.applyState(outcome.nextState);
     this.callbacks.emitNotice('warning', outcome.noticeUk ?? fallbackNoticeUk);
+  }
+
+  public resign(playerId: string, nickname: string, seatedPlayers: PlayerInfo[]): RoomActionResult {
+    if (this.status !== 'playing' || this.gameState === null) {
+      return errorResult('INVALID_STATE', 'Здатися можна лише під час активної партії');
+    }
+    this.drawOffer = null;
+    if (seatedPlayers.length <= 2) {
+      const opponent = seatedPlayers.find((p) => p.id !== playerId);
+      const reasonUk = `${nickname} здався`;
+      this.status = 'finished';
+      this.isPaused = false;
+      this.turnTimer.stop();
+      this.result = opponent
+        ? { status: 'win', winnerId: opponent.id, loserId: playerId, reasonUk }
+        : { status: 'win', loserId: playerId, reasonUk };
+      this.callbacks.emitNotice('warning', reasonUk);
+      return okResult();
+    }
+
+    const outcome = this.plugin.handlePlayerRemoved(this.gameState, playerId);
+    this.applyState(outcome.nextState);
+    this.callbacks.emitNotice('warning', `${nickname} здався`);
+    return okResult();
+  }
+
+  public offerDraw(playerId: string, nickname: string, seatedCount: number): RoomActionResult {
+    if (this.status !== 'playing' || this.gameState === null) {
+      return errorResult('INVALID_STATE', 'Запропонувати нічию можна лише під час партії');
+    }
+    if (seatedCount < 2) {
+      return errorResult('INVALID_PLAYER_COUNT', 'Потрібно щонайменше 2 гравці');
+    }
+    if (this.drawOffer) {
+      return errorResult('DRAW_ALREADY_OFFERED', 'Пропозиція нічиєї вже активна');
+    }
+    this.drawOffer = {
+      fromPlayerId: playerId,
+      fromNickname: nickname,
+      acceptedByIds: new Set([playerId]),
+      requiredCount: seatedCount,
+    };
+    this.callbacks.emitNotice('info', `${nickname} пропонує нічию`);
+    return okResult();
+  }
+
+  public respondDraw(playerId: string, nickname: string, accept: boolean): RoomActionResult {
+    if (this.status !== 'playing' || this.gameState === null || !this.drawOffer) {
+      return errorResult('NO_DRAW_OFFER', 'Немає активної пропозиції нічиєї');
+    }
+    if (!accept) {
+      this.drawOffer = null;
+      this.callbacks.emitNotice('info', `${nickname} відхилив пропозицію нічиєї`);
+      return okResult();
+    }
+
+    this.drawOffer.acceptedByIds.add(playerId);
+    if (this.drawOffer.acceptedByIds.size >= this.drawOffer.requiredCount) {
+      const reasonUk = 'Нічия за взаємною згодою';
+      this.status = 'finished';
+      this.isPaused = false;
+      this.drawOffer = null;
+      this.turnTimer.stop();
+      this.result = { status: 'draw', reasonUk };
+      this.callbacks.emitNotice('info', reasonUk);
+      return okResult();
+    }
+
+    this.callbacks.emitNotice('info', `${nickname} погодився на нічию`);
+    return okResult();
   }
 
   public dispose(): void {
@@ -176,11 +276,20 @@ export class RoomMatch {
     if (this.status !== 'playing' || this.isPaused || this.gameState === null) {
       return;
     }
-    const target = this.plugin.getTimerTargetPlayerId(this.gameState) ?? expiredTargetId;
-    const outcome = this.plugin.applyTimeoutOrSkip(this.gameState, target);
-    this.applyState(outcome.nextState);
-    this.callbacks.emitNotice('warning', outcome.noticeUk);
-    this.callbacks.onStateChanged();
+    try {
+      const target = this.plugin.getTimerTargetPlayerId(this.gameState) ?? expiredTargetId;
+      const outcome = this.plugin.applyTimeoutOrSkip(this.gameState, target);
+      this.applyState(outcome.nextState);
+      this.callbacks.emitNotice('warning', outcome.noticeUk);
+      this.callbacks.onStateChanged();
+    } catch {
+      const targetId = this.plugin.getTimerTargetPlayerId(this.gameState);
+      if (this.turnTimerSec > 0 && targetId) {
+        this.turnTimer.start(targetId, this.turnTimerSec * 1000);
+      }
+      this.callbacks.emitNotice('warning', 'Не вдалося виконати автохід за таймером');
+      this.callbacks.onStateChanged();
+    }
   }
 
   private applyState(nextState: unknown): void {
@@ -189,6 +298,7 @@ export class RoomMatch {
     if (this.result !== null) {
       this.status = 'finished';
       this.isPaused = false;
+      this.drawOffer = null;
       this.turnTimer.stop();
       return;
     }

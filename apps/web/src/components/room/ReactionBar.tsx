@@ -18,7 +18,15 @@ export interface ReactionBarProps {
   onSendReaction: (emoji: ReactionEmoji) => void;
 }
 
-function ReactionFeedBubbles({
+function hashReactionId(id: string): number {
+  let hash = 0;
+  for (let i = 0; i < id.length; i += 1) {
+    hash = (hash * 31 + id.charCodeAt(i)) >>> 0;
+  }
+  return hash;
+}
+
+function FloatingReactionLayer({
   reactionFeed,
 }: {
   reactionFeed: RoomReactionEvent[];
@@ -26,27 +34,40 @@ function ReactionFeedBubbles({
   return (
     <div
       aria-live="polite"
-      className="pointer-events-none fixed bottom-28 left-2.5 z-30 flex flex-col items-start gap-2 sm:bottom-20 sm:left-5"
+      className="pointer-events-none fixed inset-0 z-40 overflow-hidden"
     >
       <AnimatePresence>
         {reactionFeed.map((item) => {
           const sticker = getReactionSticker(item.emoji);
+          const hash = hashReactionId(item.id);
+          const leftPct = 16 + (hash % 63);
+          const sway = (hash % 2 === 0 ? 1 : -1) * (12 + (hash % 14));
+
           return (
             <motion.div
               key={item.id}
-              initial={{ opacity: 0, y: 12, scale: 0.85 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: -14, scale: 0.9 }}
-              transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-              className="flex items-center gap-2 rounded-2xl rounded-bl-sm border border-borderWarm bg-surface/95 px-2.5 py-1.5 shadow-[0_8px_22px_rgba(58,44,32,0.16)]"
+              initial={{ opacity: 0, y: 0, x: 0, scale: 0.6 }}
+              animate={{
+                opacity: [0, 1, 1, 0],
+                y: [0, -90, -185, -260],
+                x: [0, sway, -sway * 0.6, sway * 0.3],
+                scale: [0.6, 1.15, 1.05, 0.95],
+              }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 2.3, ease: [0.22, 1, 0.36, 1] }}
+              style={{ left: `${leftPct}%` }}
+              className="absolute bottom-16 flex -translate-x-1/2 flex-col items-center gap-1"
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={sticker.src}
                 alt={sticker.labelUk}
-                className="h-10 w-10 shrink-0 [image-rendering:pixelated]"
+                width={96}
+                height={96}
+                decoding="async"
+                className="h-20 w-20 drop-shadow-[0_10px_18px_rgba(58,44,32,0.28)] [image-rendering:pixelated] sm:h-24 sm:w-24"
               />
-              <span className="max-w-[140px] truncate text-xs font-semibold text-textPrimary">
+              <span className="max-w-[130px] truncate rounded-full border border-borderWarm/80 bg-surface/85 px-2.5 py-0.5 text-[11px] font-semibold text-textPrimary shadow-sm backdrop-blur-sm">
                 {item.nickname}
               </span>
             </motion.div>
@@ -86,9 +107,9 @@ export function ReactionBar({
 
   return (
     <>
-      <ReactionFeedBubbles reactionFeed={reactionFeed} />
+      <FloatingReactionLayer reactionFeed={reactionFeed} />
 
-      <div className="fixed bottom-16 left-2.5 z-30 sm:bottom-5 sm:left-5">
+      <div className="fixed bottom-2.5 left-2.5 z-30 sm:bottom-5 sm:left-5">
         <AnimatePresence>
           {isOpen && (
             <motion.div
@@ -96,7 +117,7 @@ export function ReactionBar({
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: 8, scale: 0.92 }}
               transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
-              className="mb-2 grid grid-cols-3 gap-1.5 rounded-2xl border border-borderWarm bg-surface/95 p-2 shadow-[0_14px_34px_rgba(58,44,32,0.22)] backdrop-blur-sm"
+              className="mb-2 grid grid-cols-4 gap-1.5 rounded-2xl border border-borderWarm bg-surface/95 p-2 shadow-[0_14px_34px_rgba(58,44,32,0.22)] backdrop-blur-sm"
             >
               {REACTION_EMOJIS.map((emoji) => {
                 const sticker = getReactionSticker(emoji);
@@ -109,7 +130,7 @@ export function ReactionBar({
                     title={sticker.labelUk}
                     aria-label={`Надіслати стікер: ${sticker.labelUk}`}
                     className={cn(
-                      'flex h-12 w-12 items-center justify-center rounded-xl transition hover:scale-110 hover:bg-table/80 active:scale-95',
+                      'flex h-14 w-14 items-center justify-center rounded-xl transition hover:scale-110 hover:bg-table/80 active:scale-95 sm:h-16 sm:w-16',
                       isCoolingDown && 'cursor-not-allowed opacity-45 hover:scale-100',
                     )}
                   >
@@ -117,7 +138,11 @@ export function ReactionBar({
                     <img
                       src={sticker.src}
                       alt={sticker.labelUk}
-                      className="h-10 w-10 [image-rendering:pixelated]"
+                      width={56}
+                      height={56}
+                      fetchPriority="low"
+                      decoding="async"
+                      className="h-12 w-12 [image-rendering:pixelated] sm:h-14 sm:w-14"
                     />
                   </button>
                 );
@@ -131,7 +156,7 @@ export function ReactionBar({
           onClick={() => setIsOpen((prev) => !prev)}
           aria-label={isOpen ? 'Закрити стікери' : 'Відкрити стікери сов'}
           className={cn(
-            'flex h-11 w-11 items-center justify-center rounded-full border border-borderWarm bg-surface/95 shadow-[0_8px_22px_rgba(58,44,32,0.18)] transition hover:scale-105 hover:bg-canvas active:scale-95 sm:h-12 sm:w-12',
+            'flex h-11 w-11 items-center justify-center rounded-full border border-borderWarm bg-surface/95 shadow-[0_8px_22px_rgba(58,44,32,0.18)] transition hover:scale-105 hover:bg-canvas active:scale-95',
             isOpen && 'border-terracotta ring-2 ring-terracotta/25',
           )}
         >
@@ -142,6 +167,9 @@ export function ReactionBar({
             <img
               src="/owls/stickers/clap.png"
               alt="Стікери сов"
+              width={32}
+              height={32}
+              decoding="async"
               className="h-8 w-8 [image-rendering:pixelated]"
             />
           )}

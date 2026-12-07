@@ -28,7 +28,10 @@ export function PortalHeader(): JSX.Element {
           <img
             src="/pixel-table-emblem.png"
             alt="PIXEL TABLE SPACE"
-            className="h-12 w-auto shrink-0 object-contain [image-rendering:pixelated]"
+            width={48}
+            height={48}
+            decoding="async"
+            className="h-12 w-12 shrink-0 object-contain [image-rendering:pixelated]"
           />
           <span className="font-serif text-xl font-semibold tracking-wide text-textPrimary sm:text-2xl">
             PIXEL TABLE SPACE

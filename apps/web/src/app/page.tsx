@@ -1,13 +1,24 @@
 'use client';
 
+import dynamic from 'next/dynamic';
 import { useState } from 'react';
 import type { GameId } from '@boardgame/shared';
 import { PortalHeader } from '@/components/portal/PortalHeader';
 import { CatalogCards } from '@/components/portal/CatalogCards';
-import { CreateRoomModal } from '@/components/portal/CreateRoomModal';
+
+const CreateRoomModal = dynamic(
+  () => import('@/components/portal/CreateRoomModal').then((m) => m.CreateRoomModal),
+  { ssr: false },
+);
+
+const GameRulesModal = dynamic(
+  () => import('@/components/shared/GameRulesModal').then((m) => m.GameRulesModal),
+  { ssr: false },
+);
 
 export default function HomePage(): JSX.Element {
   const [selectedGame, setSelectedGame] = useState<GameId | null>(null);
+  const [rulesGame, setRulesGame] = useState<GameId | null>(null);
 
   return (
     <div className="flex min-h-[100dvh] flex-col">
@@ -23,12 +34,21 @@ export default function HomePage(): JSX.Element {
           </p>
         </div>
 
-        <CatalogCards onSelectGame={setSelectedGame} />
+        <CatalogCards onSelectGame={setSelectedGame} onOpenRules={setRulesGame} />
       </main>
 
       <CreateRoomModal
         gameId={selectedGame}
         onClose={() => setSelectedGame(null)}
+      />
+
+      <GameRulesModal
+        gameId={rulesGame}
+        onClose={() => setRulesGame(null)}
+        onPlayGame={(id) => {
+          setRulesGame(null);
+          setSelectedGame(id);
+        }}
       />
     </div>
   );

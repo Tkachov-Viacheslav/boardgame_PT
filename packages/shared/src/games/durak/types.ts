@@ -86,13 +86,16 @@ export const DurakConfigSchema: z.ZodType<DurakConfig, z.ZodTypeDef, unknown> = 
   )
   .passthrough()
   .optional()
-  .transform((val): DurakConfig => ({
-    transferable: val?.transferable ?? false,
-    deckSize: val?.deckSize ?? 36,
-    teamMode: val?.teamMode ?? false,
-    neighborsOnly: val?.neighborsOnly ?? false,
-    jokers: val?.jokers ?? false,
-  }));
+  .transform((val): DurakConfig => {
+    const deckSize = val?.deckSize ?? 36;
+    return {
+      transferable: val?.transferable ?? false,
+      deckSize,
+      teamMode: val?.teamMode ?? false,
+      neighborsOnly: val?.neighborsOnly ?? false,
+      jokers: deckSize === 52 && Boolean(val?.jokers),
+    };
+  });
 
 export type DurakMove =
   | { type: 'attack'; cardId: string }

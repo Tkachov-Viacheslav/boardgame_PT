@@ -5,7 +5,6 @@ import type {
   RoomReactionEvent,
   UnoPlayerView,
 } from '@boardgame/shared';
-import { AnimatePresence, motion } from 'framer-motion';
 import { AvatarBadge } from '@/components/ui/AvatarBadge';
 import { OwlCardBackSvg } from '@/components/games/durak/OwlCardBackSvg';
 import { cn } from '@/lib/cn';
@@ -47,7 +46,6 @@ function MiniCardFan({ count }: { count: number }): JSX.Element {
 interface OpponentCardProps {
   player: UnoPlayerView;
   participant?: ParticipantView;
-  reaction?: RoomReactionEvent;
   compact: boolean;
   canCatch: boolean;
   onCatchUno: (targetPlayerId: string) => void;
@@ -56,7 +54,6 @@ interface OpponentCardProps {
 function OpponentCard({
   player,
   participant,
-  reaction,
   compact,
   canCatch,
   onCatchUno,
@@ -122,21 +119,6 @@ function OpponentCard({
           Спіймати +2
         </button>
       )}
-
-      <AnimatePresence>
-        {reaction && (
-          <motion.span
-            key={reaction.id}
-            initial={{ opacity: 0, scale: 0.6, y: 6 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.7, y: -6 }}
-            aria-label={`Реакція ${reaction.emoji}`}
-            className="pointer-events-none absolute -bottom-3 -right-1 z-20 rounded-full border border-[#E2D6C1] bg-[#FFFDF8] px-1.5 py-0.5 text-sm shadow-md sm:text-base"
-          >
-            {reaction.emoji}
-          </motion.span>
-        )}
-      </AnimatePresence>
     </div>
   );
 }
@@ -144,7 +126,6 @@ function OpponentCard({
 export function UnoOpponentStrip({
   opponents,
   participantsById,
-  activeReactions,
   catchablePlayerIds,
   isInteractive,
   onCatchUno,
@@ -162,7 +143,6 @@ export function UnoOpponentStrip({
             key={player.id}
             player={player}
             participant={participantsById[player.id]}
-            reaction={activeReactions[player.id]}
             compact={compact}
             canCatch={isInteractive && catchablePlayerIds.has(player.id)}
             onCatchUno={onCatchUno}

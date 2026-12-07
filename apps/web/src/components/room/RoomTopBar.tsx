@@ -2,18 +2,21 @@
 
 import { useState } from 'react';
 import {
+  BookOpen,
   Check,
   ChevronLeft,
   Clock,
   Copy,
   Crown,
   Pause,
+  Settings,
   Users,
   Volume2,
   VolumeX,
 } from 'lucide-react';
 import type { RoomStateView } from '@boardgame/shared';
 import { cn } from '@/lib/cn';
+import { copyTextToClipboard } from '@/lib/clipboard';
 import { CATALOG_GAMES, getRoomModeBadgesUk } from '@/lib/gameCatalog';
 import { useTurnCountdown } from '@/hooks/useTurnCountdown';
 
@@ -21,6 +24,7 @@ export interface RoomTopBarProps {
   roomState: RoomStateView;
   isMuted: boolean;
   onToggleMute: () => void;
+  onOpenRules: () => void;
   onOpenDrawer: () => void;
   onLeaveRoom: () => void;
   onCopiedCode: () => void;
@@ -53,8 +57,29 @@ function RoomTimerBadge({ roomState }: { roomState: RoomStateView }): JSX.Elemen
     );
   }
 
-  const highlightTerracotta =
-    roomState.status === 'playing' && (countdown.isLow || isMyTurn);
+  const isUrgent = roomState.status === 'playing' && !isPaused && countdown.isLow;
+  const isCritical = isUrgent && countdown.remainingSec <= 5;
+  const highlightTerracotta = roomState.status === 'playing' && isMyTurn;
+
+  if (isUrgent) {
+    return (
+      <>
+        <div aria-hidden="true" className="h-9 min-w-[78px] shrink-0" />
+        <div className="pointer-events-none fixed left-1/2 top-2 z-40 -translate-x-1/2 sm:top-2.5">
+          <div
+            className={cn(
+              'inline-flex items-center justify-center rounded-2xl border-2 border-[#FFFDF8]/85 bg-terracotta px-4 py-1.5 font-extrabold tabular-nums text-surface shadow-[0_10px_28px_rgba(196,93,62,0.48)] transition-[font-size]',
+              isCritical
+                ? 'animate-timer-shake-fast text-3xl sm:text-4xl'
+                : 'animate-timer-shake text-2xl sm:text-3xl',
+            )}
+          >
+            <span>{countdown.formattedClock}</span>
+          </div>
+        </div>
+      </>
+    );
+  }
 
   return (
     <div
@@ -63,7 +88,6 @@ function RoomTimerBadge({ roomState }: { roomState: RoomStateView }): JSX.Elemen
         highlightTerracotta
           ? 'bg-terracotta text-surface shadow-[0_3px_10px_rgba(196,93,62,0.28)]'
           : 'border border-borderWarm bg-surface text-textPrimary',
-        countdown.isLow && 'animate-pulse',
       )}
     >
       {!highlightTerracotta && <Clock className="h-3.5 w-3.5 text-textMuted" />}
@@ -76,6 +100,7 @@ export function RoomTopBar({
   roomState,
   isMuted,
   onToggleMute,
+  onOpenRules,
   onOpenDrawer,
   onLeaveRoom,
   onCopiedCode,
@@ -85,19 +110,17 @@ export function RoomTopBar({
   const modeBadges = getRoomModeBadgesUk(roomState.gameId, roomState.gameConfig);
 
   const handleCopyCode = async (): Promise<void> => {
-    try {
-      await navigator.clipboard.writeText(roomState.code);
+    const copiedOk = await copyTextToClipboard(roomState.code);
+    if (copiedOk) {
       setCopied(true);
       onCopiedCode();
       setTimeout(() => setCopied(false), 1_800);
-    } catch {
-      // Ігноруємо відмову доступу до буфера обміну
     }
   };
 
   return (
-    <header className="flex h-14 shrink-0 items-center justify-between gap-2 border-b border-borderWarm bg-[#FAF6EE]/95 px-2.5 sm:h-16 sm:px-5">
-      <div className="flex min-w-0 items-center gap-1.5 sm:gap-3">
+    <header className="flex h-14 shrink-0 items-center justify-between gap-2 border-b border-borderWarm bg-[#FAF6EE]/95 px-2.5 sm:h-16 sm:gap-3 sm:px-5">
+      <div className="flex min-w-0 items-center gap-2 sm:gap-3">
         <button
           type="button"
           onClick={onLeaveRoom}
@@ -107,7 +130,7 @@ export function RoomTopBar({
           <ChevronLeft className="h-5 w-5" />
         </button>
 
-        <h1 className="truncate font-serif text-base font-semibold text-textPrimary sm:text-xl">
+        <h1 className="hidden truncate font-serif text-base font-semibold text-textPrimary sm:inline sm:text-xl">
           {gameTitle}
         </h1>
 
@@ -120,25 +143,27 @@ export function RoomTopBar({
           </span>
         ))}
 
-        <button
-          type="button"
-          onClick={() => void handleCopyCode()}
-          title="Скопіювати код кімнати"
-          className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-borderWarm bg-[#F0E9DA] px-2.5 text-xs font-medium text-textPrimary transition hover:bg-table sm:px-3 sm:text-sm"
-        >
-          <span className="hidden text-textMuted md:inline">Код:</span>
-          <span className="font-bold tracking-wider">{roomState.code}</span>
-          {copied ? (
-            <Check className="h-3.5 w-3.5 text-olive" />
-          ) : (
-            <Copy className="h-3.5 w-3.5 text-textMuted" />
-          )}
-        </button>
+        {roomState.status !== 'lobby' && (
+          <button
+            type="button"
+            onClick={() => void handleCopyCode()}
+            title="Скопіювати код кімнати"
+            className="hidden h-9 shrink-0 items-center gap-1.5 rounded-xl border border-borderWarm bg-[#F0E9DA] px-3 text-sm font-medium text-textPrimary transition hover:bg-table md:inline-flex"
+          >
+            <span className="hidden text-textMuted md:inline">Код:</span>
+            <span className="font-bold tracking-wider">{roomState.code}</span>
+            {copied ? (
+              <Check className="h-3.5 w-3.5 text-olive" />
+            ) : (
+              <Copy className="h-3.5 w-3.5 text-textMuted" />
+            )}
+          </button>
+        )}
       </div>
 
       <RoomTimerBadge roomState={roomState} />
 
-      <div className="flex items-center gap-1.5 sm:gap-2">
+      <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
         <button
           type="button"
           onClick={onOpenDrawer}
@@ -147,6 +172,17 @@ export function RoomTopBar({
         >
           <Users className="h-4 w-4 text-textMuted" />
           <span>{roomState.participants.length}</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={onOpenRules}
+          aria-label="Правила гри"
+          title="Правила гри"
+          className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-borderWarm bg-surface px-2.5 text-xs font-medium text-textPrimary transition hover:bg-table sm:px-3 sm:text-sm"
+        >
+          <BookOpen className="h-4 w-4 text-textMuted" />
+          <span className="hidden lg:inline">Правила</span>
         </button>
 
         <button
@@ -166,16 +202,18 @@ export function RoomTopBar({
         <button
           type="button"
           onClick={onOpenDrawer}
-          aria-label={roomState.me.isHost ? 'Панель хоста' : 'Список учасників'}
+          aria-label="Меню кімнати"
+          title="Меню кімнати"
           className={cn(
-            'inline-flex h-9 items-center gap-1.5 rounded-xl px-2.5 text-xs font-semibold transition sm:px-3 sm:text-sm',
+            'inline-flex h-9 items-center gap-1.5 rounded-xl px-2.5 text-xs font-semibold shadow-sm transition sm:px-3 sm:text-sm',
             roomState.me.isHost
-              ? 'bg-[#C59B5F] text-surface shadow-sm hover:bg-[#B48A4E]'
+              ? 'bg-[#C59B5F] text-surface hover:bg-[#B48A4E]'
               : 'border border-borderWarm bg-surface text-textPrimary hover:bg-table',
           )}
         >
-          <Crown className="h-4 w-4" />
-          <span className="hidden md:inline">Хост</span>
+          <Settings className="h-4 w-4" />
+          <span className="hidden md:inline">Меню</span>
+          {roomState.me.isHost && <Crown className="hidden h-3.5 w-3.5 sm:inline" />}
         </button>
       </div>
     </header>

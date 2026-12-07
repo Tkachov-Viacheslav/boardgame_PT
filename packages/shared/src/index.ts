@@ -90,3 +90,18 @@ export {
   validateDominoMove,
 } from './games/domino';
 export * from './games/memory';
+export * from './games/backgammon/types';
+export {
+  BACKGAMMON_META,
+  applyBackgammonMove,
+  applyBackgammonTimeoutOrSkip,
+  backgammonPlugin,
+  createInitialBackgammonState,
+  createInitialPoints as createInitialBackgammonPoints,
+  getBackgammonResult,
+  getBackgammonTimerTargetPlayerId,
+  getBackgammonView,
+  getLegalBackgammonMoves,
+  handleBackgammonPlayerRemoved,
+  validateBackgammonMove,
+} from './games/backgammon';

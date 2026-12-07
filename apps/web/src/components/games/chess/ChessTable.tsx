@@ -200,7 +200,7 @@ export function ChessTable({
   const showCheckBadge = view.inCheckColor !== null && view.result === null;
 
   return (
-    <div className="flex h-full w-full flex-col items-center justify-center gap-2 overflow-hidden px-3 py-2 sm:gap-2.5 sm:px-6">
+    <div className="flex h-full w-full flex-col items-center justify-center gap-1.5 overflow-hidden px-1 py-1 sm:gap-2.5 sm:px-4 sm:py-2">
       <ChessPlayerBar
         player={topPlayer}
         isActiveTurn={view.activePlayerId === topPlayer.id}
@@ -220,7 +220,7 @@ export function ChessTable({
         canInteract={interaction.canInteract}
         onSquareTap={interaction.handleSquareTap}
       />
-      <div className="flex flex-col items-center gap-1">
+      <div className="flex w-full flex-col items-center gap-1 pl-12 sm:w-auto sm:pl-0">
         <ChessPlayerBar
           player={bottomPlayer}
           isActiveTurn={view.activePlayerId === bottomPlayer.id}

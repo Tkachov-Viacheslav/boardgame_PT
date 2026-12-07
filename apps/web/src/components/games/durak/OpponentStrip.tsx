@@ -5,7 +5,6 @@ import type {
   ParticipantView,
   RoomReactionEvent,
 } from '@boardgame/shared';
-import { AnimatePresence, motion } from 'framer-motion';
 import { AvatarBadge } from '@/components/ui/AvatarBadge';
 import { cn } from '@/lib/cn';
 import { OwlCardBackSvg } from './OwlCardBackSvg';
@@ -65,7 +64,6 @@ function MiniCardFan({ count }: MiniCardFanProps): JSX.Element {
 interface OpponentCardProps {
   player: DurakPlayerView;
   participant?: ParticipantView;
-  reaction?: RoomReactionEvent;
   compact: boolean;
   teamMode: boolean;
 }
@@ -73,7 +71,6 @@ interface OpponentCardProps {
 function OpponentCard({
   player,
   participant,
-  reaction,
   compact,
   teamMode,
 }: OpponentCardProps): JSX.Element {
@@ -138,21 +135,6 @@ function OpponentCard({
           </span>
         )}
       </div>
-
-      <AnimatePresence>
-        {reaction && (
-          <motion.span
-            key={reaction.id}
-            initial={{ opacity: 0, scale: 0.6, y: 6 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.7, y: -6 }}
-            aria-label={`Реакція ${reaction.emoji}`}
-            className="pointer-events-none absolute -bottom-3 -right-1 z-20 rounded-full border border-[#E2D6C1] bg-[#FFFDF8] px-1.5 py-0.5 text-sm shadow-md sm:text-base"
-          >
-            {reaction.emoji}
-          </motion.span>
-        )}
-      </AnimatePresence>
     </div>
   );
 }
@@ -160,7 +142,6 @@ function OpponentCard({
 export function OpponentStrip({
   opponents,
   participantsById,
-  activeReactions,
   teamMode = false,
 }: OpponentStripProps): JSX.Element {
   const compact = opponents.length >= 3;
@@ -175,7 +156,6 @@ export function OpponentStrip({
           key={player.id}
           player={player}
           participant={participantsById[player.id]}
-          reaction={activeReactions[player.id]}
           compact={compact}
           teamMode={teamMode}
         />
