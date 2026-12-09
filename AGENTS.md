@@ -19,7 +19,7 @@
 | `durak` | Дурень | 2–6 | `{ transferable, deckSize: 36\|52, teamMode, neighborsOnly, jokers }` (`jokers` лише при `52`) |
 | `uno` | УНО | 2–8 | `{ stacking, sevenZero, drawUntilPlayable, jumpIn }` |
 
-Константи (`packages/shared/src/types.ts`): `TURN_TIMER_OPTIONS = [0, 30, 60, 90]`, `PARTICIPANT_ROLES = ['player', 'spectator']`, `ROOM_STATUSES = ['lobby', 'playing', 'finished']`, `REACTION_EMOJIS` (12 стікерів у `public/owls/stickers/`).
+Константи (`packages/shared/src/types.ts`): `TURN_TIMER_OPTIONS = [0, 30, 60, 90]`, `PARTICIPANT_ROLES = ['player', 'spectator']`, `ROOM_STATUSES = ['lobby', 'playing', 'finished']`, `REACTION_EMOJIS` (27 стікерів / 4 паки у `public/stickers/{owls,beaver,horse,royal-owl}/`).
 
 ## 3. Framework-first (`GamePlugin`)
 Усі ігри реалізуються виключно через `GamePlugin<TConfig, TState, TMove, TView>` у `packages/shared`. Клієнт отримує тільки персоналізований `TView` (приховані дані суперника ніколи не передаються).
@@ -37,7 +37,7 @@
 - **Палітра (`tailwind.config.ts` / `globals.css`):** `canvas #F6F1E7`, `surface #FFFDF8`, `table #EAE0CE`, `felt #DDE5D7`, `borderWarm #E2D6C1`, `textPrimary #3A2C20`, `textMuted #7A6A58`, `terracotta #C45D3E`, `olive #56704F`, `boardDark #8F6A4A`, `boardLight #EFE3CE`.
 - **Шрифти й анімації:** `Literata` (`font-serif`/`font-display`), `Manrope` (`font-sans`, `cyrillic`); CSS keyframes `spotlight-in-next/prev`, `timer-shake`, `dice-tumble` з `prefers-reduced-motion: reduce`.
 - **Мобільна ергономіка:** `ReactionBar` (`fixed bottom-2.5 left-2.5`) — нижня панель кожної гри на `< sm` мусить мати відступ (`pl-12`/`pl-14`/`ml-12`/`pb-12`). Код кімнати в `RoomTopBar` — `hidden md:inline-flex` (завжди доступний у `HostDrawer`).
-- **Графіка й бандл:** іконки ігор — `WebP` (`public/games/`); піксель-арт (`public/owls/`, `pixel-table-emblem.png`, `icon.png`) — `PNG-8`; усі `<img>` з явними `width`/`height`; важкі модалки/столи — `next/dynamic(..., { ssr: false })`; **без `framer-motion` на `/`**.
+- **Графіка й бандл:** іконки ігор — `WebP` (`public/games/`); піксель-арт (`public/owls/`, `public/stickers/`, `pixel-table-emblem.png`, `icon.png`) — `PNG-8`; усі `<img>` з явними `width`/`height`; важкі модалки/столи — `next/dynamic(..., { ssr: false })`; **без `framer-motion` на `/`**.
 - **Код:** функції до 50 рядків, суворий TS без `any`, без `TODO`-заглушок, точкові diff, юніт-тести Vitest при зміні логіки.
 
 ## 6. Локальні `.env` і команди (PowerShell 5.1)

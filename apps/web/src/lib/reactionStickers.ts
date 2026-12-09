@@ -1,4 +1,12 @@
-import type { ReactionEmoji } from '@boardgame/shared';
+import {
+  BEAVER_REACTION_IDS,
+  HORSE_REACTION_IDS,
+  OWL_REACTION_IDS,
+  ROYAL_OWL_REACTION_IDS,
+  STICKER_PACK_IDS,
+  type ReactionEmoji,
+  type StickerPackId,
+} from '@boardgame/shared';
 
 export interface ReactionStickerInfo {
   emoji: ReactionEmoji;
@@ -6,21 +14,167 @@ export interface ReactionStickerInfo {
   labelUk: string;
 }
 
+export interface StickerPackMeta {
+  id: StickerPackId;
+  labelUk: string;
+  iconSrc: string;
+  emojis: readonly ReactionEmoji[];
+  columns: 3 | 4;
+}
+
+const STICKER_PACK_STORAGE_KEY = 'boardgame_sticker_pack';
+
+export const STICKER_PACKS: readonly StickerPackMeta[] = [
+  {
+    id: 'owls',
+    labelUk: 'Сови',
+    iconSrc: '/stickers/owls/clap.png',
+    emojis: OWL_REACTION_IDS,
+    columns: 4,
+  },
+  {
+    id: 'beaver',
+    labelUk: 'Бобер',
+    iconSrc: '/stickers/beaver/stop.png',
+    emojis: BEAVER_REACTION_IDS,
+    columns: 3,
+  },
+  {
+    id: 'horse',
+    labelUk: 'Кінь',
+    iconSrc: '/stickers/horse/chill.png',
+    emojis: HORSE_REACTION_IDS,
+    columns: 3,
+  },
+  {
+    id: 'royal-owl',
+    labelUk: 'Королева-Сова',
+    iconSrc: '/stickers/royal-owl/throne.png',
+    emojis: ROYAL_OWL_REACTION_IDS,
+    columns: 3,
+  },
+];
+
 export const REACTION_STICKERS: Record<ReactionEmoji, ReactionStickerInfo> = {
-  '👏': { emoji: '👏', src: '/owls/stickers/clap.png', labelUk: 'Оплески' },
-  '🔥': { emoji: '🔥', src: '/owls/stickers/fire.png', labelUk: 'Вогонь!' },
-  '😄': { emoji: '😄', src: '/owls/stickers/laugh.png', labelUk: 'Сміх' },
-  '😮': { emoji: '😮', src: '/owls/stickers/shock.png', labelUk: 'Шок!' },
-  '😢': { emoji: '😢', src: '/owls/stickers/sleep.png', labelUk: 'Сплю' },
-  '👍': { emoji: '👍', src: '/owls/stickers/thumbsup.png', labelUk: 'Клас!' },
+  '👏': { emoji: '👏', src: '/stickers/owls/clap.png', labelUk: 'Оплески' },
+  '🔥': { emoji: '🔥', src: '/stickers/owls/fire.png', labelUk: 'Вогонь!' },
+  '😄': { emoji: '😄', src: '/stickers/owls/laugh.png', labelUk: 'Сміх' },
+  '😮': { emoji: '😮', src: '/stickers/owls/shock.png', labelUk: 'Шок!' },
+  '😢': { emoji: '😢', src: '/stickers/owls/sleep.png', labelUk: 'Сплю' },
+  '👍': { emoji: '👍', src: '/stickers/owls/thumbsup.png', labelUk: 'Клас!' },
   '🧙': { emoji: '🧙', src: '/owls/memory/owl-0.png', labelUk: 'Магія!' },
   '☕': { emoji: '☕', src: '/owls/memory/owl-1.png', labelUk: 'Кава-брейк' },
   '🍳': { emoji: '🍳', src: '/owls/memory/owl-2.png', labelUk: 'Готую хід!' },
   '🔍': { emoji: '🔍', src: '/owls/memory/owl-3.png', labelUk: 'Підозріло…' },
   '🎧': { emoji: '🎧', src: '/owls/memory/owl-4.png', labelUk: 'Вайб!' },
   '👑': { emoji: '👑', src: '/owls/memory/owl-6.png', labelUk: 'Королівський хід!' },
+  'beaver:stop': {
+    emoji: 'beaver:stop',
+    src: '/stickers/beaver/stop.png',
+    labelUk: 'Стоп!',
+  },
+  'beaver:hype': {
+    emoji: 'beaver:hype',
+    src: '/stickers/beaver/hype.png',
+    labelUk: 'Імба-хід!',
+  },
+  'beaver:tactics': {
+    emoji: 'beaver:tactics',
+    src: '/stickers/beaver/tactics.png',
+    labelUk: 'Будую тактику',
+  },
+  'beaver:gg': {
+    emoji: 'beaver:gg',
+    src: '/stickers/beaver/gg.png',
+    labelUk: 'Міцний хід!',
+  },
+  'beaver:luck': {
+    emoji: 'beaver:luck',
+    src: '/stickers/beaver/luck.png',
+    labelUk: 'Куш!',
+  },
+  'beaver:oops': {
+    emoji: 'beaver:oops',
+    src: '/stickers/beaver/oops.png',
+    labelUk: 'Прорвало…',
+  },
+  'horse:chill': {
+    emoji: 'horse:chill',
+    src: '/stickers/horse/chill.png',
+    labelUk: 'Бас-вайб',
+  },
+  'horse:overheat': {
+    emoji: 'horse:overheat',
+    src: '/stickers/horse/overheat.png',
+    labelUk: 'Мозок кипить!',
+  },
+  'horse:gg': {
+    emoji: 'horse:gg',
+    src: '/stickers/horse/gg.png',
+    labelUk: 'Норм / GG',
+  },
+  'horse:pokerface': {
+    emoji: 'horse:pokerface',
+    src: '/stickers/horse/pokerface.png',
+    labelUk: 'Покерфейс',
+  },
+  'horse:judging': {
+    emoji: 'horse:judging',
+    src: '/stickers/horse/judging.png',
+    labelUk: 'Хм, серйозно?',
+  },
+  'horse:tea': {
+    emoji: 'horse:tea',
+    src: '/stickers/horse/tea.png',
+    labelUk: 'Мирова / Чай',
+  },
+  'royal-owl:bullseye': {
+    emoji: 'royal-owl:bullseye',
+    src: '/stickers/royal-owl/bullseye.png',
+    labelUk: 'В яблучко!',
+  },
+  'royal-owl:aim': {
+    emoji: 'royal-owl:aim',
+    src: '/stickers/royal-owl/aim.png',
+    labelUk: 'Прицілююсь…',
+  },
+  'royal-owl:throne': {
+    emoji: 'royal-owl:throne',
+    src: '/stickers/royal-owl/throne.png',
+    labelUk: 'Королівський хід',
+  },
 };
 
 export function getReactionSticker(emoji: ReactionEmoji): ReactionStickerInfo {
-  return REACTION_STICKERS[emoji];
+  return REACTION_STICKERS[emoji] ?? REACTION_STICKERS['👏'];
+}
+
+export function getStickerPackMeta(packId: StickerPackId): StickerPackMeta {
+  return STICKER_PACKS.find((pack) => pack.id === packId) ?? STICKER_PACKS[0];
+}
+
+export function getStoredStickerPack(): StickerPackId {
+  if (typeof window === 'undefined') {
+    return 'owls';
+  }
+  try {
+    const raw = window.localStorage.getItem(STICKER_PACK_STORAGE_KEY);
+    if (raw && (STICKER_PACK_IDS as readonly string[]).includes(raw)) {
+      return raw as StickerPackId;
+    }
+  } catch {
+    // Ігноруємо обмеження сховища
+  }
+  return 'owls';
+}
+
+export function setStoredStickerPack(pack: StickerPackId): void {
+  if (typeof window === 'undefined') {
+    return;
+  }
+  try {
+    window.localStorage.setItem(STICKER_PACK_STORAGE_KEY, pack);
+  } catch {
+    // Ігноруємо обмеження сховища
+  }
 }

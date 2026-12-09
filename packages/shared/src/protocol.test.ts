@@ -103,6 +103,17 @@ describe('Game, host, and reaction protocol schemas', () => {
     for (const emoji of REACTION_EMOJIS) {
       expect(RoomReactionPayloadSchema.parse({ emoji })).toEqual({ emoji });
     }
+    expect(RoomReactionPayloadSchema.parse({ emoji: 'beaver:stop' })).toEqual({
+      emoji: 'beaver:stop',
+    });
+    expect(RoomReactionPayloadSchema.parse({ emoji: 'horse:chill' })).toEqual({
+      emoji: 'horse:chill',
+    });
+    expect(RoomReactionPayloadSchema.parse({ emoji: 'royal-owl:bullseye' })).toEqual({
+      emoji: 'royal-owl:bullseye',
+    });
+    expect(RoomReactionPayloadSchema.safeParse({ emoji: 'beaver:unknown' }).success).toBe(false);
+    expect(RoomReactionPayloadSchema.safeParse({ emoji: 'royal-owl:unknown' }).success).toBe(false);
     expect(RoomReactionPayloadSchema.safeParse({ emoji: '🚀' }).success).toBe(false);
   });
 });

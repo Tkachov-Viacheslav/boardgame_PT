@@ -89,7 +89,7 @@ function ResultEmblem({ outcome }: { outcome: ViewerOutcome }): JSX.Element {
           </motion.span>
         ))}
         <motion.img
-          src="/owls/stickers/shock.png"
+          src="/stickers/owls/shock.png"
           alt="Здивована сова"
           animate={{ rotate: [-8, 8, -6, 6, 0], y: [0, -5, 0] }}
           transition={{ duration: 0.9, repeat: Infinity, repeatDelay: 0.5 }}
@@ -139,7 +139,7 @@ function ResultEmblem({ outcome }: { outcome: ViewerOutcome }): JSX.Element {
           </motion.span>
         ))}
         <motion.img
-          src="/owls/stickers/sleep.png"
+          src="/stickers/owls/sleep.png"
           alt="Сонна сова"
           initial={{ scale: 0.8, opacity: 0 }}
           animate={{ y: [0, 3, 0], rotate: [-2, 2, -2], scale: [1, 0.96, 1], opacity: 1 }}

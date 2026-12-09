@@ -1,15 +1,22 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { X } from 'lucide-react';
-import {
-  REACTION_EMOJIS,
-  type ReactionEmoji,
-  type RoomReactionEvent,
+import type {
+  ReactionEmoji,
+  RoomReactionEvent,
+  StickerPackId,
 } from '@boardgame/shared';
 import { cn } from '@/lib/cn';
-import { getReactionSticker } from '@/lib/reactionStickers';
+import {
+  getReactionSticker,
+  getStickerPackMeta,
+  getStoredStickerPack,
+  setStoredStickerPack,
+  STICKER_PACKS,
+  type StickerPackMeta,
+} from '@/lib/reactionStickers';
 
 const COOLDOWN_MS = 2_000;
 
@@ -24,6 +31,34 @@ function hashReactionId(id: string): number {
     hash = (hash * 31 + id.charCodeAt(i)) >>> 0;
   }
   return hash;
+}
+
+function useDismissOnOutsideOrEscape(
+  isOpen: boolean,
+  ref: RefObject<HTMLDivElement>,
+  onClose: () => void,
+): void {
+  useEffect(() => {
+    if (!isOpen) {
+      return;
+    }
+    const handlePointerDown = (event: PointerEvent): void => {
+      if (ref.current && !ref.current.contains(event.target as Node)) {
+        onClose();
+      }
+    };
+    const handleKeyDown = (event: KeyboardEvent): void => {
+      if (event.key === 'Escape') {
+        onClose();
+      }
+    };
+    document.addEventListener('pointerdown', handlePointerDown);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [isOpen, ref, onClose]);
 }
 
 function FloatingReactionLayer({
@@ -78,6 +113,123 @@ function FloatingReactionLayer({
   );
 }
 
+function PackTabButton({
+  pack,
+  isActive,
+  onSelect,
+}: {
+  pack: StickerPackMeta;
+  isActive: boolean;
+  onSelect: (packId: StickerPackId) => void;
+}): JSX.Element {
+  return (
+    <button
+      type="button"
+      role="tab"
+      aria-selected={isActive}
+      aria-label={pack.labelUk}
+      title={pack.labelUk}
+      onClick={() => onSelect(pack.id)}
+      className={cn(
+        'flex h-10 w-full items-center justify-center rounded-xl border transition active:scale-95 sm:h-11',
+        isActive
+          ? 'border-terracotta/45 bg-terracotta/15'
+          : 'border-transparent hover:bg-table/70',
+      )}
+    >
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={pack.iconSrc}
+        alt=""
+        width={28}
+        height={28}
+        decoding="async"
+        className="h-7 w-7 [image-rendering:pixelated]"
+      />
+    </button>
+  );
+}
+
+function StickerPackTabs({
+  activePackMeta,
+  onSelectPack,
+}: {
+  activePackMeta: StickerPackMeta;
+  onSelectPack: (pack: StickerPackId) => void;
+}): JSX.Element {
+  return (
+    <div className="mb-2 border-b border-borderWarm/70 pb-1.5">
+      <div
+        role="tablist"
+        aria-label="Набори стікерів"
+        className="grid grid-cols-4 gap-1"
+      >
+        {STICKER_PACKS.map((pack) => (
+          <PackTabButton
+            key={pack.id}
+            pack={pack}
+            isActive={pack.id === activePackMeta.id}
+            onSelect={onSelectPack}
+          />
+        ))}
+      </div>
+      <p className="mt-1 px-0.5 text-xs font-semibold leading-none text-textMuted">
+        {activePackMeta.labelUk}
+      </p>
+    </div>
+  );
+}
+
+function StickerGrid({
+  pack,
+  isCoolingDown,
+  onTrigger,
+}: {
+  pack: StickerPackMeta;
+  isCoolingDown: boolean;
+  onTrigger: (emoji: ReactionEmoji) => void;
+}): JSX.Element {
+  return (
+    <div
+      role="tabpanel"
+      aria-label={`Стікери: ${pack.labelUk}`}
+      className={cn(
+        'grid justify-items-center gap-1.5 sm:gap-2',
+        pack.columns === 4 ? 'grid-cols-4' : 'grid-cols-3',
+      )}
+    >
+      {pack.emojis.map((emoji) => {
+        const sticker = getReactionSticker(emoji);
+        return (
+          <button
+            key={emoji}
+            type="button"
+            disabled={isCoolingDown}
+            onClick={() => onTrigger(emoji)}
+            title={sticker.labelUk}
+            aria-label={`Надіслати стікер: ${sticker.labelUk}`}
+            className={cn(
+              'flex h-[62px] w-[62px] items-center justify-center rounded-xl transition hover:scale-110 hover:bg-table/80 active:scale-95 sm:h-[72px] sm:w-[72px]',
+              isCoolingDown && 'cursor-not-allowed opacity-45 hover:scale-100',
+            )}
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={sticker.src}
+              alt={sticker.labelUk}
+              width={64}
+              height={64}
+              fetchPriority="low"
+              decoding="async"
+              className="h-[54px] w-[54px] [image-rendering:pixelated] sm:h-16 sm:w-16"
+            />
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 export function ReactionBar({
   reactionFeed,
   onSendReaction,
@@ -85,6 +237,15 @@ export function ReactionBar({
   const [cooldownUntil, setCooldownUntil] = useState<number>(0);
   const [isCoolingDown, setIsCoolingDown] = useState<boolean>(false);
   const [isOpen, setIsOpen] = useState<boolean>(false);
+  const [activePack, setActivePack] = useState<StickerPackId>('owls');
+  const containerRef = useRef<HTMLDivElement>(null);
+  const handleClose = useCallback(() => setIsOpen(false), []);
+
+  useDismissOnOutsideOrEscape(isOpen, containerRef, handleClose);
+
+  useEffect(() => {
+    setActivePack(getStoredStickerPack());
+  }, []);
 
   useEffect(() => {
     if (cooldownUntil <= Date.now()) {
@@ -96,6 +257,11 @@ export function ReactionBar({
     return () => clearTimeout(timer);
   }, [cooldownUntil]);
 
+  const handleSelectPack = (pack: StickerPackId): void => {
+    setActivePack(pack);
+    setStoredStickerPack(pack);
+  };
+
   const handleTrigger = (emoji: ReactionEmoji): void => {
     if (isCoolingDown) {
       return;
@@ -105,11 +271,16 @@ export function ReactionBar({
     setIsOpen(false);
   };
 
+  const activePackMeta = getStickerPackMeta(activePack);
+
   return (
     <>
       <FloatingReactionLayer reactionFeed={reactionFeed} />
 
-      <div className="fixed bottom-2.5 left-2.5 z-30 sm:bottom-5 sm:left-5">
+      <div
+        ref={containerRef}
+        className="fixed bottom-2.5 left-2.5 z-30 sm:bottom-5 sm:left-5"
+      >
         <AnimatePresence>
           {isOpen && (
             <motion.div
@@ -117,36 +288,17 @@ export function ReactionBar({
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: 8, scale: 0.92 }}
               transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
-              className="mb-2 grid grid-cols-4 gap-1.5 rounded-2xl border border-borderWarm bg-surface/95 p-2 shadow-[0_14px_34px_rgba(58,44,32,0.22)] backdrop-blur-sm"
+              className="mb-2 w-[292px] max-w-[calc(100vw-1.25rem)] rounded-2xl border border-borderWarm bg-surface/95 p-2.5 shadow-[0_14px_34px_rgba(58,44,32,0.22)] backdrop-blur-sm sm:w-[336px] sm:p-3"
             >
-              {REACTION_EMOJIS.map((emoji) => {
-                const sticker = getReactionSticker(emoji);
-                return (
-                  <button
-                    key={emoji}
-                    type="button"
-                    disabled={isCoolingDown}
-                    onClick={() => handleTrigger(emoji)}
-                    title={sticker.labelUk}
-                    aria-label={`Надіслати стікер: ${sticker.labelUk}`}
-                    className={cn(
-                      'flex h-14 w-14 items-center justify-center rounded-xl transition hover:scale-110 hover:bg-table/80 active:scale-95 sm:h-16 sm:w-16',
-                      isCoolingDown && 'cursor-not-allowed opacity-45 hover:scale-100',
-                    )}
-                  >
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={sticker.src}
-                      alt={sticker.labelUk}
-                      width={56}
-                      height={56}
-                      fetchPriority="low"
-                      decoding="async"
-                      className="h-12 w-12 [image-rendering:pixelated] sm:h-14 sm:w-14"
-                    />
-                  </button>
-                );
-              })}
+              <StickerPackTabs
+                activePackMeta={activePackMeta}
+                onSelectPack={handleSelectPack}
+              />
+              <StickerGrid
+                pack={activePackMeta}
+                isCoolingDown={isCoolingDown}
+                onTrigger={handleTrigger}
+              />
             </motion.div>
           )}
         </AnimatePresence>
@@ -154,7 +306,7 @@ export function ReactionBar({
         <button
           type="button"
           onClick={() => setIsOpen((prev) => !prev)}
-          aria-label={isOpen ? 'Закрити стікери' : 'Відкрити стікери сов'}
+          aria-label={isOpen ? 'Закрити стікери' : 'Відкрити стікери'}
           className={cn(
             'flex h-11 w-11 items-center justify-center rounded-full border border-borderWarm bg-surface/95 shadow-[0_8px_22px_rgba(58,44,32,0.18)] transition hover:scale-105 hover:bg-canvas active:scale-95',
             isOpen && 'border-terracotta ring-2 ring-terracotta/25',
@@ -165,8 +317,8 @@ export function ReactionBar({
           ) : (
             /* eslint-disable-next-line @next/next/no-img-element */
             <img
-              src="/owls/stickers/clap.png"
-              alt="Стікери сов"
+              src={activePackMeta.iconSrc}
+              alt="Стікери"
               width={32}
               height={32}
               decoding="async"
