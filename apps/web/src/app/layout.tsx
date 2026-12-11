@@ -17,7 +17,32 @@ const manrope = Manrope({
 
 export const metadata: Metadata = {
   title: 'PIXEL TABLE SPACE — Онлайн-настілки з друзями',
-  description: 'Затишний простір для партій із друзями без реєстрації',
+  description: '',
+  metadataBase: new URL(
+    process.env.NEXT_PUBLIC_SITE_URL ??
+      (process.env.VERCEL_URL
+        ? `https://${process.env.VERCEL_URL}`
+        : 'http://localhost:3000'),
+  ),
+  openGraph: {
+    title: 'PIXEL TABLE SPACE — Онлайн-настілки з друзями',
+    type: 'website',
+    locale: 'uk_UA',
+    siteName: 'PIXEL TABLE SPACE',
+    images: [
+      {
+        url: '/games/checkers.webp',
+        width: 1024,
+        height: 1024,
+        alt: 'Сова грає в шашки на дерев’яній дошці',
+      },
+    ],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'PIXEL TABLE SPACE — Онлайн-настілки з друзями',
+    images: ['/games/checkers.webp'],
+  },
 };
 
 export const viewport: Viewport = {

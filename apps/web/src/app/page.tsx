@@ -29,9 +29,6 @@ export default function HomePage(): JSX.Element {
           <h1 className="font-serif text-4xl font-medium tracking-tight text-textPrimary sm:text-5xl">
             Оберіть гру
           </h1>
-          <p className="mt-3 text-base leading-relaxed text-textMuted sm:text-lg">
-            Затишний простір для партій із друзями без реєстрації
-          </p>
         </div>
 
         <CatalogCards onSelectGame={setSelectedGame} onOpenRules={setRulesGame} />
