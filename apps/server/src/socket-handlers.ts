@@ -16,8 +16,17 @@ function isAckFunction<T>(value: unknown): value is AckCallback<T> {
   return typeof value === 'function';
 }
 
+function getSubmittedGameId(eventName: string, payload: unknown): string | undefined {
+  if (eventName !== 'room:create' || payload === null || typeof payload !== 'object') {
+    return undefined;
+  }
+  const gameId = Reflect.get(payload, 'gameId');
+  return typeof gameId === 'string' ? gameId.slice(0, 48) : undefined;
+}
+
 function bindValidatedEvent<TInput, TResponse = Record<string, never>>(
   socket: TypedSocket,
+  eventName: string,
   schema: ValidationSchema<TInput>,
   handler: (payload: TInput) => AckResponse<TResponse>,
 ): (...args: unknown[]) => void {
@@ -33,7 +42,16 @@ function bindValidatedEvent<TInput, TResponse = Record<string, never>>(
     try {
       const parsed = schema.safeParse(rawPayload);
       if (!parsed.success) {
-        const errorUk = parsed.error.issues[0]?.message ?? 'Некоректні вхідні дані запиту';
+        const issue = parsed.error.issues[0];
+        const errorUk = issue?.message ?? 'Некоректні вхідні дані запиту';
+        console.warn(JSON.stringify({
+          severity: 'WARNING',
+          message: 'Socket event payload rejected',
+          event: eventName,
+          reasonUk: errorUk,
+          field: issue?.path.join('.'),
+          submittedGameId: getSubmittedGameId(eventName, rawPayload),
+        }));
         const errRes: AckResponse<TResponse> = {
           ok: false,
           code: 'VALIDATION_ERROR',
@@ -49,7 +67,14 @@ function bindValidatedEvent<TInput, TResponse = Record<string, never>>(
       if (!result.ok && !ack) {
         socket.emit('room:error', { code: result.code, errorUk: result.errorUk });
       }
-    } catch {
+    } catch (err: unknown) {
+      console.error(JSON.stringify({
+        severity: 'ERROR',
+        message: 'Socket event handler failed',
+        event: eventName,
+        errorName: err instanceof Error ? err.name : 'UnknownError',
+        errorMessage: err instanceof Error ? err.message.slice(0, 400) : 'Unknown error',
+      }));
       const errorUk = 'Внутрішня помилка обробки події';
       const errRes: AckResponse<TResponse> = {
         ok: false,
@@ -66,105 +91,105 @@ export function registerSocketHandlers(io: TypedServer, roomManager: RoomManager
   io.on('connection', (socket: TypedSocket) => {
     socket.on(
       'room:create',
-      bindValidatedEvent(socket, CLIENT_EVENT_SCHEMAS['room:create'], (payload) =>
+      bindValidatedEvent(socket, 'room:create', CLIENT_EVENT_SCHEMAS['room:create'], (payload) =>
         roomManager.createRoom(socket, payload),
       ),
     );
 
     socket.on(
       'room:join',
-      bindValidatedEvent(socket, CLIENT_EVENT_SCHEMAS['room:join'], (payload) =>
+      bindValidatedEvent(socket, 'room:join', CLIENT_EVENT_SCHEMAS['room:join'], (payload) =>
         roomManager.joinRoom(socket, payload),
       ),
     );
 
     socket.on(
       'room:leave',
-      bindValidatedEvent(socket, CLIENT_EVENT_SCHEMAS['room:leave'], () =>
+      bindValidatedEvent(socket, 'room:leave', CLIENT_EVENT_SCHEMAS['room:leave'], () =>
         roomManager.leaveRoom(socket.id),
       ),
     );
 
     socket.on(
       'game:start',
-      bindValidatedEvent(socket, CLIENT_EVENT_SCHEMAS['game:start'], () =>
+      bindValidatedEvent(socket, 'game:start', CLIENT_EVENT_SCHEMAS['game:start'], () =>
         roomManager.startGame(socket.id),
       ),
     );
 
     socket.on(
       'game:restart',
-      bindValidatedEvent(socket, CLIENT_EVENT_SCHEMAS['game:restart'], () =>
+      bindValidatedEvent(socket, 'game:restart', CLIENT_EVENT_SCHEMAS['game:restart'], () =>
         roomManager.restartGame(socket.id),
       ),
     );
 
     socket.on(
       'game:move',
-      bindValidatedEvent(socket, CLIENT_EVENT_SCHEMAS['game:move'], (payload) =>
+      bindValidatedEvent(socket, 'game:move', CLIENT_EVENT_SCHEMAS['game:move'], (payload) =>
         roomManager.applyMove(socket.id, payload),
       ),
     );
 
     socket.on(
       'host:togglePause',
-      bindValidatedEvent(socket, CLIENT_EVENT_SCHEMAS['host:togglePause'], () =>
+      bindValidatedEvent(socket, 'host:togglePause', CLIENT_EVENT_SCHEMAS['host:togglePause'], () =>
         roomManager.togglePause(socket.id),
       ),
     );
 
     socket.on(
       'host:forceSkip',
-      bindValidatedEvent(socket, CLIENT_EVENT_SCHEMAS['host:forceSkip'], () =>
+      bindValidatedEvent(socket, 'host:forceSkip', CLIENT_EVENT_SCHEMAS['host:forceSkip'], () =>
         roomManager.forceSkip(socket.id),
       ),
     );
 
     socket.on(
       'host:setRole',
-      bindValidatedEvent(socket, CLIENT_EVENT_SCHEMAS['host:setRole'], (payload) =>
+      bindValidatedEvent(socket, 'host:setRole', CLIENT_EVENT_SCHEMAS['host:setRole'], (payload) =>
         roomManager.setRole(socket.id, payload),
       ),
     );
 
     socket.on(
       'host:transferHost',
-      bindValidatedEvent(socket, CLIENT_EVENT_SCHEMAS['host:transferHost'], (payload) =>
+      bindValidatedEvent(socket, 'host:transferHost', CLIENT_EVENT_SCHEMAS['host:transferHost'], (payload) =>
         roomManager.transferHost(socket.id, payload),
       ),
     );
 
     socket.on(
       'host:updateSettings',
-      bindValidatedEvent(socket, CLIENT_EVENT_SCHEMAS['host:updateSettings'], (payload) =>
+      bindValidatedEvent(socket, 'host:updateSettings', CLIENT_EVENT_SCHEMAS['host:updateSettings'], (payload) =>
         roomManager.updateSettings(socket.id, payload),
       ),
     );
 
     socket.on(
       'game:resign',
-      bindValidatedEvent(socket, CLIENT_EVENT_SCHEMAS['game:resign'], () =>
+      bindValidatedEvent(socket, 'game:resign', CLIENT_EVENT_SCHEMAS['game:resign'], () =>
         roomManager.resignGame(socket.id),
       ),
     );
 
     socket.on(
       'game:offerDraw',
-      bindValidatedEvent(socket, CLIENT_EVENT_SCHEMAS['game:offerDraw'], () =>
+      bindValidatedEvent(socket, 'game:offerDraw', CLIENT_EVENT_SCHEMAS['game:offerDraw'], () =>
         roomManager.offerDraw(socket.id),
       ),
     );
 
     socket.on(
       'game:respondDraw',
-      bindValidatedEvent(socket, CLIENT_EVENT_SCHEMAS['game:respondDraw'], (payload) =>
+      bindValidatedEvent(socket, 'game:respondDraw', CLIENT_EVENT_SCHEMAS['game:respondDraw'], (payload) =>
         roomManager.respondDraw(socket.id, payload),
       ),
     );
 
     socket.on(
       'room:reaction',
-      bindValidatedEvent(socket, CLIENT_EVENT_SCHEMAS['room:reaction'], (payload) =>
+      bindValidatedEvent(socket, 'room:reaction', CLIENT_EVENT_SCHEMAS['room:reaction'], (payload) =>
         roomManager.sendReaction(socket.id, payload),
       ),
     );
