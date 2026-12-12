@@ -55,6 +55,9 @@ const UnoTable = loadTable(() =>
 const BackgammonTable = loadTable(() =>
   import('./backgammon').then((m) => m.BackgammonTable),
 );
+const RouletteTable = loadTable(() =>
+  import('./roulette').then((m) => m.RouletteTable),
+);
 
 export function GameTableSlot(props: GameTableSlotProps): JSX.Element {
   switch (props.roomState.gameId) {
@@ -74,5 +77,7 @@ export function GameTableSlot(props: GameTableSlotProps): JSX.Element {
       return <MemoryTable {...props} />;
     case 'backgammon':
       return <BackgammonTable {...props} />;
+    case 'roulette':
+      return <RouletteTable {...props} />;
   }
 }

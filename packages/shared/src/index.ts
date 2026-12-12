@@ -105,3 +105,4 @@ export {
   handleBackgammonPlayerRemoved,
   validateBackgammonMove,
 } from './games/backgammon';
+export * from './games/roulette';

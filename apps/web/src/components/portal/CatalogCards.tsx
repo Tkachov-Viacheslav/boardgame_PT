@@ -18,6 +18,7 @@ const GAME_ICON_SRC: Record<GameId, string> = {
   domino: '/games/domino.webp',
   memory: '/games/memory.webp',
   backgammon: '/games/backgammon.webp',
+  roulette: '/games/roulette.webp',
 };
 
 function QuickListRow({
