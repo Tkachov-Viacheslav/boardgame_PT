@@ -1,5 +1,6 @@
 'use client';
 
+import type { CSSProperties } from 'react';
 import { cn } from '@/lib/cn';
 
 export interface DominoTileProps {
@@ -11,6 +12,7 @@ export interface DominoTileProps {
   isSelected?: boolean;
   isDimmed?: boolean;
   className?: string;
+  style?: CSSProperties;
 }
 
 const VERTICAL_PIPS: Record<number, readonly number[]> = {
@@ -90,12 +92,14 @@ export function DominoTile({
   isSelected = false,
   isDimmed = false,
   className,
+  style,
 }: DominoTileProps): JSX.Element {
   const isHorizontal = orientation === 'horizontal';
 
   return (
     <div
       aria-hidden="true"
+      style={style}
       className={cn(
         'relative flex select-none rounded-[8px] border bg-gradient-to-b from-[#FFFDF8] to-[#F5ECDC] transition-all duration-150',
         isHorizontal ? 'flex-row' : 'flex-col',

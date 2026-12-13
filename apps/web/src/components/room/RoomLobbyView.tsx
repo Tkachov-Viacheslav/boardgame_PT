@@ -10,29 +10,39 @@ import {
   Crown,
   Link2,
   Play,
+  Share2,
   UserPlus,
 } from 'lucide-react';
 import type {
+  AckResponse,
+  GameId,
   ParticipantRole,
   ParticipantView,
   RoomStateView,
   TurnTimerOption,
 } from '@boardgame/shared';
 import { AvatarBadge } from '@/components/ui/AvatarBadge';
-import { copyTextToClipboard } from '@/lib/clipboard';
+import { copyTextToClipboard, shareRoomInvite } from '@/lib/clipboard';
 import {
   CATALOG_GAMES,
   formatTurnTimerLabel,
   getRoomModeBadgesUk,
 } from '@/lib/gameCatalog';
+import { LobbyNicknameEditor } from './LobbyNicknameEditor';
 import { LobbySettingsPanel } from './LobbySettingsPanel';
+import { LobbySpectatorsSection } from './LobbySpectatorsSection';
 
 export interface RoomLobbyViewProps {
   roomState: RoomStateView;
   onStartGame: () => void;
   onSwitchOwnRole: (nextRole: ParticipantRole) => void;
+  onSelectTeam: (teamIndex: 0 | 1) => void;
+  onToggleNextGameQueue: () => void;
+  onDraftNextPlayers: () => void;
+  onUpdateNickname: (nickname: string) => Promise<AckResponse>;
   onOpenRules: () => void;
   onUpdateSettings: (payload: {
+    gameId?: GameId;
     turnTimerSec?: TurnTimerOption;
     gameConfig?: unknown;
   }) => void;
@@ -41,9 +51,11 @@ export interface RoomLobbyViewProps {
 
 function InviteCodeStrip({
   code,
+  gameTitle,
   onCopied,
 }: {
   code: string;
+  gameTitle: string;
   onCopied: (messageUk: string) => void;
 }): JSX.Element {
   const [copiedType, setCopiedType] = useState<'code' | 'link' | null>(null);
@@ -60,6 +72,20 @@ function InviteCodeStrip({
       setCopiedType(type);
       onCopied(type === 'code' ? 'Код кімнати скопійовано' : 'Посилання скопійовано');
       setTimeout(() => setCopiedType(null), 1_800);
+    }
+  };
+
+  const handleShare = async (): Promise<void> => {
+    const url = typeof window !== 'undefined' ? window.location.href : code;
+    const outcome = await shareRoomInvite({
+      title: `PIXEL TABLE SPACE · ${gameTitle}`,
+      text: `Приєднуйся до гри «${gameTitle}»! Код кімнати: ${code}`,
+      url,
+    });
+    if (outcome === 'shared') {
+      onCopied('Запрошення надіслано');
+    } else if (outcome === 'copied') {
+      onCopied('Посилання скопійовано');
     }
   };
 
@@ -98,6 +124,14 @@ function InviteCodeStrip({
           )}
           Скопіювати посилання
         </button>
+        <button
+          type="button"
+          onClick={() => void handleShare()}
+          className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-terracotta/40 bg-terracotta/10 px-3 text-xs font-semibold text-terracotta transition hover:bg-terracotta/15"
+        >
+          <Share2 className="h-3.5 w-3.5" />
+          Поділитися
+        </button>
       </div>
     </div>
   );
@@ -106,9 +140,11 @@ function InviteCodeStrip({
 function SeatedPlayerCard({
   player,
   isMe,
+  onUpdateNickname,
 }: {
   player: ParticipantView;
   isMe: boolean;
+  onUpdateNickname: (nickname: string) => Promise<AckResponse>;
 }): JSX.Element {
   return (
     <div className="flex items-center justify-between gap-3 rounded-2xl border border-borderWarm bg-surface px-3.5 py-2.5 shadow-sm">
@@ -120,16 +156,19 @@ function SeatedPlayerCard({
           size="md"
         />
         <div className="min-w-0">
-          <div className="flex items-center gap-1.5">
-            <span className="truncate text-sm font-semibold text-textPrimary">
-              {player.nickname}
-            </span>
-            {isMe && (
-              <span className="rounded-md bg-canvas px-1.5 py-0.5 text-[10px] font-bold uppercase text-textMuted">
-                Ви
+          {isMe ? (
+            <LobbyNicknameEditor
+              nickname={player.nickname}
+              showSelfBadge
+              onSave={onUpdateNickname}
+            />
+          ) : (
+            <div className="flex items-center gap-1.5">
+              <span className="truncate text-sm font-semibold text-textPrimary">
+                {player.nickname}
               </span>
-            )}
-          </div>
+            </div>
+          )}
           <span className="text-xs text-textMuted">
             {player.isConnected ? 'Готовий до гри' : 'Перепідключення…'}
           </span>
@@ -148,28 +187,174 @@ function SeatedPlayerCard({
   );
 }
 
+function TeamColumnCard({
+  teamIndex,
+  members,
+  myId,
+  isMyTeam,
+  onSelectTeam,
+  onUpdateNickname,
+}: {
+  teamIndex: 0 | 1;
+  members: ParticipantView[];
+  myId: string;
+  isMyTeam: boolean;
+  onSelectTeam: (teamIndex: 0 | 1) => void;
+  onUpdateNickname: (nickname: string) => Promise<AckResponse>;
+}): JSX.Element {
+  const isOlive = teamIndex === 0;
+  const isFull = members.length >= 2;
+  const openSlots = Math.max(0, 2 - members.length);
+
+  return (
+    <div
+      className={
+        isOlive
+          ? 'rounded-2xl border border-olive/35 bg-felt/45 p-3'
+          : 'rounded-2xl border border-terracotta/35 bg-terracotta/5 p-3'
+      }
+    >
+      <div className="mb-2.5 flex items-center justify-between gap-2">
+        <span
+          className={
+            isOlive
+              ? 'text-xs font-bold uppercase tracking-wider text-olive'
+              : 'text-xs font-bold uppercase tracking-wider text-terracotta'
+          }
+        >
+          Команда {teamIndex + 1} ({members.length}/2)
+        </span>
+        {isMyTeam ? (
+          <span className="rounded-lg bg-surface px-2 py-0.5 text-[11px] font-bold text-textPrimary shadow-sm">
+            Ваша команда
+          </span>
+        ) : !isFull ? (
+          <button
+            type="button"
+            onClick={() => onSelectTeam(teamIndex)}
+            className={
+              isOlive
+                ? 'rounded-lg bg-olive px-2.5 py-1 text-[11px] font-semibold text-surface transition hover:bg-[#496043]'
+                : 'rounded-lg bg-terracotta px-2.5 py-1 text-[11px] font-semibold text-surface transition hover:bg-[#B14F32]'
+            }
+          >
+            Приєднатися
+          </button>
+        ) : (
+          <span className="text-[11px] font-semibold text-textMuted">Заповнено</span>
+        )}
+      </div>
+
+      <div className="space-y-2">
+        {members.map((player) => (
+          <SeatedPlayerCard
+            key={player.id}
+            player={player}
+            isMe={player.id === myId}
+            onUpdateNickname={onUpdateNickname}
+          />
+        ))}
+        {Array.from({ length: openSlots }).map((_, idx) =>
+          !isMyTeam ? (
+            <button
+              key={`team-${teamIndex}-slot-${idx}`}
+              type="button"
+              onClick={() => onSelectTeam(teamIndex)}
+              className="flex w-full items-center gap-2.5 rounded-2xl border border-dashed border-[#C7B69B] bg-surface/65 px-3.5 py-3 text-xs font-semibold text-textPrimary transition hover:bg-surface"
+            >
+              <UserPlus className="h-4 w-4 shrink-0 text-olive" />
+              <span>Приєднатися до Команди {teamIndex + 1}</span>
+            </button>
+          ) : (
+            <div
+              key={`team-${teamIndex}-empty-${idx}`}
+              className="flex items-center gap-2.5 rounded-2xl border border-dashed border-[#D3C4AC] bg-canvas/50 px-3.5 py-3 text-xs font-medium text-textMuted"
+            >
+              <UserPlus className="h-4 w-4 shrink-0 opacity-70" />
+              <span>Вільне місце у вашій команді</span>
+            </div>
+          ),
+        )}
+      </div>
+    </div>
+  );
+}
+
+function DurakTeamLobbyGrid({
+  players,
+  myId,
+  myRole,
+  onSelectTeam,
+  onUpdateNickname,
+}: {
+  players: ParticipantView[];
+  myId: string;
+  myRole: ParticipantRole;
+  onSelectTeam: (teamIndex: 0 | 1) => void;
+  onUpdateNickname: (nickname: string) => Promise<AckResponse>;
+}): JSX.Element {
+  const team0 = players.filter((p) => p.teamIndex === 0);
+  const team1 = players.filter((p) => p.teamIndex === 1);
+  const myTeam = myRole === 'player' ? players.find((p) => p.id === myId)?.teamIndex : null;
+
+  return (
+    <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+      <TeamColumnCard
+        teamIndex={0}
+        members={team0}
+        myId={myId}
+        isMyTeam={myTeam === 0}
+        onSelectTeam={onSelectTeam}
+        onUpdateNickname={onUpdateNickname}
+      />
+      <TeamColumnCard
+        teamIndex={1}
+        members={team1}
+        myId={myId}
+        isMyTeam={myTeam === 1}
+        onSelectTeam={onSelectTeam}
+        onUpdateNickname={onUpdateNickname}
+      />
+    </div>
+  );
+}
+
 export function RoomLobbyView({
   roomState,
   onStartGame,
   onSwitchOwnRole,
+  onSelectTeam,
+  onToggleNextGameQueue,
+  onDraftNextPlayers,
+  onUpdateNickname,
   onOpenRules,
   onUpdateSettings,
   onCopied,
 }: RoomLobbyViewProps): JSX.Element {
   const game = CATALOG_GAMES[roomState.gameId];
   const modeBadges = getRoomModeBadgesUk(roomState.gameId, roomState.gameConfig);
+  const isDurakTeamMode =
+    roomState.gameId === 'durak' &&
+    roomState.gameConfig !== null &&
+    typeof roomState.gameConfig === 'object' &&
+    Boolean((roomState.gameConfig as Record<string, unknown>).teamMode);
   const players = roomState.participants
     .filter((p) => p.role === 'player')
     .sort((a, b) => (a.seatIndex ?? 99) - (b.seatIndex ?? 99));
   const spectators = roomState.participants.filter((p) => p.role === 'spectator');
-  const canStart = players.length >= game.minPlayers && players.length <= game.maxPlayers;
-  const openSlots = Math.max(0, Math.min(game.maxPlayers, Math.max(game.minPlayers, players.length + 1)) - players.length);
+  const maxSeats = isDurakTeamMode ? 4 : game.maxPlayers;
+  const team0Count = players.filter((p) => p.teamIndex === 0).length;
+  const team1Count = players.filter((p) => p.teamIndex === 1).length;
+  const canStart = isDurakTeamMode
+    ? team0Count === 2 && team1Count === 2
+    : players.length >= game.minPlayers && players.length <= game.maxPlayers;
+  const openSlots = Math.max(0, Math.min(maxSeats, Math.max(game.minPlayers, players.length + 1)) - players.length);
   const nextRole: ParticipantRole = roomState.me.role === 'player' ? 'spectator' : 'player';
-  const canJoinSeat = nextRole === 'spectator' || players.length < game.maxPlayers;
+  const canJoinSeat = nextRole === 'spectator' || players.length < maxSeats;
 
   return (
-    <div className="flex flex-1 min-h-0 items-center justify-center overflow-y-auto p-3 sm:p-6">
-      <div className="w-full max-w-2xl rounded-[28px] border border-borderWarm bg-surface p-5 shadow-[0_18px_46px_-18px_rgba(58,44,32,0.18)] sm:p-7">
+    <div className="flex flex-1 min-h-0 flex-col items-center overflow-y-auto px-3 pb-16 pt-3 sm:p-6">
+      <div className="my-auto w-full max-w-2xl shrink-0 rounded-[28px] border border-borderWarm bg-surface p-5 shadow-[0_18px_46px_-18px_rgba(58,44,32,0.18)] sm:p-7">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <div className="flex flex-wrap items-center gap-2">
@@ -204,7 +389,7 @@ export function RoomLobbyView({
         </div>
 
         <div className="mt-5">
-          <InviteCodeStrip code={roomState.code} onCopied={onCopied} />
+          <InviteCodeStrip code={roomState.code} gameTitle={game.titleUk} onCopied={onCopied} />
         </div>
 
         {roomState.me.isHost && (
@@ -219,7 +404,7 @@ export function RoomLobbyView({
         <div className="mt-6">
           <div className="flex items-center justify-between">
             <h3 className="text-xs font-bold uppercase tracking-wider text-textMuted">
-              Гравці за столом ({players.length}/{game.maxPlayers})
+              Гравці за столом ({players.length}/{maxSeats})
             </h3>
             <button
               type="button"
@@ -232,50 +417,46 @@ export function RoomLobbyView({
             </button>
           </div>
 
-          <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-            {players.map((player) => (
-              <SeatedPlayerCard
-                key={player.id}
-                player={player}
-                isMe={player.id === roomState.me.id}
-              />
-            ))}
-            {Array.from({ length: openSlots }).map((_, idx) => (
-              <div
-                key={`empty-${idx}`}
-                className="flex items-center gap-2.5 rounded-2xl border border-dashed border-[#D3C4AC] bg-canvas/50 px-3.5 py-3 text-xs font-medium text-textMuted"
-              >
-                <UserPlus className="h-4 w-4 shrink-0 opacity-70" />
-                <span>Вільне місце — надішліть код другу</span>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {spectators.length > 0 && (
-          <div className="mt-5">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-textMuted">
-              Глядачі ({spectators.length})
-            </h3>
-            <div className="mt-2 flex flex-wrap gap-2">
-              {spectators.map((spec) => (
+          {isDurakTeamMode ? (
+            <DurakTeamLobbyGrid
+              players={players}
+              myId={roomState.me.id}
+              myRole={roomState.me.role}
+              onSelectTeam={onSelectTeam}
+              onUpdateNickname={onUpdateNickname}
+            />
+          ) : (
+            <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+              {players.map((player) => (
+                <SeatedPlayerCard
+                  key={player.id}
+                  player={player}
+                  isMe={player.id === roomState.me.id}
+                  onUpdateNickname={onUpdateNickname}
+                />
+              ))}
+              {Array.from({ length: openSlots }).map((_, idx) => (
                 <div
-                  key={spec.id}
-                  className="inline-flex items-center gap-2 rounded-full border border-borderWarm bg-canvas/80 py-1 pl-1.5 pr-3 text-xs font-medium text-textPrimary"
+                  key={`empty-${idx}`}
+                  className="flex items-center gap-2.5 rounded-2xl border border-dashed border-[#D3C4AC] bg-canvas/50 px-3.5 py-3 text-xs font-medium text-textMuted"
                 >
-                  <AvatarBadge
-                    nickname={spec.nickname}
-                    avatarSeed={spec.avatarSeed}
-                    isOnline={spec.isConnected}
-                    size="sm"
-                  />
-                  <span>{spec.nickname}</span>
-                  {spec.isHost && <Crown className="h-3.5 w-3.5 text-[#B48A4E]" />}
+                  <UserPlus className="h-4 w-4 shrink-0 opacity-70" />
+                  <span>Вільне місце — надішліть код другу</span>
                 </div>
               ))}
             </div>
-          </div>
-        )}
+          )}
+        </div>
+
+        <LobbySpectatorsSection
+          spectators={spectators}
+          myId={roomState.me.id}
+          myRole={roomState.me.role}
+          isHost={roomState.me.isHost}
+          onToggleNextGameQueue={onToggleNextGameQueue}
+          onDraftNextPlayers={onDraftNextPlayers}
+          onUpdateNickname={onUpdateNickname}
+        />
 
         <div className="mt-6 flex flex-col items-center justify-between gap-3 border-t border-borderWarm pt-5 sm:flex-row">
           {roomState.me.isHost ? (
@@ -283,7 +464,9 @@ export function RoomLobbyView({
               <p className="text-xs text-textMuted sm:text-sm">
                 {canStart
                   ? 'Усі готові — можна розпочинати партію!'
-                  : `Для старту потрібно щонайменше ${game.minPlayers} гравці за столом.`}
+                  : isDurakTeamMode
+                    ? 'Для режиму «2 на 2» потрібно по 2 гравці в обох командах.'
+                    : `Для старту потрібно щонайменше ${game.minPlayers} гравці за столом.`}
               </p>
               <button
                 type="button"

@@ -3,12 +3,17 @@
 import { useCallback } from 'react';
 import type {
   AckResponse,
+  GameId,
   ParticipantRole,
   ReactionEmoji,
   RoomStateView,
   TurnTimerOption,
 } from '@boardgame/shared';
-import { getStoredSessionToken, setStoredSessionToken } from '@/lib/session';
+import {
+  getStoredSessionToken,
+  setStoredNickname,
+  setStoredSessionToken,
+} from '@/lib/session';
 import {
   clearBufferedRoomState,
   getRoomSocket,
@@ -31,6 +36,7 @@ export interface RoomActions {
   switchOwnLobbyRole: (nextRole: ParticipantRole) => Promise<AckResponse>;
   transferHost: (targetPlayerId: string) => Promise<AckResponse>;
   updateSettings: (payload: {
+    gameId?: GameId;
     turnTimerSec?: TurnTimerOption;
     gameConfig?: unknown;
   }) => Promise<AckResponse>;
@@ -38,6 +44,10 @@ export interface RoomActions {
   offerDraw: () => Promise<AckResponse>;
   respondDraw: (accept: boolean) => Promise<AckResponse>;
   sendReaction: (emoji: ReactionEmoji) => Promise<AckResponse>;
+  updateNickname: (nickname: string) => Promise<AckResponse>;
+  selectTeam: (teamIndex: 0 | 1) => Promise<AckResponse>;
+  toggleNextGameQueue: () => Promise<AckResponse>;
+  draftNextPlayers: () => Promise<AckResponse>;
 }
 
 interface UseRoomActionsParams {
@@ -124,7 +134,7 @@ export function useRoomActions({
   );
 
   const updateSettings = useCallback(
-    (payload: { turnTimerSec?: TurnTimerOption; gameConfig?: unknown }) =>
+    (payload: { gameId?: GameId; turnTimerSec?: TurnTimerOption; gameConfig?: unknown }) =>
       runAction(() =>
         withAckTimeout((ack) =>
           getRoomSocket().emit('host:updateSettings', payload, ack),
@@ -157,6 +167,52 @@ export function useRoomActions({
     (emoji: ReactionEmoji) =>
       runAction(() =>
         withAckTimeout((ack) => getRoomSocket().emit('room:reaction', { emoji }, ack)),
+      ),
+    [runAction],
+  );
+
+  const updateNickname = useCallback(
+    async (nickname: string): Promise<AckResponse> => {
+      const trimmed = nickname.trim();
+      const res = await runAction(() =>
+        withAckTimeout((ack) =>
+          getRoomSocket().emit('room:updateNickname', { nickname: trimmed }, ack),
+        ),
+      );
+      if (res.ok) {
+        setStoredNickname(trimmed);
+      }
+      return res;
+    },
+    [runAction],
+  );
+
+  const selectTeam = useCallback(
+    (teamIndex: 0 | 1) =>
+      runAction(() =>
+        withAckTimeout((ack) =>
+          getRoomSocket().emit('room:selectTeam', { teamIndex }, ack),
+        ),
+      ),
+    [runAction],
+  );
+
+  const toggleNextGameQueue = useCallback(
+    () =>
+      runAction(() =>
+        withAckTimeout((ack) =>
+          getRoomSocket().emit('room:toggleNextGameQueue', {}, ack),
+        ),
+      ),
+    [runAction],
+  );
+
+  const draftNextPlayers = useCallback(
+    () =>
+      runAction(() =>
+        withAckTimeout((ack) =>
+          getRoomSocket().emit('host:draftNextPlayers', {}, ack),
+        ),
       ),
     [runAction],
   );
@@ -207,5 +263,9 @@ export function useRoomActions({
     offerDraw,
     respondDraw,
     sendReaction,
+    updateNickname,
+    selectTeam,
+    toggleNextGameQueue,
+    draftNextPlayers,
   };
 }

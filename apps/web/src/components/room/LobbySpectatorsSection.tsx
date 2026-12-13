@@ -1,0 +1,152 @@
+'use client';
+
+import { Crown, Dices, Hand } from 'lucide-react';
+import type {
+  AckResponse,
+  ParticipantRole,
+  ParticipantView,
+} from '@boardgame/shared';
+import { AvatarBadge } from '@/components/ui/AvatarBadge';
+import { cn } from '@/lib/cn';
+import { LobbyNicknameEditor } from './LobbyNicknameEditor';
+
+export interface LobbySpectatorsSectionProps {
+  spectators: ParticipantView[];
+  myId: string;
+  myRole: ParticipantRole;
+  isHost: boolean;
+  onToggleNextGameQueue: () => void;
+  onDraftNextPlayers: () => void;
+  onUpdateNickname: (nickname: string) => Promise<AckResponse>;
+}
+
+function SpectatorChip({
+  spec,
+  isMe,
+  onUpdateNickname,
+}: {
+  spec: ParticipantView;
+  isMe: boolean;
+  onUpdateNickname: (nickname: string) => Promise<AckResponse>;
+}): JSX.Element {
+  const isQueued = Boolean(spec.wantsNextGame);
+
+  return (
+    <div
+      className={cn(
+        'inline-flex items-center gap-2 rounded-full border py-1 pl-1.5 pr-3 text-xs font-medium text-textPrimary transition',
+        isQueued
+          ? 'border-olive/50 bg-felt/60'
+          : 'border-borderWarm bg-canvas/80',
+      )}
+    >
+      <AvatarBadge
+        nickname={spec.nickname}
+        avatarSeed={spec.avatarSeed}
+        isOnline={spec.isConnected}
+        size="sm"
+      />
+      {isMe ? (
+        <LobbyNicknameEditor
+          nickname={spec.nickname}
+          compact
+          onSave={onUpdateNickname}
+        />
+      ) : (
+        <span>{spec.nickname}</span>
+      )}
+      {isQueued && (
+        <span
+          title="Хоче в наступну партію"
+          className="inline-flex items-center gap-0.5 rounded-full bg-olive/15 px-1.5 py-0.5 text-[10px] font-bold text-olive"
+        >
+          <Hand className="h-3 w-3" />
+          Хоче грати
+        </span>
+      )}
+      {spec.isHost && <Crown className="h-3.5 w-3.5 text-[#B48A4E]" />}
+    </div>
+  );
+}
+
+export function LobbySpectatorsSection({
+  spectators,
+  myId,
+  myRole,
+  isHost,
+  onToggleNextGameQueue,
+  onDraftNextPlayers,
+  onUpdateNickname,
+}: LobbySpectatorsSectionProps): JSX.Element | null {
+  if (spectators.length === 0) {
+    return null;
+  }
+
+  const me = spectators.find((s) => s.id === myId);
+  const myQueued = Boolean(me?.wantsNextGame);
+  const queuedCount = spectators.filter((s) => s.wantsNextGame).length;
+  const connectedQueuedCount = spectators.filter(
+    (s) => s.wantsNextGame && s.isConnected,
+  ).length;
+  const sorted = [...spectators].sort(
+    (a, b) => Number(Boolean(b.wantsNextGame)) - Number(Boolean(a.wantsNextGame)),
+  );
+
+  return (
+    <div className="mt-5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <h3 className="text-xs font-bold uppercase tracking-wider text-textMuted">
+            Глядачі ({spectators.length})
+          </h3>
+          {queuedCount > 0 && (
+            <span className="rounded-lg border border-olive/35 bg-felt px-2 py-0.5 text-[11px] font-semibold text-olive">
+              Охочі: {queuedCount}
+            </span>
+          )}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-1.5">
+          {myRole === 'spectator' && (
+            <button
+              type="button"
+              aria-pressed={myQueued}
+              onClick={onToggleNextGameQueue}
+              className={cn(
+                'inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition active:scale-95',
+                myQueued
+                  ? 'border-olive bg-olive text-surface shadow-sm hover:bg-[#496043]'
+                  : 'border-borderWarm bg-canvas text-textPrimary hover:bg-table',
+              )}
+            >
+              <Hand className="h-3.5 w-3.5" />
+              {myQueued ? 'У списку охочих ✓' : 'Хочу в наступну партію'}
+            </button>
+          )}
+
+          {isHost && connectedQueuedCount > 0 && (
+            <button
+              type="button"
+              onClick={onDraftNextPlayers}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-terracotta px-3 py-1.5 text-xs font-semibold text-surface shadow-sm transition hover:bg-[#B14F32] active:scale-95"
+            >
+              <Dices className="h-3.5 w-3.5" />
+              Випадковий вибір ({connectedQueuedCount})
+            </button>
+          )}
+        </div>
+      </div>
+
+      <div className="mt-2.5 flex flex-wrap gap-2">
+        {sorted.map((spec) => (
+          <SpectatorChip
+            key={spec.id}
+            spec={spec}
+            isMe={spec.id === myId}
+            onUpdateNickname={onUpdateNickname}
+          />
+        ))}
+      </div>
+    </div>
+  );
+}

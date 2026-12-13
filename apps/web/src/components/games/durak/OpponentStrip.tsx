@@ -149,17 +149,19 @@ export function OpponentStrip({
   return (
     <div
       aria-label="Суперники за столом"
-      className="flex w-full shrink-0 items-start justify-center gap-2 overflow-x-auto px-2 pb-1 pt-1 sm:gap-3.5 sm:px-4"
+      className="w-full shrink-0 overflow-x-auto px-2 pb-1 pt-1 sm:px-4"
     >
-      {opponents.map((player) => (
-        <OpponentCard
-          key={player.id}
-          player={player}
-          participant={participantsById[player.id]}
-          compact={compact}
-          teamMode={teamMode}
-        />
-      ))}
+      <div className="mx-auto flex w-max items-start gap-2 sm:gap-3.5">
+        {opponents.map((player) => (
+          <OpponentCard
+            key={player.id}
+            player={player}
+            participant={participantsById[player.id]}
+            compact={compact}
+            teamMode={teamMode}
+          />
+        ))}
+      </div>
     </div>
   );
 }

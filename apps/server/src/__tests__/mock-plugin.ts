@@ -10,6 +10,7 @@ import { z } from 'zod';
 
 export interface MockGameConfig {
   winAtTurn?: number;
+  teamMode?: boolean;
 }
 
 export interface MockGameState {
@@ -38,6 +39,7 @@ export interface MockGameView {
 
 const MockConfigSchema = z.object({
   winAtTurn: z.number().int().min(1).optional(),
+  teamMode: z.boolean().optional(),
 });
 
 const MockMoveSchema = z.discriminatedUnion('type', [

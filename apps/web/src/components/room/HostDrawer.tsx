@@ -7,19 +7,24 @@ import {
   Check,
   Copy,
   Crown,
+  Dices,
   Flag,
+  Hand,
   Handshake,
   Link2,
   Pause,
   Play,
+  Share2,
   SkipForward,
   Undo2,
   X,
 } from 'lucide-react';
 import type { ParticipantRole, ParticipantView, RoomStateView } from '@boardgame/shared';
+import { ImageQualityControl } from '@/components/shared/ImageQualityControl';
 import { AvatarBadge } from '@/components/ui/AvatarBadge';
-import { copyTextToClipboard } from '@/lib/clipboard';
+import { copyTextToClipboard, shareRoomInvite } from '@/lib/clipboard';
 import { cn } from '@/lib/cn';
+import { CATALOG_GAMES } from '@/lib/gameCatalog';
 
 export interface HostDrawerProps {
   isOpen: boolean;
@@ -30,6 +35,8 @@ export interface HostDrawerProps {
   onRestartGame: () => void;
   onSetRole: (targetPlayerId: string, role: ParticipantRole) => void;
   onTransferHost: (targetPlayerId: string) => void;
+  onToggleNextGameQueue: () => void;
+  onDraftNextPlayers: () => void;
   onOfferDraw: () => void;
   onRespondDraw: (accept: boolean) => void;
   onResign: () => void;
@@ -38,9 +45,11 @@ export interface HostDrawerProps {
 
 function DrawerInviteCard({
   code,
+  gameTitle,
   onCopied,
 }: {
   code: string;
+  gameTitle: string;
   onCopied?: (messageUk: string) => void;
 }): JSX.Element {
   const [copiedType, setCopiedType] = useState<'code' | 'link' | null>(null);
@@ -53,6 +62,20 @@ function DrawerInviteCard({
     setCopiedType(type);
     onCopied?.(type === 'code' ? 'Код скопійовано' : 'Посилання скопійовано');
     window.setTimeout(() => setCopiedType(null), 1800);
+  };
+
+  const handleShare = async (): Promise<void> => {
+    const url = typeof window !== 'undefined' ? window.location.href : code;
+    const outcome = await shareRoomInvite({
+      title: `PIXEL TABLE SPACE · ${gameTitle}`,
+      text: `Приєднуйся до гри «${gameTitle}»! Код кімнати: ${code}`,
+      url,
+    });
+    if (outcome === 'shared') {
+      onCopied?.('Запрошення надіслано');
+    } else if (outcome === 'copied') {
+      onCopied?.('Посилання скопійовано');
+    }
   };
 
   return (
@@ -69,7 +92,7 @@ function DrawerInviteCard({
         <button
           type="button"
           onClick={() => void handleCopy('code')}
-          className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-borderWarm bg-surface py-1.5 text-xs font-semibold text-textPrimary transition hover:bg-table"
+          className="inline-flex flex-1 items-center justify-center gap-1 rounded-xl border border-borderWarm bg-surface py-1.5 text-xs font-semibold text-textPrimary transition hover:bg-table"
         >
           {copiedType === 'code' ? (
             <Check className="h-3.5 w-3.5 text-olive" />
@@ -81,14 +104,23 @@ function DrawerInviteCard({
         <button
           type="button"
           onClick={() => void handleCopy('link')}
-          className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-olive py-1.5 text-xs font-semibold text-surface transition hover:bg-[#496043]"
+          className="inline-flex flex-1 items-center justify-center gap-1 rounded-xl bg-olive py-1.5 text-xs font-semibold text-surface transition hover:bg-[#496043]"
         >
           {copiedType === 'link' ? (
             <Check className="h-3.5 w-3.5" />
           ) : (
             <Link2 className="h-3.5 w-3.5" />
           )}
-          Посилання
+          Лінк
+        </button>
+        <button
+          type="button"
+          onClick={() => void handleShare()}
+          aria-label="Поділитися"
+          title="Поділитися"
+          className="inline-flex items-center justify-center rounded-xl border border-terracotta/40 bg-terracotta/10 px-2.5 py-1.5 text-xs font-semibold text-terracotta transition hover:bg-terracotta/15"
+        >
+          <Share2 className="h-3.5 w-3.5" />
         </button>
       </div>
     </div>
@@ -135,6 +167,11 @@ function ParticipantRow({
             {isMe && (
               <span className="text-[10px] font-bold uppercase text-textMuted">
                 (ви)
+              </span>
+            )}
+            {participant.role === 'spectator' && participant.wantsNextGame && (
+              <span className="rounded-md bg-felt px-1.5 py-0.5 text-[10px] font-semibold text-olive">
+                Хоче грати
               </span>
             )}
           </div>
@@ -199,6 +236,8 @@ export function HostDrawer({
   onRestartGame,
   onSetRole,
   onTransferHost,
+  onToggleNextGameQueue,
+  onDraftNextPlayers,
   onOfferDraw,
   onRespondDraw,
   onResign,
@@ -216,6 +255,12 @@ export function HostDrawer({
   const spectators = roomState.participants.filter((p) => p.role === 'spectator');
   const isHost = roomState.me.isHost;
   const isPlayer = roomState.me.role === 'player';
+  const meWantsNextGame = Boolean(
+    roomState.participants.find((p) => p.id === roomState.me.id)?.wantsNextGame,
+  );
+  const connectedQueuedCount = spectators.filter(
+    (p) => p.wantsNextGame && p.isConnected,
+  ).length;
   const isPlaying = roomState.status === 'playing';
   const canRestart = roomState.status === 'playing' || roomState.status === 'finished';
   const drawOffer = roomState.drawOffer ?? null;
@@ -261,7 +306,28 @@ export function HostDrawer({
             </div>
 
             <div className="flex-1 space-y-5 overflow-y-auto px-5 py-4">
-              <DrawerInviteCard code={roomState.code} onCopied={onCopied} />
+              <DrawerInviteCard
+                code={roomState.code}
+                gameTitle={CATALOG_GAMES[roomState.gameId].titleUk}
+                onCopied={onCopied}
+              />
+
+              {!isPlayer && (
+                <button
+                  type="button"
+                  aria-pressed={meWantsNextGame}
+                  onClick={onToggleNextGameQueue}
+                  className={cn(
+                    'flex w-full items-center justify-center gap-2 rounded-xl border py-2.5 text-sm font-semibold shadow-sm transition',
+                    meWantsNextGame
+                      ? 'border-olive bg-olive text-surface hover:bg-[#496043]'
+                      : 'border-borderWarm bg-surface text-textPrimary hover:bg-table',
+                  )}
+                >
+                  <Hand className="h-4 w-4" />
+                  {meWantsNextGame ? 'Ви у списку охочих ✓' : 'Хочу в наступну партію'}
+                </button>
+              )}
 
               {isPlaying && isPlayer && (
                 <div className="space-y-2.5">
@@ -413,9 +479,24 @@ export function HostDrawer({
               </section>
 
               <section>
-                <h3 className="mb-2 text-xs font-bold uppercase tracking-wider text-textMuted">
-                  Глядачі ({spectators.length})
-                </h3>
+                <div className="mb-2 flex items-center justify-between gap-2">
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-textMuted">
+                    Глядачі ({spectators.length})
+                  </h3>
+                  {isHost && roomState.status === 'lobby' && connectedQueuedCount > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onDraftNextPlayers();
+                        onClose();
+                      }}
+                      className="inline-flex items-center gap-1 rounded-lg bg-terracotta px-2.5 py-1 text-[11px] font-semibold text-surface transition hover:bg-[#B14F32]"
+                    >
+                      <Dices className="h-3.5 w-3.5" />
+                      Випадковий вибір ({connectedQueuedCount})
+                    </button>
+                  )}
+                </div>
                 <div className="space-y-1.5">
                   {spectators.map((p) => (
                     <ParticipantRow
@@ -432,6 +513,10 @@ export function HostDrawer({
                     <p className="text-xs text-textMuted">Глядачів поки немає</p>
                   )}
                 </div>
+              </section>
+
+              <section aria-label="Налаштування відображення">
+                <ImageQualityControl />
               </section>
             </div>
           </motion.aside>

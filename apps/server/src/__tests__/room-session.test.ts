@@ -252,4 +252,230 @@ describe('RoomSession & RoomManager', () => {
 
     manager.dispose();
   });
+
+  it('allows host to switch game in lobby, trims excess players to spectators, and blocks non-host or mid-game switch', () => {
+    const s1 = createMockSocket('s1');
+    const s2 = createMockSocket('s2');
+    const s3 = createMockSocket('s3');
+
+    const room = new RoomSession({
+      code: 'SWG100',
+      gameId: 'durak',
+      turnTimerSec: 30,
+      hostNickname: 'Хост',
+      hostSocket: s1.socket,
+      gameConfig: { winAtTurn: 5 },
+    });
+    const hostId = room.getHostId();
+    const j2 = room.join({ socket: s2.socket, nickname: 'Гравець2' });
+    const j3 = room.join({ socket: s3.socket, nickname: 'Гравець3' });
+    if (!j2.ok || !j3.ok) throw new Error('Join failed');
+
+    expect(room.updateSettings(j2.playerId, { gameId: 'checkers' })).toEqual({
+      ok: false,
+      code: 'FORBIDDEN',
+      errorUk: 'Тільки хост може виконати цю дію',
+    });
+
+    expect(room.updateSettings(hostId, { gameId: 'checkers' })).toEqual({ ok: true });
+    const hostState = room.getStateForParticipant(hostId);
+    expect(hostState.gameId).toBe('checkers');
+    expect(hostState.gameConfig).toEqual({});
+
+    const seatedPlayers = hostState.participants.filter((p) => p.role === 'player');
+    const spectators = hostState.participants.filter((p) => p.role === 'spectator');
+    expect(seatedPlayers.map((p) => p.seatIndex)).toEqual([0, 1]);
+    expect(seatedPlayers.some((p) => p.id === hostId)).toBe(true);
+    expect(spectators).toHaveLength(1);
+
+    expect(room.startGame(hostId)).toEqual({ ok: true });
+    expect(room.updateSettings(hostId, { gameId: 'durak' })).toEqual({
+      ok: false,
+      code: 'INVALID_STATE',
+      errorUk: 'Налаштування можна змінювати лише у лобі',
+    });
+
+    room.dispose();
+  });
+
+  it('allows host, player, and spectator to update nickname in lobby and rejects mid-game', () => {
+    const s1 = createMockSocket('s1');
+    const s2 = createMockSocket('s2');
+    const s3 = createMockSocket('s3');
+
+    const room = new RoomSession({
+      code: 'NCK100',
+      gameId: 'checkers',
+      turnTimerSec: 30,
+      hostNickname: 'Хост',
+      hostSocket: s1.socket,
+    });
+    const hostId = room.getHostId();
+    const j2 = room.join({ socket: s2.socket, nickname: 'Гравець2' });
+    const j3 = room.join({ socket: s3.socket, nickname: 'Глядач3', preferredRole: 'spectator' });
+    if (!j2.ok || !j3.ok) throw new Error('Join failed');
+
+    expect(room.updateNickname(hostId, '  НовийХост  ')).toEqual({ ok: true });
+    expect(room.updateNickname(j2.playerId, 'Олена')).toEqual({ ok: true });
+    expect(room.updateNickname(j3.playerId, 'Богдан')).toEqual({ ok: true });
+    expect(room.updateNickname(j2.playerId, 'Олена')).toEqual({ ok: true });
+
+    expect(room.updateNickname(j2.playerId, '   ')).toEqual({
+      ok: false,
+      code: 'INVALID_NICKNAME',
+      errorUk: 'Введіть нікнейм',
+    });
+
+    const views = room.getStateForParticipant(hostId).participants;
+    expect(views.find((p) => p.id === hostId)?.nickname).toBe('НовийХост');
+    expect(views.find((p) => p.id === j2.playerId)?.nickname).toBe('Олена');
+    expect(views.find((p) => p.id === j3.playerId)?.nickname).toBe('Богдан');
+
+    expect(room.startGame(hostId)).toEqual({ ok: true });
+    expect(room.updateNickname(j2.playerId, 'ПісляСтарту')).toEqual({
+      ok: false,
+      code: 'INVALID_STATE',
+      errorUk: 'Нікнейм можна змінювати лише у лобі',
+    });
+
+    room.dispose();
+  });
+
+  it('supports team selection in durak 2v2 mode, enforces team caps, and orders seats alternately', () => {
+    const s1 = createMockSocket('s1');
+    const s2 = createMockSocket('s2');
+    const s3 = createMockSocket('s3');
+    const s4 = createMockSocket('s4');
+
+    const room = new RoomSession({
+      code: 'TM2200',
+      gameId: 'durak',
+      turnTimerSec: 30,
+      hostNickname: 'Хост',
+      hostSocket: s1.socket,
+    });
+    const hostId = room.getHostId();
+    const j2 = room.join({ socket: s2.socket, nickname: 'Гравець2' });
+    const j3 = room.join({ socket: s3.socket, nickname: 'Гравець3' });
+    const j4 = room.join({ socket: s4.socket, nickname: 'Глядач4', preferredRole: 'spectator' });
+    if (!j2.ok || !j3.ok || !j4.ok) throw new Error('Join failed');
+
+    expect(room.updateSettings(hostId, { gameConfig: { teamMode: true } })).toEqual({ ok: true });
+
+    // Host (0) -> team 0, j2 (1) -> team 1, j3 (2) -> team 0
+    // Move j3 from team 0 to team 1 -> now team0=[host], team1=[j2, j3]
+    expect(room.selectTeam(j3.playerId, 1)).toEqual({ ok: true });
+    expect(room.selectTeam(j4.playerId, 1)).toEqual({
+      ok: false,
+      code: 'TEAM_FULL',
+      errorUk: 'Команда 2 вже заповнена (2/2)',
+    });
+
+    // Incomplete teams (1 vs 2) cannot start
+    expect(room.startGame(hostId)).toEqual({
+      ok: false,
+      code: 'INVALID_TEAM_SETUP',
+      errorUk: 'Для режиму «2 на 2» потрібно по 2 гравці в Команді 1 та Команді 2',
+    });
+
+    // Spectator j4 joins team 0 directly -> team0=[host, j4], team1=[j2, j3]
+    expect(room.selectTeam(j4.playerId, 0)).toEqual({ ok: true });
+    const views = room.getStateForParticipant(hostId).participants.filter((p) => p.role === 'player');
+    expect(views.map((p) => [p.id, p.seatIndex, p.teamIndex])).toEqual([
+      [hostId, 0, 0],
+      [j2.playerId, 1, 1],
+      [j4.playerId, 2, 0],
+      [j3.playerId, 3, 1],
+    ]);
+
+    expect(room.startGame(hostId)).toEqual({ ok: true });
+    expect(room.restartGame(hostId)).toEqual({ ok: true });
+
+    // Disabling teamMode clears teamIndex
+    expect(room.updateSettings(hostId, { gameConfig: { teamMode: false } })).toEqual({ ok: true });
+    const afterClear = room.getStateForParticipant(hostId).participants;
+    expect(afterClear.every((p) => p.teamIndex === null)).toBe(true);
+
+    room.dispose();
+  });
+
+  it('supports spectator next-game queue across match lifecycle and random player drafting', () => {
+    const s1 = createMockSocket('s1');
+    const s2 = createMockSocket('s2');
+    const s3 = createMockSocket('s3');
+    const s4 = createMockSocket('s4');
+    const s5 = createMockSocket('s5');
+
+    const room = new RoomSession({
+      code: 'QUE100',
+      gameId: 'checkers',
+      turnTimerSec: 30,
+      hostNickname: 'Хост',
+      hostSocket: s1.socket,
+    });
+    const hostId = room.getHostId();
+    const j2 = room.join({ socket: s2.socket, nickname: 'Гравець2' });
+    const j3 = room.join({ socket: s3.socket, nickname: 'Глядач3', preferredRole: 'spectator' });
+    const j4 = room.join({ socket: s4.socket, nickname: 'Глядач4', preferredRole: 'spectator' });
+    const j5 = room.join({ socket: s5.socket, nickname: 'Глядач5', preferredRole: 'spectator' });
+    if (!j2.ok || !j3.ok || !j4.ok || !j5.ok) throw new Error('Join failed');
+
+    expect(room.toggleNextGameQueue(j2.playerId)).toEqual({
+      ok: false,
+      code: 'NOT_A_SPECTATOR',
+      errorUk: 'Лише глядачі можуть записатися в чергу на наступну партію',
+    });
+
+    expect(room.draftNextPlayers(hostId)).toEqual({
+      ok: false,
+      code: 'QUEUE_EMPTY',
+      errorUk: 'Немає підключених глядачів у списку охочих',
+    });
+
+    // Spectators can toggle queue during active game and state persists into lobby
+    expect(room.startGame(hostId)).toEqual({ ok: true });
+    expect(room.toggleNextGameQueue(j3.playerId)).toEqual({ ok: true });
+    expect(room.toggleNextGameQueue(j4.playerId)).toEqual({ ok: true });
+    expect(room.toggleNextGameQueue(j5.playerId)).toEqual({ ok: true });
+    expect(room.toggleNextGameQueue(j5.playerId)).toEqual({ ok: true }); // toggle off
+    expect(room.draftNextPlayers(hostId)).toEqual({
+      ok: false,
+      code: 'INVALID_STATE',
+      errorUk: 'Випадковий вибір доступний лише у лобі',
+    });
+
+    expect(room.restartGame(hostId)).toEqual({ ok: true });
+    expect(room.toggleNextGameQueue(j5.playerId)).toEqual({ ok: true }); // queued: j3, j4, j5
+
+    // Non-host cannot draft
+    expect(room.draftNextPlayers(j3.playerId)).toEqual({
+      ok: false,
+      code: 'FORBIDDEN',
+      errorUk: 'Тільки хост може виконати цю дію',
+    });
+
+    // Full table (2 seats) with 3 queued spectators -> rotates 2 players, keeps 1 unselected in queue
+    expect(room.draftNextPlayers(hostId, () => 0)).toEqual({ ok: true });
+    const afterFullDraft = room.getStateForParticipant(hostId).participants;
+    const draftedPlayers = afterFullDraft.filter((p) => p.role === 'player');
+    const remainingQueued = afterFullDraft.filter((p) => p.role === 'spectator' && p.wantsNextGame);
+    expect(draftedPlayers).toHaveLength(2);
+    expect(draftedPlayers.every((p) => !p.wantsNextGame)).toBe(true);
+    expect(remainingQueued).toHaveLength(1);
+
+    // Free slots mode: switch to 4-player game (durak 2v2) and fill remaining seats from queue
+    expect(room.updateSettings(hostId, { gameId: 'durak', gameConfig: { teamMode: true } })).toEqual({
+      ok: true,
+    });
+    const offlineSpec = afterFullDraft.find((p) => p.role === 'spectator' && p.wantsNextGame);
+    expect(offlineSpec).toBeDefined();
+    expect(room.draftNextPlayers(hostId, () => 0.5)).toEqual({ ok: true });
+    const teamViews = room
+      .getStateForParticipant(hostId)
+      .participants.filter((p) => p.role === 'player');
+    expect(teamViews).toHaveLength(3);
+    expect(teamViews.some((p) => p.id === offlineSpec!.id)).toBe(true);
+
+    room.dispose();
+  });
 });

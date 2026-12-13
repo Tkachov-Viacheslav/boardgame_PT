@@ -25,7 +25,7 @@ interface DrawOfferInternal {
 }
 
 export class RoomMatch {
-  private readonly plugin: GamePlugin;
+  private plugin: GamePlugin;
   private turnTimerSec: TurnTimerOption;
   private gameConfig: unknown;
   private readonly callbacks: RoomMatchCallbacks;
@@ -74,17 +74,25 @@ export class RoomMatch {
     };
   }
 
-  public updateSettings(turnTimerSec?: TurnTimerOption, gameConfig?: unknown): RoomActionResult {
+  public updateSettings(params: {
+    plugin?: GamePlugin;
+    turnTimerSec?: TurnTimerOption;
+    gameConfig?: unknown;
+    noticeUk?: string;
+  }): RoomActionResult {
     if (this.status !== 'lobby') {
       return errorResult('INVALID_STATE', 'Налаштування можна змінювати лише у лобі');
     }
-    if (turnTimerSec !== undefined) {
-      this.turnTimerSec = turnTimerSec;
+    if (params.plugin !== undefined) {
+      this.plugin = params.plugin;
     }
-    if (gameConfig !== undefined) {
-      this.gameConfig = gameConfig;
+    if (params.turnTimerSec !== undefined) {
+      this.turnTimerSec = params.turnTimerSec;
     }
-    this.callbacks.emitNotice('info', 'Налаштування кімнати оновлено');
+    if (params.gameConfig !== undefined) {
+      this.gameConfig = params.gameConfig;
+    }
+    this.callbacks.emitNotice('info', params.noticeUk ?? 'Налаштування кімнати оновлено');
     return okResult();
   }
 

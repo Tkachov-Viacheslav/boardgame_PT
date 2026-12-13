@@ -17,7 +17,11 @@ function isAckFunction<T>(value: unknown): value is AckCallback<T> {
 }
 
 function getSubmittedGameId(eventName: string, payload: unknown): string | undefined {
-  if (eventName !== 'room:create' || payload === null || typeof payload !== 'object') {
+  if (
+    (eventName !== 'room:create' && eventName !== 'host:updateSettings') ||
+    payload === null ||
+    typeof payload !== 'object'
+  ) {
     return undefined;
   }
   const gameId = Reflect.get(payload, 'gameId');
@@ -191,6 +195,46 @@ export function registerSocketHandlers(io: TypedServer, roomManager: RoomManager
       'room:reaction',
       bindValidatedEvent(socket, 'room:reaction', CLIENT_EVENT_SCHEMAS['room:reaction'], (payload) =>
         roomManager.sendReaction(socket.id, payload),
+      ),
+    );
+
+    socket.on(
+      'room:updateNickname',
+      bindValidatedEvent(
+        socket,
+        'room:updateNickname',
+        CLIENT_EVENT_SCHEMAS['room:updateNickname'],
+        (payload) => roomManager.updateNickname(socket.id, payload),
+      ),
+    );
+
+    socket.on(
+      'room:selectTeam',
+      bindValidatedEvent(
+        socket,
+        'room:selectTeam',
+        CLIENT_EVENT_SCHEMAS['room:selectTeam'],
+        (payload) => roomManager.selectTeam(socket.id, payload),
+      ),
+    );
+
+    socket.on(
+      'room:toggleNextGameQueue',
+      bindValidatedEvent(
+        socket,
+        'room:toggleNextGameQueue',
+        CLIENT_EVENT_SCHEMAS['room:toggleNextGameQueue'],
+        () => roomManager.toggleNextGameQueue(socket.id),
+      ),
+    );
+
+    socket.on(
+      'host:draftNextPlayers',
+      bindValidatedEvent(
+        socket,
+        'host:draftNextPlayers',
+        CLIENT_EVENT_SCHEMAS['host:draftNextPlayers'],
+        () => roomManager.draftNextPlayers(socket.id),
       ),
     );
 

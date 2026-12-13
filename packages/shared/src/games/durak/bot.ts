@@ -1,6 +1,6 @@
 import type { TimeoutOrSkipOutcome } from '../../types';
 import { cloneDurakState, completeTake, getPlayerById } from './bout';
-import { sortHandCards } from './deck';
+import { compareDurakCards } from './deck';
 import { applyDurakMove, getDurakTimerTargetPlayerId } from './rules';
 import type { DurakCard, DurakState, DurakSuit } from './types';
 
@@ -8,7 +8,7 @@ export function pickLowestAttackCard(
   hand: readonly DurakCard[],
   trumpSuit: DurakSuit,
 ): DurakCard | undefined {
-  return sortHandCards(hand, trumpSuit)[0];
+  return hand.map((c) => ({ ...c })).sort((a, b) => compareDurakCards(a, b, trumpSuit))[0];
 }
 
 export function applyDurakTimeoutOrSkip(

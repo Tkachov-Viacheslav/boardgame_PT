@@ -11,6 +11,7 @@ import {
   RoomJoinPayloadSchema,
   RoomLeavePayloadSchema,
   RoomReactionPayloadSchema,
+  RoomSelectTeamPayloadSchema,
   TURN_TIMER_OPTIONS,
   getGamePlugin,
   listGameMetas,
@@ -81,6 +82,8 @@ describe('Game, host, and reaction protocol schemas', () => {
     expect(CLIENT_EVENT_SCHEMAS['game:restart'].parse(undefined)).toEqual({});
     expect(CLIENT_EVENT_SCHEMAS['host:togglePause'].parse({})).toEqual({});
     expect(CLIENT_EVENT_SCHEMAS['host:forceSkip'].parse({})).toEqual({});
+    expect(CLIENT_EVENT_SCHEMAS['room:toggleNextGameQueue'].parse({})).toEqual({});
+    expect(CLIENT_EVENT_SCHEMAS['host:draftNextPlayers'].parse(undefined)).toEqual({});
   });
 
   it('validates game:move and rejects missing move field', () => {
@@ -112,9 +115,20 @@ describe('Game, host, and reaction protocol schemas', () => {
     expect(RoomReactionPayloadSchema.parse({ emoji: 'royal-owl:bullseye' })).toEqual({
       emoji: 'royal-owl:bullseye',
     });
+    expect(RoomReactionPayloadSchema.parse({ emoji: 'royal-owl:laugh' })).toEqual({
+      emoji: 'royal-owl:laugh',
+    });
+    expect(RoomReactionPayloadSchema.parse({ emoji: 'royal-owl:freeze' })).toEqual({
+      emoji: 'royal-owl:freeze',
+    });
     expect(RoomReactionPayloadSchema.safeParse({ emoji: 'beaver:unknown' }).success).toBe(false);
     expect(RoomReactionPayloadSchema.safeParse({ emoji: 'royal-owl:unknown' }).success).toBe(false);
     expect(RoomReactionPayloadSchema.safeParse({ emoji: '🚀' }).success).toBe(false);
+
+    expect(RoomSelectTeamPayloadSchema.parse({ teamIndex: 0 })).toEqual({ teamIndex: 0 });
+    expect(RoomSelectTeamPayloadSchema.parse({ teamIndex: 1 })).toEqual({ teamIndex: 1 });
+    expect(RoomSelectTeamPayloadSchema.safeParse({ teamIndex: 2 }).success).toBe(false);
+    expect(RoomSelectTeamPayloadSchema.safeParse({ teamIndex: '0' }).success).toBe(false);
   });
 });
 

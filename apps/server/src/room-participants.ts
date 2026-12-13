@@ -94,6 +94,7 @@ export class ParticipantRoster {
     nickname: string;
     role: ParticipantRole;
     seatIndex: number | null;
+    teamIndex?: 0 | 1 | null;
     socket: ParticipantSocket;
     sessionToken?: string;
   }): ParticipantRecord {
@@ -157,6 +158,65 @@ export class ParticipantRoster {
     return okResult();
   }
 
+  public updateNickname(
+    playerId: string,
+    rawNickname: string,
+  ): { result: RoomActionResult; changed: boolean } {
+    const participant = this.participants.get(playerId);
+    if (!participant) {
+      return {
+        result: errorResult('PARTICIPANT_NOT_FOUND', 'Учасника не знайдено'),
+        changed: false,
+      };
+    }
+
+    const trimmed = rawNickname.trim();
+    if (trimmed.length === 0) {
+      return {
+        result: errorResult('INVALID_NICKNAME', 'Введіть нікнейм'),
+        changed: false,
+      };
+    }
+    if (trimmed.length > 24) {
+      return {
+        result: errorResult('INVALID_NICKNAME', 'Нікнейм може містити щонайбільше 24 символи'),
+        changed: false,
+      };
+    }
+    if (trimmed === participant.nickname) {
+      return { result: okResult(), changed: false };
+    }
+
+    participant.nickname = trimmed;
+    return { result: okResult(), changed: true };
+  }
+
+  public toggleNextGameQueue(playerId: string): {
+    result: RoomActionResult;
+    wantsNextGame?: boolean;
+  } {
+    const participant = this.participants.get(playerId);
+    if (!participant) {
+      return { result: errorResult('PARTICIPANT_NOT_FOUND', 'Учасника не знайдено') };
+    }
+    if (participant.role !== 'spectator') {
+      return {
+        result: errorResult(
+          'NOT_A_SPECTATOR',
+          'Лише глядачі можуть записатися в чергу на наступну партію',
+        ),
+      };
+    }
+    participant.wantsNextGame = !participant.wantsNextGame;
+    return { result: okResult(), wantsNextGame: participant.wantsNextGame };
+  }
+
+  public getQueuedConnectedSpectators(): ParticipantRecord[] {
+    return Array.from(this.participants.values()).filter(
+      (p) => p.role === 'spectator' && p.wantsNextGame && p.sockets.size > 0,
+    );
+  }
+
   public sendReaction(playerId: string, emoji: ReactionEmoji): RoomActionResult {
     const sender = this.participants.get(playerId);
     if (!sender) return errorResult('PARTICIPANT_NOT_FOUND', 'Учасника не знайдено');
@@ -216,6 +276,72 @@ export class ParticipantRoster {
     }
   }
 
+  public getTeamCounts(): { team0: number; team1: number } {
+    let team0 = 0;
+    let team1 = 0;
+    for (const player of this.getSeatedPlayers()) {
+      if (player.teamIndex === 0) team0 += 1;
+      else if (player.teamIndex === 1) team1 += 1;
+    }
+    return { team0, team1 };
+  }
+
+  public pickSmallerTeam(): 0 | 1 {
+    const { team0, team1 } = this.getTeamCounts();
+    return team0 <= team1 ? 0 : 1;
+  }
+
+  public syncTeamSeats(): void {
+    const team0: ParticipantRecord[] = [];
+    const team1: ParticipantRecord[] = [];
+    const unassigned: ParticipantRecord[] = [];
+
+    for (const player of this.getSeatedPlayers()) {
+      if (player.teamIndex === 0 && team0.length < 2) team0.push(player);
+      else if (player.teamIndex === 1 && team1.length < 2) team1.push(player);
+      else unassigned.push(player);
+    }
+
+    for (const player of unassigned) {
+      if (team0.length <= team1.length && team0.length < 2) {
+        player.teamIndex = 0;
+        team0.push(player);
+      } else if (team1.length < 2) {
+        player.teamIndex = 1;
+        team1.push(player);
+      }
+    }
+
+    const ordered: ParticipantRecord[] = [];
+    for (let i = 0; i < 2; i += 1) {
+      if (team0[i]) ordered.push(team0[i]!);
+      if (team1[i]) ordered.push(team1[i]!);
+    }
+    ordered.forEach((player, idx) => {
+      player.seatIndex = idx;
+    });
+    for (const item of this.participants.values()) {
+      if (item.role === 'spectator') {
+        item.seatIndex = null;
+        item.teamIndex = null;
+      }
+    }
+  }
+
+  public assignInitialTeams(): void {
+    this.getSeatedPlayers().forEach((player, idx) => {
+      player.teamIndex = (idx % 2) as 0 | 1;
+    });
+    this.syncTeamSeats();
+  }
+
+  public clearTeams(): void {
+    for (const item of this.participants.values()) {
+      item.teamIndex = null;
+    }
+    this.compactSeats();
+  }
+
   public buildViews(): ParticipantView[] {
     const players = this.getSeatedPlayers();
     const spectators = Array.from(this.participants.values()).filter((p) => p.role === 'spectator');
@@ -227,6 +353,8 @@ export class ParticipantRoster {
       isHost: p.id === this.hostId,
       isConnected: p.sockets.size > 0,
       seatIndex: p.role === 'player' ? p.seatIndex : null,
+      teamIndex: p.role === 'player' ? p.teamIndex : null,
+      wantsNextGame: p.role === 'spectator' && p.wantsNextGame,
     }));
   }
 
@@ -239,6 +367,7 @@ export class ParticipantRoster {
     nickname: string;
     role: ParticipantRole;
     seatIndex: number | null;
+    teamIndex?: 0 | 1 | null;
     socket: ParticipantSocket;
     sessionToken?: string;
   }): ParticipantRecord {
@@ -252,6 +381,8 @@ export class ParticipantRoster {
       avatarSeed: randomUUID().slice(0, 8),
       role: params.role,
       seatIndex: params.seatIndex,
+      teamIndex: params.role === 'player' ? (params.teamIndex ?? null) : null,
+      wantsNextGame: false,
       sockets: new Set<ParticipantSocket>([params.socket]),
       lastReactionAtMs: null,
     };

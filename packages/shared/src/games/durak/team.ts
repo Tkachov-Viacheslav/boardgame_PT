@@ -1,4 +1,5 @@
 import type { GameResult } from '../../types';
+import { hasMatchingRankOnTable } from './deck';
 import type { DurakPlayerState, DurakState } from './types';
 
 function isPlayerActive(player: DurakPlayerState): boolean {
@@ -79,10 +80,14 @@ export function getAllowedThrowerIds(state: DurakState): Set<string> {
     : state.players;
 
   for (const player of candidates) {
+    const hasThrowableCard =
+      state.tablePairs.length === 0 ||
+      player.hand.some((card) => hasMatchingRankOnTable(state.tablePairs, card.rank));
     if (
       isPlayerActive(player) &&
       player.id !== defender.id &&
       player.hand.length > 0 &&
+      hasThrowableCard &&
       !areTeammates(state, player, defender)
     ) {
       allowed.add(player.id);

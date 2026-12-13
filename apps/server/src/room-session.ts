@@ -1,3 +1,4 @@
+import { randomInt } from 'node:crypto';
 import {
   getGamePlugin,
   type GameId,
@@ -26,13 +27,29 @@ import {
   type RoomSessionOptions,
 } from './room-types';
 
+function pickRandomItems<T>(
+  items: readonly T[],
+  count: number,
+  rng?: () => number,
+): T[] {
+  const pool = [...items];
+  const limit = Math.min(count, pool.length);
+  for (let i = pool.length - 1; i > 0; i -= 1) {
+    const j = rng ? Math.floor(rng() * (i + 1)) : randomInt(i + 1);
+    const tmp = pool[i]!;
+    pool[i] = pool[j]!;
+    pool[j] = tmp;
+  }
+  return pool.slice(0, limit);
+}
+
 export class RoomSession {
   public readonly code: string;
-  public readonly gameId: GameId;
+  public gameId: GameId;
   public turnTimerSec: TurnTimerOption;
   public gameConfig: unknown;
 
-  private readonly plugin: GamePlugin;
+  private plugin: GamePlugin;
   private readonly roster: ParticipantRoster;
   private readonly match: RoomMatch;
 
@@ -75,6 +92,10 @@ export class RoomSession {
         onStateChanged: () => this.broadcastState(),
       },
     });
+
+    if (this.isDurakTeamMode()) {
+      this.roster.assignInitialTeams();
+    }
   }
 
   public getStatus(): RoomStatus {
@@ -169,19 +190,25 @@ export class RoomSession {
     }
 
     const seatedCount = this.roster.getSeatedPlayers().length;
+    const isTeamMode = this.isDurakTeamMode();
+    const maxSeats = isTeamMode ? 4 : this.plugin.meta.maxPlayers;
     const canSeat =
       this.match.getStatus() === 'lobby' &&
       params.preferredRole !== 'spectator' &&
-      seatedCount < this.plugin.meta.maxPlayers;
+      seatedCount < maxSeats;
 
     const role: ParticipantRole = canSeat ? 'player' : 'spectator';
     const created = this.roster.addNew({
       nickname: trimmedNickname,
       role,
       seatIndex: role === 'player' ? seatedCount : null,
+      teamIndex: role === 'player' && isTeamMode ? this.roster.pickSmallerTeam() : null,
       socket: params.socket,
       sessionToken: params.sessionToken,
     });
+    if (role === 'player' && isTeamMode) {
+      this.roster.syncTeamSeats();
+    }
     this.broadcastState();
 
     return {
@@ -206,7 +233,11 @@ export class RoomSession {
     if (this.match.getStatus() === 'playing' && record.role === 'player') {
       this.match.removeActivePlayer(playerId, `${record.nickname} залишив партію`);
     } else if (record.role === 'player') {
-      this.roster.compactSeats();
+      if (this.isDurakTeamMode()) {
+        this.roster.syncTeamSeats();
+      } else {
+        this.roster.compactSeats();
+      }
     }
     this.broadcastState();
     return detachedSockets;
@@ -216,7 +247,18 @@ export class RoomSession {
     const hostErr = this.requireHost(callerId);
     if (hostErr) return hostErr;
 
-    this.roster.compactSeats();
+    if (this.isDurakTeamMode()) {
+      const { team0, team1 } = this.roster.getTeamCounts();
+      if (team0 !== 2 || team1 !== 2) {
+        return errorResult(
+          'INVALID_TEAM_SETUP',
+          'Для режиму «2 на 2» потрібно по 2 гравці в Команді 1 та Команді 2',
+        );
+      }
+      this.roster.syncTeamSeats();
+    } else {
+      this.roster.compactSeats();
+    }
     const res = this.match.start(this.roster.getPlayerInfos());
     if (res.ok) this.broadcastState();
     return res;
@@ -243,7 +285,11 @@ export class RoomSession {
     const hostErr = this.requireHost(callerId);
     if (hostErr) return hostErr;
 
-    this.roster.compactSeats();
+    if (this.isDurakTeamMode()) {
+      this.roster.syncTeamSeats();
+    } else {
+      this.roster.compactSeats();
+    }
     const res = this.match.restart(this.roster.getPlayerInfos());
     if (res.ok) this.broadcastState();
     return res;
@@ -293,10 +339,17 @@ export class RoomSession {
 
   public updateSettings(
     callerId: string,
-    payload: { turnTimerSec?: TurnTimerOption; gameConfig?: unknown },
+    payload: { gameId?: GameId; turnTimerSec?: TurnTimerOption; gameConfig?: unknown },
   ): RoomActionResult {
     const hostErr = this.requireHost(callerId);
     if (hostErr) return hostErr;
+    if (this.match.getStatus() !== 'lobby') {
+      return errorResult('INVALID_STATE', 'Налаштування можна змінювати лише у лобі');
+    }
+
+    if (payload.gameId !== undefined && payload.gameId !== this.gameId) {
+      return this.switchLobbyGame(payload.gameId, payload.turnTimerSec, payload.gameConfig);
+    }
 
     let validatedConfig: unknown;
     if (payload.gameConfig !== undefined) {
@@ -308,11 +361,18 @@ export class RoomSession {
       validatedConfig = parsed.data;
     }
 
-    const res = this.match.updateSettings(payload.turnTimerSec, validatedConfig);
+    const wasTeamMode = this.isDurakTeamMode();
+    const res = this.match.updateSettings({
+      turnTimerSec: payload.turnTimerSec,
+      gameConfig: validatedConfig,
+    });
     if (!res.ok) return res;
 
     if (payload.turnTimerSec !== undefined) this.turnTimerSec = payload.turnTimerSec;
-    if (validatedConfig !== undefined) this.gameConfig = validatedConfig;
+    if (validatedConfig !== undefined) {
+      this.gameConfig = validatedConfig;
+      this.syncTeamModeAfterSettingsChange(wasTeamMode);
+    }
     this.broadcastState();
     return okResult();
   }
@@ -348,9 +408,224 @@ export class RoomSession {
     return this.roster.sendReaction(playerId, emoji);
   }
 
+  public updateNickname(playerId: string, nickname: string): RoomActionResult {
+    if (this.match.getStatus() !== 'lobby') {
+      return errorResult('INVALID_STATE', 'Нікнейм можна змінювати лише у лобі');
+    }
+
+    const { result, changed } = this.roster.updateNickname(playerId, nickname);
+    if (result.ok && changed) {
+      this.broadcastState();
+    }
+    return result;
+  }
+
+  public toggleNextGameQueue(playerId: string): RoomActionResult {
+    const { result } = this.roster.toggleNextGameQueue(playerId);
+    if (result.ok) {
+      this.broadcastState();
+    }
+    return result;
+  }
+
+  public draftNextPlayers(callerId: string, rng?: () => number): RoomActionResult {
+    const hostErr = this.requireHost(callerId);
+    if (hostErr) return hostErr;
+    if (this.match.getStatus() !== 'lobby') {
+      return errorResult('INVALID_STATE', 'Випадковий вибір доступний лише у лобі');
+    }
+
+    const queued = this.roster.getQueuedConnectedSpectators();
+    if (queued.length === 0) {
+      return errorResult('QUEUE_EMPTY', 'Немає підключених глядачів у списку охочих');
+    }
+
+    const isTeamMode = this.isDurakTeamMode();
+    const maxSeats = isTeamMode ? 4 : this.plugin.meta.maxPlayers;
+    const seated = this.roster.getSeatedPlayers();
+    const freeSlots = Math.max(0, maxSeats - seated.length);
+
+    const selected =
+      freeSlots > 0
+        ? this.fillFreeSeatsFromQueue(queued, seated.length, freeSlots, isTeamMode, rng)
+        : this.rotateFullSeatsFromQueue(queued, seated, maxSeats, isTeamMode, rng);
+
+    if (isTeamMode) {
+      this.roster.syncTeamSeats();
+    } else {
+      this.roster.compactSeats();
+    }
+
+    this.roster.emitNotice(
+      'info',
+      `Випадковий вибір: за стіл обрано ${selected.map((p) => p.nickname).join(', ')}`,
+    );
+    this.broadcastState();
+    return okResult();
+  }
+
+  public selectTeam(playerId: string, teamIndex: 0 | 1): RoomActionResult {
+    if (this.match.getStatus() !== 'lobby') {
+      return errorResult('INVALID_STATE', 'Команду можна змінювати лише у лобі');
+    }
+    if (!this.isDurakTeamMode()) {
+      return errorResult('TEAM_MODE_DISABLED', 'Вибір команд доступний лише в режимі «2 на 2»');
+    }
+
+    const participant = this.roster.get(playerId);
+    if (!participant) {
+      return errorResult('PARTICIPANT_NOT_FOUND', 'Учасника не знайдено');
+    }
+    if (participant.role === 'player' && participant.teamIndex === teamIndex) {
+      return okResult();
+    }
+
+    const counts = this.roster.getTeamCounts();
+    const targetCount = teamIndex === 0 ? counts.team0 : counts.team1;
+    if (targetCount >= 2) {
+      return errorResult('TEAM_FULL', `Команда ${teamIndex + 1} вже заповнена (2/2)`);
+    }
+    if (participant.role === 'spectator' && this.roster.getSeatedPlayers().length >= 4) {
+      return errorResult('ROOM_FULL', 'Усі місця для гравців уже зайняті');
+    }
+
+    participant.role = 'player';
+    participant.teamIndex = teamIndex;
+    participant.wantsNextGame = false;
+    this.roster.syncTeamSeats();
+    this.broadcastState();
+    return okResult();
+  }
+
   public dispose(): void {
     this.match.dispose();
     this.roster.dispose();
+  }
+
+  private switchLobbyGame(
+    nextGameId: GameId,
+    turnTimerSec?: TurnTimerOption,
+    rawConfig?: unknown,
+  ): RoomActionResult {
+    const nextPlugin = getGamePlugin(nextGameId);
+    if (!nextPlugin) {
+      return errorResult('PLUGIN_NOT_FOUND', `Плагін гри "${nextGameId}" не зареєстровано`);
+    }
+    const parsedConfig = nextPlugin.configSchema.safeParse(rawConfig ?? {});
+    if (!parsedConfig.success) {
+      const msg = parsedConfig.error.issues[0]?.message ?? 'Некоректні налаштування гри';
+      return errorResult('INVALID_GAME_CONFIG', msg);
+    }
+
+    const wasTeamMode = this.isDurakTeamMode();
+    const demotedCount = this.trimSeatedPlayersToMax(nextPlugin.meta.maxPlayers);
+    const noticeUk =
+      demotedCount > 0
+        ? `Гру змінено на «${nextPlugin.meta.titleUk}» (зайвих гравців переведено у глядачі)`
+        : `Гру змінено на «${nextPlugin.meta.titleUk}»`;
+
+    const res = this.match.updateSettings({
+      plugin: nextPlugin,
+      turnTimerSec,
+      gameConfig: parsedConfig.data,
+      noticeUk,
+    });
+    if (!res.ok) return res;
+
+    this.gameId = nextGameId;
+    this.plugin = nextPlugin;
+    this.gameConfig = parsedConfig.data;
+    if (turnTimerSec !== undefined) this.turnTimerSec = turnTimerSec;
+    this.syncTeamModeAfterSettingsChange(wasTeamMode);
+    this.broadcastState();
+    return okResult();
+  }
+
+  private isDurakTeamMode(): boolean {
+    return (
+      this.gameId === 'durak' &&
+      this.gameConfig !== null &&
+      typeof this.gameConfig === 'object' &&
+      Boolean((this.gameConfig as Record<string, unknown>).teamMode)
+    );
+  }
+
+  private syncTeamModeAfterSettingsChange(wasTeamMode: boolean): void {
+    const nowTeamMode = this.isDurakTeamMode();
+    if (nowTeamMode && !wasTeamMode) {
+      this.trimSeatedPlayersToMax(4);
+      this.roster.assignInitialTeams();
+    } else if (!nowTeamMode && wasTeamMode) {
+      this.roster.clearTeams();
+    }
+  }
+
+  private fillFreeSeatsFromQueue(
+    queued: readonly ParticipantRecord[],
+    seatedCount: number,
+    freeSlots: number,
+    isTeamMode: boolean,
+    rng?: () => number,
+  ): ParticipantRecord[] {
+    const selected = pickRandomItems(queued, Math.min(freeSlots, queued.length), rng);
+    selected.forEach((candidate, idx) => {
+      candidate.role = 'player';
+      candidate.wantsNextGame = false;
+      candidate.seatIndex = seatedCount + idx;
+      candidate.teamIndex = isTeamMode ? this.roster.pickSmallerTeam() : null;
+    });
+    return selected;
+  }
+
+  private rotateFullSeatsFromQueue(
+    queued: readonly ParticipantRecord[],
+    seated: readonly ParticipantRecord[],
+    maxSeats: number,
+    isTeamMode: boolean,
+    rng?: () => number,
+  ): ParticipantRecord[] {
+    const swapCount = Math.min(maxSeats, queued.length);
+    const selected = pickRandomItems(queued, swapCount, rng);
+    const toDemote = pickRandomItems(seated, swapCount, rng);
+
+    for (const outgoing of toDemote) {
+      outgoing.role = 'spectator';
+      outgoing.seatIndex = null;
+      outgoing.teamIndex = null;
+      outgoing.wantsNextGame = false;
+    }
+    for (const incoming of selected) {
+      incoming.role = 'player';
+      incoming.wantsNextGame = false;
+      incoming.seatIndex = null;
+      incoming.teamIndex = isTeamMode ? this.roster.pickSmallerTeam() : null;
+    }
+    return selected;
+  }
+
+  private trimSeatedPlayersToMax(maxPlayers: number): number {
+    const seated = this.roster.getSeatedPlayers();
+    if (seated.length <= maxPlayers) return 0;
+
+    const hostId = this.roster.getHostId();
+    const kept = new Set<string>();
+    const hostPlayer = seated.find((p) => p.id === hostId);
+    if (hostPlayer && kept.size < maxPlayers) kept.add(hostPlayer.id);
+    for (const player of seated) {
+      if (kept.size >= maxPlayers) break;
+      kept.add(player.id);
+    }
+    let demoted = 0;
+    for (const player of seated) {
+      if (!kept.has(player.id)) {
+        player.role = 'spectator';
+        player.seatIndex = null;
+        player.wantsNextGame = false;
+        demoted += 1;
+      }
+    }
+    this.roster.compactSeats();
+    return demoted;
   }
 
   private promoteToPlayer(target: ParticipantRecord): RoomActionResult {
@@ -360,13 +635,22 @@ export class RoomSession {
         'Не можна додати гравця під час активної партії',
       );
     }
-    if (this.roster.getSeatedPlayers().length >= this.plugin.meta.maxPlayers) {
+    const isTeamMode = this.isDurakTeamMode();
+    const maxSeats = isTeamMode ? 4 : this.plugin.meta.maxPlayers;
+    if (this.roster.getSeatedPlayers().length >= maxSeats) {
       return errorResult('ROOM_FULL', 'Усі місця для гравців уже зайняті');
     }
 
     target.role = 'player';
+    target.wantsNextGame = false;
     target.seatIndex = this.roster.getSeatedPlayers().length;
-    this.roster.compactSeats();
+    if (isTeamMode) {
+      target.teamIndex = this.roster.pickSmallerTeam();
+      this.roster.syncTeamSeats();
+    } else {
+      target.teamIndex = null;
+      this.roster.compactSeats();
+    }
     this.roster.emitNotice('info', `${target.nickname} тепер гравець`);
     this.broadcastState();
     return okResult();
@@ -375,11 +659,17 @@ export class RoomSession {
   private demoteToSpectator(target: ParticipantRecord): RoomActionResult {
     target.role = 'spectator';
     target.seatIndex = null;
+    target.teamIndex = null;
+    target.wantsNextGame = false;
 
     if (this.match.getStatus() === 'playing') {
       this.match.removeActivePlayer(target.id, `${target.nickname} перейшов у глядачі`);
     } else {
-      this.roster.compactSeats();
+      if (this.isDurakTeamMode()) {
+        this.roster.syncTeamSeats();
+      } else {
+        this.roster.compactSeats();
+      }
       this.roster.emitNotice('info', `${target.nickname} перейшов у глядачі`);
     }
     this.broadcastState();

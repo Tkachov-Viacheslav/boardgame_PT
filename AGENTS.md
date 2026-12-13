@@ -1,11 +1,11 @@
 # AGENTS.md — PIXEL TABLE SPACE
 
-Мультиплеєрний вебпортал настільних/карткових ігор без реєстрації (8 ігор). Увесь UI, правила й помилки — **українською (`uk`, поля `*Uk`, `<html lang="uk">`)**.
+Мультиплеєрний вебпортал настільних/карткових ігор без реєстрації (9 ігор). Увесь UI, правила й помилки — **українською (`uk`, поля `*Uk`, `<html lang="uk">`)**.
 
 ## 1. Монорепозиторій (`pnpm` workspaces)
 - `packages/shared` (`@boardgame/shared`, `tsup` + Vitest + Zod): `src/types.ts` (`GAME_IDS`, `GamePlugin`, `RoomStateView`, `DrawOfferView`, `GameResult`), `src/protocol.ts` (`CLIENT_EVENT_SCHEMAS`), `src/games/index.ts` (`GAME_REGISTRY`), `src/games/<id>/` (`types`, логіка, `bot.ts`, `view.ts`, `index.ts`, `*.test.ts`).
 - `apps/server` (`@boardgame/server`, Fastify 5 + Socket.IO 4, RAM-кімнати, Vitest): `src/index.ts` (CLI `:8080`), `server.ts` (`/health`, CORS), `socket-handlers.ts`, `room-manager.ts`, `room-session.ts`, `room-match.ts`, `room-participants.ts`, `room-types.ts`, `turn-timer.ts`, `__tests__/`.
-- `apps/web` (`@boardgame/web`, Next.js 14.2 App Router, React 18.3, Tailwind 3.4): `src/app/` (`layout.tsx`, `globals.css`, `page.tsx`, `room/[code]/page.tsx`), `src/components/` (`portal/`, `room/`, `shared/GameRulesModal`, `games/GameTableSlot.tsx` + `<id>/`), `src/hooks/` (`useRoomSocket`, `useRoomActions`, `useRoomFeedback`, `useTurnCountdown`, `useSoundSettings`), `src/lib/` (`gameCatalog.ts`, `gameRules.ts`, `socketClient.ts`, `session.ts`, `sound.ts`, `clipboard.ts`).
+- `apps/web` (`@boardgame/web`, Next.js 14.2 App Router, React 18.3, Tailwind 3.4): `src/app/` (`layout.tsx`, `globals.css`, `page.tsx`, `room/[code]/page.tsx`), `src/components/` (`portal/`, `room/` включно з `LobbyNicknameEditor` і `LobbySpectatorsSection`, `shared/` включно з `GameRulesModal` і `ImageQualityControl`, `ui/` включно з `AdaptiveImage`, `games/GameTableSlot.tsx` + `<id>/`), `src/hooks/` (`useRoomSocket`, `useRoomActions`, `useRoomFeedback`, `useTurnCountdown`, `useSoundSettings`, `useImageQuality`), `src/lib/` (`gameCatalog.ts`, `gameRules.ts`, `socketClient.ts`, `session.ts`, `sound.ts`, `imageQuality.ts`, `clipboard.ts`).
 
 ## 2. Ігри (`CATALOG_GAME_ORDER`) і константи
 | `gameId` | UI | Гравці | `gameConfig` / режими |
@@ -18,26 +18,27 @@
 | `memory` | Меморі | 2–4 | `{}` (16 карток / 8 пар сов) |
 | `durak` | Дурень | 2–6 | `{ transferable, deckSize: 36\|52, teamMode, neighborsOnly, jokers }` (`jokers` лише при `52`) |
 | `uno` | УНО | 2–8 | `{ stacking, sevenZero, drawUntilPlayable, jumpIn }` |
+| `roulette` | Рулетка | 2–8 | `{}` (Європейська рулетка з віртуальними фішками) |
 
-Константи (`packages/shared/src/types.ts`): `TURN_TIMER_OPTIONS = [0, 30, 60, 90]`, `PARTICIPANT_ROLES = ['player', 'spectator']`, `ROOM_STATUSES = ['lobby', 'playing', 'finished']`, `REACTION_EMOJIS` (27 стікерів / 4 паки у `public/stickers/{owls,beaver,horse,royal-owl}/`).
+Константи (`packages/shared/src/types.ts`): `TURN_TIMER_OPTIONS = [0, 30, 60, 90]`, `PARTICIPANT_ROLES = ['player', 'spectator']`, `ROOM_STATUSES = ['lobby', 'playing', 'finished']`, `REACTION_EMOJIS` (32 стікери / 4 паки у `public/stickers/{owls,beaver,horse,royal-owl}/`).
 
 ## 3. Framework-first (`GamePlugin`)
 Усі ігри реалізуються виключно через `GamePlugin<TConfig, TState, TMove, TView>` у `packages/shared`. Клієнт отримує тільки персоналізований `TView` (приховані дані суперника ніколи не передаються).
-- **Додати/змінити гру:** `GAME_IDS` (`types.ts`) → `src/games/<id>/` (`types`, чисті правила, `bot.ts` для `applyTimeoutOrSkip`, `view.ts`, `index.ts`, Vitest-тести) → `GAME_REGISTRY` (`games/index.ts`) + експорт у `src/index.ts` → **збірка `@boardgame/shared`** → `apps/web`: `gameCatalog.ts` (`CATALOG_GAME_ORDER`, `CATALOG_GAMES`, `getRoomModeBadgesUk`), `gameRules.ts`, опції в `CreateRoomModal.tsx` і `LobbySettingsPanel.tsx`, UI в `components/games/<id>/` + `loadTable` (`next/dynamic(..., { ssr: false })`) у `GameTableSlot.tsx`, іконка `public/games/<id>.webp` + `GAME_ICON_SRC` у `CatalogCards.tsx`.
+- **Додати/змінити гру:** `GAME_IDS` (`types.ts`) → `src/games/<id>/` (`types`, чисті правила, `bot.ts` для `applyTimeoutOrSkip`, `view.ts`, `index.ts`, Vitest-тести) → `GAME_REGISTRY` (`games/index.ts`) + експорт у `src/index.ts` → **збірка `@boardgame/shared`** → `apps/web`: `gameCatalog.ts` (`CATALOG_GAME_ORDER`, `GAME_ICON_SRC`, `CATALOG_GAMES`, `getRoomModeBadgesUk`), `gameRules.ts`, опції в `CreateRoomModal.tsx` і `LobbySettingsPanel.tsx`, UI в `components/games/<id>/` + `loadTable` (`next/dynamic(..., { ssr: false })`) у `GameTableSlot.tsx`, іконка `public/games/<id>.webp`.
 
 ## 4. Socket.IO протокол і інваріанти
 Усі вхідні події валідуються Zod (`CLIENT_EVENT_SCHEMAS` у `packages/shared/src/protocol.ts`):
-- **Client→Server (15):** `room:create`, `room:join`, `room:leave`, `room:reaction`, `game:start`, `game:restart`, `game:move`, `game:resign`, `game:offerDraw`, `game:respondDraw`, `host:togglePause`, `host:forceSkip`, `host:setRole`, `host:transferHost`, `host:updateSettings`.
+- **Client→Server (19):** `room:create`, `room:join`, `room:leave`, `room:reaction`, `room:updateNickname`, `room:selectTeam`, `room:toggleNextGameQueue`, `game:start`, `game:restart`, `game:move`, `game:resign`, `game:offerDraw`, `game:respondDraw`, `host:togglePause`, `host:forceSkip`, `host:setRole`, `host:transferHost`, `host:updateSettings`, `host:draftNextPlayers`.
 - **Server→Client (4):** `room:state`, `room:reaction`, `room:notice`, `room:error`.
 - **Нова подія:** `protocol.ts` → `shared build` → `RoomMatch`/`RoomSession` → `RoomManager` → `socket-handlers.ts` → `useRoomActions.ts`.
 - **Сервер:** кімнати лише в RAM; `game:restart` повертає в `'lobby'`; таймери (`handleTimerExpired` у `room-match.ts`) завжди у `try/catch`; `DEFAULT_HOST_TRANSFER_DELAY_MS = 90_000`, `DEFAULT_REACTION_COOLDOWN_MS = 2_000`, `DEFAULT_EMPTY_ROOM_TTL_MS`.
-- **Клієнт:** `localStorage` ключі `boardgame_session_token`, `boardgame_nickname`; `CreatedRoomHandoff` (15 с для того ж `socket.id`); `SILENT_REFRESH_MS = 50 * 60 * 1000`, `ACK_TIMEOUT_MS = 8_000`; `resolveServerUrl()` бере `NEXT_PUBLIC_SERVER_URL` або `<hostname>:8080`; використовувати `sound.ts` і `clipboard.ts`.
+- **Клієнт:** `localStorage` ключі `boardgame_session_token`, `boardgame_nickname`, `boardgame_muted`, `boardgame_image_quality`; `CreatedRoomHandoff` (15 с для того ж `socket.id`); `SILENT_REFRESH_MS = 50 * 60 * 1000`, `ACK_TIMEOUT_MS = 8_000`; `resolveServerUrl()` бере `NEXT_PUBLIC_SERVER_URL` або `<hostname>:8080`; використовувати `sound.ts` і `clipboard.ts`.
 
 ## 5. Дизайн, мобільний UI, ресурси та якість
 - **Палітра (`tailwind.config.ts` / `globals.css`):** `canvas #F6F1E7`, `surface #FFFDF8`, `table #EAE0CE`, `felt #DDE5D7`, `borderWarm #E2D6C1`, `textPrimary #3A2C20`, `textMuted #7A6A58`, `terracotta #C45D3E`, `olive #56704F`, `boardDark #8F6A4A`, `boardLight #EFE3CE`.
 - **Шрифти й анімації:** `Literata` (`font-serif`/`font-display`), `Manrope` (`font-sans`, `cyrillic`); CSS keyframes `spotlight-in-next/prev`, `timer-shake`, `dice-tumble` з `prefers-reduced-motion: reduce`.
 - **Мобільна ергономіка:** `ReactionBar` (`fixed bottom-2.5 left-2.5`) — нижня панель кожної гри на `< sm` мусить мати відступ (`pl-12`/`pl-14`/`ml-12`/`pb-12`). Код кімнати в `RoomTopBar` — `hidden md:inline-flex` (завжди доступний у `HostDrawer`).
-- **Графіка й бандл:** іконки ігор — `WebP` (`public/games/`); піксель-арт (`public/owls/`, `public/stickers/`, `pixel-table-emblem.png`, `icon.png`) — `PNG-8`; усі `<img>` з явними `width`/`height`; важкі модалки/столи — `next/dynamic(..., { ssr: false })`; **без `framer-motion` на `/`**.
+- **Графіка й бандл:** іконки ігор — `WebP` (`public/games/`); піксель-арт (`public/owls/`, `public/stickers/`, `pixel-table-emblem.png`, `icon.png`) — `PNG-8`; усі растрові зображення виводити через `AdaptiveImage` (`next/image` у `WebP` з вибором якості в `ImageQualityControl`, без `[image-rendering:pixelated]` при даунскейлі) з явними `width`/`height`/`sizes`; важкі модалки/столи — `next/dynamic(..., { ssr: false })`; **без `framer-motion` на `/`**.
 - **Код:** функції до 50 рядків, суворий TS без `any`, без `TODO`-заглушок, точкові diff, юніт-тести Vitest при зміні логіки.
 
 ## 6. Локальні `.env` і команди (PowerShell 5.1)

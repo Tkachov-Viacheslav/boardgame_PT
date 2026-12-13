@@ -135,10 +135,10 @@ export function DurakActionBar({
   });
 
   return (
-    <div className="flex shrink-0 flex-col sm:-mt-5 sm:flex-row sm:items-end sm:justify-between sm:gap-4 sm:px-3">
+    <div className="relative z-20 flex shrink-0 flex-col overflow-visible sm:-mt-5 sm:flex-row sm:items-end sm:justify-between sm:gap-4 sm:px-3">
       <div className="hidden shrink-0 lg:block lg:w-[260px]" aria-hidden="true" />
 
-      <div className="min-w-0 flex-1">
+      <div className="min-w-0 flex-1 overflow-visible">
         <PlayerHandFan
           cards={cards}
           trumpSuit={trumpSuit}
@@ -154,7 +154,7 @@ export function DurakActionBar({
         <ActionButton {...primaryAction} />
       </div>
 
-      <div className="flex w-full pl-14 pr-1 pb-0.5 pt-1 sm:hidden">
+      <div className="relative z-30 flex w-full pl-14 pr-1 pb-0.5 pt-2 sm:hidden">
         <ActionButton {...primaryAction} fullFlex />
       </div>
     </div>

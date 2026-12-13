@@ -199,6 +199,18 @@ export function UnoTable({
           statusMessage={statusMessage}
           onDraw={() => void submitMove({ type: 'draw' }, true)}
         />
+        {!isSpectator && (
+          <div
+            aria-label={`Карт у вас на руках: ${view.myHand.length}`}
+            className="pointer-events-none absolute bottom-2 right-2.5 z-20 inline-flex items-center gap-1.5 rounded-full border border-[#D5BF9E] bg-[#FFFDF8]/90 px-2.5 py-1 text-[11px] font-semibold text-[#5E4D3B] shadow-sm sm:bottom-3 sm:right-5"
+          >
+            <span>Карт:</span>
+            <span className="inline-flex items-center gap-1 rounded-full bg-[#3A2C20] px-1.5 py-0.5 text-[10px] font-bold leading-none text-[#FFFDF8]">
+              <span aria-hidden="true" className="inline-block h-2 w-1.5 rounded-[1px] bg-[#FFFDF8]/90" />
+              {view.myHand.length}
+            </span>
+          </div>
+        )}
         {errorUk && (
           <div
             role="alert"

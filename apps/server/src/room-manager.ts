@@ -8,6 +8,8 @@ import type {
   RoomCreatePayload,
   RoomJoinPayload,
   RoomReactionPayload,
+  RoomSelectTeamPayload,
+  RoomUpdateNicknamePayload,
 } from '@boardgame/shared';
 import { RoomSession } from './room-session';
 import {
@@ -228,6 +230,30 @@ export class RoomManager {
   public sendReaction(socketId: string, payload: RoomReactionPayload): RoomActionResult {
     return this.withBoundParticipant(socketId, (room, playerId) =>
       room.sendReaction(playerId, payload.emoji),
+    );
+  }
+
+  public updateNickname(socketId: string, payload: RoomUpdateNicknamePayload): RoomActionResult {
+    return this.withBoundParticipant(socketId, (room, playerId) =>
+      room.updateNickname(playerId, payload.nickname),
+    );
+  }
+
+  public selectTeam(socketId: string, payload: RoomSelectTeamPayload): RoomActionResult {
+    return this.withBoundParticipant(socketId, (room, playerId) =>
+      room.selectTeam(playerId, payload.teamIndex),
+    );
+  }
+
+  public toggleNextGameQueue(socketId: string): RoomActionResult {
+    return this.withBoundParticipant(socketId, (room, playerId) =>
+      room.toggleNextGameQueue(playerId),
+    );
+  }
+
+  public draftNextPlayers(socketId: string): RoomActionResult {
+    return this.withBoundParticipant(socketId, (room, playerId) =>
+      room.draftNextPlayers(playerId),
     );
   }
 

@@ -167,7 +167,7 @@ export function DurakTable({
   }
 
   return (
-    <div className="flex h-full w-full flex-col overflow-hidden bg-[#EAE0CE] px-2 pb-1.5 pt-1 sm:px-5 sm:pb-3 sm:pt-2">
+    <div className="flex h-full w-full flex-col overflow-x-clip bg-[#EAE0CE] px-2 pb-1.5 pt-1 sm:px-5 sm:pb-3 sm:pt-2">
       <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-[28px] border-[4px] border-[#D5BF9E] bg-[#DDE5D7] shadow-[inset_0_2px_16px_rgba(58,44,32,0.08)] sm:rounded-[48px] sm:border-[5px]">
         {modeBadges.length > 0 && (
           <div className="pointer-events-none absolute right-2.5 top-2 z-20 flex max-w-[55%] flex-wrap justify-end gap-1 sm:right-5 sm:top-3">
@@ -211,6 +211,19 @@ export function DurakTable({
             className="absolute right-1.5 top-1 z-10 origin-top-right scale-[0.78] sm:right-5 sm:top-1/2 sm:-translate-y-1/2 sm:scale-100 md:right-7"
           />
         </div>
+
+        {!isSpectator && (
+          <div
+            aria-label={`Карт у вас на руках: ${view.myHand.length}`}
+            className="pointer-events-none absolute bottom-2 right-2.5 z-20 inline-flex items-center gap-1.5 rounded-full border border-[#D5BF9E] bg-[#FFFDF8]/90 px-2.5 py-1 text-[11px] font-semibold text-[#5E4D3B] shadow-sm sm:bottom-3 sm:right-5"
+          >
+            <span>Карт:</span>
+            <span className="inline-flex items-center gap-1 rounded-full bg-[#3A2C20] px-1.5 py-0.5 text-[10px] font-bold leading-none text-[#FFFDF8]">
+              <span aria-hidden="true" className="inline-block h-2 w-1.5 rounded-[1px] bg-[#FFFDF8]/90" />
+              {view.myHand.length}
+            </span>
+          </div>
+        )}
 
         {errorUk && (
           <div

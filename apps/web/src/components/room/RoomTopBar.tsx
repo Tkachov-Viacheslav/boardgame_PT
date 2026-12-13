@@ -8,6 +8,7 @@ import {
   Clock,
   Copy,
   Crown,
+  Hand,
   Pause,
   Settings,
   Users,
@@ -24,6 +25,7 @@ export interface RoomTopBarProps {
   roomState: RoomStateView;
   isMuted: boolean;
   onToggleMute: () => void;
+  onToggleNextGameQueue: () => void;
   onOpenRules: () => void;
   onOpenDrawer: () => void;
   onLeaveRoom: () => void;
@@ -100,6 +102,7 @@ export function RoomTopBar({
   roomState,
   isMuted,
   onToggleMute,
+  onToggleNextGameQueue,
   onOpenRules,
   onOpenDrawer,
   onLeaveRoom,
@@ -108,6 +111,10 @@ export function RoomTopBar({
   const [copied, setCopied] = useState<boolean>(false);
   const gameTitle = CATALOG_GAMES[roomState.gameId].titleUk;
   const modeBadges = getRoomModeBadgesUk(roomState.gameId, roomState.gameConfig);
+  const isSpectator = roomState.me.role === 'spectator';
+  const meWantsNextGame = Boolean(
+    roomState.participants.find((p) => p.id === roomState.me.id)?.wantsNextGame,
+  );
 
   const handleCopyCode = async (): Promise<void> => {
     const copiedOk = await copyTextToClipboard(roomState.code);
@@ -164,6 +171,27 @@ export function RoomTopBar({
       <RoomTimerBadge roomState={roomState} />
 
       <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+        {isSpectator && (
+          <button
+            type="button"
+            aria-pressed={meWantsNextGame}
+            onClick={onToggleNextGameQueue}
+            aria-label={meWantsNextGame ? 'Вийти зі списку охочих' : 'Хочу в наступну партію'}
+            title={meWantsNextGame ? 'Ви у списку охочих ✓' : 'Хочу в наступну партію'}
+            className={cn(
+              'inline-flex h-9 items-center gap-1.5 rounded-xl border px-2.5 text-xs font-semibold transition sm:px-3 sm:text-sm',
+              meWantsNextGame
+                ? 'border-olive bg-olive text-surface shadow-sm hover:bg-[#496043]'
+                : 'border-borderWarm bg-surface text-textPrimary hover:bg-table',
+            )}
+          >
+            <Hand className="h-4 w-4" />
+            <span className="hidden lg:inline">
+              {meWantsNextGame ? 'У черзі' : 'В наступну'}
+            </span>
+          </button>
+        )}
+
         <button
           type="button"
           onClick={onOpenDrawer}

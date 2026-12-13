@@ -4,6 +4,7 @@ import {
   MEMORY_OWL_NAMES_UK,
   type MemoryCardView,
 } from '@boardgame/shared';
+import { AdaptiveImage } from '@/components/ui/AdaptiveImage';
 import { cn } from '@/lib/cn';
 
 export interface MemoryCardTileProps {
@@ -73,15 +74,14 @@ function CardFrontOwl({
 
   return (
     <div className="relative flex h-full w-full items-center justify-center p-1 sm:p-1.5">
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
+      <AdaptiveImage
         src={`/owls/memory/owl-${owlId}.png`}
         alt={owlName}
         width={128}
         height={128}
-        decoding="async"
+        sizes="(max-width: 640px) 22vw, 110px"
         draggable={false}
-        className="h-[80%] w-[80%] select-none object-contain [image-rendering:pixelated]"
+        className="h-[80%] w-[80%] select-none object-contain"
       />
       {isMatched && <MatchedBadge />}
     </div>

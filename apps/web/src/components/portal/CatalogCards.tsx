@@ -2,24 +2,14 @@
 
 import type { GameId } from '@boardgame/shared';
 import { BookOpen } from 'lucide-react';
+import { AdaptiveImage } from '@/components/ui/AdaptiveImage';
 import {
   CATALOG_GAMES,
   CATALOG_GAME_ORDER,
+  GAME_ICON_SRC,
   type CatalogGameItem,
 } from '@/lib/gameCatalog';
 import { MobileSpotlightCarousel } from './MobileSpotlightCarousel';
-
-const GAME_ICON_SRC: Record<GameId, string> = {
-  checkers: '/games/checkers.webp',
-  durak: '/games/durak.webp',
-  battleship: '/games/battleship.webp',
-  chess: '/games/chess.webp',
-  uno: '/games/uno.webp',
-  domino: '/games/domino.webp',
-  memory: '/games/memory.webp',
-  backgammon: '/games/backgammon.webp',
-  roulette: '/games/roulette.webp',
-};
 
 function QuickListRow({
   game,
@@ -33,14 +23,12 @@ function QuickListRow({
   return (
     <div className="flex items-center justify-between gap-3 px-3 py-2.5 sm:px-4 sm:py-3">
       <div className="flex min-w-0 items-center gap-3">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
+        <AdaptiveImage
           src={GAME_ICON_SRC[game.id]}
           alt={game.titleUk}
           width={44}
           height={44}
-          loading="lazy"
-          decoding="async"
+          sizes="44px"
           className="h-11 w-11 shrink-0 rounded-xl border border-borderWarm/70 bg-canvas object-contain p-0.5"
         />
         <div className="min-w-0">

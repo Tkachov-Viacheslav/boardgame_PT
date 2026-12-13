@@ -197,9 +197,9 @@ function applyAttackMove(next: DurakState, playerId: string, cardId: string): vo
   markPlayerOutIfDeckEmpty(next, player);
 
   next.tablePairs.push({ attack: card!, defense: null });
-  next.passedPlayerIds = [];
 
   if (next.phase !== 'taking') {
+    next.passedPlayerIds = [];
     next.phase = 'defending';
     next.currentThrowerId = null;
     return;

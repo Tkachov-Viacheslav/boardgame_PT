@@ -4,6 +4,7 @@ import { useEffect } from 'react';
 import type { GameId } from '@boardgame/shared';
 import { AnimatePresence, motion } from 'framer-motion';
 import { BookOpen, Sparkles, Target, X } from 'lucide-react';
+import { AdaptiveImage } from '@/components/ui/AdaptiveImage';
 import { CATALOG_GAMES, type CatalogGameItem } from '@/lib/gameCatalog';
 import { GAME_RULES, type GameModeRule, type GameRulesEntry } from '@/lib/gameRules';
 
@@ -41,14 +42,12 @@ function RulesModalHeader({
   return (
     <div className="flex items-start justify-between gap-3 border-b border-borderWarm/80 px-5 py-4 sm:px-6">
       <div className="flex min-w-0 items-center gap-3">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
+        <AdaptiveImage
           src={`/games/${game.id}.webp`}
           alt={game.titleUk}
           width={44}
           height={44}
-          fetchPriority="low"
-          decoding="async"
+          sizes="44px"
           className="h-11 w-11 shrink-0 rounded-xl border border-borderWarm bg-canvas object-contain p-0.5"
         />
         <div className="min-w-0">

@@ -3,6 +3,7 @@ import {
   GAME_IDS,
   PARTICIPANT_ROLES,
   REACTION_EMOJIS,
+  type GameId,
   type ReactionEmoji,
   type RoomStateView,
   type TurnTimerOption,
@@ -136,7 +137,14 @@ export const RoomReactionPayloadSchema = z.object({
 export const RoomReactionSchema = RoomReactionPayloadSchema;
 export type RoomReactionPayload = z.infer<typeof RoomReactionPayloadSchema>;
 
+export const RoomUpdateNicknamePayloadSchema = z.object({
+  nickname: NicknameSchema,
+});
+export const RoomUpdateNicknameSchema = RoomUpdateNicknamePayloadSchema;
+export type RoomUpdateNicknamePayload = z.infer<typeof RoomUpdateNicknamePayloadSchema>;
+
 export interface HostUpdateSettingsPayload {
+  gameId?: GameId;
   turnTimerSec?: TurnTimerOption;
   gameConfig?: unknown;
 }
@@ -146,6 +154,7 @@ export const HostUpdateSettingsPayloadSchema: z.ZodType<
   z.ZodTypeDef,
   unknown
 > = z.object({
+  gameId: GameIdSchema.optional(),
   turnTimerSec: TurnTimerOptionSchema.optional(),
   gameConfig: z.unknown().optional(),
 });
@@ -160,6 +169,23 @@ export const GameRespondDrawPayloadSchema = z.object({
   accept: z.boolean(),
 });
 export type GameRespondDrawPayload = z.infer<typeof GameRespondDrawPayloadSchema>;
+
+export const RoomSelectTeamPayloadSchema = z.object({
+  teamIndex: z.union([z.literal(0), z.literal(1)], {
+    errorMap: () => ({ message: 'Оберіть Команду 1 або Команду 2' }),
+  }),
+});
+export type RoomSelectTeamPayload = z.infer<typeof RoomSelectTeamPayloadSchema>;
+
+export const RoomToggleNextGameQueuePayloadSchema = EmptyEventObjectSchema;
+export type RoomToggleNextGameQueuePayload = z.input<
+  typeof RoomToggleNextGameQueuePayloadSchema
+>;
+
+export const HostDraftNextPlayersPayloadSchema = EmptyEventObjectSchema;
+export type HostDraftNextPlayersPayload = z.input<
+  typeof HostDraftNextPlayersPayloadSchema
+>;
 
 export type AckError = {
   ok: false;
@@ -225,6 +251,16 @@ export interface ClientToServerEvents {
   'game:offerDraw': (payload: GameOfferDrawPayload, ack: AckCallback) => void;
   'game:respondDraw': (payload: GameRespondDrawPayload, ack: AckCallback) => void;
   'room:reaction': (payload: RoomReactionPayload, ack: AckCallback) => void;
+  'room:updateNickname': (payload: RoomUpdateNicknamePayload, ack: AckCallback) => void;
+  'room:selectTeam': (payload: RoomSelectTeamPayload, ack: AckCallback) => void;
+  'room:toggleNextGameQueue': (
+    payload: RoomToggleNextGameQueuePayload,
+    ack: AckCallback,
+  ) => void;
+  'host:draftNextPlayers': (
+    payload: HostDraftNextPlayersPayload,
+    ack: AckCallback,
+  ) => void;
 }
 
 export interface ServerToClientEvents {
@@ -250,4 +286,8 @@ export const CLIENT_EVENT_SCHEMAS = {
   'game:offerDraw': GameOfferDrawPayloadSchema,
   'game:respondDraw': GameRespondDrawPayloadSchema,
   'room:reaction': RoomReactionPayloadSchema,
+  'room:updateNickname': RoomUpdateNicknamePayloadSchema,
+  'room:selectTeam': RoomSelectTeamPayloadSchema,
+  'room:toggleNextGameQueue': RoomToggleNextGameQueuePayloadSchema,
+  'host:draftNextPlayers': HostDraftNextPlayersPayloadSchema,
 } as const;

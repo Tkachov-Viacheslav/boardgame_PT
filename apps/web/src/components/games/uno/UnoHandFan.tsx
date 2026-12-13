@@ -285,7 +285,7 @@ function HandCardsRow({
       onTouchMove={handleTouchMove}
       onTouchEnd={() => setPeekIndex(null)}
       onTouchCancel={() => setPeekIndex(null)}
-      className="flex w-full touch-none items-end justify-center overflow-visible px-3 pb-1 pt-5 sm:px-4 sm:pt-6"
+      className="flex w-full touch-none items-end justify-center overflow-visible px-3 pb-4 pt-5 sm:px-4 sm:pb-1 sm:pt-6"
     >
       <div className="flex items-end justify-center overflow-visible">
         {cards.map((card, index) => {
@@ -349,7 +349,7 @@ export function UnoHandFan(props: UnoHandFanProps): JSX.Element {
       <div className="hidden shrink-0 pb-2 sm:block">
         <ActionControls action={primaryAction} canCallUno={props.canCallUno} onCallUno={props.onCallUno} />
       </div>
-      <div className="flex w-full pl-14 pr-1 pb-0.5 pt-1 sm:hidden">
+      <div className="relative z-30 flex w-full pl-14 pr-1 pb-0.5 pt-2 sm:hidden">
         <ActionControls action={primaryAction} canCallUno={props.canCallUno} onCallUno={props.onCallUno} fullWidth />
       </div>
     </div>

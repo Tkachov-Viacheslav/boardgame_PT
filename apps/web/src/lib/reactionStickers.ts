@@ -51,7 +51,7 @@ export const STICKER_PACKS: readonly StickerPackMeta[] = [
     labelUk: 'Королева-Сова',
     iconSrc: '/stickers/royal-owl/throne.png',
     emojis: ROYAL_OWL_REACTION_IDS,
-    columns: 3,
+    columns: 4,
   },
 ];
 
@@ -142,6 +142,31 @@ export const REACTION_STICKERS: Record<ReactionEmoji, ReactionStickerInfo> = {
     emoji: 'royal-owl:throne',
     src: '/stickers/royal-owl/throne.png',
     labelUk: 'Королівський хід',
+  },
+  'royal-owl:decree': {
+    emoji: 'royal-owl:decree',
+    src: '/stickers/royal-owl/decree.png',
+    labelUk: 'Хід схвалено',
+  },
+  'royal-owl:laugh': {
+    emoji: 'royal-owl:laugh',
+    src: '/stickers/royal-owl/laugh.png',
+    labelUk: 'Ха-ха!',
+  },
+  'royal-owl:shock': {
+    emoji: 'royal-owl:shock',
+    src: '/stickers/royal-owl/shock.png',
+    labelUk: 'Що це було?!',
+  },
+  'royal-owl:freeze': {
+    emoji: 'royal-owl:freeze',
+    src: '/stickers/royal-owl/freeze.png',
+    labelUk: 'Морозний стоп!',
+  },
+  'royal-owl:frost-calm': {
+    emoji: 'royal-owl:frost-calm',
+    src: '/stickers/royal-owl/frost-calm.png',
+    labelUk: 'Крижаний спокій',
   },
 };
 

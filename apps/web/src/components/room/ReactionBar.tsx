@@ -8,6 +8,7 @@ import type {
   RoomReactionEvent,
   StickerPackId,
 } from '@boardgame/shared';
+import { AdaptiveImage } from '@/components/ui/AdaptiveImage';
 import { cn } from '@/lib/cn';
 import {
   getReactionSticker,
@@ -93,14 +94,13 @@ function FloatingReactionLayer({
               style={{ left: `${leftPct}%` }}
               className="absolute bottom-16 flex -translate-x-1/2 flex-col items-center gap-1"
             >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
+              <AdaptiveImage
                 src={sticker.src}
                 alt={sticker.labelUk}
                 width={96}
                 height={96}
-                decoding="async"
-                className="h-20 w-20 drop-shadow-[0_10px_18px_rgba(58,44,32,0.28)] [image-rendering:pixelated] sm:h-24 sm:w-24"
+                sizes="(max-width: 640px) 80px, 96px"
+                className="h-20 w-20 object-contain drop-shadow-[0_10px_18px_rgba(58,44,32,0.28)] sm:h-24 sm:w-24"
               />
               <span className="max-w-[130px] truncate rounded-full border border-borderWarm/80 bg-surface/85 px-2.5 py-0.5 text-[11px] font-semibold text-textPrimary shadow-sm backdrop-blur-sm">
                 {item.nickname}
@@ -137,14 +137,13 @@ function PackTabButton({
           : 'border-transparent hover:bg-table/70',
       )}
     >
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
+      <AdaptiveImage
         src={pack.iconSrc}
         alt=""
         width={28}
         height={28}
-        decoding="async"
-        className="h-7 w-7 [image-rendering:pixelated]"
+        sizes="28px"
+        className="h-7 w-7 object-contain"
       />
     </button>
   );
@@ -213,15 +212,13 @@ function StickerGrid({
               isCoolingDown && 'cursor-not-allowed opacity-45 hover:scale-100',
             )}
           >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
+            <AdaptiveImage
               src={sticker.src}
               alt={sticker.labelUk}
               width={64}
               height={64}
-              fetchPriority="low"
-              decoding="async"
-              className="h-[54px] w-[54px] [image-rendering:pixelated] sm:h-16 sm:w-16"
+              sizes="(max-width: 640px) 54px, 64px"
+              className="h-[54px] w-[54px] object-contain sm:h-16 sm:w-16"
             />
           </button>
         );
@@ -315,14 +312,13 @@ export function ReactionBar({
           {isOpen ? (
             <X className="h-5 w-5 text-textPrimary" />
           ) : (
-            /* eslint-disable-next-line @next/next/no-img-element */
-            <img
+            <AdaptiveImage
               src={activePackMeta.iconSrc}
               alt="Стікери"
               width={32}
               height={32}
-              decoding="async"
-              className="h-8 w-8 [image-rendering:pixelated]"
+              sizes="32px"
+              className="h-8 w-8 object-contain"
             />
           )}
         </button>

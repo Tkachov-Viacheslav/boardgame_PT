@@ -36,3 +36,26 @@ export async function copyTextToClipboard(text: string): Promise<boolean> {
     return false;
   }
 }
+
+export function canUseNativeShare(): boolean {
+  return typeof navigator !== 'undefined' && typeof navigator.share === 'function';
+}
+
+export async function shareRoomInvite(params: {
+  title: string;
+  text: string;
+  url: string;
+}): Promise<'shared' | 'copied' | 'cancelled' | 'failed'> {
+  if (canUseNativeShare()) {
+    try {
+      await navigator.share(params);
+      return 'shared';
+    } catch (err: unknown) {
+      if (err instanceof Error && err.name === 'AbortError') {
+        return 'cancelled';
+      }
+    }
+  }
+  const copied = await copyTextToClipboard(params.url);
+  return copied ? 'copied' : 'failed';
+}

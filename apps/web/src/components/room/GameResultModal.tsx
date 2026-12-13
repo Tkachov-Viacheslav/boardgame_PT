@@ -2,8 +2,9 @@
 
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Eye, Undo2 } from 'lucide-react';
+import { Eye, Hand, Undo2 } from 'lucide-react';
 import type { RoomStateView } from '@boardgame/shared';
+import { AdaptiveImage } from '@/components/ui/AdaptiveImage';
 import { AvatarBadge } from '@/components/ui/AvatarBadge';
 import { cn } from '@/lib/cn';
 
@@ -88,13 +89,20 @@ function ResultEmblem({ outcome }: { outcome: ViewerOutcome }): JSX.Element {
             />
           </motion.span>
         ))}
-        <motion.img
-          src="/stickers/owls/shock.png"
-          alt="Здивована сова"
+        <motion.div
           animate={{ rotate: [-8, 8, -6, 6, 0], y: [0, -5, 0] }}
           transition={{ duration: 0.9, repeat: Infinity, repeatDelay: 0.5 }}
-          className="h-20 w-20 [image-rendering:pixelated]"
-        />
+          className="h-20 w-20"
+        >
+          <AdaptiveImage
+            src="/stickers/owls/shock.png"
+            alt="Здивована сова"
+            width={80}
+            height={80}
+            sizes="80px"
+            className="h-20 w-20 object-contain"
+          />
+        </motion.div>
       </div>
     );
   }
@@ -107,9 +115,7 @@ function ResultEmblem({ outcome }: { outcome: ViewerOutcome }): JSX.Element {
           transition={{ duration: 2.4, repeat: Infinity, ease: 'easeInOut' }}
           className="pointer-events-none absolute h-20 w-20 rounded-full bg-olive/25 blur-md"
         />
-        <motion.img
-          src="/owls/memory/owl-1.png"
-          alt="Кавова сова — нічия"
+        <motion.div
           initial={{ scale: 0.7, rotate: -10, opacity: 0 }}
           animate={{ scale: [1, 1.04, 1], y: [0, -6, 0], rotate: [-3, 3, -3], opacity: 1 }}
           transition={{
@@ -118,8 +124,17 @@ function ResultEmblem({ outcome }: { outcome: ViewerOutcome }): JSX.Element {
             rotate: { duration: 3.0, repeat: Infinity, ease: 'easeInOut' },
             scale: { duration: 2.1, repeat: Infinity, ease: 'easeInOut' },
           }}
-          className="relative z-10 h-20 w-20 drop-shadow-[0_6px_10px_rgba(58,44,32,0.18)] [image-rendering:pixelated]"
-        />
+          className="relative z-10 h-20 w-20 drop-shadow-[0_6px_10px_rgba(58,44,32,0.18)]"
+        >
+          <AdaptiveImage
+            src="/owls/memory/owl-1.png"
+            alt="Кавова сова — нічия"
+            width={80}
+            height={80}
+            sizes="80px"
+            className="h-20 w-20 object-contain"
+          />
+        </motion.div>
       </div>
     );
   }
@@ -138,9 +153,7 @@ function ResultEmblem({ outcome }: { outcome: ViewerOutcome }): JSX.Element {
             {glyph}
           </motion.span>
         ))}
-        <motion.img
-          src="/stickers/owls/sleep.png"
-          alt="Сонна сова"
+        <motion.div
           initial={{ scale: 0.8, opacity: 0 }}
           animate={{ y: [0, 3, 0], rotate: [-2, 2, -2], scale: [1, 0.96, 1], opacity: 1 }}
           transition={{
@@ -149,8 +162,17 @@ function ResultEmblem({ outcome }: { outcome: ViewerOutcome }): JSX.Element {
             rotate: { duration: 3.2, repeat: Infinity, ease: 'easeInOut' },
             scale: { duration: 2.4, repeat: Infinity, ease: 'easeInOut' },
           }}
-          className="h-20 w-20 opacity-95 drop-shadow-[0_4px_8px_rgba(58,44,32,0.16)] [image-rendering:pixelated]"
-        />
+          className="h-20 w-20 opacity-95 drop-shadow-[0_4px_8px_rgba(58,44,32,0.16)]"
+        >
+          <AdaptiveImage
+            src="/stickers/owls/sleep.png"
+            alt="Сонна сова"
+            width={80}
+            height={80}
+            sizes="80px"
+            className="h-20 w-20 object-contain"
+          />
+        </motion.div>
       </div>
     );
   }
@@ -178,9 +200,7 @@ function ResultEmblem({ outcome }: { outcome: ViewerOutcome }): JSX.Element {
           className="pointer-events-none absolute h-2 w-2 rotate-45 bg-[#F2C12E] shadow-sm"
         />
       ))}
-      <motion.img
-        src="/owls/memory/owl-6.png"
-        alt="Королівська сова-переможець"
+      <motion.div
         initial={{ scale: 0.65, y: 12, opacity: 0 }}
         animate={{ y: [0, -10, 0], rotate: [0, -4, 4, 0], scale: [1, 1.07, 1], opacity: 1 }}
         transition={{
@@ -189,8 +209,17 @@ function ResultEmblem({ outcome }: { outcome: ViewerOutcome }): JSX.Element {
           rotate: { duration: 2.2, repeat: Infinity, ease: 'easeInOut' },
           scale: { duration: 1.35, repeat: Infinity, ease: 'easeInOut' },
         }}
-        className="relative z-10 h-20 w-20 drop-shadow-[0_8px_14px_rgba(58,44,32,0.25)] [image-rendering:pixelated]"
-      />
+        className="relative z-10 h-20 w-20 drop-shadow-[0_8px_14px_rgba(58,44,32,0.25)]"
+      >
+        <AdaptiveImage
+          src="/owls/memory/owl-6.png"
+          alt="Королівська сова-переможець"
+          width={80}
+          height={80}
+          sizes="80px"
+          className="h-20 w-20 object-contain"
+        />
+      </motion.div>
     </div>
   );
 }
@@ -219,11 +248,13 @@ const OUTCOME_HEADINGS: Record<ViewerOutcome, string> = {
 export interface GameResultModalProps {
   roomState: RoomStateView;
   onRestartGame: () => void;
+  onToggleNextGameQueue: () => void;
 }
 
 export function GameResultModal({
   roomState,
   onRestartGame,
+  onToggleNextGameQueue,
 }: GameResultModalProps): JSX.Element | null {
   const [inspectingTable, setInspectingTable] = useState<boolean>(false);
 
@@ -242,6 +273,10 @@ export function GameResultModal({
   const winner = result.winnerId
     ? roomState.participants.find((p) => p.id === result.winnerId)
     : undefined;
+  const isSpectator = roomState.me.role === 'spectator';
+  const meWantsNextGame = Boolean(
+    roomState.participants.find((p) => p.id === roomState.me.id)?.wantsNextGame,
+  );
 
   if (inspectingTable) {
     return (
@@ -315,6 +350,23 @@ export function GameResultModal({
           <p className="mt-3 text-sm leading-relaxed text-textMuted">
             {result.reasonUk}
           </p>
+
+          {isSpectator && (
+            <button
+              type="button"
+              aria-pressed={meWantsNextGame}
+              onClick={onToggleNextGameQueue}
+              className={cn(
+                'mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl border py-2.5 text-sm font-semibold transition',
+                meWantsNextGame
+                  ? 'border-olive bg-olive text-surface shadow-sm hover:bg-[#496043]'
+                  : 'border-borderWarm bg-canvas text-textPrimary hover:bg-table',
+              )}
+            >
+              <Hand className="h-4 w-4" />
+              {meWantsNextGame ? 'Ви у списку охочих ✓' : 'Хочу в наступну партію'}
+            </button>
+          )}
 
           <div className="mt-6 flex flex-col gap-2.5 sm:flex-row">
             <button

@@ -27,6 +27,8 @@ export interface ParticipantRecord {
   readonly avatarSeed: string;
   role: ParticipantRole;
   seatIndex: number | null;
+  teamIndex: 0 | 1 | null;
+  wantsNextGame: boolean;
   readonly sockets: Set<ParticipantSocket>;
   lastReactionAtMs: number | null;
 }

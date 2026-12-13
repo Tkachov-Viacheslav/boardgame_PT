@@ -185,7 +185,7 @@ describe('durakPlugin — атака, захист, ліміти та взятт
     let state = buildCustomState({
       trumpSuit: 'spades',
       hands: [
-        [card('hearts', 7), card('clubs', 7), card('hearts', 10)],
+        [card('hearts', 7), card('clubs', 7), card('spades', 7), card('hearts', 10)],
         [card('diamonds', 8), card('clubs', 9), card('hearts', 12), card('diamonds', 12)],
         [card('diamonds', 7), card('clubs', 11)],
       ],
@@ -200,8 +200,6 @@ describe('durakPlugin — атака, захист, ліміти та взятт
     state = durakPlugin.applyMove(state, 'p1', { type: 'pass' });
     expect(durakPlugin.getTimerTargetPlayerId(state)).toBe('p3');
     state = durakPlugin.applyMove(state, 'p3', { type: 'attack', cardId: 'diamonds-7' });
-    state = durakPlugin.applyMove(state, 'p3', { type: 'pass' });
-    state = durakPlugin.applyMove(state, 'p1', { type: 'pass' });
 
     expect(state.phase).toBe('attacking');
     expect(state.hasFirstDiscard).toBe(false);
@@ -215,7 +213,7 @@ describe('durakPlugin — атака, захист, ліміти та взятт
       trumpSuit: 'spades',
       deck: [card('hearts', 13), card('clubs', 13), card('spades', 14)],
       hands: [
-        [card('hearts', 6), card('hearts', 10), card('clubs', 10), card('diamonds', 10), card('hearts', 11)],
+        [card('hearts', 6), card('clubs', 6), card('clubs', 10), card('diamonds', 10), card('hearts', 11)],
         [card('hearts', 9), card('clubs', 9), card('diamonds', 9), card('hearts', 12), card('clubs', 12)],
         [card('diamonds', 6), card('clubs', 11), card('diamonds', 11), card('clubs', 14), card('diamonds', 14)],
       ],
@@ -285,7 +283,7 @@ describe('durakPlugin — завершення партії, бот-таймау
     let throwState = buildCustomState({
       trumpSuit: 'spades',
       hands: [
-        [card('hearts', 7), card('clubs', 10)],
+        [card('hearts', 7), card('clubs', 7)],
         [card('hearts', 11), card('clubs', 12)],
       ],
     });
@@ -312,9 +310,9 @@ describe('durakPlugin — завершення партії, бот-таймау
       trumpSuit: 'spades',
       deck: [card('clubs', 13), card('spades', 13)],
       hands: [
-        [card('hearts', 7), card('clubs', 10)],
+        [card('hearts', 7), card('clubs', 7)],
         [card('hearts', 11), card('clubs', 12)],
-        [card('diamonds', 8), card('diamonds', 9)],
+        [card('diamonds', 7), card('diamonds', 9)],
       ],
     });
     threeState = durakPlugin.applyMove(threeState, 'p1', { type: 'attack', cardId: 'hearts-7' });
@@ -526,7 +524,7 @@ describe('durakPlugin — колода 52 карти (deckSize: 52)', () => {
       deckSize: 52,
       trumpSuit: 'spades',
       hands: [
-        [card('hearts', 5), card('clubs', 3)],
+        [card('hearts', 5), card('clubs', 5)],
         [card('hearts', 6), card('diamonds', 4)],
       ],
     });
@@ -581,9 +579,9 @@ describe('durakPlugin — командний режим 2v2, тільки сус
       neighborsOnly: true,
       trumpSuit: 'spades',
       hands: [
-        [card('hearts', 7), card('clubs', 10)], // p1 (лівий сусід p2)
+        [card('hearts', 7), card('spades', 7)], // p1 (лівий сусід p2)
         [card('hearts', 9), card('clubs', 11)], // p2 (захисник)
-        [card('diamonds', 8), card('clubs', 12)], // p3 (правий сусід p2)
+        [card('diamonds', 9), card('clubs', 12)], // p3 (правий сусід p2)
         [card('clubs', 7), card('diamonds', 7)], // p4 (навпроти p2 — НЕ сусід!)
       ],
     });
@@ -621,7 +619,7 @@ describe('durakPlugin — командний режим 2v2, тільки сус
       transferable: true,
       trumpSuit: 'spades',
       hands: [
-        [trumpAce, card('hearts', 10)],
+        [trumpAce, card('hearts', 14)],
         [blackJoker, card('clubs', 10)],
       ],
     });
@@ -629,5 +627,104 @@ describe('durakPlugin — командний режим 2v2, тільки сус
     state = durakPlugin.applyMove(state, 'p1', { type: 'attack', cardId: 'spades-14' });
     state = durakPlugin.applyMove(state, 'p2', { type: 'defend', cardId: 'JOKER-BLACK' });
     expect(state.phase).toBe('throwing');
+  });
+});
+
+describe('durakPlugin — авто-пас без карт та підкидання по кругу', () => {
+  it('автоматично завершує кон як «Бито» у фазі throwing, коли ні в кого немає карт для підкидання, і пропускає гравців без них', () => {
+    let autoBito = buildCustomState({
+      trumpSuit: 'spades',
+      hands: [
+        [card('hearts', 7), card('clubs', 10)],
+        [card('hearts', 11), card('clubs', 12)],
+        [card('diamonds', 8), card('diamonds', 9)],
+      ],
+    });
+    autoBito = durakPlugin.applyMove(autoBito, 'p1', { type: 'attack', cardId: 'hearts-7' });
+    autoBito = durakPlugin.applyMove(autoBito, 'p2', { type: 'defend', cardId: 'hearts-11' });
+    expect(autoBito.phase).toBe('attacking');
+    expect(autoBito.attackerId).toBe('p2');
+    expect(autoBito.discard).toHaveLength(2);
+
+    let skipToP3 = buildCustomState({
+      trumpSuit: 'spades',
+      hands: [
+        [card('hearts', 7), card('clubs', 10)],
+        [card('hearts', 11), card('clubs', 12)],
+        [card('diamonds', 7), card('diamonds', 9)],
+      ],
+    });
+    skipToP3 = durakPlugin.applyMove(skipToP3, 'p1', { type: 'attack', cardId: 'hearts-7' });
+    skipToP3 = durakPlugin.applyMove(skipToP3, 'p2', { type: 'defend', cardId: 'hearts-11' });
+    expect(skipToP3.phase).toBe('throwing');
+    expect(durakPlugin.getTimerTargetPlayerId(skipToP3)).toBe('p3');
+  });
+
+  it('автоматично завершує взяття у фазі taking без відповідних карт і не дає повторного ходу тому, хто вже спасував', () => {
+    let instantTake = buildCustomState({
+      trumpSuit: 'spades',
+      hands: [
+        [card('hearts', 7), card('clubs', 10)],
+        [card('hearts', 11), card('clubs', 12)],
+        [card('diamonds', 8), card('diamonds', 9)],
+      ],
+    });
+    instantTake = durakPlugin.applyMove(instantTake, 'p1', { type: 'attack', cardId: 'hearts-7' });
+    instantTake = durakPlugin.applyMove(instantTake, 'p2', { type: 'take' });
+    expect(instantTake.phase).toBe('attacking');
+    expect(instantTake.attackerId).toBe('p3');
+    expect(instantTake.players[1]!.hand).toHaveLength(3);
+
+    let circleState = buildCustomState({
+      trumpSuit: 'spades',
+      hands: [
+        [card('hearts', 7), card('clubs', 7), card('spades', 7)],
+        [card('diamonds', 8), card('clubs', 9), card('hearts', 12), card('diamonds', 12)],
+        [card('diamonds', 7), card('clubs', 11)],
+      ],
+    });
+    circleState = durakPlugin.applyMove(circleState, 'p1', { type: 'attack', cardId: 'hearts-7' });
+    circleState = durakPlugin.applyMove(circleState, 'p2', { type: 'take' });
+    circleState = durakPlugin.applyMove(circleState, 'p1', { type: 'attack', cardId: 'clubs-7' });
+    circleState = durakPlugin.applyMove(circleState, 'p1', { type: 'pass' });
+    expect(durakPlugin.getTimerTargetPlayerId(circleState)).toBe('p3');
+
+    circleState = durakPlugin.applyMove(circleState, 'p3', { type: 'attack', cardId: 'diamonds-7' });
+    expect(circleState.phase).toBe('attacking');
+    expect(circleState.attackerId).toBe('p3');
+    expect(circleState.players[1]!.hand).toHaveLength(7);
+  });
+
+  it('сортує карти в руці за мастю з чергуванням кольорів, виносячи козирі й джокери праворуч', () => {
+    const redJoker = createDurakDeck(52, true).find((c) => c.id === 'JOKER-RED')!;
+    const state = buildCustomState({
+      deckSize: 52,
+      jokers: true,
+      trumpSuit: 'spades',
+      hands: [
+        [
+          card('diamonds', 12),
+          card('hearts', 10),
+          card('spades', 6),
+          redJoker,
+          card('clubs', 7),
+          card('hearts', 7),
+          card('diamonds', 10),
+          card('spades', 14),
+        ],
+        [card('clubs', 9)],
+      ],
+    });
+    const view = durakPlugin.getView(state, 'p1', 'player');
+    expect(view.myHand.map((c) => c.id)).toEqual([
+      'hearts-7',
+      'hearts-10',
+      'clubs-7',
+      'diamonds-10',
+      'diamonds-12',
+      'spades-6',
+      'spades-14',
+      'JOKER-RED',
+    ]);
   });
 });

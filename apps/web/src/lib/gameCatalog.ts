@@ -22,6 +22,18 @@ export const CATALOG_GAME_ORDER: readonly GameId[] = [
   'roulette',
 ];
 
+export const GAME_ICON_SRC: Record<GameId, string> = {
+  checkers: '/games/checkers.webp',
+  durak: '/games/durak.webp',
+  battleship: '/games/battleship.webp',
+  chess: '/games/chess.webp',
+  uno: '/games/uno.webp',
+  domino: '/games/domino.webp',
+  memory: '/games/memory.webp',
+  backgammon: '/games/backgammon.webp',
+  roulette: '/games/roulette.webp',
+};
+
 export const CATALOG_GAMES: Record<GameId, CatalogGameItem> = {
   checkers: {
     id: 'checkers',

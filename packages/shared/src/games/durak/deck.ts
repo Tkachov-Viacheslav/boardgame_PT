@@ -15,8 +15,8 @@ export const INITIAL_HAND_SIZE = 6;
 
 const SUIT_SORT_ORDER: Record<DurakSuit, number> = {
   hearts: 0,
-  diamonds: 1,
-  clubs: 2,
+  clubs: 1,
+  diamonds: 2,
   spades: 3,
 };
 
@@ -129,8 +129,24 @@ export function compareDurakCards(a: DurakCard, b: DurakCard, trumpSuit: DurakSu
   return SUIT_SORT_ORDER[a.suit] - SUIT_SORT_ORDER[b.suit];
 }
 
+export function compareDurakCardsBySuit(
+  a: DurakCard,
+  b: DurakCard,
+  trumpSuit: DurakSuit,
+): number {
+  const aTier = a.isJoker ? 2 : a.suit === trumpSuit ? 1 : 0;
+  const bTier = b.isJoker ? 2 : b.suit === trumpSuit ? 1 : 0;
+  if (aTier !== bTier) {
+    return aTier - bTier;
+  }
+  if (a.suit !== b.suit) {
+    return SUIT_SORT_ORDER[a.suit] - SUIT_SORT_ORDER[b.suit];
+  }
+  return a.rank - b.rank;
+}
+
 export function sortHandCards(cards: readonly DurakCard[], trumpSuit: DurakSuit): DurakCard[] {
-  return cards.map((card) => ({ ...card })).sort((a, b) => compareDurakCards(a, b, trumpSuit));
+  return cards.map((card) => ({ ...card })).sort((a, b) => compareDurakCardsBySuit(a, b, trumpSuit));
 }
 
 export function canBeatCard(attack: DurakCard, defense: DurakCard, trumpSuit: DurakSuit): boolean {

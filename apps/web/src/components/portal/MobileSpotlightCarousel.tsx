@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { GameId } from '@boardgame/shared';
 import { BookOpen } from 'lucide-react';
+import { AdaptiveImage } from '@/components/ui/AdaptiveImage';
 import { cn } from '@/lib/cn';
 import { CATALOG_GAMES } from '@/lib/gameCatalog';
 
@@ -38,14 +39,12 @@ function PeekCardButton({
         side === 'left' ? '-left-8 sm:left-5' : '-right-8 sm:right-5',
       )}
     >
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
+      <AdaptiveImage
         src={src}
         alt={title}
-        width={116}
-        height={116}
-        fetchPriority="low"
-        decoding="async"
+        width={144}
+        height={144}
+        sizes="(max-width: 640px) 116px, 144px"
         className="h-full w-full rounded-xl object-contain"
       />
     </button>
@@ -149,7 +148,7 @@ export function MobileSpotlightCarousel({
       onTouchEnd={(e) => handleTouchEnd(e.changedTouches[0]?.clientX ?? 0)}
       className="flex flex-col items-center pb-3 pt-1 select-none"
     >
-      <div className="relative flex h-[210px] w-full max-w-[560px] items-center justify-center overflow-hidden sm:h-[260px]">
+      <div className="relative flex h-[210px] w-full max-w-[560px] items-center justify-center overflow-x-clip overflow-y-visible sm:h-[260px]">
         <div
           aria-hidden="true"
           className="pointer-events-none absolute h-40 w-40 rounded-full bg-terracotta/12 blur-2xl sm:h-52 sm:w-52"
@@ -174,13 +173,13 @@ export function MobileSpotlightCarousel({
               (direction >= 0 ? 'animate-spotlight-next' : 'animate-spotlight-prev'),
           )}
         >
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
+          <AdaptiveImage
             src={gameIconSrc[activeGame.id]}
             alt={activeGame.titleUk}
             width={216}
             height={216}
-            fetchPriority="high"
+            sizes="(max-width: 640px) 176px, 216px"
+            priority
             className="h-full w-full rounded-[18px] object-contain"
           />
         </button>
@@ -195,7 +194,7 @@ export function MobileSpotlightCarousel({
         )}
       </div>
 
-      <div className="mt-1 flex flex-col items-center px-3 text-center">
+      <div className="mt-3 flex flex-col items-center px-3 text-center">
         <div className="flex items-center justify-center gap-2">
           <h2 className="font-serif text-2xl font-bold uppercase tracking-wide text-textPrimary sm:text-3xl">
             {activeGame.titleUk}

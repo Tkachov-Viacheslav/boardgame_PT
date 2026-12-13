@@ -85,6 +85,7 @@ export default function RoomPage(): JSX.Element {
           roomState={room.roomState}
           isMuted={isMuted}
           onToggleMute={toggleMute}
+          onToggleNextGameQueue={() => void room.toggleNextGameQueue()}
           onOpenRules={() => setRulesOpen(true)}
           onOpenDrawer={() => setDrawerOpen(true)}
           onLeaveRoom={handleLeaveRoom}
@@ -119,6 +120,10 @@ export default function RoomPage(): JSX.Element {
               roomState={room.roomState}
               onStartGame={() => void room.startGame()}
               onSwitchOwnRole={(role) => void room.switchOwnLobbyRole(role)}
+              onSelectTeam={(teamIndex) => void room.selectTeam(teamIndex)}
+              onToggleNextGameQueue={() => void room.toggleNextGameQueue()}
+              onDraftNextPlayers={() => void room.draftNextPlayers()}
+              onUpdateNickname={room.updateNickname}
               onOpenRules={() => setRulesOpen(true)}
               onUpdateSettings={(payload) => void room.updateSettings(payload)}
               onCopied={(msg) => room.pushToast(msg, 'success')}
@@ -149,6 +154,8 @@ export default function RoomPage(): JSX.Element {
             }}
             onSetRole={(id, role) => void room.setParticipantRole(id, role)}
             onTransferHost={(id) => void room.transferHost(id)}
+            onToggleNextGameQueue={() => void room.toggleNextGameQueue()}
+            onDraftNextPlayers={() => void room.draftNextPlayers()}
             onOfferDraw={() => void room.offerDraw()}
             onRespondDraw={(accept) => void room.respondDraw(accept)}
             onResign={() => void room.resignGame()}
@@ -158,6 +165,7 @@ export default function RoomPage(): JSX.Element {
           <GameResultModal
             roomState={room.roomState}
             onRestartGame={() => void room.restartGame()}
+            onToggleNextGameQueue={() => void room.toggleNextGameQueue()}
           />
         </main>
       )}

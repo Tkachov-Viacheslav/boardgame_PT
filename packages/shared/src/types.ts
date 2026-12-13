@@ -57,6 +57,11 @@ export const ROYAL_OWL_REACTION_IDS = [
   'royal-owl:bullseye',
   'royal-owl:aim',
   'royal-owl:throne',
+  'royal-owl:decree',
+  'royal-owl:laugh',
+  'royal-owl:shock',
+  'royal-owl:freeze',
+  'royal-owl:frost-calm',
 ] as const;
 
 export const REACTION_EMOJIS = [
@@ -84,6 +89,8 @@ export interface ParticipantView {
   isHost: boolean;
   isConnected: boolean;
   seatIndex: number | null;
+  teamIndex?: 0 | 1 | null;
+  wantsNextGame?: boolean;
 }
 
 export interface RoomTimerView {
