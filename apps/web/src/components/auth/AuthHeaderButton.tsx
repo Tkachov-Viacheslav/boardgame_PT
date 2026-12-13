@@ -65,7 +65,7 @@ export function AuthHeaderButton(): JSX.Element {
         className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-[#5865F2]/35 bg-[#5865F2]/10 px-3 text-sm font-semibold text-[#4752C4] transition hover:bg-[#5865F2]/18 active:scale-95"
       >
         <DiscordIcon className="h-4 w-4 shrink-0" />
-        <span className="hidden sm:inline">Discord</span>
+        <span className="hidden sm:inline">Увійти з Discord</span>
       </button>
       {authErrorUk && (
         <div className="absolute right-0 top-12 z-40 w-64 rounded-xl border border-terracotta/35 bg-surface p-2.5 text-xs font-medium text-terracotta shadow-lg">
