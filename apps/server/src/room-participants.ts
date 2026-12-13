@@ -276,6 +276,29 @@ export class ParticipantRoster {
     }
   }
 
+  public rotateSeats(): void {
+    const seated = this.getSeatedPlayers();
+    if (seated.length <= 1) {
+      return;
+    }
+    seated.forEach((player, idx) => {
+      player.seatIndex = (idx + 1) % seated.length;
+    });
+  }
+
+  public incrementWins(playerId: string): void {
+    const record = this.participants.get(playerId);
+    if (record) {
+      record.wins += 1;
+    }
+  }
+
+  public resetWins(): void {
+    for (const item of this.participants.values()) {
+      item.wins = 0;
+    }
+  }
+
   public getTeamCounts(): { team0: number; team1: number } {
     let team0 = 0;
     let team1 = 0;
@@ -355,6 +378,7 @@ export class ParticipantRoster {
       seatIndex: p.role === 'player' ? p.seatIndex : null,
       teamIndex: p.role === 'player' ? p.teamIndex : null,
       wantsNextGame: p.role === 'spectator' && p.wantsNextGame,
+      wins: p.wins,
     }));
   }
 
@@ -383,6 +407,7 @@ export class ParticipantRoster {
       seatIndex: params.seatIndex,
       teamIndex: params.role === 'player' ? (params.teamIndex ?? null) : null,
       wantsNextGame: false,
+      wins: 0,
       sockets: new Set<ParticipantSocket>([params.socket]),
       lastReactionAtMs: null,
     };

@@ -5,6 +5,7 @@ import {
   type GamePlugin,
   type GameResult,
   type ParticipantRole,
+  type PublicRoomSummary,
   type ReactionEmoji,
   type RoomSessionAckData,
   type RoomStateView,
@@ -48,6 +49,7 @@ export class RoomSession {
   public gameId: GameId;
   public turnTimerSec: TurnTimerOption;
   public gameConfig: unknown;
+  public isPublic: boolean;
 
   private plugin: GamePlugin;
   private readonly roster: ParticipantRoster;
@@ -73,6 +75,7 @@ export class RoomSession {
     this.plugin = plugin;
     this.turnTimerSec = options.turnTimerSec;
     this.gameConfig = parsedConfig.data;
+    this.isPublic = Boolean(options.isPublic);
 
     this.roster = new ParticipantRoster({
       hostNickname: options.hostNickname,
@@ -90,6 +93,7 @@ export class RoomSession {
       callbacks: {
         emitNotice: (type, messageUk) => this.roster.emitNotice(type, messageUk),
         onStateChanged: () => this.broadcastState(),
+        onMatchFinished: (result) => this.recordMatchResult(result),
       },
     });
 
@@ -145,6 +149,7 @@ export class RoomSession {
       status: this.match.getStatus(),
       turnTimerSec: this.turnTimerSec,
       gameConfig: this.gameConfig,
+      isPublic: this.isPublic,
       isPaused: this.match.getIsPaused(),
       hostId,
       me: {
@@ -157,6 +162,7 @@ export class RoomSession {
       gameView: this.match.getGameView(participant.id, participant.role),
       result: this.match.getResult(),
       drawOffer: this.match.getDrawOfferView(),
+      rematchOffer: this.match.getRematchOfferView(),
     };
   }
 
@@ -233,6 +239,7 @@ export class RoomSession {
     if (this.match.getStatus() === 'playing' && record.role === 'player') {
       this.match.removeActivePlayer(playerId, `${record.nickname} залишив партію`);
     } else if (record.role === 'player') {
+      this.match.clearRematchOffer();
       if (this.isDurakTeamMode()) {
         this.roster.syncTeamSeats();
       } else {
@@ -295,6 +302,81 @@ export class RoomSession {
     return res;
   }
 
+  public rematchGame(playerId: string): RoomActionResult {
+    const player = this.requireSeatedPlayer(playerId);
+    if ('error' in player) return player.error;
+    if (this.match.getStatus() !== 'finished') {
+      return errorResult('INVALID_STATE', 'Реванш доступний лише після завершення партії');
+    }
+
+    if (this.isDurakTeamMode()) {
+      const { team0, team1 } = this.roster.getTeamCounts();
+      if (team0 !== 2 || team1 !== 2) {
+        return errorResult(
+          'INVALID_TEAM_SETUP',
+          'Для режиму «2 на 2» потрібно по 2 гравці в Команді 1 та Команді 2',
+        );
+      }
+    }
+
+    const { result, readyToStart } = this.match.offerRematch(
+      player.id,
+      player.nickname,
+      this.roster.getSeatedPlayers().length,
+    );
+    if (!result.ok) return result;
+    if (readyToStart) {
+      return this.executeRematch();
+    }
+    this.broadcastState();
+    return okResult();
+  }
+
+  public respondRematch(playerId: string, accept: boolean): RoomActionResult {
+    const player = this.requireSeatedPlayer(playerId);
+    if ('error' in player) return player.error;
+
+    const { result, readyToStart } = this.match.respondRematch(
+      player.id,
+      player.nickname,
+      accept,
+    );
+    if (!result.ok) return result;
+    if (readyToStart) {
+      return this.executeRematch();
+    }
+    this.broadcastState();
+    return okResult();
+  }
+
+  private executeRematch(): RoomActionResult {
+    this.roster.rotateSeats();
+    const res = this.match.rematch(this.roster.getPlayerInfos());
+    if (res.ok) this.broadcastState();
+    return res;
+  }
+
+  public getPublicSummary(): PublicRoomSummary | null {
+    if (!this.isPublic || this.match.getStatus() !== 'lobby' || this.getConnectedCount() === 0) {
+      return null;
+    }
+    const maxPlayers = this.isDurakTeamMode() ? 4 : this.plugin.meta.maxPlayers;
+    const playerCount = this.roster.getSeatedPlayers().length;
+    if (playerCount >= maxPlayers) {
+      return null;
+    }
+    const hostNickname = this.roster.get(this.roster.getHostId())?.nickname ?? 'Хост';
+    return {
+      code: this.code,
+      gameId: this.gameId,
+      hostNickname,
+      playerCount,
+      maxPlayers,
+      turnTimerSec: this.turnTimerSec,
+      gameConfig: this.gameConfig,
+    };
+  }
+
   public togglePause(callerId: string): RoomActionResult {
     const hostErr = this.requireHost(callerId);
     if (hostErr) return hostErr;
@@ -339,7 +421,7 @@ export class RoomSession {
 
   public updateSettings(
     callerId: string,
-    payload: { gameId?: GameId; turnTimerSec?: TurnTimerOption; gameConfig?: unknown },
+    payload: { gameId?: GameId; turnTimerSec?: TurnTimerOption; gameConfig?: unknown; isPublic?: boolean },
   ): RoomActionResult {
     const hostErr = this.requireHost(callerId);
     if (hostErr) return hostErr;
@@ -348,7 +430,12 @@ export class RoomSession {
     }
 
     if (payload.gameId !== undefined && payload.gameId !== this.gameId) {
-      return this.switchLobbyGame(payload.gameId, payload.turnTimerSec, payload.gameConfig);
+      return this.switchLobbyGame(
+        payload.gameId,
+        payload.turnTimerSec,
+        payload.gameConfig,
+        payload.isPublic,
+      );
     }
 
     let validatedConfig: unknown;
@@ -362,13 +449,25 @@ export class RoomSession {
     }
 
     const wasTeamMode = this.isDurakTeamMode();
+    const onlyVisibilityChanged =
+      payload.isPublic !== undefined &&
+      payload.turnTimerSec === undefined &&
+      validatedConfig === undefined;
+    const noticeUk = onlyVisibilityChanged
+      ? payload.isPublic
+        ? 'Кімнату відкрито у публічному списку'
+        : 'Кімнату приховано з публічного списку'
+      : undefined;
+
     const res = this.match.updateSettings({
       turnTimerSec: payload.turnTimerSec,
       gameConfig: validatedConfig,
+      noticeUk,
     });
     if (!res.ok) return res;
 
     if (payload.turnTimerSec !== undefined) this.turnTimerSec = payload.turnTimerSec;
+    if (payload.isPublic !== undefined) this.isPublic = payload.isPublic;
     if (validatedConfig !== undefined) {
       this.gameConfig = validatedConfig;
       this.syncTeamModeAfterSettingsChange(wasTeamMode);
@@ -502,10 +601,17 @@ export class RoomSession {
     this.roster.dispose();
   }
 
+  private recordMatchResult(result: GameResult): void {
+    if (result.status === 'win' && result.winnerId) {
+      this.roster.incrementWins(result.winnerId);
+    }
+  }
+
   private switchLobbyGame(
     nextGameId: GameId,
     turnTimerSec?: TurnTimerOption,
     rawConfig?: unknown,
+    isPublic?: boolean,
   ): RoomActionResult {
     const nextPlugin = getGamePlugin(nextGameId);
     if (!nextPlugin) {
@@ -536,6 +642,8 @@ export class RoomSession {
     this.plugin = nextPlugin;
     this.gameConfig = parsedConfig.data;
     if (turnTimerSec !== undefined) this.turnTimerSec = turnTimerSec;
+    if (isPublic !== undefined) this.isPublic = isPublic;
+    this.roster.resetWins();
     this.syncTeamModeAfterSettingsChange(wasTeamMode);
     this.broadcastState();
     return okResult();
@@ -644,6 +752,7 @@ export class RoomSession {
     target.role = 'player';
     target.wantsNextGame = false;
     target.seatIndex = this.roster.getSeatedPlayers().length;
+    this.match.clearRematchOffer();
     if (isTeamMode) {
       target.teamIndex = this.roster.pickSmallerTeam();
       this.roster.syncTeamSeats();
@@ -665,6 +774,7 @@ export class RoomSession {
     if (this.match.getStatus() === 'playing') {
       this.match.removeActivePlayer(target.id, `${target.nickname} перейшов у глядачі`);
     } else {
+      this.match.clearRematchOffer();
       if (this.isDurakTeamMode()) {
         this.roster.syncTeamSeats();
       } else {

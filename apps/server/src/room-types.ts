@@ -29,6 +29,7 @@ export interface ParticipantRecord {
   seatIndex: number | null;
   teamIndex: 0 | 1 | null;
   wantsNextGame: boolean;
+  wins: number;
   readonly sockets: Set<ParticipantSocket>;
   lastReactionAtMs: number | null;
 }
@@ -41,6 +42,7 @@ export interface RoomSessionOptions {
   hostSocket: ParticipantSocket;
   hostSessionToken?: string;
   gameConfig?: unknown;
+  isPublic?: boolean;
   hostTransferDelayMs?: number;
   reactionCooldownMs?: number;
 }

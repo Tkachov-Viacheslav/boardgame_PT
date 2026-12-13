@@ -90,6 +90,7 @@ export default function RoomPage(): JSX.Element {
           onOpenDrawer={() => setDrawerOpen(true)}
           onLeaveRoom={handleLeaveRoom}
           onCopiedCode={() => room.pushToast('Скопійовано', 'success')}
+          onTogglePause={() => void room.togglePause()}
         />
       )}
 
@@ -167,6 +168,8 @@ export default function RoomPage(): JSX.Element {
           <GameResultModal
             roomState={room.roomState}
             onRestartGame={() => void room.restartGame()}
+            onRematchGame={() => void room.rematchGame()}
+            onRespondRematch={(accept) => void room.respondRematch(accept)}
             onToggleNextGameQueue={() => void room.toggleNextGameQueue()}
           />
         </main>

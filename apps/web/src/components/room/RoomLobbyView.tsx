@@ -11,6 +11,7 @@ import {
   Link2,
   Play,
   Share2,
+  Trophy,
   UserPlus,
 } from 'lucide-react';
 import type {
@@ -46,6 +47,7 @@ export interface RoomLobbyViewProps {
     gameId?: GameId;
     turnTimerSec?: TurnTimerOption;
     gameConfig?: unknown;
+    isPublic?: boolean;
   }) => void;
   onCopied: (messageUk: string) => void;
 }
@@ -175,15 +177,26 @@ function SeatedPlayerCard({
           </span>
         </div>
       </div>
-      {player.isHost && (
-        <span
-          title="Хост кімнати"
-          className="inline-flex items-center gap-1 rounded-lg bg-[#F5E8D0] px-2 py-1 text-[11px] font-semibold text-[#8E652B]"
-        >
-          <Crown className="h-3.5 w-3.5" />
-          Хост
-        </span>
-      )}
+      <div className="flex shrink-0 items-center gap-1.5">
+        {(player.wins ?? 0) > 0 && (
+          <span
+            title={`Перемог у серії: ${player.wins}`}
+            className="inline-flex items-center gap-1 rounded-lg bg-felt px-2 py-1 text-[11px] font-bold text-olive"
+          >
+            <Trophy className="h-3 w-3" />
+            {player.wins}
+          </span>
+        )}
+        {player.isHost && (
+          <span
+            title="Хост кімнати"
+            className="inline-flex items-center gap-1 rounded-lg bg-[#F5E8D0] px-2 py-1 text-[11px] font-semibold text-[#8E652B]"
+          >
+            <Crown className="h-3.5 w-3.5" />
+            Хост
+          </span>
+        )}
+      </div>
     </div>
   );
 }
@@ -399,6 +412,7 @@ export function RoomLobbyView({
             gameId={roomState.gameId}
             turnTimerSec={roomState.turnTimerSec}
             gameConfig={roomState.gameConfig}
+            isPublic={Boolean(roomState.isPublic)}
             onUpdateSettings={onUpdateSettings}
           />
         )}

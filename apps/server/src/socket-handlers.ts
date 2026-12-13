@@ -129,6 +129,23 @@ export function registerSocketHandlers(io: TypedServer, roomManager: RoomManager
     );
 
     socket.on(
+      'game:rematch',
+      bindValidatedEvent(socket, 'game:rematch', CLIENT_EVENT_SCHEMAS['game:rematch'], () =>
+        roomManager.rematchGame(socket.id),
+      ),
+    );
+
+    socket.on(
+      'game:respondRematch',
+      bindValidatedEvent(
+        socket,
+        'game:respondRematch',
+        CLIENT_EVENT_SCHEMAS['game:respondRematch'],
+        (payload) => roomManager.respondRematch(socket.id, payload),
+      ),
+    );
+
+    socket.on(
       'game:move',
       bindValidatedEvent(socket, 'game:move', CLIENT_EVENT_SCHEMAS['game:move'], (payload) =>
         roomManager.applyMove(socket.id, payload),

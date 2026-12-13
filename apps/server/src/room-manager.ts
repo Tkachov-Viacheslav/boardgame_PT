@@ -1,14 +1,18 @@
 import { randomInt } from 'node:crypto';
 import type {
+  GameId,
   GameMovePayload,
   GameRespondDrawPayload,
+  GameRespondRematchPayload,
   HostSetRolePayload,
   HostTransferHostPayload,
   HostUpdateSettingsPayload,
+  PublicRoomSummary,
   RoomCreatePayload,
   RoomJoinPayload,
   RoomReactionPayload,
   RoomSelectTeamPayload,
+  RoomStatus,
   RoomUpdateNicknamePayload,
 } from '@boardgame/shared';
 import { RoomSession } from './room-session';
@@ -27,6 +31,13 @@ import {
 const ROOM_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const ROOM_CODE_LENGTH = 6;
 
+export interface RoomStatusSummary {
+  exists: boolean;
+  code?: string;
+  gameId?: GameId;
+  status?: RoomStatus;
+  playerCount?: number;
+}
 export interface SocketRoomBinding {
   code: string;
   playerId: string;
@@ -60,6 +71,32 @@ export class RoomManager {
     return this.rooms.get(code.toUpperCase());
   }
 
+  public listPublicRooms(): PublicRoomSummary[] {
+    const result: PublicRoomSummary[] = [];
+    for (const room of this.rooms.values()) {
+      const summary = room.getPublicSummary();
+      if (summary) {
+        result.push(summary);
+      }
+    }
+    return result;
+  }
+
+  public getRoomStatus(rawCode: string): RoomStatusSummary {
+    const code = rawCode.trim().toUpperCase();
+    const room = this.rooms.get(code);
+    if (!room) {
+      return { exists: false };
+    }
+    return {
+      exists: true,
+      code: room.code,
+      gameId: room.gameId,
+      status: room.getStatus(),
+      playerCount: room.getConnectedCount(),
+    };
+  }
+
   public createRoom(socket: ParticipantSocket, payload: RoomCreatePayload): RoomJoinResult {
     this.detachSocketIfBound(socket.id);
 
@@ -73,6 +110,7 @@ export class RoomManager {
         hostSocket: socket,
         hostSessionToken: payload.sessionToken,
         gameConfig: payload.gameConfig,
+        isPublic: payload.isPublic,
         hostTransferDelayMs: this.hostTransferDelayMs,
         reactionCooldownMs: this.reactionCooldownMs,
       });
@@ -179,6 +217,16 @@ export class RoomManager {
 
   public restartGame(socketId: string): RoomActionResult {
     return this.withBoundParticipant(socketId, (room, playerId) => room.restartGame(playerId));
+  }
+
+  public rematchGame(socketId: string): RoomActionResult {
+    return this.withBoundParticipant(socketId, (room, playerId) => room.rematchGame(playerId));
+  }
+
+  public respondRematch(socketId: string, payload: GameRespondRematchPayload): RoomActionResult {
+    return this.withBoundParticipant(socketId, (room, playerId) =>
+      room.respondRematch(playerId, payload.accept),
+    );
   }
 
   public applyMove(socketId: string, payload: GameMovePayload): RoomActionResult {

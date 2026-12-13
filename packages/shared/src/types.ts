@@ -96,6 +96,7 @@ export interface ParticipantView {
   seatIndex: number | null;
   teamIndex?: 0 | 1 | null;
   wantsNextGame?: boolean;
+  wins?: number;
 }
 
 export interface RoomTimerView {
@@ -190,12 +191,30 @@ export interface DrawOfferView {
   requiredCount: number;
 }
 
+export interface RematchOfferView {
+  fromPlayerId: string;
+  fromNickname: string;
+  acceptedByIds: string[];
+  requiredCount: number;
+}
+
+export interface PublicRoomSummary {
+  code: string;
+  gameId: GameId;
+  hostNickname: string;
+  playerCount: number;
+  maxPlayers: number;
+  turnTimerSec: TurnTimerOption;
+  gameConfig: unknown;
+}
+
 export interface RoomStateView<TView = unknown> {
   code: string;
   gameId: GameId;
   status: RoomStatus;
   turnTimerSec: TurnTimerOption;
   gameConfig: unknown;
+  isPublic?: boolean;
   isPaused: boolean;
   hostId: string;
   me: RoomSelfView;
@@ -204,4 +223,5 @@ export interface RoomStateView<TView = unknown> {
   gameView: TView | null;
   result: GameResult | null;
   drawOffer?: DrawOfferView | null;
+  rematchOffer?: RematchOfferView | null;
 }

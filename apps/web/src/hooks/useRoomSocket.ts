@@ -10,8 +10,10 @@ import {
   type RoomStateView,
 } from '@boardgame/shared';
 import {
+  clearStoredLastRoomCode,
   consumeCreatedRoomHandoff,
   getStoredSessionToken,
+  setStoredLastRoomCode,
   setStoredNickname,
   setStoredSessionToken,
 } from '@/lib/session';
@@ -184,6 +186,7 @@ export function useRoomSocket(rawCode: string): UseRoomSocketResult {
 
   const applyJoinedState = useCallback((state: RoomStateView): void => {
     setRoomState(state);
+    setStoredLastRoomCode(state.code);
     setIsIdlePaused(false);
     setServerActivityTick((prev) => prev + 1);
     setNeedsJoinDialog(false);
@@ -228,6 +231,9 @@ export function useRoomSocket(rawCode: string): UseRoomSocketResult {
       return;
     }
     setNeedsJoinDialog(false);
+    if (res.code === 'ROOM_NOT_FOUND') {
+      clearStoredLastRoomCode();
+    }
     setFatalErrorUk(res.errorUk);
     setIsConnected(false);
     disconnectRoomSocket();

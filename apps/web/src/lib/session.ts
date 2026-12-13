@@ -2,6 +2,7 @@ import type { RoomStateView } from '@boardgame/shared';
 
 export const SESSION_TOKEN_KEY = 'boardgame_session_token';
 export const NICKNAME_KEY = 'boardgame_nickname';
+export const LAST_ROOM_KEY = 'boardgame_last_room';
 
 export interface CreatedRoomHandoff {
   code: string;
@@ -60,6 +61,44 @@ export function setStoredNickname(nickname: string): void {
   }
   try {
     window.localStorage.setItem(NICKNAME_KEY, trimmed);
+  } catch {
+    // Ігноруємо обмеження сховища
+  }
+}
+
+export function getStoredLastRoomCode(): string | null {
+  if (typeof window === 'undefined') {
+    return null;
+  }
+  try {
+    const raw = window.localStorage.getItem(LAST_ROOM_KEY)?.trim().toUpperCase();
+    return raw && /^[A-Z0-9]{6}$/.test(raw) ? raw : null;
+  } catch {
+    return null;
+  }
+}
+
+export function setStoredLastRoomCode(code: string): void {
+  if (typeof window === 'undefined') {
+    return;
+  }
+  const normalized = code.trim().toUpperCase();
+  if (!/^[A-Z0-9]{6}$/.test(normalized)) {
+    return;
+  }
+  try {
+    window.localStorage.setItem(LAST_ROOM_KEY, normalized);
+  } catch {
+    // Ігноруємо обмеження сховища
+  }
+}
+
+export function clearStoredLastRoomCode(): void {
+  if (typeof window === 'undefined') {
+    return;
+  }
+  try {
+    window.localStorage.removeItem(LAST_ROOM_KEY);
   } catch {
     // Ігноруємо обмеження сховища
   }

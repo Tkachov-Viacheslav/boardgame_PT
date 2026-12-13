@@ -236,4 +236,66 @@ describe('Fastify + Socket.IO Server Integration', () => {
     const noAckError = await noAckErrorPromise;
     expect(noAckError.code).toBe('VALIDATION_ERROR');
   });
+
+  it('exposes public rooms and room status via HTTP and supports game:rematch over Socket.IO', async () => {
+    const clientA = await connectClient();
+    const clientB = await connectClient();
+
+    const created = await emitWithAck<RoomSessionAckData>((ack) =>
+      clientA.emit(
+        'room:create',
+        { nickname: 'Перший', gameId: 'checkers', turnTimerSec: 0, isPublic: true },
+        ack,
+      ),
+    );
+    if (!created.ok) throw new Error('Create failed');
+
+    const publicRes = await fetch(`${baseUrl}/rooms/public`);
+    expect(publicRes.status).toBe(200);
+    const publicJson = (await publicRes.json()) as { rooms: Array<{ code: string; hostNickname: string }> };
+    expect(publicJson.rooms.some((r) => r.code === created.code && r.hostNickname === 'Перший')).toBe(true);
+
+    const statusRes = await fetch(`${baseUrl}/rooms/${created.code}/status`);
+    expect(statusRes.status).toBe(200);
+    expect(await statusRes.json()).toEqual({
+      exists: true,
+      code: created.code,
+      gameId: 'checkers',
+      status: 'lobby',
+      playerCount: 1,
+    });
+
+    const missingStatusRes = await fetch(`${baseUrl}/rooms/NOPE99/status`);
+    expect(await missingStatusRes.json()).toEqual({ exists: false });
+
+    const joined = await emitWithAck<RoomSessionAckData>((ack) =>
+      clientB.emit('room:join', { code: created.code, nickname: 'Другий' }, ack),
+    );
+    expect(joined.ok).toBe(true);
+
+    const playingPromise = waitForNextState(clientA, (s) => s.status === 'playing');
+    expect(await emitWithAck((ack) => clientA.emit('game:start', {}, ack))).toEqual({ ok: true });
+    await playingPromise;
+
+    const finishedPromise = waitForNextState(clientA, (s) => s.status === 'finished');
+    expect(await emitWithAck((ack) => clientA.emit('game:move', { move: { type: 'win' } }, ack))).toEqual({
+      ok: true,
+    });
+    const finished = await finishedPromise;
+    expect(finished.participants.find((p) => p.id === created.playerId)?.wins).toBe(1);
+
+    const offerPromise = waitForNextState(clientB, (s) => Boolean(s.rematchOffer));
+    expect(await emitWithAck((ack) => clientA.emit('game:rematch', {}, ack))).toEqual({ ok: true });
+    const offered = await offerPromise;
+    expect(offered.status).toBe('finished');
+    expect(offered.rematchOffer?.fromPlayerId).toBe(created.playerId);
+
+    const rematchPromise = waitForNextState(clientA, (s) => s.status === 'playing');
+    expect(
+      await emitWithAck((ack) => clientB.emit('game:respondRematch', { accept: true }, ack)),
+    ).toEqual({ ok: true });
+    const rematched = await rematchPromise;
+    expect(rematched.result).toBeNull();
+    expect(rematched.rematchOffer).toBeNull();
+  });
 });

@@ -478,4 +478,98 @@ describe('RoomSession & RoomManager', () => {
 
     room.dispose();
   });
+
+  it('tracks series wins, rotates seats on rematch, and resets wins when game changes', () => {
+    const s1 = createMockSocket('s1');
+    const s2 = createMockSocket('s2');
+
+    const room = new RoomSession({
+      code: 'REM123',
+      gameId: 'checkers',
+      turnTimerSec: 0,
+      hostNickname: 'Хост',
+      hostSocket: s1.socket,
+      isPublic: true,
+    });
+    const hostId = room.getHostId();
+    expect(room.getPublicSummary()).toEqual({
+      code: 'REM123',
+      gameId: 'checkers',
+      hostNickname: 'Хост',
+      playerCount: 1,
+      maxPlayers: 2,
+      turnTimerSec: 0,
+      gameConfig: {},
+    });
+
+    const join2 = room.join({ socket: s2.socket, nickname: 'Гість' });
+    if (!join2.ok) throw new Error('Join failed');
+    const guestId = join2.playerId;
+
+    // Room is full (2/2) -> no longer listed in public lobbies
+    expect(room.getPublicSummary()).toBeNull();
+
+    // Cannot rematch from lobby
+    expect(room.rematchGame(hostId).ok).toBe(false);
+
+    expect(room.startGame(hostId)).toEqual({ ok: true });
+    expect(room.getPublicSummary()).toBeNull();
+    const afterStart = room.getStateForParticipant(hostId);
+    expect(afterStart.participants.map((p) => ({ id: p.id, seat: p.seatIndex }))).toEqual([
+      { id: hostId, seat: 0 },
+      { id: guestId, seat: 1 },
+    ]);
+    expect(afterStart.gameView).toMatchObject({ activePlayerId: hostId });
+
+    // Host moves first and wins
+    expect(room.applyMove(hostId, { type: 'win' })).toEqual({ ok: true });
+    expect(room.getStatus()).toBe('finished');
+    const afterWin = room.getStateForParticipant(hostId);
+    expect(afterWin.participants.find((p) => p.id === hostId)?.wins).toBe(1);
+    expect(afterWin.participants.find((p) => p.id === guestId)?.wins).toBe(0);
+
+    // Guest proposes rematch -> status stays finished with active rematchOffer
+    expect(room.rematchGame(guestId)).toEqual({ ok: true });
+    expect(room.getStatus()).toBe('finished');
+    expect(room.getStateForParticipant(hostId).rematchOffer).toEqual({
+      fromPlayerId: guestId,
+      fromNickname: 'Гість',
+      acceptedByIds: [guestId],
+      requiredCount: 2,
+    });
+
+    // Host declines -> rematchOffer cleared, stays finished
+    expect(room.respondRematch(hostId, false)).toEqual({ ok: true });
+    expect(room.getStatus()).toBe('finished');
+    expect(room.getStateForParticipant(hostId).rematchOffer).toBeNull();
+
+    // Host proposes rematch and guest accepts -> rotates seats & starts playing
+    expect(room.rematchGame(hostId)).toEqual({ ok: true });
+    expect(room.respondRematch(guestId, true)).toEqual({ ok: true });
+    expect(room.getStatus()).toBe('playing');
+    const afterRematch = room.getStateForParticipant(hostId);
+    expect(afterRematch.rematchOffer).toBeNull();
+    expect(afterRematch.participants.find((p) => p.id === guestId)?.seatIndex).toBe(0);
+    expect(afterRematch.participants.find((p) => p.id === hostId)?.seatIndex).toBe(1);
+
+    // Guest now moves first and wins via resign or move
+    expect(room.applyMove(guestId, { type: 'win' })).toEqual({ ok: true });
+    const afterSecondWin = room.getStateForParticipant(hostId);
+    expect(afterSecondWin.participants.find((p) => p.id === hostId)?.wins).toBe(1);
+    expect(afterSecondWin.participants.find((p) => p.id === guestId)?.wins).toBe(1);
+
+    // Returning to lobby preserves wins, switching game resets wins
+    expect(room.restartGame(hostId)).toEqual({ ok: true });
+    expect(
+      room.getStateForParticipant(hostId).participants.find((p) => p.id === hostId)?.wins,
+    ).toBe(1);
+
+    expect(room.updateSettings(hostId, { gameId: 'durak', isPublic: false })).toEqual({ ok: true });
+    const afterSwitch = room.getStateForParticipant(hostId);
+    expect(afterSwitch.isPublic).toBe(false);
+    expect(afterSwitch.participants.every((p) => p.wins === 0)).toBe(true);
+    expect(room.getPublicSummary()).toBeNull();
+
+    room.dispose();
+  });
 });

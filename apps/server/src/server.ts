@@ -79,6 +79,14 @@ export async function createServer(
     timestamp: new Date().toISOString(),
   }));
 
+  fastify.get('/rooms/public', async () => ({
+    rooms: roomManager.listPublicRooms(),
+  }));
+
+  fastify.get<{ Params: { code: string } }>('/rooms/:code/status', async (request) => {
+    return roomManager.getRoomStatus(request.params.code);
+  });
+
   const io = new SocketIOServer<ClientToServerEvents, ServerToClientEvents>(fastify.server, {
     cors: { origin: corsOrigin },
   });

@@ -62,6 +62,7 @@ export const RoomCreatePayloadSchema = z.object({
   gameId: GameIdSchema,
   turnTimerSec: TurnTimerOptionSchema,
   gameConfig: z.unknown().optional(),
+  isPublic: z.boolean().optional(),
   sessionToken: SessionTokenSchema.optional(),
 });
 export const RoomCreateSchema = RoomCreatePayloadSchema;
@@ -87,6 +88,15 @@ export type GameStartPayload = z.input<typeof GameStartPayloadSchema>;
 export const GameRestartPayloadSchema = EmptyEventObjectSchema;
 export const GameRestartSchema = GameRestartPayloadSchema;
 export type GameRestartPayload = z.input<typeof GameRestartPayloadSchema>;
+
+export const GameRematchPayloadSchema = EmptyEventObjectSchema;
+export const GameRematchSchema = GameRematchPayloadSchema;
+export type GameRematchPayload = z.input<typeof GameRematchPayloadSchema>;
+
+export const GameRespondRematchPayloadSchema = z.object({
+  accept: z.boolean(),
+});
+export type GameRespondRematchPayload = z.infer<typeof GameRespondRematchPayloadSchema>;
 
 export interface GameMovePayload {
   move: unknown;
@@ -147,6 +157,7 @@ export interface HostUpdateSettingsPayload {
   gameId?: GameId;
   turnTimerSec?: TurnTimerOption;
   gameConfig?: unknown;
+  isPublic?: boolean;
 }
 
 export const HostUpdateSettingsPayloadSchema: z.ZodType<
@@ -157,6 +168,7 @@ export const HostUpdateSettingsPayloadSchema: z.ZodType<
   gameId: GameIdSchema.optional(),
   turnTimerSec: TurnTimerOptionSchema.optional(),
   gameConfig: z.unknown().optional(),
+  isPublic: z.boolean().optional(),
 });
 
 export const GameResignPayloadSchema = EmptyEventObjectSchema;
@@ -241,6 +253,8 @@ export interface ClientToServerEvents {
   'room:leave': (payload: RoomLeavePayload, ack: AckCallback) => void;
   'game:start': (payload: GameStartPayload, ack: AckCallback) => void;
   'game:restart': (payload: GameRestartPayload, ack: AckCallback) => void;
+  'game:rematch': (payload: GameRematchPayload, ack: AckCallback) => void;
+  'game:respondRematch': (payload: GameRespondRematchPayload, ack: AckCallback) => void;
   'game:move': (payload: GameMovePayload, ack: AckCallback) => void;
   'host:togglePause': (payload: HostTogglePausePayload, ack: AckCallback) => void;
   'host:forceSkip': (payload: HostForceSkipPayload, ack: AckCallback) => void;
@@ -276,6 +290,8 @@ export const CLIENT_EVENT_SCHEMAS = {
   'room:leave': RoomLeavePayloadSchema,
   'game:start': GameStartPayloadSchema,
   'game:restart': GameRestartPayloadSchema,
+  'game:rematch': GameRematchPayloadSchema,
+  'game:respondRematch': GameRespondRematchPayloadSchema,
   'game:move': GameMovePayloadSchema,
   'host:togglePause': HostTogglePausePayloadSchema,
   'host:forceSkip': HostForceSkipPayloadSchema,

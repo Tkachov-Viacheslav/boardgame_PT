@@ -3,7 +3,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Clock, SlidersHorizontal, X } from 'lucide-react';
+import { Clock, Globe, SlidersHorizontal, X } from 'lucide-react';
 import {
   DURAK_DECK_SIZES,
   NicknameSchema,
@@ -326,6 +326,7 @@ function CreateRoomDialogCard({ game, onClose }: { game: CatalogGameItem; onClos
   const router = useRouter();
   const [nickname, setNickname] = useState<string>(() => getStoredNickname());
   const [turnTimerSec, setTurnTimerSec] = useState<TurnTimerOption>(60);
+  const [isPublic, setIsPublic] = useState<boolean>(false);
   const [opts, setOpts] = useState<ModeOptionsState>(DEFAULT_MODE_OPTIONS);
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [errorUk, setErrorUk] = useState<string | null>(null);
@@ -333,6 +334,7 @@ function CreateRoomDialogCard({ game, onClose }: { game: CatalogGameItem; onClos
   useEffect(() => {
     setNickname((prev) => prev || getStoredNickname());
     setOpts(DEFAULT_MODE_OPTIONS);
+    setIsPublic(false);
     setErrorUk(null);
     setIsSubmitting(false);
   }, [game.id]);
@@ -352,6 +354,7 @@ function CreateRoomDialogCard({ game, onClose }: { game: CatalogGameItem; onClos
       nickname: parsedNick.data,
       gameId: game.id,
       turnTimerSec,
+      ...(isPublic ? { isPublic: true } : {}),
       ...(gameConfig ? { gameConfig } : {}),
     });
     if (!res.ok) {
@@ -421,6 +424,26 @@ function CreateRoomDialogCard({ game, onClose }: { game: CatalogGameItem; onClos
             ))}
           </div>
         </div>
+
+        <label className="flex cursor-pointer items-center justify-between gap-3 rounded-2xl border border-borderWarm bg-canvas/65 px-3.5 py-2.5">
+          <div className="flex items-center gap-2.5">
+            <Globe className="h-4 w-4 shrink-0 text-olive" />
+            <div>
+              <span className="block text-xs font-semibold text-textPrimary">
+                Відкрита кімната
+              </span>
+              <span className="block text-[11px] text-textMuted">
+                Показувати лобі у списку на головній
+              </span>
+            </div>
+          </div>
+          <input
+            type="checkbox"
+            checked={isPublic}
+            onChange={(e) => setIsPublic(e.target.checked)}
+            className="h-4 w-4 rounded border-borderWarm accent-olive"
+          />
+        </label>
 
         {errorUk && (
           <p className="rounded-xl border border-terracotta/30 bg-terracotta/10 px-3.5 py-2 text-xs font-medium text-terracotta">

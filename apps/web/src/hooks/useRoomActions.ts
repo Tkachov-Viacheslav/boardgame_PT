@@ -10,6 +10,7 @@ import type {
   TurnTimerOption,
 } from '@boardgame/shared';
 import {
+  clearStoredLastRoomCode,
   getStoredSessionToken,
   setStoredNickname,
   setStoredSessionToken,
@@ -27,6 +28,8 @@ export interface RoomActions {
   leaveRoom: () => Promise<void>;
   startGame: () => Promise<AckResponse>;
   restartGame: () => Promise<AckResponse>;
+  rematchGame: () => Promise<AckResponse>;
+  respondRematch: (accept: boolean) => Promise<AckResponse>;
   sendMove: (move: unknown) => Promise<AckResponse>;
   togglePause: () => Promise<AckResponse>;
   forceSkip: () => Promise<AckResponse>;
@@ -40,6 +43,7 @@ export interface RoomActions {
     gameId?: GameId;
     turnTimerSec?: TurnTimerOption;
     gameConfig?: unknown;
+    isPublic?: boolean;
   }) => Promise<AckResponse>;
   resignGame: () => Promise<AckResponse>;
   offerDraw: () => Promise<AckResponse>;
@@ -81,6 +85,7 @@ export function useRoomActions({
     const socket = getRoomSocket();
     onResetSocketJoin();
     clearBufferedRoomState();
+    clearStoredLastRoomCode();
     try {
       if (socket.connected) {
         await withAckTimeout((ack) => socket.emit('room:leave', {}, ack));
@@ -97,6 +102,19 @@ export function useRoomActions({
 
   const restartGame = useCallback(
     () => runAction(() => withAckTimeout((ack) => getRoomSocket().emit('game:restart', {}, ack))),
+    [runAction],
+  );
+
+  const rematchGame = useCallback(
+    () => runAction(() => withAckTimeout((ack) => getRoomSocket().emit('game:rematch', {}, ack))),
+    [runAction],
+  );
+
+  const respondRematch = useCallback(
+    (accept: boolean) =>
+      runAction(() =>
+        withAckTimeout((ack) => getRoomSocket().emit('game:respondRematch', { accept }, ack)),
+      ),
     [runAction],
   );
 
@@ -139,7 +157,12 @@ export function useRoomActions({
   );
 
   const updateSettings = useCallback(
-    (payload: { gameId?: GameId; turnTimerSec?: TurnTimerOption; gameConfig?: unknown }) =>
+    (payload: {
+      gameId?: GameId;
+      turnTimerSec?: TurnTimerOption;
+      gameConfig?: unknown;
+      isPublic?: boolean;
+    }) =>
       runAction(() =>
         withAckTimeout((ack) =>
           getRoomSocket().emit('host:updateSettings', payload, ack),
@@ -257,6 +280,8 @@ export function useRoomActions({
     leaveRoom,
     startGame,
     restartGame,
+    rematchGame,
+    respondRematch,
     sendMove,
     togglePause,
     forceSkip,

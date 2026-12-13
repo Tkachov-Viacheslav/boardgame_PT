@@ -5,6 +5,7 @@ import type {
   NoticeSeverity,
   ParticipantRole,
   PlayerInfo,
+  RematchOfferView,
   RoomStatus,
   RoomTimerView,
   TurnTimerOption,
@@ -15,6 +16,7 @@ import { TurnTimer } from './turn-timer';
 export interface RoomMatchCallbacks {
   emitNotice: (type: NoticeSeverity, messageUk: string) => void;
   onStateChanged: () => void;
+  onMatchFinished?: (result: GameResult) => void;
 }
 
 interface DrawOfferInternal {
@@ -36,6 +38,7 @@ export class RoomMatch {
   private gameState: unknown = null;
   private result: GameResult | null = null;
   private drawOffer: DrawOfferInternal | null = null;
+  private rematchOffer: DrawOfferInternal | null = null;
 
   public constructor(params: {
     plugin: GamePlugin;
@@ -72,6 +75,20 @@ export class RoomMatch {
       acceptedByIds: Array.from(this.drawOffer.acceptedByIds),
       requiredCount: this.drawOffer.requiredCount,
     };
+  }
+
+  public getRematchOfferView(): RematchOfferView | null {
+    if (!this.rematchOffer) return null;
+    return {
+      fromPlayerId: this.rematchOffer.fromPlayerId,
+      fromNickname: this.rematchOffer.fromNickname,
+      acceptedByIds: Array.from(this.rematchOffer.acceptedByIds),
+      requiredCount: this.rematchOffer.requiredCount,
+    };
+  }
+
+  public clearRematchOffer(): void {
+    this.rematchOffer = null;
   }
 
   public updateSettings(params: {
@@ -125,6 +142,7 @@ export class RoomMatch {
     this.status = 'playing';
     this.isPaused = false;
     this.drawOffer = null;
+    this.rematchOffer = null;
     this.applyState(this.plugin.createInitialState(players, this.gameConfig));
     return okResult();
   }
@@ -161,10 +179,109 @@ export class RoomMatch {
     this.status = 'lobby';
     this.isPaused = false;
     this.drawOffer = null;
+    this.rematchOffer = null;
     this.gameState = null;
     this.result = null;
     this.turnTimer.stop();
     this.callbacks.emitNotice('info', 'Кімнату повернуто до лобі');
+    return okResult();
+  }
+
+  public offerRematch(
+    playerId: string,
+    nickname: string,
+    seatedCount: number,
+  ): { result: RoomActionResult; readyToStart: boolean } {
+    if (this.status !== 'finished') {
+      return {
+        result: errorResult('INVALID_STATE', 'Реванш доступний лише після завершення партії'),
+        readyToStart: false,
+      };
+    }
+    const minPlayers = this.plugin.getMinPlayers
+      ? this.plugin.getMinPlayers(this.gameConfig)
+      : this.plugin.meta.minPlayers;
+    const { maxPlayers } = this.plugin.meta;
+    if (seatedCount < minPlayers || seatedCount > maxPlayers) {
+      return {
+        result: errorResult(
+          'INVALID_PLAYER_COUNT',
+          `Для старту потрібно від ${minPlayers} до ${maxPlayers} гравців`,
+        ),
+        readyToStart: false,
+      };
+    }
+    if (this.rematchOffer) {
+      return {
+        result: errorResult('REMATCH_ALREADY_OFFERED', 'Пропозиція реваншу вже активна'),
+        readyToStart: false,
+      };
+    }
+    if (seatedCount <= 1) {
+      return { result: okResult(), readyToStart: true };
+    }
+    this.rematchOffer = {
+      fromPlayerId: playerId,
+      fromNickname: nickname,
+      acceptedByIds: new Set([playerId]),
+      requiredCount: seatedCount,
+    };
+    this.callbacks.emitNotice('info', `${nickname} пропонує реванш`);
+    return { result: okResult(), readyToStart: false };
+  }
+
+  public respondRematch(
+    playerId: string,
+    nickname: string,
+    accept: boolean,
+  ): { result: RoomActionResult; readyToStart: boolean } {
+    if (this.status !== 'finished' || !this.rematchOffer) {
+      return {
+        result: errorResult('NO_REMATCH_OFFER', 'Немає активної пропозиції реваншу'),
+        readyToStart: false,
+      };
+    }
+    if (!accept) {
+      const wasAuthor = this.rematchOffer.fromPlayerId === playerId;
+      this.rematchOffer = null;
+      this.callbacks.emitNotice(
+        'info',
+        wasAuthor ? `${nickname} скасував пропозицію реваншу` : `${nickname} відхилив реванш`,
+      );
+      return { result: okResult(), readyToStart: false };
+    }
+
+    this.rematchOffer.acceptedByIds.add(playerId);
+    if (this.rematchOffer.acceptedByIds.size >= this.rematchOffer.requiredCount) {
+      this.rematchOffer = null;
+      return { result: okResult(), readyToStart: true };
+    }
+    this.callbacks.emitNotice('info', `${nickname} погодився на реванш`);
+    return { result: okResult(), readyToStart: false };
+  }
+
+  public rematch(players: PlayerInfo[]): RoomActionResult {
+    if (this.status !== 'finished') {
+      return errorResult('INVALID_STATE', 'Реванш доступний лише після завершення партії');
+    }
+    const minPlayers = this.plugin.getMinPlayers
+      ? this.plugin.getMinPlayers(this.gameConfig)
+      : this.plugin.meta.minPlayers;
+    const { maxPlayers } = this.plugin.meta;
+    if (players.length < minPlayers || players.length > maxPlayers) {
+      return errorResult(
+        'INVALID_PLAYER_COUNT',
+        `Для старту потрібно від ${minPlayers} до ${maxPlayers} гравців`,
+      );
+    }
+
+    this.status = 'playing';
+    this.isPaused = false;
+    this.drawOffer = null;
+    this.rematchOffer = null;
+    this.result = null;
+    this.applyState(this.plugin.createInitialState(players, this.gameConfig));
+    this.callbacks.emitNotice('info', 'Реванш! Починаємо нову партію');
     return okResult();
   }
 
@@ -223,6 +340,7 @@ export class RoomMatch {
       this.result = opponent
         ? { status: 'win', winnerId: opponent.id, loserId: playerId, reasonUk }
         : { status: 'win', loserId: playerId, reasonUk };
+      this.callbacks.onMatchFinished?.(this.result);
       this.callbacks.emitNotice('warning', reasonUk);
       return okResult();
     }
@@ -271,6 +389,7 @@ export class RoomMatch {
       this.drawOffer = null;
       this.turnTimer.stop();
       this.result = { status: 'draw', reasonUk };
+      this.callbacks.onMatchFinished?.(this.result);
       this.callbacks.emitNotice('info', reasonUk);
       return okResult();
     }
@@ -311,6 +430,7 @@ export class RoomMatch {
       this.isPaused = false;
       this.drawOffer = null;
       this.turnTimer.stop();
+      this.callbacks.onMatchFinished?.(this.result);
       return;
     }
     if (this.status === 'playing' && this.turnTimerSec > 0) {

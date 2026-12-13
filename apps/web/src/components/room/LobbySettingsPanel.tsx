@@ -10,7 +10,7 @@ import {
   type SmishnoEndMode,
   type TurnTimerOption,
 } from '@boardgame/shared';
-import { ChevronDown, Clock, SlidersHorizontal } from 'lucide-react';
+import { ChevronDown, Clock, Globe, Lock, SlidersHorizontal } from 'lucide-react';
 import { AdaptiveImage } from '@/components/ui/AdaptiveImage';
 import { cn } from '@/lib/cn';
 import {
@@ -24,10 +24,12 @@ export interface LobbySettingsPanelProps {
   gameId: GameId;
   turnTimerSec: TurnTimerOption;
   gameConfig: unknown;
+  isPublic?: boolean;
   onUpdateSettings: (payload: {
     gameId?: GameId;
     turnTimerSec?: TurnTimerOption;
     gameConfig?: unknown;
+    isPublic?: boolean;
   }) => void;
 }
 
@@ -304,6 +306,7 @@ export function LobbySettingsPanel({
   gameId,
   turnTimerSec,
   gameConfig,
+  isPublic = false,
   onUpdateSettings,
 }: LobbySettingsPanelProps): JSX.Element {
   const modeChips = GameModeChips({
@@ -340,6 +343,23 @@ export function LobbySettingsPanel({
             onClick={() => onUpdateSettings({ turnTimerSec: option })}
           />
         ))}
+      </div>
+
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-borderWarm/70 pt-2.5">
+        <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-textMuted">
+          {isPublic ? (
+            <Globe className="h-3.5 w-3.5 text-olive" />
+          ) : (
+            <Lock className="h-3.5 w-3.5" />
+          )}
+          {isPublic ? 'Відкрита кімната (видна на головній)' : 'Приватна кімната (лише за кодом)'}
+        </span>
+        <OptionChip
+          active={isPublic}
+          tone="olive"
+          label={isPublic ? 'Відкрита' : 'Зробити відкритою'}
+          onClick={() => onUpdateSettings({ isPublic: !isPublic })}
+        />
       </div>
     </div>
   );

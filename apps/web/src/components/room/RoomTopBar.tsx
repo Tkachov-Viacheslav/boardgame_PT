@@ -10,6 +10,7 @@ import {
   Crown,
   Hand,
   Pause,
+  Play,
   Settings,
   Users,
   Volume2,
@@ -30,6 +31,37 @@ export interface RoomTopBarProps {
   onOpenDrawer: () => void;
   onLeaveRoom: () => void;
   onCopiedCode: () => void;
+  onTogglePause?: () => void;
+}
+
+function TimerPauseButton({
+  isPaused,
+  onToggle,
+}: {
+  isPaused: boolean;
+  onToggle: () => void;
+}): JSX.Element {
+  const label = isPaused ? 'Продовжити гру' : 'Поставити на паузу';
+  return (
+    <button
+      type="button"
+      onClick={onToggle}
+      aria-label={label}
+      title={label}
+      className={cn(
+        'inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border transition',
+        isPaused
+          ? 'border-olive bg-olive text-surface shadow-sm hover:bg-[#496043]'
+          : 'border-borderWarm bg-surface text-textPrimary hover:bg-table',
+      )}
+    >
+      {isPaused ? (
+        <Play className="h-4 w-4" />
+      ) : (
+        <Pause className="h-4 w-4 text-terracotta" />
+      )}
+    </button>
+  );
 }
 
 function RoomTimerBadge({ roomState }: { roomState: RoomStateView }): JSX.Element {
@@ -107,11 +139,17 @@ export function RoomTopBar({
   onOpenDrawer,
   onLeaveRoom,
   onCopiedCode,
+  onTogglePause,
 }: RoomTopBarProps): JSX.Element {
   const [copied, setCopied] = useState<boolean>(false);
   const gameTitle = CATALOG_GAMES[roomState.gameId].titleUk;
   const modeBadges = getRoomModeBadgesUk(roomState.gameId, roomState.gameConfig);
   const isSpectator = roomState.me.role === 'spectator';
+  const canTogglePause =
+    Boolean(onTogglePause) &&
+    roomState.me.isHost &&
+    roomState.status === 'playing' &&
+    roomState.turnTimerSec > 0;
   const meWantsNextGame = Boolean(
     roomState.participants.find((p) => p.id === roomState.me.id)?.wantsNextGame,
   );
@@ -168,7 +206,12 @@ export function RoomTopBar({
         )}
       </div>
 
-      <RoomTimerBadge roomState={roomState} />
+      <div className="flex shrink-0 items-center gap-1.5">
+        <RoomTimerBadge roomState={roomState} />
+        {canTogglePause && onTogglePause && (
+          <TimerPauseButton isPaused={roomState.isPaused} onToggle={onTogglePause} />
+        )}
+      </div>
 
       <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
         {isSpectator && (

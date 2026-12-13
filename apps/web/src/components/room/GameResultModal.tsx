@@ -2,8 +2,8 @@
 
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Eye, Hand, Undo2 } from 'lucide-react';
-import type { RoomStateView } from '@boardgame/shared';
+import { Check, Eye, Hand, RotateCcw, Trophy, Undo2, X } from 'lucide-react';
+import type { RematchOfferView, RoomStateView } from '@boardgame/shared';
 import { AdaptiveImage } from '@/components/ui/AdaptiveImage';
 import { AvatarBadge } from '@/components/ui/AvatarBadge';
 import { cn } from '@/lib/cn';
@@ -245,15 +245,81 @@ const OUTCOME_HEADINGS: Record<ViewerOutcome, string> = {
   draw: 'Нічия!',
 };
 
+function RematchOfferBox({
+  offer,
+  myId,
+  isPlayer,
+  onRespondRematch,
+}: {
+  offer: RematchOfferView;
+  myId: string;
+  isPlayer: boolean;
+  onRespondRematch?: (accept: boolean) => void;
+}): JSX.Element {
+  const alreadyAccepted = offer.acceptedByIds.includes(myId);
+
+  return (
+    <div className="mt-4 rounded-2xl border border-olive/35 bg-felt/75 px-3.5 py-3 text-left">
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-xs font-semibold text-textPrimary">
+          {offer.fromNickname} пропонує реванш
+        </span>
+        <span className="rounded-md bg-surface px-2 py-0.5 font-mono text-[11px] font-bold text-olive">
+          {offer.acceptedByIds.length}/{offer.requiredCount}
+        </span>
+      </div>
+      {isPlayer && onRespondRematch && (
+        <div className="mt-2.5 flex gap-2">
+          {!alreadyAccepted ? (
+            <>
+              <button
+                type="button"
+                onClick={() => onRespondRematch(true)}
+                className="inline-flex flex-1 items-center justify-center gap-1 rounded-xl bg-olive py-2 text-xs font-semibold text-surface transition hover:bg-[#496043]"
+              >
+                <Check className="h-3.5 w-3.5" />
+                Прийняти
+              </button>
+              <button
+                type="button"
+                onClick={() => onRespondRematch(false)}
+                className="inline-flex flex-1 items-center justify-center gap-1 rounded-xl border border-borderWarm bg-surface py-2 text-xs font-semibold text-textPrimary transition hover:bg-table"
+              >
+                <X className="h-3.5 w-3.5" />
+                Відхилити
+              </button>
+            </>
+          ) : (
+            <div className="flex w-full items-center justify-between gap-2">
+              <span className="text-xs text-textMuted">Очікуємо згоди інших гравців…</span>
+              <button
+                type="button"
+                onClick={() => onRespondRematch(false)}
+                className="rounded-lg border border-borderWarm bg-surface px-2.5 py-1 text-[11px] font-semibold text-textPrimary transition hover:bg-table"
+              >
+                Скасувати
+              </button>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export interface GameResultModalProps {
   roomState: RoomStateView;
   onRestartGame: () => void;
+  onRematchGame?: () => void;
+  onRespondRematch?: (accept: boolean) => void;
   onToggleNextGameQueue: () => void;
 }
 
 export function GameResultModal({
   roomState,
   onRestartGame,
+  onRematchGame,
+  onRespondRematch,
   onToggleNextGameQueue,
 }: GameResultModalProps): JSX.Element | null {
   const [inspectingTable, setInspectingTable] = useState<boolean>(false);
@@ -274,9 +340,22 @@ export function GameResultModal({
     ? roomState.participants.find((p) => p.id === result.winnerId)
     : undefined;
   const isSpectator = roomState.me.role === 'spectator';
+  const isPlayer = roomState.me.role === 'player';
+  const seatedCount = roomState.participants.filter((p) => p.role === 'player').length;
+  const rematchOffer = roomState.rematchOffer ?? null;
+  const canOfferRematch = isPlayer && !rematchOffer && Boolean(onRematchGame);
+  const canAcceptRematch =
+    isPlayer &&
+    Boolean(rematchOffer) &&
+    !rematchOffer?.acceptedByIds.includes(roomState.me.id) &&
+    Boolean(onRespondRematch);
   const meWantsNextGame = Boolean(
     roomState.participants.find((p) => p.id === roomState.me.id)?.wantsNextGame,
   );
+  const seriesLeaders = [...roomState.participants]
+    .filter((p) => p.role === 'player' || (p.wins ?? 0) > 0)
+    .sort((a, b) => (b.wins ?? 0) - (a.wins ?? 0));
+  const hasSeriesWins = seriesLeaders.some((p) => (p.wins ?? 0) > 0);
 
   if (inspectingTable) {
     return (
@@ -288,6 +367,26 @@ export function GameResultModal({
         >
           Підсумки партії
         </button>
+        {canAcceptRematch && (
+          <button
+            type="button"
+            onClick={() => onRespondRematch?.(true)}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-olive px-3.5 py-2 text-xs font-semibold text-surface transition hover:bg-[#496043]"
+          >
+            <Check className="h-3.5 w-3.5" />
+            Прийняти реванш
+          </button>
+        )}
+        {canOfferRematch && (
+          <button
+            type="button"
+            onClick={onRematchGame}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-olive px-3.5 py-2 text-xs font-semibold text-surface transition hover:bg-[#496043]"
+          >
+            <RotateCcw className="h-3.5 w-3.5" />
+            {seatedCount <= 1 ? 'Реванш' : 'Запропонувати реванш'}
+          </button>
+        )}
         {roomState.me.isHost && (
           <button
             type="button"
@@ -351,6 +450,37 @@ export function GameResultModal({
             {result.reasonUk}
           </p>
 
+          {hasSeriesWins && (
+            <div className="mt-4 rounded-2xl border border-borderWarm bg-canvas/75 px-3.5 py-2.5 text-left">
+              <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-textMuted">
+                <Trophy className="h-3.5 w-3.5 text-[#C78D24]" />
+                <span>Рахунок серії</span>
+              </div>
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {seriesLeaders.map((p) => (
+                  <span
+                    key={p.id}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-borderWarm bg-surface px-2.5 py-1 text-xs font-semibold text-textPrimary"
+                  >
+                    <span className="max-w-[110px] truncate">{p.nickname}</span>
+                    <span className="rounded-md bg-[#F5E8D0] px-1.5 py-0.5 font-mono text-[11px] font-bold text-[#8E652B]">
+                      {p.wins ?? 0}
+                    </span>
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {rematchOffer && (
+            <RematchOfferBox
+              offer={rematchOffer}
+              myId={roomState.me.id}
+              isPlayer={isPlayer}
+              onRespondRematch={onRespondRematch}
+            />
+          )}
+
           {isSpectator && (
             <button
               type="button"
@@ -368,26 +498,39 @@ export function GameResultModal({
             </button>
           )}
 
-          <div className="mt-6 flex flex-col gap-2.5 sm:flex-row">
-            <button
-              type="button"
-              onClick={() => setInspectingTable(true)}
-              className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl border border-borderWarm bg-canvas py-3 text-sm font-semibold text-textPrimary transition hover:bg-table"
-            >
-              <Eye className="h-4 w-4 text-textMuted" />
-              Переглянути стіл
-            </button>
-
-            {roomState.me.isHost && (
+          <div className="mt-6 flex flex-col gap-2.5">
+            {canOfferRematch && (
               <button
                 type="button"
-                onClick={onRestartGame}
-                className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-terracotta py-3 text-sm font-semibold text-surface shadow-[0_4px_14px_rgba(196,93,62,0.28)] transition hover:bg-[#B14F32]"
+                onClick={onRematchGame}
+                className="inline-flex w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-olive py-3 text-sm font-semibold text-surface shadow-[0_4px_14px_rgba(86,112,79,0.28)] transition hover:bg-[#496043]"
               >
-                <Undo2 className="h-4 w-4" />
-                У лобі
+                <RotateCcw className="h-4 w-4 shrink-0" />
+                {seatedCount <= 1 ? 'Реванш' : 'Запропонувати реванш'}
               </button>
             )}
+
+            <div className="flex gap-2.5">
+              <button
+                type="button"
+                onClick={() => setInspectingTable(true)}
+                className="inline-flex flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-borderWarm bg-canvas px-3 py-3 text-sm font-semibold text-textPrimary transition hover:bg-table"
+              >
+                <Eye className="h-4 w-4 shrink-0 text-textMuted" />
+                Переглянути стіл
+              </button>
+
+              {roomState.me.isHost && (
+                <button
+                  type="button"
+                  onClick={onRestartGame}
+                  className="inline-flex flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-terracotta px-3 py-3 text-sm font-semibold text-surface shadow-[0_4px_14px_rgba(196,93,62,0.28)] transition hover:bg-[#B14F32]"
+                >
+                  <Undo2 className="h-4 w-4 shrink-0" />
+                  У лобі
+                </button>
+              )}
+            </div>
           </div>
 
           {!roomState.me.isHost && (
