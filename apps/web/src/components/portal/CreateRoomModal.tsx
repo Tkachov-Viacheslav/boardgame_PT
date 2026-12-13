@@ -18,6 +18,8 @@ import {
   type SmishnoMode,
   type TurnTimerOption,
 } from '@boardgame/shared';
+import { useAuth } from '@/components/auth/AuthProvider';
+import { ProfileNicknameField } from '@/components/auth/ProfileNicknameField';
 import { cn } from '@/lib/cn';
 import { CATALOG_GAMES, formatTurnTimerLabel, type CatalogGameItem } from '@/lib/gameCatalog';
 import { getStoredNickname } from '@/lib/session';
@@ -324,7 +326,10 @@ function buildGameConfig(gameId: GameId, o: ModeOptionsState): Record<string, un
 
 function CreateRoomDialogCard({ game, onClose }: { game: CatalogGameItem; onClose: () => void }): JSX.Element {
   const router = useRouter();
-  const [nickname, setNickname] = useState<string>(() => getStoredNickname());
+  const { profile } = useAuth();
+  const [nickname, setNickname] = useState<string>(
+    () => profile?.displayName ?? getStoredNickname(),
+  );
   const [turnTimerSec, setTurnTimerSec] = useState<TurnTimerOption>(60);
   const [isPublic, setIsPublic] = useState<boolean>(false);
   const [opts, setOpts] = useState<ModeOptionsState>(DEFAULT_MODE_OPTIONS);
@@ -332,12 +337,12 @@ function CreateRoomDialogCard({ game, onClose }: { game: CatalogGameItem; onClos
   const [errorUk, setErrorUk] = useState<string | null>(null);
 
   useEffect(() => {
-    setNickname((prev) => prev || getStoredNickname());
+    setNickname(profile?.displayName ?? getStoredNickname());
     setOpts(DEFAULT_MODE_OPTIONS);
     setIsPublic(false);
     setErrorUk(null);
     setIsSubmitting(false);
-  }, [game.id]);
+  }, [game.id, profile?.displayName]);
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>): Promise<void> => {
     e.preventDefault();
@@ -395,21 +400,14 @@ function CreateRoomDialogCard({ game, onClose }: { game: CatalogGameItem; onClos
       </div>
 
       <form onSubmit={(e) => void handleSubmit(e)} className="mt-5 space-y-4">
-        <div>
-          <label htmlFor="creator-nickname" className="block text-xs font-semibold uppercase tracking-wide text-textMuted">
-            Ваш нікнейм за столом
-          </label>
-          <input
-            id="creator-nickname"
-            type="text"
-            autoFocus
-            maxLength={24}
-            value={nickname}
-            onChange={(e) => setNickname(e.target.value)}
-            placeholder="Наприклад, Олена"
-            className="mt-1.5 h-11 w-full rounded-xl border border-borderWarm bg-surface px-3.5 text-sm font-medium text-textPrimary placeholder:text-textMuted/70 focus:border-terracotta"
-          />
-        </div>
+        <ProfileNicknameField
+          id="creator-nickname"
+          label="Ваш нікнейм за столом"
+          placeholder="Наприклад, Олена"
+          nickname={nickname}
+          profile={profile}
+          onChange={setNickname}
+        />
 
         <GameModeSelectors gameId={game.id} opts={opts} onPatch={(p) => setOpts((prev) => ({ ...prev, ...p }))} />
 

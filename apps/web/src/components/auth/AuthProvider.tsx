@@ -11,7 +11,7 @@ import {
 } from 'react';
 import type { Session, User } from '@supabase/supabase-js';
 import type { GameId } from '@boardgame/shared';
-import { getStoredNickname, setStoredNickname } from '@/lib/session';
+import { setStoredNickname } from '@/lib/session';
 import {
   getSupabaseBrowserClient,
   isSupabaseConfigured,
@@ -156,9 +156,7 @@ export function AuthProvider({ children }: { children: ReactNode }): JSX.Element
       }
 
       setProfile(resolvedProfile);
-      if (!getStoredNickname()) {
-        setStoredNickname(resolvedProfile.displayName);
-      }
+      setStoredNickname(resolvedProfile.displayName);
       setIsLoading(false);
       await loadStatsForUser(session.user.id);
     },

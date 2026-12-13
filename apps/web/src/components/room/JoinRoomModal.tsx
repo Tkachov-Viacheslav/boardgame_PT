@@ -1,9 +1,11 @@
 'use client';
 
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { Eye, Gamepad2 } from 'lucide-react';
 import { NicknameSchema, type ParticipantRole } from '@boardgame/shared';
+import { useAuth } from '@/components/auth/AuthProvider';
+import { ProfileNicknameField } from '@/components/auth/ProfileNicknameField';
 import { cn } from '@/lib/cn';
 import { getStoredNickname } from '@/lib/session';
 
@@ -20,9 +22,18 @@ export function JoinRoomModal({
   serverErrorUk,
   onSubmit,
 }: JoinRoomModalProps): JSX.Element {
-  const [nickname, setNickname] = useState<string>(() => getStoredNickname());
+  const { profile } = useAuth();
+  const [nickname, setNickname] = useState<string>(
+    () => profile?.displayName ?? getStoredNickname(),
+  );
   const [role, setRole] = useState<ParticipantRole>('player');
   const [localErrorUk, setLocalErrorUk] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (profile?.displayName) {
+      setNickname(profile.displayName);
+    }
+  }, [profile?.displayName]);
 
   const handleFormSubmit = async (e: FormEvent<HTMLFormElement>): Promise<void> => {
     e.preventDefault();
@@ -60,24 +71,14 @@ export function JoinRoomModal({
         </p>
 
         <form onSubmit={(e) => void handleFormSubmit(e)} className="mt-5 space-y-4">
-          <div>
-            <label
-              htmlFor="join-nickname"
-              className="block text-xs font-semibold uppercase tracking-wide text-textMuted"
-            >
-              Ваш нікнейм
-            </label>
-            <input
-              id="join-nickname"
-              type="text"
-              autoFocus
-              maxLength={24}
-              value={nickname}
-              onChange={(e) => setNickname(e.target.value)}
-              placeholder="Наприклад, Тарас"
-              className="mt-1.5 h-11 w-full rounded-xl border border-borderWarm bg-surface px-3.5 text-sm font-medium text-textPrimary placeholder:text-textMuted/70 focus:border-terracotta"
-            />
-          </div>
+          <ProfileNicknameField
+            id="join-nickname"
+            label="Ваш нікнейм"
+            placeholder="Наприклад, Тарас"
+            nickname={nickname}
+            profile={profile}
+            onChange={setNickname}
+          />
 
           <div>
             <span className="block text-xs font-semibold uppercase tracking-wide text-textMuted">
