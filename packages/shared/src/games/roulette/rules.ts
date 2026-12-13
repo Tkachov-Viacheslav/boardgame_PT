@@ -19,8 +19,8 @@ export function getRouletteColor(number: number): RouletteSpin['color'] {
 }
 
 export function createInitialRouletteState(players: PlayerInfo[]): RouletteState {
-  if (players.length < 2 || players.length > 8) {
-    throw new Error('Для рулетки потрібно від 2 до 8 гравців');
+  if (players.length < 1 || players.length > 8) {
+    throw new Error('Для рулетки потрібно від 1 до 8 гравців');
   }
   const roulettePlayers: RoulettePlayer[] = players.map((player) => ({
     ...player,
@@ -128,14 +128,14 @@ function settleRound(state: RouletteState): RouletteState {
   const spin: RouletteSpin = { round: state.round, number, color: getRouletteColor(number), bets: settled.bets };
   const history = [...state.history, spin].slice(-ROULETTE_ROUNDS);
   const solventPlayers = settled.players.filter((player) => !player.isRemoved && player.chips > 0);
-  const finished = state.round >= ROULETTE_ROUNDS || solventPlayers.length <= 1;
+  const finished = state.round >= ROULETTE_ROUNDS || (state.players.length > 1 && solventPlayers.length <= 1);
   const result = finished ? buildTournamentResult(settled.players) : null;
   const nextRound = state.round + 1;
   return {
     ...state,
     players: settled.players,
     round: finished ? state.round : nextRound,
-    activePlayerId: finished ? null : solventPlayers[0]?.id ?? null,
+    activePlayerId: finished ? null : solventPlayers[0]?.id ?? (state.players.length === 1 ? state.players[0]?.id ?? null : null),
     bets: [],
     actedPlayerIds: [],
     history,

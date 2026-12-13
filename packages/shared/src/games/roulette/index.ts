@@ -20,7 +20,7 @@ export const ROULETTE_META: GameMeta = {
   id: 'roulette',
   titleUk: 'Рулетка',
   descriptionUk: 'Європейська рулетка з віртуальними фішками — без реальних ставок',
-  minPlayers: 2,
+  minPlayers: 1,
   maxPlayers: 8,
 };
 
