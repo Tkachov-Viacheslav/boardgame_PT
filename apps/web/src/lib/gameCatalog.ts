@@ -10,19 +10,6 @@ export interface CatalogGameItem {
   rulesHighlightsUk: readonly string[];
 }
 
-export const CATALOG_GAME_ORDER: readonly GameId[] = [
-  'checkers',
-  'chess',
-  'battleship',
-  'backgammon',
-  'domino',
-  'memory',
-  'durak',
-  'uno',
-  'roulette',
-  'smishno',
-];
-
 export const GAME_ICON_SRC: Record<GameId, string> = {
   checkers: '/games/checkers.webp',
   durak: '/games/durak.webp',
@@ -177,6 +164,20 @@ export const CATALOG_GAMES: Record<GameId, CatalogGameItem> = {
     ],
   },
 };
+
+function compareCatalogGames(a: CatalogGameItem, b: CatalogGameItem): number {
+  if (a.minPlayers !== b.minPlayers) {
+    return a.minPlayers - b.minPlayers;
+  }
+  if (a.maxPlayers !== b.maxPlayers) {
+    return a.maxPlayers - b.maxPlayers;
+  }
+  return a.titleUk.localeCompare(b.titleUk, 'uk');
+}
+
+export const CATALOG_GAME_ORDER: readonly GameId[] = Object.values(CATALOG_GAMES)
+  .sort(compareCatalogGames)
+  .map((game) => game.id);
 
 export function formatTurnTimerLabel(sec: TurnTimerOption): string {
   return sec === 0 ? 'Без ліміту' : `${sec} с`;
