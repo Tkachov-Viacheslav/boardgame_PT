@@ -3,6 +3,7 @@ import type { PlayerInfo } from '../../types';
 import {
   ROULETTE_ROUNDS,
   ROULETTE_STARTING_CHIPS,
+  RouletteConfigSchema,
   roulettePlugin,
   type RouletteState,
 } from './index';
@@ -49,9 +50,9 @@ describe('roulettePlugin', () => {
 
     expect(state.round).toBe(2);
     expect(state.activePlayerId).toBe('p1');
-    expect(state.players[0]?.chips).toBe(1350);
+    expect(state.players[0]?.chips).toBe(1020);
     expect(state.history[0]).toMatchObject({ number: 0, color: 'green' });
-    expect(state.history[0]?.bets[0]).toMatchObject({ won: true, payout: 360 });
+    expect(state.history[0]?.bets[0]).toMatchObject({ won: true, payout: 30 });
   });
 
   it('treats zero as a loss for even-money bets and advances on timeout', () => {
@@ -70,13 +71,43 @@ describe('roulettePlugin', () => {
     let lowState = roulettePlugin.createInitialState(players(), {});
     lowState = roulettePlugin.applyMove(lowState, 'p1', { type: 'bet', kind: 'parity', choice: 'low', stake: 10 });
     lowState = roulettePlugin.applyMove(lowState, 'p2', { type: 'skip' });
-    expect(lowState.history[0]).toMatchObject({ number: 17, bets: [{ won: true, payout: 20 }] });
+    expect(lowState.history[0]).toMatchObject({ number: 17, bets: [{ won: true, payout: 15 }] });
 
     random.mockReturnValue(19.1 / 37);
     let highState = roulettePlugin.createInitialState(players(), {});
     highState = roulettePlugin.applyMove(highState, 'p1', { type: 'bet', kind: 'parity', choice: 'high', stake: 10 });
     highState = roulettePlugin.applyMove(highState, 'p2', { type: 'skip' });
-    expect(highState.history[0]).toMatchObject({ number: 19, bets: [{ won: true, payout: 20 }] });
+    expect(highState.history[0]).toMatchObject({ number: 19, bets: [{ won: true, payout: 15 }] });
+  });
+
+  it('pays winning colors at 1.5x and dozens or columns at 2x', () => {
+    vi.spyOn(Math, 'random').mockReturnValue(3.1 / 37);
+    let state = roulettePlugin.createInitialState(players(), {});
+    state = roulettePlugin.applyMove(state, 'p1', { type: 'bet', kind: 'color', choice: 'red', stake: 10 });
+    state = roulettePlugin.applyMove(state, 'p2', { type: 'skip' });
+    expect(state.history[0]?.bets[0]).toMatchObject({ won: true, payout: 15 });
+
+    state = roulettePlugin.createInitialState(players(), {});
+    state = roulettePlugin.applyMove(state, 'p1', { type: 'bet', kind: 'column', choice: 1, stake: 10 });
+    state = roulettePlugin.applyMove(state, 'p2', { type: 'bet', kind: 'dozen', choice: 1, stake: 10 });
+    expect(state.history[0]?.bets).toMatchObject([
+      { won: true, payout: 20 },
+      { won: true, payout: 20 },
+    ]);
+
+    state = roulettePlugin.createInitialState(players(), {});
+    state = roulettePlugin.applyMove(state, 'p1', { type: 'bet', kind: 'color', choice: 'red', stake: 25 });
+    state = roulettePlugin.applyMove(state, 'p2', { type: 'skip' });
+    expect(state.history[0]?.bets[0]?.payout).toBe(38);
+    expect(Number.isInteger(state.players[0]?.chips)).toBe(true);
+  });
+
+  it('validates and applies a configurable round count', () => {
+    expect(RouletteConfigSchema.safeParse({ rounds: 2 }).success).toBe(true);
+    expect(RouletteConfigSchema.safeParse({ rounds: 50 }).success).toBe(true);
+    expect(RouletteConfigSchema.safeParse({ rounds: 1 }).success).toBe(false);
+    expect(RouletteConfigSchema.safeParse({ rounds: 51 }).success).toBe(false);
+    expect(roulettePlugin.createInitialState(players(1), { rounds: 5 }).totalRounds).toBe(5);
   });
 
   it('finishes after ten rounds and resolves a tie in chip totals', () => {
@@ -103,6 +134,15 @@ describe('roulettePlugin', () => {
     }
     expect(state.history).toHaveLength(ROULETTE_ROUNDS);
     expect(state.result?.winnerId).toBe('p1');
+  });
+
+  it('ends a solo game as a loss as soon as the player loses the last chips', () => {
+    vi.spyOn(Math, 'random').mockReturnValue(2.5 / 37);
+    let state = roulettePlugin.createInitialState(players(1), { rounds: 20 });
+    state = roulettePlugin.applyMove(state, 'p1', { type: 'bet', kind: 'color', choice: 'red', stake: 1000 });
+    expect(state.players[0]?.chips).toBe(0);
+    expect(state.result).toMatchObject({ status: 'win', loserId: 'p1' });
+    expect(state.result?.reasonUk).toContain('фішки закінчилися');
   });
 
   it('keeps hidden player controls out of the spectator view', () => {

@@ -37,6 +37,8 @@ interface ModeOptionsState {
   sevenZero: boolean;
   drawUntilPlayable: boolean;
   jumpIn: boolean;
+  rouletteRounds: number;
+  customRouletteRounds: boolean;
 }
 
 const DEFAULT_MODE_OPTIONS: ModeOptionsState = {
@@ -52,6 +54,8 @@ const DEFAULT_MODE_OPTIONS: ModeOptionsState = {
   sevenZero: false,
   drawUntilPlayable: false,
   jumpIn: false,
+  rouletteRounds: 10,
+  customRouletteRounds: false,
 };
 
 function ModeChip({
@@ -208,6 +212,26 @@ function GameModeSelectors({
       </div>
     );
   }
+  if (gameId === 'roulette') {
+    return (
+      <div>
+        <span className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-textMuted">
+          <SlidersHorizontal className="h-3.5 w-3.5" />
+          Кількість раундів
+        </span>
+        <div className="mt-2 flex flex-wrap gap-2">
+          {[5, 10, 20].map((rounds) => <ModeChip key={rounds} active={!opts.customRouletteRounds && opts.rouletteRounds === rounds} label={`${rounds} раундів`} onClick={() => onPatch({ rouletteRounds: rounds, customRouletteRounds: false })} />)}
+          <ModeChip active={opts.customRouletteRounds} label="Своя кількість" onClick={() => onPatch({ customRouletteRounds: true })} />
+        </div>
+        {opts.customRouletteRounds && (
+          <label className="mt-3 block text-xs font-semibold text-textMuted">
+            Введіть від 2 до 50 раундів
+            <input type="number" min={2} max={50} step={1} value={Number.isFinite(opts.rouletteRounds) ? opts.rouletteRounds : ''} onChange={(event) => onPatch({ rouletteRounds: event.currentTarget.valueAsNumber })} className="mt-1 h-10 w-full rounded-xl border border-borderWarm bg-surface px-3 text-sm text-textPrimary" />
+          </label>
+        )}
+      </div>
+    );
+  }
   return null;
 }
 
@@ -232,6 +256,7 @@ function buildGameConfig(gameId: GameId, o: ModeOptionsState): Record<string, un
       jumpIn: o.jumpIn,
     };
   }
+  if (gameId === 'roulette') return { rounds: o.rouletteRounds };
   return undefined;
 }
 
@@ -256,6 +281,10 @@ function CreateRoomDialogCard({ game, onClose }: { game: CatalogGameItem; onClos
     const parsedNick = NicknameSchema.safeParse(nickname);
     if (!parsedNick.success) {
       setErrorUk(parsedNick.error.issues[0]?.message ?? 'Введіть нікнейм');
+      return;
+    }
+    if (game.id === 'roulette' && (!Number.isInteger(opts.rouletteRounds) || opts.rouletteRounds < 2 || opts.rouletteRounds > 50)) {
+      setErrorUk('Кількість раундів має бути цілим числом від 2 до 50');
       return;
     }
     setErrorUk(null);

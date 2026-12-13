@@ -2,6 +2,7 @@ import type { GameResult, MoveValidation, PlayerInfo } from '../../types';
 import {
   ROULETTE_ROUNDS,
   ROULETTE_STARTING_CHIPS,
+  type RouletteConfig,
   type RouletteBet,
   type RouletteMove,
   type RoulettePlayer,
@@ -18,7 +19,7 @@ export function getRouletteColor(number: number): RouletteSpin['color'] {
   return ROULETTE_RED_NUMBERS.has(number) ? 'red' : 'black';
 }
 
-export function createInitialRouletteState(players: PlayerInfo[]): RouletteState {
+export function createInitialRouletteState(players: PlayerInfo[], config?: RouletteConfig): RouletteState {
   if (players.length < 1 || players.length > 8) {
     throw new Error('Для рулетки потрібно від 1 до 8 гравців');
   }
@@ -30,6 +31,7 @@ export function createInitialRouletteState(players: PlayerInfo[]): RouletteState
   return {
     players: roulettePlayers,
     round: 1,
+    totalRounds: config?.rounds ?? ROULETTE_ROUNDS,
     activePlayerId: roulettePlayers[0]?.id ?? null,
     bets: [],
     actedPlayerIds: [],
@@ -50,6 +52,9 @@ function validateBetChoice(move: Extract<RouletteMove, { type: 'bet' }>): string
   }
   if (move.kind === 'dozen' && ![1, 2, 3].includes(Number(move.choice))) {
     return 'Оберіть один із трьох десятків';
+  }
+  if (move.kind === 'column' && ![1, 2, 3].includes(Number(move.choice))) {
+    return 'Оберіть одну з трьох колонок';
   }
   return null;
 }
@@ -83,11 +88,17 @@ function isWinningBet(bet: RouletteBet, number: number): boolean {
     if (bet.choice === 'high') return number >= 19 && number <= 36;
     return number !== 0 && bet.choice === (number % 2 === 0 ? 'even' : 'odd');
   }
+  if (bet.kind === 'column') {
+    const column = number % 3 === 0 ? 1 : number % 3 === 2 ? 2 : 3;
+    return number > 0 && column === Number(bet.choice);
+  }
   return number > 0 && Math.ceil(number / 12) === Number(bet.choice);
 }
 
 function payoutMultiplier(bet: RouletteBet): number {
-  return bet.kind === 'number' ? 36 : bet.kind === 'dozen' ? 3 : 2;
+  if (bet.kind === 'number') return 3;
+  if (bet.kind === 'color' || bet.kind === 'parity') return 1.5;
+  return 2;
 }
 
 function settleBets(
@@ -97,7 +108,7 @@ function settleBets(
 ): { players: RoulettePlayer[]; bets: RouletteBet[] } {
   const settledBets = bets.map((bet) => {
     const won = isWinningBet(bet, number);
-    const payout = won ? bet.stake * payoutMultiplier(bet) : 0;
+    const payout = won ? Math.round(bet.stake * payoutMultiplier(bet)) : 0;
     return { ...bet, won, payout };
   });
   const settledPlayers = players.map((player) => ({
@@ -126,10 +137,13 @@ function settleRound(state: RouletteState): RouletteState {
   const number = Math.floor(Math.random() * 37);
   const settled = settleBets(state.players, state.bets, number);
   const spin: RouletteSpin = { round: state.round, number, color: getRouletteColor(number), bets: settled.bets };
-  const history = [...state.history, spin].slice(-ROULETTE_ROUNDS);
+  const history = [...state.history, spin].slice(-state.totalRounds);
   const solventPlayers = settled.players.filter((player) => !player.isRemoved && player.chips > 0);
-  const finished = state.round >= ROULETTE_ROUNDS || (state.players.length > 1 && solventPlayers.length <= 1);
-  const result = finished ? buildTournamentResult(settled.players) : null;
+  const soloPlayerLost = state.players.length === 1 && solventPlayers.length === 0;
+  const finished = state.round >= state.totalRounds || soloPlayerLost || (state.players.length > 1 && solventPlayers.length <= 1);
+  const result = soloPlayerLost
+    ? { status: 'win' as const, loserId: state.players[0]?.id, reasonUk: `${state.players[0]?.nickname ?? 'Гравець'} програв: фішки закінчилися` }
+    : finished ? buildTournamentResult(settled.players) : null;
   const nextRound = state.round + 1;
   return {
     ...state,

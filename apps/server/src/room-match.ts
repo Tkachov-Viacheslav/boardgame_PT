@@ -36,6 +36,8 @@ export class RoomMatch {
   private gameState: unknown = null;
   private result: GameResult | null = null;
   private drawOffer: DrawOfferInternal | null = null;
+  private isTransitionPaused = false;
+  private transitionTimeout: ReturnType<typeof setTimeout> | null = null;
 
   public constructor(params: {
     plugin: GamePlugin;
@@ -160,6 +162,7 @@ export class RoomMatch {
     this.drawOffer = null;
     this.gameState = null;
     this.result = null;
+    this.clearTransitionTimeout();
     this.turnTimer.stop();
     this.callbacks.emitNotice('info', 'Кімнату повернуто до лобі');
     return okResult();
@@ -175,7 +178,7 @@ export class RoomMatch {
       this.turnTimer.pause();
       this.callbacks.emitNotice('info', 'Гру поставлено на паузу');
     } else {
-      this.turnTimer.resume();
+      if (!this.isTransitionPaused) this.turnTimer.resume();
       this.callbacks.emitNotice('info', 'Гру продовжено');
     }
     return okResult();
@@ -277,6 +280,7 @@ export class RoomMatch {
   }
 
   public dispose(): void {
+    this.clearTransitionTimeout();
     this.turnTimer.dispose();
   }
 
@@ -301,11 +305,16 @@ export class RoomMatch {
   }
 
   private applyState(nextState: unknown): void {
+    const transitionDelayMs = this.gameState === null
+      ? 0
+      : this.plugin.getTransitionDelayMs?.(this.gameState, nextState) ?? 0;
+    this.clearTransitionTimeout();
     this.gameState = nextState;
     this.result = this.plugin.getResult(nextState);
     if (this.result !== null) {
       this.status = 'finished';
       this.isPaused = false;
+      this.isTransitionPaused = false;
       this.drawOffer = null;
       this.turnTimer.stop();
       return;
@@ -313,11 +322,31 @@ export class RoomMatch {
     if (this.status === 'playing' && this.turnTimerSec > 0) {
       const targetId = this.plugin.getTimerTargetPlayerId(nextState);
       this.turnTimer.start(targetId, this.turnTimerSec * 1000);
-      if (this.isPaused) {
+      if (this.isPaused || transitionDelayMs > 0) {
         this.turnTimer.pause();
       }
+      this.isTransitionPaused = transitionDelayMs > 0;
+      if (transitionDelayMs > 0) this.scheduleTransitionResume(transitionDelayMs);
     } else {
+      this.isTransitionPaused = false;
       this.turnTimer.stop();
     }
+  }
+
+  private scheduleTransitionResume(delayMs: number): void {
+    this.transitionTimeout = setTimeout(() => {
+      this.transitionTimeout = null;
+      this.isTransitionPaused = false;
+      if (this.status === 'playing' && !this.isPaused) this.turnTimer.resume();
+      this.callbacks.onStateChanged();
+    }, delayMs);
+  }
+
+  private clearTransitionTimeout(): void {
+    if (this.transitionTimeout !== null) {
+      clearTimeout(this.transitionTimeout);
+      this.transitionTimeout = null;
+    }
+    this.isTransitionPaused = false;
   }
 }
