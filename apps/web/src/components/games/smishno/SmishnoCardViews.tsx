@@ -1,0 +1,234 @@
+'use client';
+
+import type { ReactNode } from 'react';
+import { Check, Crown, Heart } from 'lucide-react';
+import type { SmishnoCard } from '@boardgame/shared';
+import { cn } from '@/lib/cn';
+
+const PIP_LAYOUTS: Record<number, readonly number[]> = {
+  1: [4],
+  2: [0, 8],
+  3: [0, 4, 8],
+  4: [0, 2, 6, 8],
+  5: [0, 2, 4, 6, 8],
+  6: [0, 2, 3, 5, 6, 8],
+};
+
+export function DieFace({
+  value,
+  rolling = false,
+  size = 'md',
+}: {
+  value: number;
+  rolling?: boolean;
+  size?: 'sm' | 'md';
+}): JSX.Element {
+  const pips = PIP_LAYOUTS[value] ?? [4];
+  return (
+    <div
+      aria-label={`Кубик ${value}`}
+      className={cn(
+        'grid grid-cols-3 grid-rows-3 place-items-center rounded-xl border-2 border-[#3A2C20]/25 bg-[#FFFDF8] shadow-[0_4px_10px_rgba(58,44,32,0.16)]',
+        size === 'sm' ? 'h-8 w-8 p-1.5' : 'h-12 w-12 p-2',
+        rolling && 'animate-dice-tumble',
+      )}
+    >
+      {Array.from({ length: 9 }).map((_, idx) => (
+        <span
+          key={idx}
+          className={cn(
+            'rounded-full transition-opacity',
+            size === 'sm' ? 'h-1.5 w-1.5' : 'h-2 w-2',
+            pips.includes(idx)
+              ? value === 6
+                ? 'bg-terracotta'
+                : 'bg-textPrimary'
+              : 'opacity-0',
+          )}
+        />
+      ))}
+    </div>
+  );
+}
+
+function renderBlackCardText(text: string): ReactNode {
+  const parts = text.split(/(___+)/g);
+  return parts.map((part, idx) =>
+    /^___+$/.test(part) ? (
+      <span
+        key={idx}
+        className="mx-1 inline-block min-w-[4.5rem] border-b-2 border-dashed border-terracotta/85 px-1.5 text-center text-terracotta"
+      >
+        &nbsp;
+      </span>
+    ) : (
+      <span key={idx}>{part}</span>
+    ),
+  );
+}
+
+export function BlackCardView({
+  text,
+  roundNumber,
+  remainingCount,
+  labelUk = 'Чорна картка',
+  compact = false,
+}: {
+  text: string;
+  roundNumber?: number;
+  remainingCount?: number;
+  labelUk?: string;
+  compact?: boolean;
+}): JSX.Element {
+  return (
+    <div
+      className={cn(
+        'relative flex flex-col justify-between overflow-hidden rounded-3xl border border-[#4A3B2F] bg-[#1F1A17] text-[#FFFDF8] shadow-[0_18px_38px_-14px_rgba(24,18,14,0.62)]',
+        compact ? 'min-h-[140px] p-4 sm:p-5' : 'min-h-[175px] p-5 sm:min-h-[205px] sm:p-6',
+      )}
+    >
+      <div className="flex items-center justify-between gap-2 text-[11px] font-semibold uppercase tracking-wider text-[#D3C4AC]">
+        <span className="inline-flex items-center gap-1.5">
+          <Heart className="h-3.5 w-3.5 fill-terracotta text-terracotta" />
+          {labelUk}
+          {roundNumber ? ` · №${roundNumber}` : ''}
+        </span>
+        {typeof remainingCount === 'number' && (
+          <span className="rounded-lg bg-white/10 px-2 py-0.5 text-[10px] font-bold text-[#EFE3CE]">
+            У колоді: {remainingCount}
+          </span>
+        )}
+      </div>
+
+      <p
+        className={cn(
+          'my-3 font-serif font-semibold leading-snug text-[#FFFDF8]',
+          compact ? 'text-base sm:text-lg' : 'text-lg sm:text-xl',
+        )}
+      >
+        {renderBlackCardText(text)}
+      </p>
+
+      <div className="flex items-center justify-between text-[10px] font-medium text-[#A99884]">
+        <span>Смішно-грішно</span>
+        <span className="inline-flex items-center gap-1">
+          <Heart className="h-2.5 w-2.5 fill-current" />
+          <Heart className="h-2.5 w-2.5 fill-terracotta text-terracotta" />
+          <Heart className="h-2.5 w-2.5 fill-current" />
+        </span>
+      </div>
+    </div>
+  );
+}
+
+export interface WhiteCardViewProps {
+  card: SmishnoCard | null;
+  revealed?: boolean;
+  selected?: boolean;
+  focused?: boolean;
+  isMine?: boolean;
+  isWinner?: boolean;
+  disabled?: boolean;
+  dimmed?: boolean;
+  authorNickname?: string | null;
+  voteCount?: number | null;
+  actionHintUk?: string | null;
+  onClick?: () => void;
+}
+
+export function WhiteCardView({
+  card,
+  revealed = true,
+  selected = false,
+  focused = false,
+  isMine = false,
+  isWinner = false,
+  disabled = false,
+  dimmed = false,
+  authorNickname = null,
+  voteCount = null,
+  actionHintUk = null,
+  onClick,
+}: WhiteCardViewProps): JSX.Element {
+  const isInteractive = Boolean(onClick) && !disabled;
+
+  if (!revealed || !card) {
+    return (
+      <button
+        type="button"
+        disabled={!isInteractive}
+        onClick={onClick}
+        className={cn(
+          'group relative flex min-h-[132px] w-full flex-col items-center justify-center rounded-2xl border-2 border-[#D7C6AC] bg-[#EFE3CE] p-4 text-center shadow-sm transition',
+          isInteractive
+            ? 'cursor-pointer border-terracotta/60 hover:-translate-y-1 hover:border-terracotta hover:shadow-md'
+            : 'cursor-default opacity-90',
+        )}
+      >
+        <div className="flex h-11 w-11 items-center justify-center rounded-2xl border border-[#C9B393] bg-[#FFFDF8] shadow-inner">
+          <Heart className="h-5 w-5 fill-terracotta/85 text-terracotta" />
+        </div>
+        <span className="mt-2.5 text-xs font-bold uppercase tracking-wider text-textPrimary">
+          {actionHintUk ?? 'Закрита відповідь'}
+        </span>
+      </button>
+    );
+  }
+
+  return (
+    <button
+      type="button"
+      disabled={!isInteractive}
+      onClick={onClick}
+      className={cn(
+        'relative flex min-h-[132px] w-full flex-col justify-between rounded-2xl border-2 bg-surface p-3.5 text-left transition',
+        isWinner
+          ? 'border-olive bg-[#F5F9F2] shadow-[0_10px_24px_-8px_rgba(86,112,79,0.45)]'
+          : selected
+            ? 'border-terracotta bg-[#FFF7F3] shadow-[0_10px_22px_-8px_rgba(196,93,62,0.4)] -translate-y-0.5'
+            : focused
+              ? 'border-terracotta/70 shadow-md animate-spotlight-next'
+              : 'border-borderWarm shadow-sm',
+        isInteractive && !selected && 'cursor-pointer hover:-translate-y-0.5 hover:border-terracotta/70 hover:shadow-md',
+        !isInteractive && 'cursor-default',
+        dimmed && 'opacity-45',
+      )}
+    >
+      <div className="flex items-start justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-1">
+          {isWinner && (
+            <span className="inline-flex items-center gap-1 rounded-md bg-olive px-1.5 py-0.5 text-[10px] font-bold text-surface">
+              <Crown className="h-3 w-3" />
+              Переможець
+            </span>
+          )}
+          {isMine && (
+            <span className="rounded-md border border-borderWarm bg-canvas px-1.5 py-0.5 text-[10px] font-bold text-textMuted">
+              Ваша
+            </span>
+          )}
+        </div>
+        {selected && (
+          <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-terracotta text-surface">
+            <Check className="h-3 w-3" />
+          </span>
+        )}
+      </div>
+
+      <p className="my-2 text-sm font-semibold leading-snug text-textPrimary">
+        {card.text}
+      </p>
+
+      <div className="flex items-center justify-between gap-2 text-[11px]">
+        <span className="truncate font-medium text-textMuted">
+          {authorNickname ?? (actionHintUk ?? 'Біла картка')}
+        </span>
+        {typeof voteCount === 'number' && (
+          <span className="shrink-0 rounded-md bg-table px-1.5 py-0.5 font-bold text-textPrimary">
+            {voteCount} гол.
+          </span>
+        )}
+      </div>
+    </button>
+  );
+}

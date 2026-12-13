@@ -8,6 +8,7 @@ export const GAME_IDS = [
   'memory',
   'backgammon',
   'roulette',
+  'smishno',
 ] as const;
 export type GameId = (typeof GAME_IDS)[number];
 
@@ -165,6 +166,7 @@ export interface GamePlugin<
   readonly meta: GameMeta;
   readonly configSchema: ValidationSchema<TConfig>;
   readonly moveSchema: ValidationSchema<TMove>;
+  getMinPlayers?(config: TConfig): number;
   createInitialState(players: PlayerInfo[], config: TConfig, rng?: RngFn): TState;
   getTimerTargetPlayerId(state: TState): string | null;
   validateMove(state: TState, playerId: string, move: TMove): MoveValidation;

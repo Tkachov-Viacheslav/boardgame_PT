@@ -111,7 +111,10 @@ export class RoomMatch {
     if (this.status !== 'lobby') {
       return errorResult('INVALID_STATE', 'Партія вже триває або завершена');
     }
-    const { minPlayers, maxPlayers } = this.plugin.meta;
+    const minPlayers = this.plugin.getMinPlayers
+      ? this.plugin.getMinPlayers(this.gameConfig)
+      : this.plugin.meta.minPlayers;
+    const { maxPlayers } = this.plugin.meta;
     if (players.length < minPlayers || players.length > maxPlayers) {
       return errorResult(
         'INVALID_PLAYER_COUNT',

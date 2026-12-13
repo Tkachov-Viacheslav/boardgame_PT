@@ -12,6 +12,7 @@ import {
   type ChessVariant,
   type DurakDeckSize,
   type GameId,
+  type SmishnoMode,
   type TurnTimerOption,
 } from '@boardgame/shared';
 import { cn } from '@/lib/cn';
@@ -37,6 +38,7 @@ interface ModeOptionsState {
   sevenZero: boolean;
   drawUntilPlayable: boolean;
   jumpIn: boolean;
+  smishnoMode: SmishnoMode;
 }
 
 const DEFAULT_MODE_OPTIONS: ModeOptionsState = {
@@ -52,6 +54,7 @@ const DEFAULT_MODE_OPTIONS: ModeOptionsState = {
   sevenZero: false,
   drawUntilPlayable: false,
   jumpIn: false,
+  smishnoMode: 'classic',
 };
 
 function ModeChip({
@@ -208,6 +211,30 @@ function GameModeSelectors({
       </div>
     );
   }
+  if (gameId === 'smishno') {
+    return (
+      <div>
+        <span className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-textMuted">
+          <SlidersHorizontal className="h-3.5 w-3.5" />
+          Режим гри
+        </span>
+        <div className="mt-2 grid grid-cols-2 gap-2">
+          <ModeChip
+            active={opts.smishnoMode === 'classic'}
+            tone="terracotta"
+            label="Класична (3–10)"
+            onClick={() => onPatch({ smishnoMode: 'classic' })}
+          />
+          <ModeChip
+            active={opts.smishnoMode === 'fortune'}
+            tone="olive"
+            label="Гадання (1–10)"
+            onClick={() => onPatch({ smishnoMode: 'fortune' })}
+          />
+        </div>
+      </div>
+    );
+  }
   return null;
 }
 
@@ -215,6 +242,7 @@ function buildGameConfig(gameId: GameId, o: ModeOptionsState): Record<string, un
   if (gameId === 'checkers') return { giveaway: o.giveaway };
   if (gameId === 'chess') return { variant: o.chessVariant };
   if (gameId === 'backgammon') return { variant: o.backgammonVariant };
+  if (gameId === 'smishno') return { mode: o.smishnoMode };
   if (gameId === 'durak') {
     return {
       transferable: o.transferable,

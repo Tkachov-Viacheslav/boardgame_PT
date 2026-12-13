@@ -106,6 +106,16 @@ function GameModeChips({
     );
   }
 
+  if (gameId === 'smishno') {
+    const isFortune = cfg.mode === 'fortune';
+    return (
+      <div className="flex flex-wrap gap-2">
+        <OptionChip active={!isFortune} tone="terracotta" label="Класична (3–10)" onClick={() => onPatchConfig({ mode: 'classic' })} />
+        <OptionChip active={isFortune} label="Гадання (1–10)" onClick={() => onPatchConfig({ mode: 'fortune' })} />
+      </div>
+    );
+  }
+
   if (gameId === 'durak') {
     const transferable = readBool(cfg, 'transferable');
     const deckSize = cfg.deckSize === 52 ? 52 : 36;

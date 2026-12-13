@@ -26,6 +26,7 @@ import { copyTextToClipboard, shareRoomInvite } from '@/lib/clipboard';
 import {
   CATALOG_GAMES,
   formatTurnTimerLabel,
+  getEffectiveMinPlayers,
   getRoomModeBadgesUk,
 } from '@/lib/gameCatalog';
 import { LobbyNicknameEditor } from './LobbyNicknameEditor';
@@ -342,13 +343,14 @@ export function RoomLobbyView({
     .filter((p) => p.role === 'player')
     .sort((a, b) => (a.seatIndex ?? 99) - (b.seatIndex ?? 99));
   const spectators = roomState.participants.filter((p) => p.role === 'spectator');
+  const minPlayers = getEffectiveMinPlayers(roomState.gameId, roomState.gameConfig);
   const maxSeats = isDurakTeamMode ? 4 : game.maxPlayers;
   const team0Count = players.filter((p) => p.teamIndex === 0).length;
   const team1Count = players.filter((p) => p.teamIndex === 1).length;
   const canStart = isDurakTeamMode
     ? team0Count === 2 && team1Count === 2
-    : players.length >= game.minPlayers && players.length <= game.maxPlayers;
-  const openSlots = Math.max(0, Math.min(maxSeats, Math.max(game.minPlayers, players.length + 1)) - players.length);
+    : players.length >= minPlayers && players.length <= game.maxPlayers;
+  const openSlots = Math.max(0, Math.min(maxSeats, Math.max(minPlayers, players.length + 1)) - players.length);
   const nextRole: ParticipantRole = roomState.me.role === 'player' ? 'spectator' : 'player';
   const canJoinSeat = nextRole === 'spectator' || players.length < maxSeats;
 
@@ -466,7 +468,7 @@ export function RoomLobbyView({
                   ? 'Усі готові — можна розпочинати партію!'
                   : isDurakTeamMode
                     ? 'Для режиму «2 на 2» потрібно по 2 гравці в обох командах.'
-                    : `Для старту потрібно щонайменше ${game.minPlayers} гравці за столом.`}
+                    : `Для старту потрібно щонайменше ${minPlayers} гравці за столом.`}
               </p>
               <button
                 type="button"

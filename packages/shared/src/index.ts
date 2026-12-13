@@ -109,3 +109,4 @@ export {
   validateBackgammonMove,
 } from './games/backgammon';
 export * from './games/roulette';
+export * from './games/smishno';

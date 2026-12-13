@@ -4,10 +4,12 @@ import { Server as SocketIOServer } from 'socket.io';
 import {
   GAME_IDS,
   listGameMetas,
+  setSmishnoDeckProvider,
   type ClientToServerEvents,
   type ServerToClientEvents,
 } from '@boardgame/shared';
 import { RoomManager, type RoomManagerOptions } from './room-manager';
+import { loadSmishnoDeckFromDisk } from './smishno-deck';
 import { registerSocketHandlers } from './socket-handlers';
 
 export interface ServerOptions extends RoomManagerOptions {
@@ -56,6 +58,8 @@ export async function createServer(
 ): Promise<ServerBundle> {
   const options = normalizeServerOptions(optionsInput);
   const corsOrigin = parseCorsOrigin(options.corsOrigin ?? process.env.CORS_ORIGIN);
+
+  setSmishnoDeckProvider(() => loadSmishnoDeckFromDisk());
 
   const fastify = Fastify({ logger: false });
   await fastify.register(cors, { origin: corsOrigin });

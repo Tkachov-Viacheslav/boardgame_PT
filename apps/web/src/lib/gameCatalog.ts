@@ -20,6 +20,7 @@ export const CATALOG_GAME_ORDER: readonly GameId[] = [
   'durak',
   'uno',
   'roulette',
+  'smishno',
 ];
 
 export const GAME_ICON_SRC: Record<GameId, string> = {
@@ -32,6 +33,7 @@ export const GAME_ICON_SRC: Record<GameId, string> = {
   memory: '/games/memory.webp',
   backgammon: '/games/backgammon.webp',
   roulette: '/games/roulette.webp',
+  smishno: '/games/smishno.png',
 };
 
 export const CATALOG_GAMES: Record<GameId, CatalogGameItem> = {
@@ -160,6 +162,20 @@ export const CATALOG_GAMES: Record<GameId, CatalogGameItem> = {
       '10 раундів ставок на число, колір, парність або дюжину',
     ],
   },
+  smishno: {
+    id: 'smishno',
+    titleUk: 'Смішно-грішно',
+    playersPillUk: '3–10 гравців',
+    minPlayers: 3,
+    maxPlayers: 10,
+    summaryUk:
+      'Весела карткова гра для компанії: добирайте найдотепніші білі відповіді до чорних питань або влаштуйте гадання.',
+    rulesHighlightsUk: [
+      'Жеребкування 2 кубиками на старті та 5 білих карток на руках',
+      'Анонімне відкриття відповідей і голосування за найсмішнішу',
+      'Режим «Бонус Плюс: Гадання» на 3 білих картках навіть від 1 гравця',
+    ],
+  },
 };
 
 export function formatTurnTimerLabel(sec: TurnTimerOption): string {
@@ -189,6 +205,18 @@ export function isUnoStackingEnabled(gameId: GameId, gameConfig: unknown): boole
   return gameId === 'uno' && readConfigBool(gameConfig, 'stacking', true);
 }
 
+export function getEffectiveMinPlayers(gameId: GameId, gameConfig: unknown): number {
+  if (
+    gameId === 'smishno' &&
+    gameConfig !== null &&
+    typeof gameConfig === 'object' &&
+    (gameConfig as Record<string, unknown>).mode === 'fortune'
+  ) {
+    return 1;
+  }
+  return CATALOG_GAMES[gameId].minPlayers;
+}
+
 export function getRoomModeBadgesUk(gameId: GameId, gameConfig: unknown): string[] {
   const badges: string[] = [];
   if (gameId === 'checkers') {
@@ -216,6 +244,12 @@ export function getRoomModeBadgesUk(gameId: GameId, gameConfig: unknown): string
       typeof gameConfig === 'object' &&
       (gameConfig as Record<string, unknown>).variant === 'long';
     badges.push(isLong ? 'Довгі' : 'Короткі');
+  } else if (gameId === 'smishno') {
+    const isFortune =
+      gameConfig !== null &&
+      typeof gameConfig === 'object' &&
+      (gameConfig as Record<string, unknown>).mode === 'fortune';
+    badges.push(isFortune ? 'Гадання' : 'Класична');
   }
   return badges;
 }

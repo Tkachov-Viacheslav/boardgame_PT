@@ -23,7 +23,10 @@ RUN pnpm --filter @boardgame/shared build \
   && pnpm --filter @boardgame/server --prod deploy /prod/server \
   && rm -rf /prod/server/dist /prod/server/src /prod/server/tsconfig.json /prod/server/node_modules/@boardgame/shared/src \
   && cp -r /app/apps/server/dist /prod/server/dist \
+  && cp -r /app/apps/server/data /prod/server/data \
   && test -f /prod/server/dist/index.js \
+  && test -f /prod/server/data/smishno-hrishno/black.txt \
+  && test -f /prod/server/data/smishno-hrishno/white.txt \
   && test -f /prod/server/node_modules/@boardgame/shared/dist/index.js
 
 FROM node:24-alpine AS runner
