@@ -267,7 +267,21 @@ function finishClassicRound(
     whiteDiscard: [...state.whiteDiscard, ...state.tableEntries.map((e) => e.card)],
     lastRoundSummary: summary,
   };
+  const winnerNewScore = (winnerPlayer?.score ?? 0) + 1;
   const refilled = refillHandsToSize(withDiscard, SMISHNO_HAND_SIZE);
+
+  if (state.config.endMode === 'target_score' && winnerNewScore >= state.config.targetScore) {
+    return {
+      ...refilled,
+      phase: 'finished',
+      hostPlayerId: winnerEntry.authorId,
+      result: {
+        status: 'win',
+        winnerId: winnerEntry.authorId,
+        reasonUk: `${winnerNickname} першим(ою) зібрав(ла) ${winnerNewScore} чорних карток!`,
+      },
+    };
+  }
 
   if (refilled.blackDeck.length === 0) {
     return {

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { PlayerInfo } from '../../types';
 import {
   DEFAULT_SMISHNO_DECK,
+  formatSmishnoCombination,
   parseSmishnoDeckText,
   smishnoPlugin,
   type SmishnoDeck,
@@ -230,6 +231,81 @@ describe('smishno classic flow', () => {
     }
     expect(state.result).not.toBeNull();
   });
+
+  it('caps blackDeck to blackCardLimit and finishes after that many rounds', () => {
+    const players = makePlayers(3);
+    let state = rollUntilHostChosen(
+      createInitialSmishnoState(
+        players,
+        { mode: 'classic', endMode: 'black_limit', blackCardLimit: 2 },
+        () => 0.4,
+        makeTestDeck(10, 25),
+      ),
+    );
+    expect(state.blackDeck).toHaveLength(2);
+
+    for (let r = 0; r < 2; r += 1) {
+      if (state.phase === 'round_result') {
+        state = smishnoPlugin.applyMove(state, state.hostPlayerId!, { type: 'next_round' });
+      }
+      state = smishnoPlugin.applyMove(state, state.hostPlayerId!, { type: 'draw_black' });
+      for (const pid of state.submittingPlayerIds) {
+        const cardId = state.players.find((p) => p.id === pid)!.hand[0]!.id;
+        state = smishnoPlugin.applyMove(state, pid, { type: 'submit_white', cardId });
+      }
+      for (const entry of state.tableEntries) {
+        state = smishnoPlugin.applyMove(state, state.hostPlayerId!, {
+          type: 'reveal_entry',
+          entryId: entry.entryId,
+        });
+      }
+      const target = state.tableEntries[0]!;
+      const fallback = state.tableEntries[1]!;
+      for (const p of players) {
+        const entryId = p.id === target.authorId ? fallback.entryId : target.entryId;
+        state = smishnoPlugin.applyMove(state, p.id, { type: 'cast_vote', entryId });
+      }
+    }
+
+    expect(state.roundNumber).toBe(2);
+    expect(state.phase).toBe('finished');
+    expect(state.result).not.toBeNull();
+  });
+
+  it('finishes immediately when a player reaches targetScore even with remaining black cards', () => {
+    const players = makePlayers(3);
+    let state = rollUntilHostChosen(
+      createInitialSmishnoState(
+        players,
+        { mode: 'classic', endMode: 'target_score', targetScore: 1 },
+        () => 0.4,
+        makeTestDeck(10, 25),
+      ),
+    );
+
+    state = smishnoPlugin.applyMove(state, state.hostPlayerId!, { type: 'draw_black' });
+    for (const pid of state.submittingPlayerIds) {
+      const cardId = state.players.find((p) => p.id === pid)!.hand[0]!.id;
+      state = smishnoPlugin.applyMove(state, pid, { type: 'submit_white', cardId });
+    }
+    for (const entry of state.tableEntries) {
+      state = smishnoPlugin.applyMove(state, state.hostPlayerId!, {
+        type: 'reveal_entry',
+        entryId: entry.entryId,
+      });
+    }
+    const target = state.tableEntries[0]!;
+    const fallback = state.tableEntries[1]!;
+    for (const p of players) {
+      const entryId = p.id === target.authorId ? fallback.entryId : target.entryId;
+      state = smishnoPlugin.applyMove(state, p.id, { type: 'cast_vote', entryId });
+    }
+
+    expect(state.phase).toBe('finished');
+    expect(state.blackDeck.length).toBeGreaterThan(0);
+    expect(state.result?.status).toBe('win');
+    expect(state.result?.winnerId).toBe(target.authorId);
+  });
 });
 
 describe('smishno fortune mode', () => {
@@ -263,5 +339,62 @@ describe('smishno fortune mode', () => {
     state = smishnoPlugin.applyMove(state, 'p1', { type: 'fortune_finish' });
     expect(state.phase).toBe('finished');
     expect(state.result?.status).toBe('draw');
+  });
+});
+
+describe('formatSmishnoCombination', () => {
+  it('substitutes ___ after text before a period and strips duplicate period', () => {
+    const res = formatSmishnoCombination('Моя єдина суперсила — це ___.', 'сонний кіт.');
+    expect(res).toEqual({
+      layout: 'inline',
+      segments: [
+        { text: 'Моя єдина суперсила — це ', isAnswer: false },
+        { text: 'сонний кіт', isAnswer: true },
+        { text: '.', isAnswer: false },
+      ],
+    });
+  });
+
+  it('substitutes ___ before text and capitalizes the first letter', () => {
+    const res = formatSmishnoCombination('___ завжди рятує вечірку.', 'піца з ананасами.');
+    expect(res).toEqual({
+      layout: 'inline',
+      segments: [
+        { text: 'Піца з ананасами', isAnswer: true },
+        { text: ' завжди рятує вечірку.', isAnswer: false },
+      ],
+    });
+  });
+
+  it('substitutes ___ before a question mark or comma inside text', () => {
+    const res = formatSmishnoCombination('Чому ___ , а не навпаки?', 'кіт спить.');
+    expect(res).toEqual({
+      layout: 'inline',
+      segments: [
+        { text: 'Чому ', isAnswer: false },
+        { text: 'кіт спить', isAnswer: true },
+        { text: ' , а не навпаки?', isAnswer: false },
+      ],
+    });
+  });
+
+  it('uses qa layout when black card ends with ? without blanks', () => {
+    const res = formatSmishnoCombination('Що насправді ховає кіт?', 'запасний пульт');
+    expect(res).toEqual({
+      layout: 'qa',
+      question: 'Що насправді ховає кіт?',
+      answer: 'Запасний пульт',
+    });
+  });
+
+  it('appends answer inline when black card ends with dash or colon without blanks', () => {
+    const res = formatSmishnoCombination('Секрет успіху —', 'добре виспатися');
+    expect(res).toEqual({
+      layout: 'inline',
+      segments: [
+        { text: 'Секрет успіху — ', isAnswer: false },
+        { text: 'добре виспатися', isAnswer: true },
+      ],
+    });
   });
 });

@@ -26,7 +26,7 @@ import {
   type SmishnoState,
 } from './types';
 
-export function getSmishnoMinPlayers(config: SmishnoConfig): number {
+export function getSmishnoMinPlayers(config: Partial<SmishnoConfig>): number {
   const parsed = SmishnoConfigSchema.safeParse(config);
   const mode = parsed.success ? parsed.data.mode : 'classic';
   return mode === 'fortune' ? 1 : 3;
@@ -38,7 +38,7 @@ function toCardList(texts: readonly string[], prefix: string): SmishnoCard[] {
 
 export function createInitialSmishnoState(
   players: PlayerInfo[],
-  rawConfig: SmishnoConfig = { mode: 'classic' },
+  rawConfig: Partial<SmishnoConfig> = {},
   rng?: RngFn,
   customDeck?: SmishnoDeck,
 ): SmishnoState {
@@ -47,6 +47,10 @@ export function createInitialSmishnoState(
   const initialSeed = createInitialSeed(rng);
   const blackShuffle = shuffleWithSeed(toCardList(deck.black, 'b'), initialSeed);
   const whiteShuffle = shuffleWithSeed(toCardList(deck.white, 'w'), blackShuffle.nextSeed);
+  const blackDeck =
+    config.mode === 'classic' && config.endMode === 'black_limit'
+      ? blackShuffle.items.slice(0, config.blackCardLimit)
+      : blackShuffle.items;
 
   const playerStates: SmishnoPlayerState[] = players.map((p) => ({
     id: p.id,
@@ -70,7 +74,7 @@ export function createInitialSmishnoState(
     roundNumber: 0,
     players: playerStates,
     hostPlayerId: null,
-    blackDeck: blackShuffle.items,
+    blackDeck,
     whiteDeck: whiteShuffle.items,
     whiteDiscard: [],
     currentBlackCard: null,

@@ -7,11 +7,14 @@ import { Clock, SlidersHorizontal, X } from 'lucide-react';
 import {
   DURAK_DECK_SIZES,
   NicknameSchema,
+  SMISHNO_BLACK_LIMIT_OPTIONS,
+  SMISHNO_TARGET_SCORE_OPTIONS,
   TURN_TIMER_OPTIONS,
   type BackgammonVariant,
   type ChessVariant,
   type DurakDeckSize,
   type GameId,
+  type SmishnoEndMode,
   type SmishnoMode,
   type TurnTimerOption,
 } from '@boardgame/shared';
@@ -39,6 +42,9 @@ interface ModeOptionsState {
   drawUntilPlayable: boolean;
   jumpIn: boolean;
   smishnoMode: SmishnoMode;
+  smishnoEndMode: SmishnoEndMode;
+  smishnoTargetScore: number;
+  smishnoBlackLimit: number;
 }
 
 const DEFAULT_MODE_OPTIONS: ModeOptionsState = {
@@ -55,6 +61,9 @@ const DEFAULT_MODE_OPTIONS: ModeOptionsState = {
   drawUntilPlayable: false,
   jumpIn: false,
   smishnoMode: 'classic',
+  smishnoEndMode: 'all_black',
+  smishnoTargetScore: 10,
+  smishnoBlackLimit: 15,
 };
 
 function ModeChip({
@@ -83,6 +92,70 @@ function ModeChip({
     >
       {label}
     </button>
+  );
+}
+
+function SmishnoModeSelectors({
+  opts,
+  onPatch,
+}: {
+  opts: ModeOptionsState;
+  onPatch: (patch: Partial<ModeOptionsState>) => void;
+}): JSX.Element {
+  return (
+    <div className="space-y-3">
+      <div>
+        <span className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-textMuted">
+          <SlidersHorizontal className="h-3.5 w-3.5" />
+          Режим гри
+        </span>
+        <div className="mt-2 grid grid-cols-2 gap-2">
+          <ModeChip active={opts.smishnoMode === 'classic'} tone="terracotta" label="Класична (3–10)" onClick={() => onPatch({ smishnoMode: 'classic' })} />
+          <ModeChip active={opts.smishnoMode === 'fortune'} tone="olive" label="Гадання (1–10)" onClick={() => onPatch({ smishnoMode: 'fortune' })} />
+        </div>
+      </div>
+
+      {opts.smishnoMode === 'classic' && (
+        <div>
+          <span className="block text-xs font-semibold uppercase tracking-wide text-textMuted">
+            Завершення партії
+          </span>
+          <div className="mt-2 grid grid-cols-3 gap-1.5">
+            <ModeChip active={opts.smishnoEndMode === 'all_black'} tone="terracotta" label="Вся колода" onClick={() => onPatch({ smishnoEndMode: 'all_black' })} />
+            <ModeChip active={opts.smishnoEndMode === 'target_score'} tone="olive" label="До перемог" onClick={() => onPatch({ smishnoEndMode: 'target_score' })} />
+            <ModeChip active={opts.smishnoEndMode === 'black_limit'} tone="olive" label="Ліміт чорних" onClick={() => onPatch({ smishnoEndMode: 'black_limit' })} />
+          </div>
+
+          {opts.smishnoEndMode === 'target_score' && (
+            <div className="mt-2 grid grid-cols-3 gap-1.5">
+              {SMISHNO_TARGET_SCORE_OPTIONS.map((score) => (
+                <ModeChip
+                  key={score}
+                  active={opts.smishnoTargetScore === score}
+                  tone="terracotta"
+                  label={`${score}`}
+                  onClick={() => onPatch({ smishnoTargetScore: score })}
+                />
+              ))}
+            </div>
+          )}
+
+          {opts.smishnoEndMode === 'black_limit' && (
+            <div className="mt-2 grid grid-cols-4 gap-1.5">
+              {SMISHNO_BLACK_LIMIT_OPTIONS.map((limit) => (
+                <ModeChip
+                  key={limit}
+                  active={opts.smishnoBlackLimit === limit}
+                  tone="terracotta"
+                  label={`${limit}`}
+                  onClick={() => onPatch({ smishnoBlackLimit: limit })}
+                />
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -212,28 +285,7 @@ function GameModeSelectors({
     );
   }
   if (gameId === 'smishno') {
-    return (
-      <div>
-        <span className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-textMuted">
-          <SlidersHorizontal className="h-3.5 w-3.5" />
-          Режим гри
-        </span>
-        <div className="mt-2 grid grid-cols-2 gap-2">
-          <ModeChip
-            active={opts.smishnoMode === 'classic'}
-            tone="terracotta"
-            label="Класична (3–10)"
-            onClick={() => onPatch({ smishnoMode: 'classic' })}
-          />
-          <ModeChip
-            active={opts.smishnoMode === 'fortune'}
-            tone="olive"
-            label="Гадання (1–10)"
-            onClick={() => onPatch({ smishnoMode: 'fortune' })}
-          />
-        </div>
-      </div>
-    );
+    return <SmishnoModeSelectors opts={opts} onPatch={onPatch} />;
   }
   return null;
 }
@@ -242,7 +294,14 @@ function buildGameConfig(gameId: GameId, o: ModeOptionsState): Record<string, un
   if (gameId === 'checkers') return { giveaway: o.giveaway };
   if (gameId === 'chess') return { variant: o.chessVariant };
   if (gameId === 'backgammon') return { variant: o.backgammonVariant };
-  if (gameId === 'smishno') return { mode: o.smishnoMode };
+  if (gameId === 'smishno') {
+    return {
+      mode: o.smishnoMode,
+      endMode: o.smishnoEndMode,
+      targetScore: o.smishnoTargetScore,
+      blackCardLimit: o.smishnoBlackLimit,
+    };
+  }
   if (gameId === 'durak') {
     return {
       transferable: o.transferable,

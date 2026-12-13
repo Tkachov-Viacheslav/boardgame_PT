@@ -1,8 +1,9 @@
 'use client';
 
-import { ArrowRight, Crown, Heart, Layers, Vote } from 'lucide-react';
+import { Heart, Layers, Vote } from 'lucide-react';
 import type { SmishnoMove, SmishnoView } from '@boardgame/shared';
 import { BlackCardView, WhiteCardView } from './SmishnoCardViews';
+import { SmishnoWinnerShowcase } from './SmishnoWinnerShowcase';
 
 function getClassicStatusTitle(view: SmishnoView, hostName: string): string {
   switch (view.phase) {
@@ -84,9 +85,44 @@ export function SmishnoClassicStage({
     );
   }
 
+  if ((view.phase === 'round_result' || view.phase === 'finished') && view.lastRoundSummary) {
+    return (
+      <div className={`mx-auto flex w-full max-w-5xl flex-col gap-5 ${needsBottomPad}`}>
+        <SmishnoWinnerShowcase
+          summary={view.lastRoundSummary}
+          canNextRound={view.canNextRound}
+          isFinished={view.phase === 'finished'}
+          isBusy={isBusy}
+          onNextRound={() => onAction({ type: 'next_round' })}
+        />
+
+        <div className="rounded-3xl border border-borderWarm bg-surface/80 p-3.5 sm:p-5">
+          <h4 className="text-xs font-bold uppercase tracking-wider text-textMuted">
+            Усі відповіді раунду
+          </h4>
+          <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+            {view.tableEntries.map((entry) => (
+              <WhiteCardView
+                key={entry.entryId}
+                card={entry.card}
+                revealed={entry.revealed}
+                selected={view.myVotedEntryId === entry.entryId}
+                isMine={entry.isMine}
+                isWinner={entry.isWinner}
+                authorNickname={entry.authorNickname}
+                voteCount={entry.voteCount}
+                disabled
+              />
+            ))}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
-    <div className={`mx-auto flex w-full max-w-5xl flex-col gap-4 ${needsBottomPad}`}>
-      <div className="flex flex-col items-center gap-4 lg:flex-row lg:items-stretch">
+    <div className={`mx-auto flex w-full max-w-5xl flex-col gap-3 sm:gap-4 ${needsBottomPad}`}>
+      <div className="flex flex-col items-center gap-3 sm:gap-4 lg:flex-row lg:items-stretch">
         {view.currentBlackCard && (
           <div className="w-full max-w-sm shrink-0">
             <BlackCardView
@@ -97,7 +133,7 @@ export function SmishnoClassicStage({
           </div>
         )}
 
-        <div className="flex flex-1 flex-col justify-between gap-3 rounded-3xl border border-borderWarm bg-surface/80 p-4 sm:p-5">
+        <div className="flex flex-1 flex-col justify-between gap-3 rounded-3xl border border-borderWarm bg-surface/80 p-3.5 sm:p-5">
           <div>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="font-serif text-lg font-semibold text-textPrimary sm:text-xl">
@@ -127,7 +163,42 @@ export function SmishnoClassicStage({
                   const dimmed =
                     view.phase === 'voting' && (!entry.isCandidate || entry.isMine);
 
-                  return (
+                  if ((view.phase === 'round_result' || view.phase === 'finished') && view.lastRoundSummary) {
+    return (
+      <div className={`mx-auto flex w-full max-w-5xl flex-col gap-5 ${needsBottomPad}`}>
+        <SmishnoWinnerShowcase
+          summary={view.lastRoundSummary}
+          canNextRound={view.canNextRound}
+          isFinished={view.phase === 'finished'}
+          isBusy={isBusy}
+          onNextRound={() => onAction({ type: 'next_round' })}
+        />
+
+        <div className="rounded-3xl border border-borderWarm bg-surface/80 p-3.5 sm:p-5">
+          <h4 className="text-xs font-bold uppercase tracking-wider text-textMuted">
+            Усі відповіді раунду
+          </h4>
+          <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+            {view.tableEntries.map((entry) => (
+              <WhiteCardView
+                key={entry.entryId}
+                card={entry.card}
+                revealed={entry.revealed}
+                selected={view.myVotedEntryId === entry.entryId}
+                isMine={entry.isMine}
+                isWinner={entry.isWinner}
+                authorNickname={entry.authorNickname}
+                voteCount={entry.voteCount}
+                disabled
+              />
+            ))}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
                     <WhiteCardView
                       key={entry.entryId}
                       card={entry.card}
@@ -177,28 +248,6 @@ export function SmishnoClassicStage({
                 <Vote className="h-4 w-4" />
                 {selectedVoteId ? 'Проголосувати' : 'Оберіть картку вище'}
               </button>
-            )}
-
-            {view.phase === 'round_result' && view.lastRoundSummary && (
-              <div className="flex w-full flex-wrap items-center justify-between gap-3 rounded-2xl border border-olive/35 bg-felt/55 px-4 py-2.5">
-                <div className="flex items-center gap-2 text-xs font-bold text-olive sm:text-sm">
-                  <Crown className="h-4 w-4 shrink-0" />
-                  <span>
-                    {view.lastRoundSummary.winnerNickname} забирає чорну картку і стає ведучим!
-                  </span>
-                </div>
-                {view.canNextRound && (
-                  <button
-                    type="button"
-                    disabled={isBusy}
-                    onClick={() => onAction({ type: 'next_round' })}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-olive px-4 py-2 text-xs font-bold text-surface transition hover:bg-[#496043] disabled:opacity-60 sm:text-sm"
-                  >
-                    Наступний раунд
-                    <ArrowRight className="h-4 w-4" />
-                  </button>
-                )}
-              </div>
             )}
           </div>
         </div>

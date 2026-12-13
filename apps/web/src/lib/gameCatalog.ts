@@ -245,11 +245,24 @@ export function getRoomModeBadgesUk(gameId: GameId, gameConfig: unknown): string
       (gameConfig as Record<string, unknown>).variant === 'long';
     badges.push(isLong ? 'Довгі' : 'Короткі');
   } else if (gameId === 'smishno') {
-    const isFortune =
-      gameConfig !== null &&
-      typeof gameConfig === 'object' &&
-      (gameConfig as Record<string, unknown>).mode === 'fortune';
-    badges.push(isFortune ? 'Гадання' : 'Класична');
+    const cfg =
+      gameConfig !== null && typeof gameConfig === 'object'
+        ? (gameConfig as Record<string, unknown>)
+        : {};
+    if (cfg.mode === 'fortune') {
+      badges.push('Гадання');
+    } else {
+      badges.push('Класична');
+      if (cfg.endMode === 'target_score' && typeof cfg.targetScore === 'number') {
+        const word =
+          cfg.targetScore % 10 === 1 && cfg.targetScore % 100 !== 11
+            ? 'перемоги'
+            : 'перемог';
+        badges.push(`До ${cfg.targetScore} ${word}`);
+      } else if (cfg.endMode === 'black_limit' && typeof cfg.blackCardLimit === 'number') {
+        badges.push(`${cfg.blackCardLimit} чорних`);
+      }
+    }
   }
   return badges;
 }

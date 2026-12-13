@@ -4,6 +4,15 @@ import type { GameResult } from '../../types';
 export const SMISHNO_MODES = ['classic', 'fortune'] as const;
 export type SmishnoMode = (typeof SMISHNO_MODES)[number];
 
+export const SMISHNO_END_MODES = ['all_black', 'target_score', 'black_limit'] as const;
+export type SmishnoEndMode = (typeof SMISHNO_END_MODES)[number];
+
+export const SMISHNO_TARGET_SCORE_OPTIONS = [10, 20, 30] as const;
+export type SmishnoTargetScore = (typeof SMISHNO_TARGET_SCORE_OPTIONS)[number];
+
+export const SMISHNO_BLACK_LIMIT_OPTIONS = [10, 15, 20, 30] as const;
+export type SmishnoBlackLimit = (typeof SMISHNO_BLACK_LIMIT_OPTIONS)[number];
+
 export const SMISHNO_HAND_SIZE = 5;
 export const SMISHNO_HOST_SUBMIT_MAX_PLAYERS = 5;
 export const SMISHNO_FORTUNE_DRAW_COUNT = 3;
@@ -12,8 +21,16 @@ export const SMISHNO_MAX_QUESTION_LEN = 140;
 export const SmishnoConfigSchema = z
   .object({
     mode: z.enum(SMISHNO_MODES).default('classic'),
+    endMode: z.enum(SMISHNO_END_MODES).default('all_black'),
+    targetScore: z.number().int().min(1).max(50).default(10),
+    blackCardLimit: z.number().int().min(1).max(500).default(15),
   })
-  .default({ mode: 'classic' });
+  .default({
+    mode: 'classic',
+    endMode: 'all_black',
+    targetScore: 10,
+    blackCardLimit: 15,
+  });
 
 export type SmishnoConfig = z.infer<typeof SmishnoConfigSchema>;
 
@@ -172,6 +189,8 @@ export interface SmishnoTableEntryView {
 
 export interface SmishnoView {
   mode: SmishnoMode;
+  endMode: SmishnoEndMode;
+  targetScore: number | null;
   phase: SmishnoPhase;
   roundNumber: number;
   hostPlayerId: string | null;

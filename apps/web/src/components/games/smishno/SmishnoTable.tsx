@@ -15,6 +15,8 @@ import { SmishnoFortuneStage } from './SmishnoFortuneStage';
 import { SmishnoHandTray } from './SmishnoHandTray';
 import { SmishnoScoreStrip } from './SmishnoScoreStrip';
 
+const DICE_WINNER_HOLD_MS = 2800;
+
 function isSmishnoView(value: unknown): value is SmishnoView {
   return value !== null && typeof value === 'object' && 'phase' in value && 'tableEntries' in value;
 }
@@ -28,14 +30,41 @@ export function SmishnoTable({
   const view = isSmishnoView(roomState.gameView) ? roomState.gameView : null;
   const [selectedCardId, setSelectedCardId] = useState<string | null>(null);
   const [selectedVoteId, setSelectedVoteId] = useState<string | null>(null);
+  const [showingDiceWinner, setShowingDiceWinner] = useState(false);
   const [isBusy, setIsBusy] = useState(false);
   const [errorUk, setErrorUk] = useState<string | null>(null);
   const prevTurnActiveRef = useRef(false);
   const prevPhaseRef = useRef<string | null>(null);
+  const lastDicePhaseRef = useRef<string | null>(null);
+  const stageScrollRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const currentPhase = view?.phase ?? null;
+    const prevPhase = lastDicePhaseRef.current;
+    lastDicePhaseRef.current = currentPhase;
+
+    if (
+      prevPhase === 'dice_roll' &&
+      currentPhase === 'draw_black' &&
+      view?.roundNumber === 0 &&
+      Boolean(view.hostPlayerId)
+    ) {
+      setShowingDiceWinner(true);
+      const timer = window.setTimeout(() => setShowingDiceWinner(false), DICE_WINNER_HOLD_MS);
+      return () => window.clearTimeout(timer);
+    }
+
+    if (currentPhase !== 'draw_black') {
+      setShowingDiceWinner(false);
+    }
+  }, [view?.phase, view?.roundNumber, view?.hostPlayerId]);
 
   useEffect(() => {
     setSelectedCardId(null);
     setSelectedVoteId(null);
+    if (stageScrollRef.current) {
+      stageScrollRef.current.scrollTop = 0;
+    }
   }, [view?.roundNumber, view?.phase, view?.voteRound]);
 
   useEffect(() => {
@@ -98,6 +127,9 @@ export function SmishnoTable({
   };
 
   const isHost = view.hostPlayerId === roomState.me.id;
+  const showDiceStage =
+    view.phase === 'dice_roll' ||
+    (showingDiceWinner && view.phase === 'draw_black' && Boolean(view.hostPlayerId));
   const hostSkipped =
     view.mode === 'classic' &&
     view.phase === 'submitting' &&
@@ -113,6 +145,7 @@ export function SmishnoTable({
             myId={roomState.me.id}
             phase={view.phase}
             mode={view.mode}
+            targetScore={view.targetScore}
             fortunePlayerId={view.fortunePlayerId}
             activeReactions={activeReactions}
           />
@@ -125,19 +158,24 @@ export function SmishnoTable({
         </div>
       )}
 
-      <div className="flex-1 min-h-0 overflow-y-auto px-3 py-4 sm:px-5 sm:py-5">
+      <div
+        ref={stageScrollRef}
+        className="flex-1 min-h-0 overflow-y-auto px-3 py-2.5 sm:px-5 sm:py-5"
+      >
         {view.mode === 'fortune' ? (
           <SmishnoFortuneStage
             view={view}
             isBusy={isBusy}
             onAction={(move) => void sendMove(move)}
           />
-        ) : view.phase === 'dice_roll' ? (
+        ) : showDiceStage ? (
           <SmishnoDiceStage
             view={view}
             myId={roomState.me.id}
             isBusy={isBusy}
+            winnerId={showingDiceWinner ? view.hostPlayerId : null}
             onRollDice={() => void sendMove({ type: 'roll_dice' })}
+            onContinue={() => setShowingDiceWinner(false)}
           />
         ) : (
           <SmishnoClassicStage
@@ -150,7 +188,7 @@ export function SmishnoTable({
         )}
       </div>
 
-      {view.mode === 'classic' && view.phase !== 'dice_roll' && (
+      {view.mode === 'classic' && !showDiceStage && (
         <SmishnoHandTray
           cards={view.myHand}
           selectedCardId={selectedCardId}

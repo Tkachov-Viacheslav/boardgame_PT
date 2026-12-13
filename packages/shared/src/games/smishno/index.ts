@@ -46,6 +46,7 @@ export const smishnoPlugin: GamePlugin<SmishnoConfig, SmishnoState, SmishnoMove,
 
 export * from './types';
 export * from './deck';
+export * from './format';
 export * from './rules';
 export * from './bot';
 export * from './view';

@@ -84,7 +84,7 @@ export function BlackCardView({
     <div
       className={cn(
         'relative flex flex-col justify-between overflow-hidden rounded-3xl border border-[#4A3B2F] bg-[#1F1A17] text-[#FFFDF8] shadow-[0_18px_38px_-14px_rgba(24,18,14,0.62)]',
-        compact ? 'min-h-[140px] p-4 sm:p-5' : 'min-h-[175px] p-5 sm:min-h-[205px] sm:p-6',
+        compact ? 'min-h-[130px] p-4 sm:p-5' : 'min-h-[148px] p-4 sm:min-h-[205px] sm:p-6',
       )}
     >
       <div className="flex items-center justify-between gap-2 text-[11px] font-semibold uppercase tracking-wider text-[#D3C4AC]">

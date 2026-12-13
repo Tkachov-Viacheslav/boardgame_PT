@@ -29,6 +29,7 @@ export function SmishnoScoreStrip({
   myId,
   phase,
   mode,
+  targetScore = null,
   fortunePlayerId,
   activeReactions,
 }: {
@@ -36,11 +37,12 @@ export function SmishnoScoreStrip({
   myId: string;
   phase: SmishnoPhase;
   mode: 'classic' | 'fortune';
+  targetScore?: number | null;
   fortunePlayerId: string | null;
   activeReactions: Record<string, RoomReactionEvent>;
 }): JSX.Element {
   return (
-    <div className="flex w-full gap-2 overflow-x-auto pb-1">
+    <div className="flex w-full gap-2 overflow-x-auto px-0.5 pb-1 pt-2">
       {players.map((player) => {
         const isMe = player.id === myId;
         const isActiveFortune = mode === 'fortune' && fortunePlayerId === player.id;
@@ -78,7 +80,9 @@ export function SmishnoScoreStrip({
               </div>
               <div className="mt-0.5 flex items-center gap-1.5 text-[11px]">
                 {mode === 'classic' && (
-                  <span className="font-bold text-textPrimary">{player.score} ★</span>
+                  <span className="font-bold text-textPrimary">
+                    {targetScore ? `${player.score}/${targetScore} ★` : `${player.score} ★`}
+                  </span>
                 )}
                 {badgeText && (
                   <span

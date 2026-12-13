@@ -71,6 +71,11 @@ export function getSmishnoView(
 
   return {
     mode: state.config.mode,
+    endMode: state.config.endMode,
+    targetScore:
+      state.config.mode === 'classic' && state.config.endMode === 'target_score'
+        ? state.config.targetScore
+        : null,
     phase: state.phase,
     roundNumber: state.roundNumber,
     hostPlayerId: state.hostPlayerId,
