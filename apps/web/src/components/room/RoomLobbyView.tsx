@@ -13,6 +13,7 @@ import {
   Share2,
   Trophy,
   UserPlus,
+  UserX,
 } from 'lucide-react';
 import type {
   AckResponse,
@@ -42,6 +43,7 @@ export interface RoomLobbyViewProps {
   onToggleNextGameQueue: () => void;
   onDraftNextPlayers: () => void;
   onUpdateNickname: (nickname: string) => Promise<AckResponse>;
+  onKickParticipant: (targetPlayerId: string) => void;
   onOpenRules: () => void;
   onUpdateSettings: (payload: {
     gameId?: GameId;
@@ -143,11 +145,15 @@ function InviteCodeStrip({
 function SeatedPlayerCard({
   player,
   isMe,
+  canKick,
   onUpdateNickname,
+  onKickParticipant,
 }: {
   player: ParticipantView;
   isMe: boolean;
+  canKick: boolean;
   onUpdateNickname: (nickname: string) => Promise<AckResponse>;
+  onKickParticipant: (targetPlayerId: string) => void;
 }): JSX.Element {
   return (
     <div className="flex items-center justify-between gap-3 rounded-2xl border border-borderWarm bg-surface px-3.5 py-2.5 shadow-sm">
@@ -155,6 +161,7 @@ function SeatedPlayerCard({
         <AvatarBadge
           nickname={player.nickname}
           avatarSeed={player.avatarSeed}
+          avatarUrl={player.avatarUrl}
           isOnline={player.isConnected}
           size="md"
         />
@@ -196,6 +203,17 @@ function SeatedPlayerCard({
             Хост
           </span>
         )}
+        {canKick && (
+          <button
+            type="button"
+            onClick={() => onKickParticipant(player.id)}
+            title={`Виключити ${player.nickname} з кімнати`}
+            aria-label={`Виключити ${player.nickname}`}
+            className="inline-flex h-7 w-7 items-center justify-center rounded-lg text-textMuted transition hover:bg-terracotta/15 hover:text-terracotta"
+          >
+            <UserX className="h-3.5 w-3.5" />
+          </button>
+        )}
       </div>
     </div>
   );
@@ -205,16 +223,20 @@ function TeamColumnCard({
   teamIndex,
   members,
   myId,
+  isHost,
   isMyTeam,
   onSelectTeam,
   onUpdateNickname,
+  onKickParticipant,
 }: {
   teamIndex: 0 | 1;
   members: ParticipantView[];
   myId: string;
+  isHost: boolean;
   isMyTeam: boolean;
   onSelectTeam: (teamIndex: 0 | 1) => void;
   onUpdateNickname: (nickname: string) => Promise<AckResponse>;
+  onKickParticipant: (targetPlayerId: string) => void;
 }): JSX.Element {
   const isOlive = teamIndex === 0;
   const isFull = members.length >= 2;
@@ -265,7 +287,9 @@ function TeamColumnCard({
             key={player.id}
             player={player}
             isMe={player.id === myId}
+            canKick={isHost && player.id !== myId && !player.isHost}
             onUpdateNickname={onUpdateNickname}
+            onKickParticipant={onKickParticipant}
           />
         ))}
         {Array.from({ length: openSlots }).map((_, idx) =>
@@ -298,14 +322,18 @@ function DurakTeamLobbyGrid({
   players,
   myId,
   myRole,
+  isHost,
   onSelectTeam,
   onUpdateNickname,
+  onKickParticipant,
 }: {
   players: ParticipantView[];
   myId: string;
   myRole: ParticipantRole;
+  isHost: boolean;
   onSelectTeam: (teamIndex: 0 | 1) => void;
   onUpdateNickname: (nickname: string) => Promise<AckResponse>;
+  onKickParticipant: (targetPlayerId: string) => void;
 }): JSX.Element {
   const team0 = players.filter((p) => p.teamIndex === 0);
   const team1 = players.filter((p) => p.teamIndex === 1);
@@ -317,17 +345,21 @@ function DurakTeamLobbyGrid({
         teamIndex={0}
         members={team0}
         myId={myId}
+        isHost={isHost}
         isMyTeam={myTeam === 0}
         onSelectTeam={onSelectTeam}
         onUpdateNickname={onUpdateNickname}
+        onKickParticipant={onKickParticipant}
       />
       <TeamColumnCard
         teamIndex={1}
         members={team1}
         myId={myId}
+        isHost={isHost}
         isMyTeam={myTeam === 1}
         onSelectTeam={onSelectTeam}
         onUpdateNickname={onUpdateNickname}
+        onKickParticipant={onKickParticipant}
       />
     </div>
   );
@@ -341,6 +373,7 @@ export function RoomLobbyView({
   onToggleNextGameQueue,
   onDraftNextPlayers,
   onUpdateNickname,
+  onKickParticipant,
   onOpenRules,
   onUpdateSettings,
   onCopied,
@@ -438,8 +471,10 @@ export function RoomLobbyView({
               players={players}
               myId={roomState.me.id}
               myRole={roomState.me.role}
+              isHost={roomState.me.isHost}
               onSelectTeam={onSelectTeam}
               onUpdateNickname={onUpdateNickname}
+              onKickParticipant={onKickParticipant}
             />
           ) : (
             <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
@@ -448,7 +483,11 @@ export function RoomLobbyView({
                   key={player.id}
                   player={player}
                   isMe={player.id === roomState.me.id}
+                  canKick={
+                    roomState.me.isHost && player.id !== roomState.me.id && !player.isHost
+                  }
                   onUpdateNickname={onUpdateNickname}
+                  onKickParticipant={onKickParticipant}
                 />
               ))}
               {Array.from({ length: openSlots }).map((_, idx) => (
@@ -472,6 +511,7 @@ export function RoomLobbyView({
           onToggleNextGameQueue={onToggleNextGameQueue}
           onDraftNextPlayers={onDraftNextPlayers}
           onUpdateNickname={onUpdateNickname}
+          onKickParticipant={onKickParticipant}
         />
 
         <div className="mt-6 flex flex-col items-center justify-between gap-3 border-t border-borderWarm pt-5 sm:flex-row">

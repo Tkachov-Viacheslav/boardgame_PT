@@ -13,6 +13,7 @@
   "dependencies": {
     "@boardgame/shared": "workspace:*",
     "@fastify/cors": "^10.0.2",
+    "@supabase/supabase-js": "^2.120.0",
     "fastify": "^5.2.0",
     "socket.io": "^4.8.1",
     "zod": "^3.24.1"

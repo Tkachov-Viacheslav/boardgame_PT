@@ -39,6 +39,7 @@ export interface RoomActions {
   ) => Promise<AckResponse>;
   switchOwnLobbyRole: (nextRole: ParticipantRole) => Promise<AckResponse>;
   transferHost: (targetPlayerId: string) => Promise<AckResponse>;
+  kickParticipant: (targetPlayerId: string) => Promise<AckResponse>;
   updateSettings: (payload: {
     gameId?: GameId;
     turnTimerSec?: TurnTimerOption;
@@ -151,6 +152,16 @@ export function useRoomActions({
       runAction(() =>
         withAckTimeout((ack) =>
           getRoomSocket().emit('host:transferHost', { targetPlayerId }, ack),
+        ),
+      ),
+    [runAction],
+  );
+
+  const kickParticipant = useCallback(
+    (targetPlayerId: string) =>
+      runAction(() =>
+        withAckTimeout((ack) =>
+          getRoomSocket().emit('host:kickParticipant', { targetPlayerId }, ack),
         ),
       ),
     [runAction],
@@ -288,6 +299,7 @@ export function useRoomActions({
     setParticipantRole,
     switchOwnLobbyRole,
     transferHost,
+    kickParticipant,
     updateSettings,
     resignGame,
     offerDraw,

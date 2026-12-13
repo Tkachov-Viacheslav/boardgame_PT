@@ -90,6 +90,7 @@ export interface ParticipantView {
   id: string;
   nickname: string;
   avatarSeed: string;
+  avatarUrl?: string | null;
   role: ParticipantRole;
   isHost: boolean;
   isConnected: boolean;

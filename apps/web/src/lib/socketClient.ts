@@ -14,6 +14,7 @@ import {
   setStoredNickname,
   setStoredSessionToken,
 } from '@/lib/session';
+import { getCurrentAuthToken } from '@/lib/supabaseClient';
 
 export type TypedRoomSocket = Socket<ServerToClientEvents, ClientToServerEvents>;
 
@@ -193,14 +194,16 @@ export function withAckTimeout<T = Record<string, never>>(
 }
 
 export async function createRoomViaSocket(
-  input: Omit<RoomCreatePayload, 'sessionToken'>,
+  input: Omit<RoomCreatePayload, 'sessionToken' | 'authToken'>,
 ): Promise<AckResponse<RoomSessionAckData>> {
   try {
     const socket = await ensureSocketConnected();
     const storedToken = getStoredSessionToken();
+    const authToken = getCurrentAuthToken();
     const payload: RoomCreatePayload = {
       ...input,
       ...(storedToken ? { sessionToken: storedToken } : {}),
+      ...(authToken ? { authToken } : {}),
     };
     const response = await withAckTimeout<RoomSessionAckData>((ack) => {
       socket.emit('room:create', payload, ack);
@@ -236,7 +239,12 @@ export function joinRoomViaSocket(
   socket: TypedRoomSocket,
   payload: RoomJoinPayload,
 ): Promise<AckResponse<RoomSessionAckData>> {
+  const authToken = payload.authToken ?? getCurrentAuthToken();
+  const fullPayload: RoomJoinPayload = {
+    ...payload,
+    ...(authToken ? { authToken } : {}),
+  };
   return withAckTimeout<RoomSessionAckData>((ack) => {
-    socket.emit('room:join', payload, ack);
+    socket.emit('room:join', fullPayload, ack);
   });
 }

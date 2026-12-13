@@ -1,6 +1,6 @@
 'use client';
 
-import { Crown, Dices, Hand } from 'lucide-react';
+import { Crown, Dices, Hand, UserX } from 'lucide-react';
 import type {
   AckResponse,
   ParticipantRole,
@@ -18,16 +18,21 @@ export interface LobbySpectatorsSectionProps {
   onToggleNextGameQueue: () => void;
   onDraftNextPlayers: () => void;
   onUpdateNickname: (nickname: string) => Promise<AckResponse>;
+  onKickParticipant: (targetPlayerId: string) => void;
 }
 
 function SpectatorChip({
   spec,
   isMe,
+  canKick,
   onUpdateNickname,
+  onKickParticipant,
 }: {
   spec: ParticipantView;
   isMe: boolean;
+  canKick: boolean;
   onUpdateNickname: (nickname: string) => Promise<AckResponse>;
+  onKickParticipant: (targetPlayerId: string) => void;
 }): JSX.Element {
   const isQueued = Boolean(spec.wantsNextGame);
 
@@ -43,6 +48,7 @@ function SpectatorChip({
       <AvatarBadge
         nickname={spec.nickname}
         avatarSeed={spec.avatarSeed}
+        avatarUrl={spec.avatarUrl}
         isOnline={spec.isConnected}
         size="sm"
       />
@@ -65,6 +71,17 @@ function SpectatorChip({
         </span>
       )}
       {spec.isHost && <Crown className="h-3.5 w-3.5 text-[#B48A4E]" />}
+      {canKick && (
+        <button
+          type="button"
+          onClick={() => onKickParticipant(spec.id)}
+          title={`Виключити ${spec.nickname} з кімнати`}
+          aria-label={`Виключити ${spec.nickname}`}
+          className="inline-flex h-5 w-5 items-center justify-center rounded-full text-textMuted transition hover:bg-terracotta/15 hover:text-terracotta"
+        >
+          <UserX className="h-3 w-3" />
+        </button>
+      )}
     </div>
   );
 }
@@ -77,6 +94,7 @@ export function LobbySpectatorsSection({
   onToggleNextGameQueue,
   onDraftNextPlayers,
   onUpdateNickname,
+  onKickParticipant,
 }: LobbySpectatorsSectionProps): JSX.Element | null {
   if (spectators.length === 0) {
     return null;
@@ -143,7 +161,9 @@ export function LobbySpectatorsSection({
             key={spec.id}
             spec={spec}
             isMe={spec.id === myId}
+            canKick={isHost && spec.id !== myId && !spec.isHost}
             onUpdateNickname={onUpdateNickname}
+            onKickParticipant={onKickParticipant}
           />
         ))}
       </div>

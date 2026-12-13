@@ -19,6 +19,8 @@ export interface ParticipantRosterOptions {
   hostNickname: string;
   hostSocket: ParticipantSocket;
   hostSessionToken?: string;
+  hostUserId?: string | null;
+  hostAvatarUrl?: string | null;
   hostTransferDelayMs: number;
   reactionCooldownMs: number;
   onAutoHostTransferred: () => void;
@@ -51,6 +53,8 @@ export class ParticipantRoster {
       seatIndex: 0,
       socket: options.hostSocket,
       sessionToken: options.hostSessionToken,
+      userId: options.hostUserId,
+      avatarUrl: options.hostAvatarUrl,
     });
     this.participants.set(host.id, host);
     this.hostId = host.id;
@@ -85,7 +89,17 @@ export class ParticipantRoster {
     return null;
   }
 
-  public attachExisting(record: ParticipantRecord, socket: ParticipantSocket): void {
+  public attachExisting(
+    record: ParticipantRecord,
+    socket: ParticipantSocket,
+    auth?: { userId?: string | null; avatarUrl?: string | null },
+  ): void {
+    if (auth?.userId) {
+      record.userId = auth.userId;
+    }
+    if (auth?.avatarUrl !== undefined && auth.avatarUrl !== null) {
+      record.avatarUrl = auth.avatarUrl;
+    }
     record.sockets.add(socket);
     this.onConnected(record);
   }
@@ -97,6 +111,8 @@ export class ParticipantRoster {
     teamIndex?: 0 | 1 | null;
     socket: ParticipantSocket;
     sessionToken?: string;
+    userId?: string | null;
+    avatarUrl?: string | null;
   }): ParticipantRecord {
     const record = this.buildRecord(params);
     this.participants.set(record.id, record);
@@ -372,6 +388,7 @@ export class ParticipantRoster {
       id: p.id,
       nickname: p.nickname,
       avatarSeed: p.avatarSeed,
+      avatarUrl: p.avatarUrl,
       role: p.role,
       isHost: p.id === this.hostId,
       isConnected: p.sockets.size > 0,
@@ -394,6 +411,8 @@ export class ParticipantRoster {
     teamIndex?: 0 | 1 | null;
     socket: ParticipantSocket;
     sessionToken?: string;
+    userId?: string | null;
+    avatarUrl?: string | null;
   }): ParticipantRecord {
     const candidate = normalizeSessionToken(params.sessionToken);
     const sessionToken =
@@ -401,8 +420,10 @@ export class ParticipantRoster {
     return {
       id: randomUUID(),
       sessionToken,
+      userId: params.userId ?? null,
       nickname: params.nickname.trim(),
       avatarSeed: randomUUID().slice(0, 8),
+      avatarUrl: params.avatarUrl ?? null,
       role: params.role,
       seatIndex: params.seatIndex,
       teamIndex: params.role === 'player' ? (params.teamIndex ?? null) : null,

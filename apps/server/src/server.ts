@@ -11,6 +11,7 @@ import {
 import { RoomManager, type RoomManagerOptions } from './room-manager';
 import { loadSmishnoDeckFromDisk } from './smishno-deck';
 import { registerSocketHandlers } from './socket-handlers';
+import { createSupabaseBackendService } from './supabase-service';
 
 export interface ServerOptions extends RoomManagerOptions {
   corsOrigin?: string | boolean;
@@ -64,10 +65,13 @@ export async function createServer(
   const fastify = Fastify({ logger: false });
   await fastify.register(cors, { origin: corsOrigin });
 
+  const supabaseService = options.supabaseService ?? createSupabaseBackendService();
+
   const roomManager = new RoomManager({
     emptyRoomTtlMs: options.emptyRoomTtlMs,
     hostTransferDelayMs: options.hostTransferDelayMs,
     reactionCooldownMs: options.reactionCooldownMs,
+    supabaseService,
   });
 
   fastify.get('/health', async () => ({
@@ -91,7 +95,7 @@ export async function createServer(
     cors: { origin: corsOrigin },
   });
 
-  registerSocketHandlers(io, roomManager);
+  registerSocketHandlers(io, roomManager, supabaseService);
 
   fastify.addHook('onClose', async () => {
     roomManager.dispose();

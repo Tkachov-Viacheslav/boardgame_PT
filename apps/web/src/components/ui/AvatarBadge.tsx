@@ -1,3 +1,6 @@
+'use client';
+
+import { useState } from 'react';
 import { cn } from '@/lib/cn';
 
 interface AvatarPalette {
@@ -39,6 +42,7 @@ function extractInitial(nickname: string): string {
 export interface AvatarBadgeProps {
   nickname: string;
   avatarSeed: string;
+  avatarUrl?: string | null;
   isOnline?: boolean;
   size?: 'sm' | 'md' | 'lg';
   className?: string;
@@ -59,66 +63,80 @@ const DOT_CLASSES: Record<NonNullable<AvatarBadgeProps['size']>, string> = {
 export function AvatarBadge({
   nickname,
   avatarSeed,
+  avatarUrl,
   isOnline,
   size = 'md',
   className,
 }: AvatarBadgeProps): JSX.Element {
+  const [imgFailed, setImgFailed] = useState<boolean>(false);
   const hash = hashSeed(`${avatarSeed}:${nickname}`);
   const palette = EARTHY_PALETTES[hash % EARTHY_PALETTES.length] ?? EARTHY_PALETTES[0];
   const hairVariant = (hash >>> 3) % 3;
   const initial = extractInitial(nickname);
+  const showExternalAvatar = Boolean(avatarUrl && !imgFailed);
 
   return (
     <div className={cn('relative inline-flex shrink-0 select-none', SIZE_CLASSES[size], className)}>
-      <svg
-        viewBox="0 0 48 48"
-        className="h-full w-full rounded-full border border-borderWarm shadow-sm"
-        role="img"
-        aria-label={`Аватар ${nickname}`}
-      >
-        <rect width="48" height="48" rx="24" fill={palette.bg} />
-        <circle cx="38" cy="10" r="12" fill={palette.accent} opacity="0.45" />
-        <path d="M10 46C12 35 18 31 24 31C30 31 36 35 38 46" fill={palette.coat} />
-        <circle cx="24" cy="20" r="8.5" fill={palette.skin} />
-        {hairVariant === 0 && (
-          <path
-            d="M15.5 19C15.5 13 19.5 10 24 10C28.5 10 32.5 13 32.5 19C30 16 27 15 24 15C21 15 18 16 15.5 19Z"
-            fill={palette.hair}
-          />
-        )}
-        {hairVariant === 1 && (
-          <path
-            d="M15 21C15 13.5 19 9.5 24 9.5C29 9.5 33 13.5 33 21C33 23 32 25 31 25C31 19 28 15.5 24 15.5C20 15.5 17 19 17 25C16 25 15 23 15 21Z"
-            fill={palette.hair}
-          />
-        )}
-        {hairVariant === 2 && (
-          <path
-            d="M16 18C16.5 12.5 20 10 24.5 10.5C29 11 32 14 32 18.5C29.5 16.5 26 15.5 22 16C19.5 16.3 17.5 17 16 18Z"
-            fill={palette.hair}
-          />
-        )}
-        <circle cx="21.2" cy="20.5" r="1" fill="#3A2C20" />
-        <circle cx="26.8" cy="20.5" r="1" fill="#3A2C20" />
-        <path
-          d="M21.8 24.2Q24 25.8 26.2 24.2"
-          stroke="#8F5A45"
-          strokeWidth="1.2"
-          strokeLinecap="round"
-          fill="none"
+      {showExternalAvatar ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={avatarUrl ?? undefined}
+          alt={`Аватар ${nickname}`}
+          referrerPolicy="no-referrer"
+          onError={() => setImgFailed(true)}
+          className="h-full w-full rounded-full border border-borderWarm object-cover shadow-sm"
         />
-        <text
-          x="24"
-          y="42.5"
-          textAnchor="middle"
-          fill="#FFFDF8"
-          fontSize="8.5"
-          fontWeight="700"
-          fontFamily="var(--font-manrope), sans-serif"
+      ) : (
+        <svg
+          viewBox="0 0 48 48"
+          className="h-full w-full rounded-full border border-borderWarm shadow-sm"
+          role="img"
+          aria-label={`Аватар ${nickname}`}
         >
-          {initial}
-        </text>
-      </svg>
+          <rect width="48" height="48" rx="24" fill={palette.bg} />
+          <circle cx="38" cy="10" r="12" fill={palette.accent} opacity="0.45" />
+          <path d="M10 46C12 35 18 31 24 31C30 31 36 35 38 46" fill={palette.coat} />
+          <circle cx="24" cy="20" r="8.5" fill={palette.skin} />
+          {hairVariant === 0 && (
+            <path
+              d="M15.5 19C15.5 13 19.5 10 24 10C28.5 10 32.5 13 32.5 19C30 16 27 15 24 15C21 15 18 16 15.5 19Z"
+              fill={palette.hair}
+            />
+          )}
+          {hairVariant === 1 && (
+            <path
+              d="M15 21C15 13.5 19 9.5 24 9.5C29 9.5 33 13.5 33 21C33 23 32 25 31 25C31 19 28 15.5 24 15.5C20 15.5 17 19 17 25C16 25 15 23 15 21Z"
+              fill={palette.hair}
+            />
+          )}
+          {hairVariant === 2 && (
+            <path
+              d="M16 18C16.5 12.5 20 10 24.5 10.5C29 11 32 14 32 18.5C29.5 16.5 26 15.5 22 16C19.5 16.3 17.5 17 16 18Z"
+              fill={palette.hair}
+            />
+          )}
+          <circle cx="21.2" cy="20.5" r="1" fill="#3A2C20" />
+          <circle cx="26.8" cy="20.5" r="1" fill="#3A2C20" />
+          <path
+            d="M21.8 24.2Q24 25.8 26.2 24.2"
+            stroke="#8F5A45"
+            strokeWidth="1.2"
+            strokeLinecap="round"
+            fill="none"
+          />
+          <text
+            x="24"
+            y="42.5"
+            textAnchor="middle"
+            fill="#FFFDF8"
+            fontSize="8.5"
+            fontWeight="700"
+            fontFamily="var(--font-manrope), sans-serif"
+          >
+            {initial}
+          </text>
+        </svg>
+      )}
       {typeof isOnline === 'boolean' && (
         <span
           title={isOnline ? 'В мережі' : 'Офлайн'}

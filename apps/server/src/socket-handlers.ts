@@ -8,6 +8,7 @@ import {
 } from '@boardgame/shared';
 import type { Server as SocketIOServer, Socket } from 'socket.io';
 import type { RoomManager } from './room-manager';
+import type { SupabaseBackendService } from './supabase-service';
 
 type TypedServer = SocketIOServer<ClientToServerEvents, ServerToClientEvents>;
 type TypedSocket = Socket<ClientToServerEvents, ServerToClientEvents>;
@@ -32,7 +33,7 @@ function bindValidatedEvent<TInput, TResponse = Record<string, never>>(
   socket: TypedSocket,
   eventName: string,
   schema: ValidationSchema<TInput>,
-  handler: (payload: TInput) => AckResponse<TResponse>,
+  handler: (payload: TInput) => AckResponse<TResponse> | Promise<AckResponse<TResponse>>,
 ): (...args: unknown[]) => void {
   return (arg1?: unknown, arg2?: unknown): void => {
     const hasPayloadArg = !isAckFunction<TResponse>(arg1);
@@ -43,67 +44,91 @@ function bindValidatedEvent<TInput, TResponse = Record<string, never>>(
         ? arg2
         : undefined;
 
-    try {
-      const parsed = schema.safeParse(rawPayload);
-      if (!parsed.success) {
-        const issue = parsed.error.issues[0];
-        const errorUk = issue?.message ?? 'Некоректні вхідні дані запиту';
-        console.warn(JSON.stringify({
-          severity: 'WARNING',
-          message: 'Socket event payload rejected',
+    const run = async (): Promise<void> => {
+      try {
+        const parsed = schema.safeParse(rawPayload);
+        if (!parsed.success) {
+          const issue = parsed.error.issues[0];
+          const errorUk = issue?.message ?? 'Некоректні вхідні дані запиту';
+          console.warn(JSON.stringify({
+            severity: 'WARNING',
+            message: 'Socket event payload rejected',
+            event: eventName,
+            reasonUk: errorUk,
+            field: issue?.path.join('.'),
+            submittedGameId: getSubmittedGameId(eventName, rawPayload),
+          }));
+          const errRes: AckResponse<TResponse> = {
+            ok: false,
+            code: 'VALIDATION_ERROR',
+            errorUk,
+          };
+          ack?.(errRes);
+          socket.emit('room:error', { code: 'VALIDATION_ERROR', errorUk });
+          return;
+        }
+
+        const result = await handler(parsed.data);
+        ack?.(result);
+        if (!result.ok && !ack) {
+          socket.emit('room:error', { code: result.code, errorUk: result.errorUk });
+        }
+      } catch (err: unknown) {
+        console.error(JSON.stringify({
+          severity: 'ERROR',
+          message: 'Socket event handler failed',
           event: eventName,
-          reasonUk: errorUk,
-          field: issue?.path.join('.'),
-          submittedGameId: getSubmittedGameId(eventName, rawPayload),
+          errorName: err instanceof Error ? err.name : 'UnknownError',
+          errorMessage: err instanceof Error ? err.message.slice(0, 400) : 'Unknown error',
         }));
+        const errorUk = 'Внутрішня помилка обробки події';
         const errRes: AckResponse<TResponse> = {
           ok: false,
-          code: 'VALIDATION_ERROR',
+          code: 'INTERNAL_ERROR',
           errorUk,
         };
         ack?.(errRes);
-        socket.emit('room:error', { code: 'VALIDATION_ERROR', errorUk });
-        return;
+        socket.emit('room:error', { code: 'INTERNAL_ERROR', errorUk });
       }
+    };
 
-      const result = handler(parsed.data);
-      ack?.(result);
-      if (!result.ok && !ack) {
-        socket.emit('room:error', { code: result.code, errorUk: result.errorUk });
-      }
-    } catch (err: unknown) {
-      console.error(JSON.stringify({
-        severity: 'ERROR',
-        message: 'Socket event handler failed',
-        event: eventName,
-        errorName: err instanceof Error ? err.name : 'UnknownError',
-        errorMessage: err instanceof Error ? err.message.slice(0, 400) : 'Unknown error',
-      }));
-      const errorUk = 'Внутрішня помилка обробки події';
-      const errRes: AckResponse<TResponse> = {
-        ok: false,
-        code: 'INTERNAL_ERROR',
-        errorUk,
-      };
-      ack?.(errRes);
-      socket.emit('room:error', { code: 'INTERNAL_ERROR', errorUk });
-    }
+    void run();
   };
 }
 
-export function registerSocketHandlers(io: TypedServer, roomManager: RoomManager): void {
+export function registerSocketHandlers(
+  io: TypedServer,
+  roomManager: RoomManager,
+  supabaseService?: SupabaseBackendService,
+): void {
   io.on('connection', (socket: TypedSocket) => {
     socket.on(
       'room:create',
-      bindValidatedEvent(socket, 'room:create', CLIENT_EVENT_SCHEMAS['room:create'], (payload) =>
-        roomManager.createRoom(socket, payload),
+      bindValidatedEvent(
+        socket,
+        'room:create',
+        CLIENT_EVENT_SCHEMAS['room:create'],
+        async (payload) => {
+          const authUser = payload.authToken
+            ? await supabaseService?.verifyAuthToken(payload.authToken)
+            : null;
+          return roomManager.createRoom(socket, payload, authUser);
+        },
       ),
     );
 
     socket.on(
       'room:join',
-      bindValidatedEvent(socket, 'room:join', CLIENT_EVENT_SCHEMAS['room:join'], (payload) =>
-        roomManager.joinRoom(socket, payload),
+      bindValidatedEvent(
+        socket,
+        'room:join',
+        CLIENT_EVENT_SCHEMAS['room:join'],
+        async (payload) => {
+          const authUser = payload.authToken
+            ? await supabaseService?.verifyAuthToken(payload.authToken)
+            : null;
+          return roomManager.joinRoom(socket, payload, authUser);
+        },
       ),
     );
 
@@ -177,6 +202,16 @@ export function registerSocketHandlers(io: TypedServer, roomManager: RoomManager
       'host:transferHost',
       bindValidatedEvent(socket, 'host:transferHost', CLIENT_EVENT_SCHEMAS['host:transferHost'], (payload) =>
         roomManager.transferHost(socket.id, payload),
+      ),
+    );
+
+    socket.on(
+      'host:kickParticipant',
+      bindValidatedEvent(
+        socket,
+        'host:kickParticipant',
+        CLIENT_EVENT_SCHEMAS['host:kickParticipant'],
+        (payload) => roomManager.kickParticipant(socket.id, payload),
       ),
     );
 

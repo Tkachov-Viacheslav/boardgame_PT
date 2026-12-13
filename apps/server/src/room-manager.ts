@@ -4,6 +4,7 @@ import type {
   GameMovePayload,
   GameRespondDrawPayload,
   GameRespondRematchPayload,
+  HostKickParticipantPayload,
   HostSetRolePayload,
   HostTransferHostPayload,
   HostUpdateSettingsPayload,
@@ -16,6 +17,7 @@ import type {
   RoomUpdateNicknamePayload,
 } from '@boardgame/shared';
 import { RoomSession } from './room-session';
+import type { SupabaseBackendService, VerifiedAuthUser } from './supabase-service';
 import {
   DEFAULT_EMPTY_ROOM_TTL_MS,
   DEFAULT_HOST_TRANSFER_DELAY_MS,
@@ -47,6 +49,7 @@ export interface RoomManagerOptions {
   emptyRoomTtlMs?: number;
   hostTransferDelayMs?: number;
   reactionCooldownMs?: number;
+  supabaseService?: SupabaseBackendService;
 }
 
 export class RoomManager {
@@ -56,11 +59,13 @@ export class RoomManager {
   private readonly emptyRoomTtlMs: number;
   private readonly hostTransferDelayMs: number;
   private readonly reactionCooldownMs: number;
+  private readonly supabaseService?: SupabaseBackendService;
 
   public constructor(options: RoomManagerOptions = {}) {
     this.emptyRoomTtlMs = options.emptyRoomTtlMs ?? DEFAULT_EMPTY_ROOM_TTL_MS;
     this.hostTransferDelayMs = options.hostTransferDelayMs ?? DEFAULT_HOST_TRANSFER_DELAY_MS;
     this.reactionCooldownMs = options.reactionCooldownMs ?? DEFAULT_REACTION_COOLDOWN_MS;
+    this.supabaseService = options.supabaseService;
   }
 
   public getActiveRoomCount(): number {
@@ -97,7 +102,11 @@ export class RoomManager {
     };
   }
 
-  public createRoom(socket: ParticipantSocket, payload: RoomCreatePayload): RoomJoinResult {
+  public createRoom(
+    socket: ParticipantSocket,
+    payload: RoomCreatePayload,
+    authUser?: VerifiedAuthUser | null,
+  ): RoomJoinResult {
     this.detachSocketIfBound(socket.id);
 
     try {
@@ -109,10 +118,17 @@ export class RoomManager {
         hostNickname: payload.nickname,
         hostSocket: socket,
         hostSessionToken: payload.sessionToken,
+        hostUserId: authUser?.userId ?? null,
+        hostAvatarUrl: authUser?.avatarUrl ?? null,
         gameConfig: payload.gameConfig,
         isPublic: payload.isPublic,
         hostTransferDelayMs: this.hostTransferDelayMs,
         reactionCooldownMs: this.reactionCooldownMs,
+        onPersistMatchStats: this.supabaseService
+          ? (entries) => {
+              void this.supabaseService?.recordMatchStats(entries);
+            }
+          : undefined,
       });
 
       this.rooms.set(code, room);
@@ -144,7 +160,11 @@ export class RoomManager {
     }
   }
 
-  public joinRoom(socket: ParticipantSocket, payload: RoomJoinPayload): RoomJoinResult {
+  public joinRoom(
+    socket: ParticipantSocket,
+    payload: RoomJoinPayload,
+    authUser?: VerifiedAuthUser | null,
+  ): RoomJoinResult {
     const code = payload.code.toUpperCase();
     const room = this.rooms.get(code);
     if (!room) {
@@ -165,6 +185,8 @@ export class RoomManager {
       socket,
       nickname: payload.nickname,
       sessionToken: payload.sessionToken,
+      userId: authUser?.userId ?? null,
+      avatarUrl: authUser?.avatarUrl ?? null,
       preferredRole: payload.preferredRole,
     });
 
@@ -253,6 +275,32 @@ export class RoomManager {
     return this.withBoundParticipant(socketId, (room, playerId) =>
       room.transferHost(playerId, payload.targetPlayerId),
     );
+  }
+
+  public kickParticipant(
+    socketId: string,
+    payload: HostKickParticipantPayload,
+  ): RoomActionResult {
+    const binding = this.socketBindings.get(socketId);
+    if (!binding) {
+      return errorResult('NOT_IN_ROOM', 'Ви не перебуваєте в кімнаті');
+    }
+    const room = this.rooms.get(binding.code);
+    if (!room) {
+      this.socketBindings.delete(socketId);
+      return errorResult('ROOM_NOT_FOUND', 'Кімнату не знайдено');
+    }
+    const { result, detachedSockets } = room.kickParticipant(
+      binding.playerId,
+      payload.targetPlayerId,
+    );
+    if (result.ok) {
+      for (const sock of detachedSockets) {
+        this.socketBindings.delete(sock.id);
+      }
+      this.syncEmptyRoomTimer(room);
+    }
+    return result;
   }
 
   public updateSettings(socketId: string, payload: HostUpdateSettingsPayload): RoomActionResult {

@@ -4,7 +4,7 @@ import dynamic from 'next/dynamic';
 import { useState } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
-import { AlertCircle, Loader2 } from 'lucide-react';
+import { AlertCircle, Loader2, LogIn, UserX } from 'lucide-react';
 import { useRoomSocket } from '@/hooks/useRoomSocket';
 import { useSoundSettings } from '@/hooks/useSoundSettings';
 import { GameTableSlot } from '@/components/games/GameTableSlot';
@@ -46,6 +46,44 @@ function RoomErrorScreen({ messageUk }: { messageUk: string }): JSX.Element {
         >
           Повернутися до каталогу
         </Link>
+      </div>
+    </div>
+  );
+}
+
+function RoomKickedScreen({
+  messageUk,
+  onRetryJoin,
+}: {
+  messageUk: string;
+  onRetryJoin: () => void;
+}): JSX.Element {
+  return (
+    <div className="flex flex-1 items-center justify-center p-4">
+      <div className="w-full max-w-md rounded-3xl border border-borderWarm bg-surface p-7 text-center shadow-[0_18px_46px_-18px_rgba(58,44,32,0.18)]">
+        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-terracotta/12 text-terracotta">
+          <UserX className="h-6 w-6" />
+        </div>
+        <h1 className="mt-4 font-serif text-2xl font-semibold text-textPrimary">
+          Вас виключено з кімнати
+        </h1>
+        <p className="mt-2 text-sm text-textMuted">{messageUk}</p>
+        <div className="mt-6 flex flex-col gap-2.5 sm:flex-row sm:justify-center">
+          <button
+            type="button"
+            onClick={onRetryJoin}
+            className="inline-flex items-center justify-center gap-2 rounded-xl bg-olive px-5 py-3 text-sm font-semibold text-surface transition hover:bg-[#496043]"
+          >
+            <LogIn className="h-4 w-4" />
+            Увійти знову
+          </button>
+          <Link
+            href="/"
+            className="inline-flex items-center justify-center rounded-xl border border-borderWarm bg-canvas px-5 py-3 text-sm font-semibold text-textPrimary transition hover:bg-table"
+          >
+            До каталогу
+          </Link>
+        </div>
       </div>
     </div>
   );
@@ -105,7 +143,12 @@ export default function RoomPage(): JSX.Element {
         onRespondDraw={(accept) => void room.respondDraw(accept)}
       />
 
-      {room.fatalErrorUk ? (
+      {room.kickedReasonUk ? (
+        <RoomKickedScreen
+          messageUk={room.kickedReasonUk}
+          onRetryJoin={room.retryJoinAfterKick}
+        />
+      ) : room.fatalErrorUk ? (
         <RoomErrorScreen messageUk={room.fatalErrorUk} />
       ) : room.needsJoinDialog ? (
         <JoinRoomModal
@@ -127,6 +170,7 @@ export default function RoomPage(): JSX.Element {
               onToggleNextGameQueue={() => void room.toggleNextGameQueue()}
               onDraftNextPlayers={() => void room.draftNextPlayers()}
               onUpdateNickname={room.updateNickname}
+              onKickParticipant={(id) => void room.kickParticipant(id)}
               onOpenRules={() => setRulesOpen(true)}
               onUpdateSettings={(payload) => void room.updateSettings(payload)}
               onCopied={(msg) => room.pushToast(msg, 'success')}
@@ -157,6 +201,7 @@ export default function RoomPage(): JSX.Element {
             }}
             onSetRole={(id, role) => void room.setParticipantRole(id, role)}
             onTransferHost={(id) => void room.transferHost(id)}
+            onKickParticipant={(id) => void room.kickParticipant(id)}
             onToggleNextGameQueue={() => void room.toggleNextGameQueue()}
             onDraftNextPlayers={() => void room.draftNextPlayers()}
             onOfferDraw={() => void room.offerDraw()}

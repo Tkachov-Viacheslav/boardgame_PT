@@ -7,6 +7,7 @@ import type {
   ServerToClientEvents,
   TurnTimerOption,
 } from '@boardgame/shared';
+import type { MatchStatEntry } from './supabase-service';
 
 export const DEFAULT_HOST_TRANSFER_DELAY_MS = 90_000;
 export const DEFAULT_REACTION_COOLDOWN_MS = 2_000;
@@ -23,8 +24,10 @@ export interface ParticipantSocket {
 export interface ParticipantRecord {
   readonly id: string;
   readonly sessionToken: string;
+  userId: string | null;
   nickname: string;
   readonly avatarSeed: string;
+  avatarUrl: string | null;
   role: ParticipantRole;
   seatIndex: number | null;
   teamIndex: 0 | 1 | null;
@@ -41,16 +44,21 @@ export interface RoomSessionOptions {
   hostNickname: string;
   hostSocket: ParticipantSocket;
   hostSessionToken?: string;
+  hostUserId?: string | null;
+  hostAvatarUrl?: string | null;
   gameConfig?: unknown;
   isPublic?: boolean;
   hostTransferDelayMs?: number;
   reactionCooldownMs?: number;
+  onPersistMatchStats?: (entries: MatchStatEntry[]) => void;
 }
 
 export interface RoomJoinParams {
   socket: ParticipantSocket;
   nickname?: string;
   sessionToken?: string;
+  userId?: string | null;
+  avatarUrl?: string | null;
   preferredRole?: ParticipantRole;
 }
 

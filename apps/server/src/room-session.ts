@@ -14,6 +14,7 @@ import {
 } from '@boardgame/shared';
 import { RoomMatch } from './room-match';
 import { ParticipantRoster, normalizeSessionToken } from './room-participants';
+import type { MatchStatEntry } from './supabase-service';
 import {
   DEFAULT_HOST_TRANSFER_DELAY_MS,
   DEFAULT_REACTION_COOLDOWN_MS,
@@ -54,6 +55,7 @@ export class RoomSession {
   private plugin: GamePlugin;
   private readonly roster: ParticipantRoster;
   private readonly match: RoomMatch;
+  private readonly onPersistMatchStats?: (entries: MatchStatEntry[]) => void;
 
   public constructor(options: RoomSessionOptions) {
     const plugin = getGamePlugin(options.gameId);
@@ -76,11 +78,14 @@ export class RoomSession {
     this.turnTimerSec = options.turnTimerSec;
     this.gameConfig = parsedConfig.data;
     this.isPublic = Boolean(options.isPublic);
+    this.onPersistMatchStats = options.onPersistMatchStats;
 
     this.roster = new ParticipantRoster({
       hostNickname: options.hostNickname,
       hostSocket: options.hostSocket,
       hostSessionToken: options.hostSessionToken,
+      hostUserId: options.hostUserId,
+      hostAvatarUrl: options.hostAvatarUrl,
       hostTransferDelayMs: options.hostTransferDelayMs ?? DEFAULT_HOST_TRANSFER_DELAY_MS,
       reactionCooldownMs: options.reactionCooldownMs ?? DEFAULT_REACTION_COOLDOWN_MS,
       onAutoHostTransferred: () => this.broadcastState(),
@@ -179,7 +184,10 @@ export class RoomSession {
   public join(params: RoomJoinParams): RoomJoinResult {
     const existing = this.roster.findByToken(params.sessionToken);
     if (existing) {
-      this.roster.attachExisting(existing, params.socket);
+      this.roster.attachExisting(existing, params.socket, {
+        userId: params.userId,
+        avatarUrl: params.avatarUrl,
+      });
       this.broadcastState();
       return {
         ok: true,
@@ -211,6 +219,8 @@ export class RoomSession {
       teamIndex: role === 'player' && isTeamMode ? this.roster.pickSmallerTeam() : null,
       socket: params.socket,
       sessionToken: params.sessionToken,
+      userId: params.userId,
+      avatarUrl: params.avatarUrl,
     });
     if (role === 'player' && isTeamMode) {
       this.roster.syncTeamSeats();
@@ -419,6 +429,54 @@ export class RoomSession {
     return res;
   }
 
+  public kickParticipant(
+    callerId: string,
+    targetPlayerId: string,
+  ): { result: RoomActionResult; detachedSockets: ParticipantSocket[] } {
+    const hostErr = this.requireHost(callerId);
+    if (hostErr) return { result: hostErr, detachedSockets: [] };
+
+    if (callerId === targetPlayerId) {
+      return {
+        result: errorResult('CANNOT_KICK_SELF', 'Не можна виключити самого себе'),
+        detachedSockets: [],
+      };
+    }
+
+    const { record, detachedSockets } = this.roster.remove(targetPlayerId);
+    if (!record) {
+      return {
+        result: errorResult('PARTICIPANT_NOT_FOUND', 'Учасника не знайдено'),
+        detachedSockets: [],
+      };
+    }
+
+    const kickedNotice = `${record.nickname} виключено з кімнати хостом`;
+    if (this.match.getStatus() === 'playing' && record.role === 'player') {
+      this.match.removeActivePlayer(targetPlayerId, kickedNotice);
+    } else {
+      if (record.role === 'player') {
+        this.match.clearRematchOffer();
+        if (this.isDurakTeamMode()) {
+          this.roster.syncTeamSeats();
+        } else {
+          this.roster.compactSeats();
+        }
+      }
+      this.roster.emitNotice('info', kickedNotice);
+    }
+
+    for (const sock of detachedSockets) {
+      sock.emit('room:kicked', {
+        code: this.code,
+        reasonUk: 'Хост виключив вас із кімнати. За потреби ви можете зайти знову.',
+      });
+    }
+
+    this.broadcastState();
+    return { result: okResult(), detachedSockets };
+  }
+
   public updateSettings(
     callerId: string,
     payload: { gameId?: GameId; turnTimerSec?: TurnTimerOption; gameConfig?: unknown; isPublic?: boolean },
@@ -604,6 +662,24 @@ export class RoomSession {
   private recordMatchResult(result: GameResult): void {
     if (result.status === 'win' && result.winnerId) {
       this.roster.incrementWins(result.winnerId);
+    }
+    if (!this.onPersistMatchStats) {
+      return;
+    }
+    const seated = this.roster.getSeatedPlayers();
+    const entries: MatchStatEntry[] = [];
+    for (const player of seated) {
+      if (!player.userId) continue;
+      const outcome: MatchStatEntry['outcome'] =
+        result.status === 'draw'
+          ? 'draw'
+          : result.winnerId === player.id
+            ? 'win'
+            : 'loss';
+      entries.push({ userId: player.userId, gameId: this.gameId, outcome });
+    }
+    if (entries.length > 0) {
+      this.onPersistMatchStats(entries);
     }
   }
 
