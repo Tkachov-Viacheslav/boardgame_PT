@@ -16,6 +16,7 @@ import {
 } from '@/lib/session';
 import {
   clearBufferedRoomState,
+  disconnectRoomSocket,
   getRoomSocket,
   joinRoomViaSocket,
   withAckTimeout,
@@ -80,8 +81,12 @@ export function useRoomActions({
     const socket = getRoomSocket();
     onResetSocketJoin();
     clearBufferedRoomState();
-    if (socket.connected) {
-      await withAckTimeout((ack) => socket.emit('room:leave', {}, ack));
+    try {
+      if (socket.connected) {
+        await withAckTimeout((ack) => socket.emit('room:leave', {}, ack));
+      }
+    } finally {
+      disconnectRoomSocket();
     }
   }, [onResetSocketJoin]);
 

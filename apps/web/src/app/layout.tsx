@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from 'next';
 import { Literata, Manrope } from 'next/font/google';
 import type { ReactNode } from 'react';
+import { SpeedInsights } from '@vercel/speed-insights/next';
+import { Analytics } from '@vercel/analytics/next';
 import './globals.css';
 
 const literata = Literata({
@@ -58,6 +60,8 @@ export default function RootLayout({
     <html lang="uk" className={`${literata.variable} ${manrope.variable}`}>
       <body className="min-h-[100dvh] bg-canvas font-sans text-textPrimary antialiased">
         {children}
+        <SpeedInsights />
+        <Analytics />
       </body>
     </html>
   );

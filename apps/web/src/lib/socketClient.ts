@@ -32,9 +32,11 @@ export function resolveServerUrl(): string {
 
 const SILENT_REFRESH_MS = 50 * 60 * 1000;
 const ACK_TIMEOUT_MS = 8_000;
+const UNMOUNT_DISCONNECT_DELAY_MS = 50;
 
 let sharedSocket: TypedRoomSocket | null = null;
 let refreshIntervalId: ReturnType<typeof setInterval> | null = null;
+let pendingDisconnectTimerId: ReturnType<typeof setTimeout> | null = null;
 let silentRefreshing = false;
 let latestBufferedState: RoomStateView | null = null;
 
@@ -75,6 +77,31 @@ export function clearBufferedRoomState(): void {
   latestBufferedState = null;
 }
 
+export function cancelScheduledDisconnect(): void {
+  if (pendingDisconnectTimerId !== null) {
+    clearTimeout(pendingDisconnectTimerId);
+    pendingDisconnectTimerId = null;
+  }
+}
+
+export function disconnectRoomSocket(): void {
+  cancelScheduledDisconnect();
+  stopRefreshInterval();
+  silentRefreshing = false;
+  latestBufferedState = null;
+  if (sharedSocket && (sharedSocket.connected || sharedSocket.active)) {
+    sharedSocket.disconnect();
+  }
+}
+
+export function scheduleDisconnectRoomSocket(): void {
+  cancelScheduledDisconnect();
+  pendingDisconnectTimerId = setTimeout(() => {
+    pendingDisconnectTimerId = null;
+    disconnectRoomSocket();
+  }, UNMOUNT_DISCONNECT_DELAY_MS);
+}
+
 export function getRoomSocket(): TypedRoomSocket {
   if (sharedSocket) {
     return sharedSocket;
@@ -107,6 +134,7 @@ export function getRoomSocket(): TypedRoomSocket {
 }
 
 export function ensureSocketConnected(): Promise<TypedRoomSocket> {
+  cancelScheduledDisconnect();
   const socket = getRoomSocket();
   if (socket.connected) {
     return Promise.resolve(socket);
@@ -189,9 +217,12 @@ export async function createRoomViaSocket(
         state: response.state ?? latestBufferedState,
         createdAtMs: Date.now(),
       });
+    } else {
+      disconnectRoomSocket();
     }
     return response;
   } catch (err) {
+    disconnectRoomSocket();
     return {
       ok: false,
       code: 'CONNECT_ERROR',

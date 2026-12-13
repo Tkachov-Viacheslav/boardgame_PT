@@ -16,13 +16,18 @@ import {
   setStoredSessionToken,
 } from '@/lib/session';
 import {
+  cancelScheduledDisconnect,
   clearSilentSocketRefresh,
+  disconnectRoomSocket,
+  ensureSocketConnected,
   getLatestBufferedRoomState,
   getRoomSocket,
   isSilentSocketRefresh,
   joinRoomViaSocket,
+  scheduleDisconnectRoomSocket,
 } from '@/lib/socketClient';
 import { useRoomActions, type RoomActions } from '@/hooks/useRoomActions';
+import { useRoomIdleDisconnect } from '@/hooks/useRoomIdleDisconnect';
 import {
   useRoomAudioCues,
   useRoomReactions,
@@ -35,6 +40,7 @@ export interface UseRoomSocketResult extends RoomActions {
   code: string;
   roomState: RoomStateView | null;
   isConnected: boolean;
+  isIdlePaused: boolean;
   isJoining: boolean;
   needsJoinDialog: boolean;
   fatalErrorUk: string | null;
@@ -45,6 +51,7 @@ export interface UseRoomSocketResult extends RoomActions {
   pushToast: (messageUk: string, variant?: RoomToastVariant) => void;
   dismissToast: (id: string) => void;
   submitJoin: (nickname: string, preferredRole: ParticipantRole) => Promise<boolean>;
+  reconnectFromIdle: () => void;
 }
 
 interface SocketSubscriptionParams {
@@ -76,10 +83,12 @@ function useRoomSocketListeners(params: SocketSubscriptionParams): void {
 
   useEffect(() => {
     if (!isValidCode) {
+      disconnectRoomSocket();
       onInvalidCode(invalidMessage ?? 'Некоректний код кімнати');
       return;
     }
 
+    cancelScheduledDisconnect();
     const socket = getRoomSocket();
     const onConnect = (): void => {
       onConnectedChange(true);
@@ -150,6 +159,8 @@ export function useRoomSocket(rawCode: string): UseRoomSocketResult {
 
   const [roomState, setRoomState] = useState<RoomStateView | null>(null);
   const [isConnected, setIsConnected] = useState<boolean>(false);
+  const [isIdlePaused, setIsIdlePaused] = useState<boolean>(false);
+  const [serverActivityTick, setServerActivityTick] = useState<number>(0);
   const [isJoining, setIsJoining] = useState<boolean>(true);
   const [needsJoinDialog, setNeedsJoinDialog] = useState<boolean>(false);
   const [fatalErrorUk, setFatalErrorUk] = useState<string | null>(invalidMsg);
@@ -159,6 +170,13 @@ export function useRoomSocket(rawCode: string): UseRoomSocketResult {
   const { activeReactions, reactionFeed, recordReaction } = useRoomReactions();
   useRoomAudioCues(roomState);
 
+  useEffect(() => {
+    cancelScheduledDisconnect();
+    return () => {
+      scheduleDisconnectRoomSocket();
+    };
+  }, []);
+
   const joinedSocketIdRef = useRef<string | null>(null);
   const resetSocketJoin = useCallback((): void => {
     joinedSocketIdRef.current = null;
@@ -166,6 +184,8 @@ export function useRoomSocket(rawCode: string): UseRoomSocketResult {
 
   const applyJoinedState = useCallback((state: RoomStateView): void => {
     setRoomState(state);
+    setIsIdlePaused(false);
+    setServerActivityTick((prev) => prev + 1);
     setNeedsJoinDialog(false);
     setFatalErrorUk(null);
     setIsJoining(false);
@@ -202,8 +222,15 @@ export function useRoomSocket(rawCode: string): UseRoomSocketResult {
       return;
     }
     setIsJoining(false);
-    setNeedsJoinDialog(res.code === 'NICKNAME_REQUIRED');
-    setFatalErrorUk(res.code === 'NICKNAME_REQUIRED' ? null : res.errorUk);
+    if (res.code === 'NICKNAME_REQUIRED') {
+      setNeedsJoinDialog(true);
+      setFatalErrorUk(null);
+      return;
+    }
+    setNeedsJoinDialog(false);
+    setFatalErrorUk(res.errorUk);
+    setIsConnected(false);
+    disconnectRoomSocket();
   }, [applyJoinedState, code, parsed.success]);
 
   const handleInvalidCode = useCallback((msg: string): void => {
@@ -226,9 +253,22 @@ export function useRoomSocket(rawCode: string): UseRoomSocketResult {
 
   const submitJoin = useCallback(
     async (nickname: string, preferredRole: ParticipantRole): Promise<boolean> => {
-      const socket = getRoomSocket();
       setJoinErrorUk(null);
       setIsJoining(true);
+      let socket: ReturnType<typeof getRoomSocket>;
+      try {
+        cancelScheduledDisconnect();
+        setIsIdlePaused(false);
+        socket = await ensureSocketConnected();
+      } catch (err) {
+        setIsJoining(false);
+        setJoinErrorUk(
+          err instanceof Error
+            ? err.message
+            : 'Не вдалося з’єднатися з ігровим сервером',
+        );
+        return false;
+      }
       const token = getStoredSessionToken();
       const res = await joinRoomViaSocket(socket, {
         code,
@@ -254,6 +294,36 @@ export function useRoomSocket(rawCode: string): UseRoomSocketResult {
     [applyJoinedState, code],
   );
 
+  const handleIdlePause = useCallback((): void => {
+    resetSocketJoin();
+    setIsIdlePaused(true);
+    setIsConnected(false);
+    disconnectRoomSocket();
+  }, [resetSocketJoin]);
+
+  const reconnectFromIdle = useCallback((): void => {
+    if (!parsed.success) {
+      return;
+    }
+    cancelScheduledDisconnect();
+    setIsIdlePaused(false);
+    const socket = getRoomSocket();
+    if (socket.connected) {
+      setIsConnected(true);
+      void attemptAutoJoin();
+    } else {
+      socket.connect();
+    }
+  }, [attemptAutoJoin, parsed.success]);
+
+  useRoomIdleDisconnect({
+    enabled: parsed.success && fatalErrorUk === null,
+    isIdlePaused,
+    serverActivityTick,
+    onIdlePause: handleIdlePause,
+    onResumeFromIdle: reconnectFromIdle,
+  });
+
   const actions = useRoomActions({
     code,
     roomState,
@@ -266,6 +336,7 @@ export function useRoomSocket(rawCode: string): UseRoomSocketResult {
     code,
     roomState,
     isConnected,
+    isIdlePaused,
     isJoining,
     needsJoinDialog,
     fatalErrorUk,
@@ -276,6 +347,7 @@ export function useRoomSocket(rawCode: string): UseRoomSocketResult {
     pushToast,
     dismissToast,
     submitJoin,
+    reconnectFromIdle,
     ...actions,
   };
 }

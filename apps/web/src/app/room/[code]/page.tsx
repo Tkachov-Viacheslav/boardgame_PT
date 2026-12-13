@@ -96,6 +96,8 @@ export default function RoomPage(): JSX.Element {
       <RoomBanners
         roomState={room.roomState}
         isConnected={room.isConnected}
+        isIdlePaused={room.isIdlePaused}
+        onReconnect={room.reconnectFromIdle}
         toasts={room.toasts}
         onDismissToast={room.dismissToast}
         onResumeGame={() => void room.togglePause()}

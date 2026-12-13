@@ -9,6 +9,8 @@ import { cn } from '@/lib/cn';
 export interface RoomBannersProps {
   roomState: RoomStateView | null;
   isConnected: boolean;
+  isIdlePaused?: boolean;
+  onReconnect?: () => void;
   toasts: RoomToastItem[];
   onDismissToast: (id: string) => void;
   onResumeGame: () => void;
@@ -25,6 +27,8 @@ const TOAST_STYLES: Record<RoomToastItem['variant'], string> = {
 export function RoomBanners({
   roomState,
   isConnected,
+  isIdlePaused = false,
+  onReconnect,
   toasts,
   onDismissToast,
   onResumeGame,
@@ -45,11 +49,30 @@ export function RoomBanners({
 
   return (
     <>
-      {!isConnected && roomState !== null && (
-        <div className="flex shrink-0 items-center justify-center gap-2 border-b border-[#D9B88C] bg-[#FCF3E4] px-3 py-1.5 text-xs font-medium text-textPrimary">
-          <WifiOff className="h-3.5 w-3.5 text-terracotta" />
-          <span>З’єднання перервано. Автоматичне перепідключення…</span>
+      {isIdlePaused && roomState !== null ? (
+        <div className="flex shrink-0 flex-wrap items-center justify-center gap-2.5 border-b border-[#D9B88C] bg-[#FCF3E4] px-3 py-1.5 text-xs font-medium text-textPrimary">
+          <span className="inline-flex items-center gap-1.5">
+            <WifiOff className="h-3.5 w-3.5 text-terracotta" />
+            <span>З’єднання призупинено через 10 хв неактивності</span>
+          </span>
+          {onReconnect && (
+            <button
+              type="button"
+              onClick={onReconnect}
+              className="rounded-lg bg-terracotta px-2.5 py-1 text-xs font-semibold text-surface transition hover:bg-[#B14F32]"
+            >
+              Підключитися
+            </button>
+          )}
         </div>
+      ) : (
+        !isConnected &&
+        roomState !== null && (
+          <div className="flex shrink-0 items-center justify-center gap-2 border-b border-[#D9B88C] bg-[#FCF3E4] px-3 py-1.5 text-xs font-medium text-textPrimary">
+            <WifiOff className="h-3.5 w-3.5 text-terracotta" />
+            <span>З’єднання перервано. Автоматичне перепідключення…</span>
+          </div>
+        )
       )}
 
       {roomState?.isPaused && (
