@@ -7,7 +7,7 @@ import type {
   ServerToClientEvents,
 } from '@boardgame/shared';
 import { io as ioClient, type Socket as ClientSocket } from 'socket.io-client';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createServer, type ServerBundle } from '../server';
 import { registerMockPlugins, type MockGameView } from './mock-plugin';
 
@@ -73,6 +73,7 @@ describe('Fastify + Socket.IO Server Integration', () => {
     }
     clients.length = 0;
     await bundle.fastify.close();
+    vi.restoreAllMocks();
   });
 
   it('serves GET /health and delivers strictly personalized RoomStateView per socket', async () => {
@@ -81,10 +82,15 @@ describe('Fastify + Socket.IO Server Integration', () => {
     const healthBody = healthRes.json<{
       status: string;
       activeRooms: number;
+      revision: string;
+      protocolGames: string[];
+      registeredGames: string[];
       timestamp: string;
     }>();
     expect(healthBody.status).toBe('ok');
     expect(healthBody.activeRooms).toBe(0);
+    expect(healthBody.protocolGames).toContain('roulette');
+    expect(healthBody.registeredGames).toContain('roulette');
     expect(typeof healthBody.timestamp).toBe('string');
 
     const clientA = await connectClient();
@@ -179,6 +185,10 @@ describe('Fastify + Socket.IO Server Integration', () => {
 
   it('validates payloads with Zod and safely handles omitted ack callbacks', async () => {
     const client = await connectClient();
+    const validationLogs: string[] = [];
+    vi.spyOn(console, 'warn').mockImplementation((message) => {
+      validationLogs.push(String(message));
+    });
 
     const errorPromise = new Promise<RoomErrorEvent>((resolve) => {
       client.once('room:error', resolve);
@@ -194,6 +204,25 @@ describe('Fastify + Socket.IO Server Integration', () => {
 
     const emittedError = await errorPromise;
     expect(emittedError.code).toBe('VALIDATION_ERROR');
+
+    const rawClient = client as unknown as {
+      emit: (
+        event: string,
+        payload: unknown,
+        ack: (response: AckResponse<RoomSessionAckData>) => void,
+      ) => void;
+    };
+    const invalidGame = await emitWithAck<RoomSessionAckData>((ack) =>
+      rawClient.emit(
+        'room:create',
+        { nickname: 'Гравець', gameId: 'old-roulette', turnTimerSec: 30 },
+        ack,
+      ),
+    );
+    expect(invalidGame.ok).toBe(false);
+    expect(validationLogs.some((line) =>
+      line.includes('"field":"gameId"') && line.includes('"submittedGameId":"old-roulette"'),
+    )).toBe(true);
 
     // Omitting ack callback must not crash server and should emit room:error
     const noAckErrorPromise = new Promise<RoomErrorEvent>((resolve) => {

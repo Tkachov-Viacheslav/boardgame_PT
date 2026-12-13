@@ -1,8 +1,10 @@
 .git
 .gitignore
+.aws
+.agents
+.codex
 node_modules
 **/node_modules
-apps/web
 **/.next
 **/dist
 **/coverage

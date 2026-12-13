@@ -7,6 +7,7 @@ export const GAME_IDS = [
   'domino',
   'memory',
   'backgammon',
+  'roulette',
 ] as const;
 export type GameId = (typeof GAME_IDS)[number];
 

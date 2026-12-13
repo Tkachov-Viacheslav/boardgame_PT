@@ -152,6 +152,66 @@ export function playReactionPop(): void {
   });
 }
 
+export function playRouletteChip(): void {
+  withActiveAudio((ctx, now) => {
+    scheduleTone(ctx, {
+      type: 'triangle',
+      startFreq: 980,
+      endFreq: 620,
+      startTime: now,
+      duration: 0.065,
+      gain: 0.11,
+    });
+    scheduleNoiseBurst(ctx, {
+      startTime: now,
+      duration: 0.035,
+      filterFreq: 2400,
+      q: 1.8,
+      gain: 0.1,
+    });
+  });
+}
+
+export function playRouletteSpin(): void {
+  withActiveAudio((ctx, now) => {
+    for (let tick = 0; tick < 20; tick += 1) {
+      const startTime = now + tick * (0.045 + tick * 0.006);
+      const frequency = 1100 - tick * 35;
+      scheduleTone(ctx, {
+        type: 'square',
+        startFreq: frequency,
+        startTime,
+        duration: 0.022,
+        gain: 0.025,
+      });
+      if (tick % 3 === 0) {
+        scheduleNoiseBurst(ctx, {
+          startTime,
+          duration: 0.025,
+          filterFreq: frequency * 1.8,
+          q: 2,
+          gain: 0.035,
+        });
+      }
+    }
+  });
+}
+
+export function playRouletteResult(isWin: boolean): void {
+  withActiveAudio((ctx, now) => {
+    const notes = isWin ? [659.25, 783.99, 1046.5] : [392, 329.63];
+    notes.forEach((freq, index) => {
+      scheduleTone(ctx, {
+        type: 'sine',
+        startFreq: freq,
+        startTime: now + index * 0.12,
+        duration: 0.18,
+        gain: 0.09,
+      });
+    });
+  });
+}
+
 export function playGameEndFanfare(): void {
   withActiveAudio((ctx, now) => {
     const chord = [523.25, 659.25, 783.99, 1046.5];

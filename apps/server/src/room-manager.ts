@@ -84,8 +84,22 @@ export class RoomManager {
       return { ok: true, ...ackData };
     } catch (err: unknown) {
       if (err instanceof RoomDomainError) {
+        console.error(JSON.stringify({
+          severity: 'ERROR',
+          message: 'Room creation failed',
+          gameId: payload.gameId,
+          code: err.code,
+          reasonUk: err.errorUk,
+        }));
         return errorResult(err.code, err.errorUk);
       }
+      console.error(JSON.stringify({
+        severity: 'ERROR',
+        message: 'Room creation failed unexpectedly',
+        gameId: payload.gameId,
+        errorName: err instanceof Error ? err.name : 'UnknownError',
+        errorMessage: err instanceof Error ? err.message.slice(0, 400) : 'Unknown error',
+      }));
       return errorResult('ROOM_CREATE_FAILED', 'Не вдалося створити кімнату');
     }
   }

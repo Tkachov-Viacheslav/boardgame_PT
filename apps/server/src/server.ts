@@ -1,7 +1,12 @@
 import cors from '@fastify/cors';
 import Fastify, { type FastifyInstance } from 'fastify';
 import { Server as SocketIOServer } from 'socket.io';
-import type { ClientToServerEvents, ServerToClientEvents } from '@boardgame/shared';
+import {
+  GAME_IDS,
+  listGameMetas,
+  type ClientToServerEvents,
+  type ServerToClientEvents,
+} from '@boardgame/shared';
 import { RoomManager, type RoomManagerOptions } from './room-manager';
 import { registerSocketHandlers } from './socket-handlers';
 
@@ -64,6 +69,9 @@ export async function createServer(
   fastify.get('/health', async () => ({
     status: 'ok',
     activeRooms: roomManager.getActiveRoomCount(),
+    revision: process.env.K_REVISION ?? 'local',
+    protocolGames: GAME_IDS,
+    registeredGames: listGameMetas().map((game) => game.id),
     timestamp: new Date().toISOString(),
   }));
 

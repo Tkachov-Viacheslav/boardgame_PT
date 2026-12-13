@@ -1,4 +1,5 @@
 import { pathToFileURL } from 'node:url';
+import { GAME_IDS, listGameMetas } from '@boardgame/shared';
 import { createServer, type ServerBundle } from './server';
 
 export { TurnTimer, type TurnTimerOptions } from './turn-timer';
@@ -55,6 +56,13 @@ async function startFromCli(): Promise<void> {
   const port = Number(process.env.PORT ?? 8080);
   const host = process.env.HOST ?? '0.0.0.0';
   const bundle = await createServer({ corsOrigin: process.env.CORS_ORIGIN ?? true });
+  process.stdout.write(`${JSON.stringify({
+    severity: 'INFO',
+    message: 'Backend initialized',
+    revision: process.env.K_REVISION ?? 'local',
+    protocolGames: GAME_IDS,
+    registeredGames: listGameMetas().map((game) => game.id),
+  })}\n`);
   attachGracefulShutdown(bundle);
 
   try {

@@ -77,6 +77,18 @@ gcloud run deploy boardgame-server \
 
 > **Примітка:** Якщо потрібно дозволити кілька доменів (наприклад, продакшн + preview), передайте їх у `CORS_ORIGIN` через кому.
 
+## Локальний запуск у Docker
+
+`docker compose` збирає два production-образи: backend (`Dockerfile`) та сайт (`apps/web/Dockerfile`). Для локальної перевірки запустіть із кореня репозиторію:
+
+```bash
+docker compose up --build
+```
+
+Сайт буде доступний на `http://localhost:3000`, backend — на `http://localhost:8080` (`/health`). Щоб зупинити контейнери, натисніть `Ctrl+C` або виконайте `docker compose down`.
+
+За замовчуванням клієнт підключається до `http://localhost:8080`. Для іншого домену задайте `NEXT_PUBLIC_SERVER_URL` і `CORS_ORIGIN` у кореневому `.env` **до збірки образів**.
+
 ## Деплой фронтенду на Vercel
 
 1. Імпортуйте репозиторій у [Vercel](https://vercel.com/).

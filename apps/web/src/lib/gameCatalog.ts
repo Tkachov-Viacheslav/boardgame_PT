@@ -19,6 +19,7 @@ export const CATALOG_GAME_ORDER: readonly GameId[] = [
   'memory',
   'durak',
   'uno',
+  'roulette',
 ];
 
 export const CATALOG_GAMES: Record<GameId, CatalogGameItem> = {
@@ -132,6 +133,19 @@ export const CATALOG_GAMES: Record<GameId, CatalogGameItem> = {
       'Два режими: Короткі нарди (з биттям) та Довгі нарди (з голови без биття)',
       'Дубль подвоює хід — чотири переміщення за один кидок',
       'Перемагає гравець, який першим виведе всі 15 фішок із дошки',
+    ],
+  },
+  roulette: {
+    id: 'roulette',
+    titleUk: 'Рулетка',
+    playersPillUk: '2–8 гравців',
+    minPlayers: 2,
+    maxPlayers: 8,
+    summaryUk: 'Європейська рулетка з віртуальними фішками. Жодних реальних ставок.',
+    rulesHighlightsUk: [
+      'Класичне європейське колесо з числами 0–36',
+      'Кожен починає з 1 000 віртуальних фішок',
+      '10 раундів ставок на число, колір, парність або дюжину',
     ],
   },
 };
