@@ -17,6 +17,7 @@ import {
   Share2,
   SkipForward,
   Undo2,
+  UserX,
   X,
 } from 'lucide-react';
 import type { ParticipantRole, ParticipantView, RoomStateView } from '@boardgame/shared';
@@ -35,6 +36,7 @@ export interface HostDrawerProps {
   onRestartGame: () => void;
   onSetRole: (targetPlayerId: string, role: ParticipantRole) => void;
   onTransferHost: (targetPlayerId: string) => void;
+  onKickParticipant: (targetPlayerId: string) => void;
   onToggleNextGameQueue: () => void;
   onDraftNextPlayers: () => void;
   onOfferDraw: () => void;
@@ -134,6 +136,7 @@ interface ParticipantRowProps {
   isMe: boolean;
   onSetRole: (targetPlayerId: string, role: ParticipantRole) => void;
   onTransferHost: (targetPlayerId: string) => void;
+  onKickParticipant: (targetPlayerId: string) => void;
 }
 
 function ParticipantRow({
@@ -143,12 +146,21 @@ function ParticipantRow({
   isMe,
   onSetRole,
   onTransferHost,
+  onKickParticipant,
 }: ParticipantRowProps): JSX.Element {
+  const [confirmKick, setConfirmKick] = useState<boolean>(false);
   const nextRole: ParticipantRole =
     participant.role === 'player' ? 'spectator' : 'player';
   const roleToggleDisabled = nextRole === 'player' && !canPromoteToPlayer;
   const canTransferHere =
     canManage && !participant.isHost && participant.isConnected;
+  const canKickHere = canManage && !isMe && !participant.isHost;
+
+  useEffect(() => {
+    if (!confirmKick) return;
+    const timer = window.setTimeout(() => setConfirmKick(false), 3_500);
+    return () => window.clearTimeout(timer);
+  }, [confirmKick]);
 
   return (
     <div className="flex items-center justify-between gap-2 rounded-2xl border border-transparent bg-canvas/60 px-2.5 py-2 transition hover:border-borderWarm">
@@ -156,6 +168,7 @@ function ParticipantRow({
         <AvatarBadge
           nickname={participant.nickname}
           avatarSeed={participant.avatarSeed}
+          avatarUrl={participant.avatarUrl}
           isOnline={participant.isConnected}
           size="sm"
         />
@@ -222,6 +235,38 @@ function ParticipantRow({
             </button>
           )
         )}
+
+        {canKickHere && (
+          <button
+            type="button"
+            onClick={() => {
+              if (!confirmKick) {
+                setConfirmKick(true);
+                return;
+              }
+              setConfirmKick(false);
+              onKickParticipant(participant.id);
+            }}
+            title={
+              confirmKick
+                ? `Натисніть ще раз, щоб виключити ${participant.nickname}`
+                : `Виключити з кімнати (${participant.nickname})`
+            }
+            aria-label={
+              confirmKick
+                ? `Підтвердити виключення ${participant.nickname}`
+                : `Виключити ${participant.nickname}`
+            }
+            className={cn(
+              'inline-flex h-8 items-center justify-center rounded-xl transition',
+              confirmKick
+                ? 'bg-terracotta px-2 text-[11px] font-semibold text-surface'
+                : 'w-8 text-textMuted hover:bg-terracotta/15 hover:text-terracotta',
+            )}
+          >
+            {confirmKick ? 'Кік?' : <UserX className="h-4 w-4" />}
+          </button>
+        )}
       </div>
     </div>
   );
@@ -236,6 +281,7 @@ export function HostDrawer({
   onRestartGame,
   onSetRole,
   onTransferHost,
+  onKickParticipant,
   onToggleNextGameQueue,
   onDraftNextPlayers,
   onOfferDraw,
@@ -470,6 +516,7 @@ export function HostDrawer({
                       isMe={p.id === roomState.me.id}
                       onSetRole={onSetRole}
                       onTransferHost={onTransferHost}
+                      onKickParticipant={onKickParticipant}
                     />
                   ))}
                   {players.length === 0 && (
@@ -507,6 +554,7 @@ export function HostDrawer({
                       isMe={p.id === roomState.me.id}
                       onSetRole={onSetRole}
                       onTransferHost={onTransferHost}
+                      onKickParticipant={onKickParticipant}
                     />
                   ))}
                   {spectators.length === 0 && (

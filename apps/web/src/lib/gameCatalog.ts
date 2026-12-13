@@ -10,18 +10,6 @@ export interface CatalogGameItem {
   rulesHighlightsUk: readonly string[];
 }
 
-export const CATALOG_GAME_ORDER: readonly GameId[] = [
-  'checkers',
-  'chess',
-  'battleship',
-  'backgammon',
-  'domino',
-  'memory',
-  'durak',
-  'uno',
-  'roulette',
-];
-
 export const GAME_ICON_SRC: Record<GameId, string> = {
   checkers: '/games/checkers.webp',
   durak: '/games/durak.webp',
@@ -32,6 +20,7 @@ export const GAME_ICON_SRC: Record<GameId, string> = {
   memory: '/games/memory.webp',
   backgammon: '/games/backgammon.webp',
   roulette: '/games/roulette.webp',
+  smishno: '/games/smishno.png',
 };
 
 export const CATALOG_GAMES: Record<GameId, CatalogGameItem> = {
@@ -160,7 +149,35 @@ export const CATALOG_GAMES: Record<GameId, CatalogGameItem> = {
       '10 раундів ставок на число, колір, парність або дюжину',
     ],
   },
+  smishno: {
+    id: 'smishno',
+    titleUk: 'Смішно-грішно',
+    playersPillUk: '3–10 гравців',
+    minPlayers: 3,
+    maxPlayers: 10,
+    summaryUk:
+      'Весела карткова гра для компанії: добирайте найдотепніші білі відповіді до чорних питань або влаштуйте гадання.',
+    rulesHighlightsUk: [
+      'Жеребкування 2 кубиками на старті та 5 білих карток на руках',
+      'Анонімне відкриття відповідей і голосування за найсмішнішу',
+      'Режим «Бонус Плюс: Гадання» на 3 білих картках навіть від 1 гравця',
+    ],
+  },
 };
+
+function compareCatalogGames(a: CatalogGameItem, b: CatalogGameItem): number {
+  if (a.minPlayers !== b.minPlayers) {
+    return a.minPlayers - b.minPlayers;
+  }
+  if (a.maxPlayers !== b.maxPlayers) {
+    return a.maxPlayers - b.maxPlayers;
+  }
+  return a.titleUk.localeCompare(b.titleUk, 'uk');
+}
+
+export const CATALOG_GAME_ORDER: readonly GameId[] = Object.values(CATALOG_GAMES)
+  .sort(compareCatalogGames)
+  .map((game) => game.id);
 
 export function formatTurnTimerLabel(sec: TurnTimerOption): string {
   return sec === 0 ? 'Без ліміту' : `${sec} с`;
@@ -187,6 +204,18 @@ export function getDurakDeckSize(gameId: GameId, gameConfig: unknown): DurakDeck
 
 export function isUnoStackingEnabled(gameId: GameId, gameConfig: unknown): boolean {
   return gameId === 'uno' && readConfigBool(gameConfig, 'stacking', true);
+}
+
+export function getEffectiveMinPlayers(gameId: GameId, gameConfig: unknown): number {
+  if (
+    gameId === 'smishno' &&
+    gameConfig !== null &&
+    typeof gameConfig === 'object' &&
+    (gameConfig as Record<string, unknown>).mode === 'fortune'
+  ) {
+    return 1;
+  }
+  return CATALOG_GAMES[gameId].minPlayers;
 }
 
 export function getRoomModeBadgesUk(gameId: GameId, gameConfig: unknown): string[] {
@@ -216,6 +245,25 @@ export function getRoomModeBadgesUk(gameId: GameId, gameConfig: unknown): string
       typeof gameConfig === 'object' &&
       (gameConfig as Record<string, unknown>).variant === 'long';
     badges.push(isLong ? 'Довгі' : 'Короткі');
+  } else if (gameId === 'smishno') {
+    const cfg =
+      gameConfig !== null && typeof gameConfig === 'object'
+        ? (gameConfig as Record<string, unknown>)
+        : {};
+    if (cfg.mode === 'fortune') {
+      badges.push('Гадання');
+    } else {
+      badges.push('Класична');
+      if (cfg.endMode === 'target_score' && typeof cfg.targetScore === 'number') {
+        const word =
+          cfg.targetScore % 10 === 1 && cfg.targetScore % 100 !== 11
+            ? 'перемоги'
+            : 'перемог';
+        badges.push(`До ${cfg.targetScore} ${word}`);
+      } else if (cfg.endMode === 'black_limit' && typeof cfg.blackCardLimit === 'number') {
+        badges.push(`${cfg.blackCardLimit} чорних`);
+      }
+    }
   }
   return badges;
 }

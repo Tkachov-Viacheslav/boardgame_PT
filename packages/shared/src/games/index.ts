@@ -7,6 +7,7 @@ import { dominoPlugin } from './domino';
 import { durakPlugin } from './durak';
 import { memoryPlugin } from './memory';
 import { roulettePlugin } from './roulette';
+import { smishnoPlugin } from './smishno';
 import { unoPlugin } from './uno';
 
 export const GAME_REGISTRY = new Map<GameId, GamePlugin>();
@@ -47,3 +48,4 @@ registerGamePlugin(dominoPlugin);
 registerGamePlugin(memoryPlugin);
 registerGamePlugin(backgammonPlugin);
 registerGamePlugin(roulettePlugin);
+registerGamePlugin(smishnoPlugin);

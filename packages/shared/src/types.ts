@@ -8,6 +8,7 @@ export const GAME_IDS = [
   'memory',
   'backgammon',
   'roulette',
+  'smishno',
 ] as const;
 export type GameId = (typeof GAME_IDS)[number];
 
@@ -89,12 +90,14 @@ export interface ParticipantView {
   id: string;
   nickname: string;
   avatarSeed: string;
+  avatarUrl?: string | null;
   role: ParticipantRole;
   isHost: boolean;
   isConnected: boolean;
   seatIndex: number | null;
   teamIndex?: 0 | 1 | null;
   wantsNextGame?: boolean;
+  wins?: number;
 }
 
 export interface RoomTimerView {
@@ -165,6 +168,7 @@ export interface GamePlugin<
   readonly meta: GameMeta;
   readonly configSchema: ValidationSchema<TConfig>;
   readonly moveSchema: ValidationSchema<TMove>;
+  getMinPlayers?(config: TConfig): number;
   createInitialState(players: PlayerInfo[], config: TConfig, rng?: RngFn): TState;
   getTransitionDelayMs?(previousState: TState, nextState: TState): number;
   getTimerTargetPlayerId(state: TState): string | null;
@@ -189,12 +193,30 @@ export interface DrawOfferView {
   requiredCount: number;
 }
 
+export interface RematchOfferView {
+  fromPlayerId: string;
+  fromNickname: string;
+  acceptedByIds: string[];
+  requiredCount: number;
+}
+
+export interface PublicRoomSummary {
+  code: string;
+  gameId: GameId;
+  hostNickname: string;
+  playerCount: number;
+  maxPlayers: number;
+  turnTimerSec: TurnTimerOption;
+  gameConfig: unknown;
+}
+
 export interface RoomStateView<TView = unknown> {
   code: string;
   gameId: GameId;
   status: RoomStatus;
   turnTimerSec: TurnTimerOption;
   gameConfig: unknown;
+  isPublic?: boolean;
   isPaused: boolean;
   hostId: string;
   me: RoomSelfView;
@@ -203,4 +225,5 @@ export interface RoomStateView<TView = unknown> {
   gameView: TView | null;
   result: GameResult | null;
   drawOffer?: DrawOfferView | null;
+  rematchOffer?: RematchOfferView | null;
 }

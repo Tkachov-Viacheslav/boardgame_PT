@@ -52,6 +52,12 @@ export const SessionTokenSchema = z
   .min(1, 'Токен сесії не може бути порожнім')
   .max(128, 'Токен сесії занадто довгий');
 
+export const AuthTokenSchema = z
+  .string({ invalid_type_error: 'Токен авторизації має бути рядком' })
+  .trim()
+  .min(1, 'Токен авторизації не може бути порожнім')
+  .max(4096, 'Токен авторизації занадто довгий');
+
 const EmptyEventObjectSchema = z
   .object({}, { invalid_type_error: 'Очікувався обʼєкт параметрів' })
   .optional()
@@ -62,7 +68,9 @@ export const RoomCreatePayloadSchema = z.object({
   gameId: GameIdSchema,
   turnTimerSec: TurnTimerOptionSchema,
   gameConfig: z.unknown().optional(),
+  isPublic: z.boolean().optional(),
   sessionToken: SessionTokenSchema.optional(),
+  authToken: AuthTokenSchema.optional(),
 });
 export const RoomCreateSchema = RoomCreatePayloadSchema;
 export type RoomCreatePayload = z.infer<typeof RoomCreatePayloadSchema>;
@@ -71,6 +79,7 @@ export const RoomJoinPayloadSchema = z.object({
   code: RoomCodeSchema,
   nickname: NicknameSchema.optional(),
   sessionToken: SessionTokenSchema.optional(),
+  authToken: AuthTokenSchema.optional(),
   preferredRole: ParticipantRoleSchema.optional(),
 });
 export const RoomJoinSchema = RoomJoinPayloadSchema;
@@ -87,6 +96,15 @@ export type GameStartPayload = z.input<typeof GameStartPayloadSchema>;
 export const GameRestartPayloadSchema = EmptyEventObjectSchema;
 export const GameRestartSchema = GameRestartPayloadSchema;
 export type GameRestartPayload = z.input<typeof GameRestartPayloadSchema>;
+
+export const GameRematchPayloadSchema = EmptyEventObjectSchema;
+export const GameRematchSchema = GameRematchPayloadSchema;
+export type GameRematchPayload = z.input<typeof GameRematchPayloadSchema>;
+
+export const GameRespondRematchPayloadSchema = z.object({
+  accept: z.boolean(),
+});
+export type GameRespondRematchPayload = z.infer<typeof GameRespondRematchPayloadSchema>;
 
 export interface GameMovePayload {
   move: unknown;
@@ -131,6 +149,15 @@ export const HostTransferHostPayloadSchema = z.object({
 export const HostTransferHostSchema = HostTransferHostPayloadSchema;
 export type HostTransferHostPayload = z.infer<typeof HostTransferHostPayloadSchema>;
 
+export const HostKickParticipantPayloadSchema = z.object({
+  targetPlayerId: z
+    .string({ required_error: 'Не вказано учасника для виключення' })
+    .trim()
+    .min(1, 'Не вказано учасника для виключення'),
+});
+export const HostKickParticipantSchema = HostKickParticipantPayloadSchema;
+export type HostKickParticipantPayload = z.infer<typeof HostKickParticipantPayloadSchema>;
+
 export const RoomReactionPayloadSchema = z.object({
   emoji: ReactionEmojiSchema,
 });
@@ -147,6 +174,7 @@ export interface HostUpdateSettingsPayload {
   gameId?: GameId;
   turnTimerSec?: TurnTimerOption;
   gameConfig?: unknown;
+  isPublic?: boolean;
 }
 
 export const HostUpdateSettingsPayloadSchema: z.ZodType<
@@ -157,6 +185,7 @@ export const HostUpdateSettingsPayloadSchema: z.ZodType<
   gameId: GameIdSchema.optional(),
   turnTimerSec: TurnTimerOptionSchema.optional(),
   gameConfig: z.unknown().optional(),
+  isPublic: z.boolean().optional(),
 });
 
 export const GameResignPayloadSchema = EmptyEventObjectSchema;
@@ -229,6 +258,11 @@ export interface RoomErrorEvent {
   errorUk: string;
 }
 
+export interface RoomKickedEvent {
+  code: string;
+  reasonUk: string;
+}
+
 export interface ClientToServerEvents {
   'room:create': (
     payload: RoomCreatePayload,
@@ -241,11 +275,14 @@ export interface ClientToServerEvents {
   'room:leave': (payload: RoomLeavePayload, ack: AckCallback) => void;
   'game:start': (payload: GameStartPayload, ack: AckCallback) => void;
   'game:restart': (payload: GameRestartPayload, ack: AckCallback) => void;
+  'game:rematch': (payload: GameRematchPayload, ack: AckCallback) => void;
+  'game:respondRematch': (payload: GameRespondRematchPayload, ack: AckCallback) => void;
   'game:move': (payload: GameMovePayload, ack: AckCallback) => void;
   'host:togglePause': (payload: HostTogglePausePayload, ack: AckCallback) => void;
   'host:forceSkip': (payload: HostForceSkipPayload, ack: AckCallback) => void;
   'host:setRole': (payload: HostSetRolePayload, ack: AckCallback) => void;
   'host:transferHost': (payload: HostTransferHostPayload, ack: AckCallback) => void;
+  'host:kickParticipant': (payload: HostKickParticipantPayload, ack: AckCallback) => void;
   'host:updateSettings': (payload: HostUpdateSettingsPayload, ack: AckCallback) => void;
   'game:resign': (payload: GameResignPayload, ack: AckCallback) => void;
   'game:offerDraw': (payload: GameOfferDrawPayload, ack: AckCallback) => void;
@@ -268,6 +305,7 @@ export interface ServerToClientEvents {
   'room:reaction': (event: RoomReactionEvent) => void;
   'room:notice': (event: RoomNoticeEvent) => void;
   'room:error': (event: RoomErrorEvent) => void;
+  'room:kicked': (event: RoomKickedEvent) => void;
 }
 
 export const CLIENT_EVENT_SCHEMAS = {
@@ -276,11 +314,14 @@ export const CLIENT_EVENT_SCHEMAS = {
   'room:leave': RoomLeavePayloadSchema,
   'game:start': GameStartPayloadSchema,
   'game:restart': GameRestartPayloadSchema,
+  'game:rematch': GameRematchPayloadSchema,
+  'game:respondRematch': GameRespondRematchPayloadSchema,
   'game:move': GameMovePayloadSchema,
   'host:togglePause': HostTogglePausePayloadSchema,
   'host:forceSkip': HostForceSkipPayloadSchema,
   'host:setRole': HostSetRolePayloadSchema,
   'host:transferHost': HostTransferHostPayloadSchema,
+  'host:kickParticipant': HostKickParticipantPayloadSchema,
   'host:updateSettings': HostUpdateSettingsPayloadSchema,
   'game:resign': GameResignPayloadSchema,
   'game:offerDraw': GameOfferDrawPayloadSchema,

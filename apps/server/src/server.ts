@@ -4,11 +4,14 @@ import { Server as SocketIOServer } from 'socket.io';
 import {
   GAME_IDS,
   listGameMetas,
+  setSmishnoDeckProvider,
   type ClientToServerEvents,
   type ServerToClientEvents,
 } from '@boardgame/shared';
 import { RoomManager, type RoomManagerOptions } from './room-manager';
+import { loadSmishnoDeckFromDisk } from './smishno-deck';
 import { registerSocketHandlers } from './socket-handlers';
+import { createSupabaseBackendService } from './supabase-service';
 
 export interface ServerOptions extends RoomManagerOptions {
   corsOrigin?: string | boolean;
@@ -57,13 +60,18 @@ export async function createServer(
   const options = normalizeServerOptions(optionsInput);
   const corsOrigin = parseCorsOrigin(options.corsOrigin ?? process.env.CORS_ORIGIN);
 
+  setSmishnoDeckProvider(() => loadSmishnoDeckFromDisk());
+
   const fastify = Fastify({ logger: false });
   await fastify.register(cors, { origin: corsOrigin });
+
+  const supabaseService = options.supabaseService ?? createSupabaseBackendService();
 
   const roomManager = new RoomManager({
     emptyRoomTtlMs: options.emptyRoomTtlMs,
     hostTransferDelayMs: options.hostTransferDelayMs,
     reactionCooldownMs: options.reactionCooldownMs,
+    supabaseService,
   });
 
   fastify.get('/health', async () => ({
@@ -75,11 +83,19 @@ export async function createServer(
     timestamp: new Date().toISOString(),
   }));
 
+  fastify.get('/rooms/public', async () => ({
+    rooms: roomManager.listPublicRooms(),
+  }));
+
+  fastify.get<{ Params: { code: string } }>('/rooms/:code/status', async (request) => {
+    return roomManager.getRoomStatus(request.params.code);
+  });
+
   const io = new SocketIOServer<ClientToServerEvents, ServerToClientEvents>(fastify.server, {
     cors: { origin: corsOrigin },
   });
 
-  registerSocketHandlers(io, roomManager);
+  registerSocketHandlers(io, roomManager, supabaseService);
 
   fastify.addHook('onClose', async () => {
     roomManager.dispose();

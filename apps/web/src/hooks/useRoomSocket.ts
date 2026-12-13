@@ -5,13 +5,16 @@ import {
   RoomCodeSchema,
   type ParticipantRole,
   type RoomErrorEvent,
+  type RoomKickedEvent,
   type RoomNoticeEvent,
   type RoomReactionEvent,
   type RoomStateView,
 } from '@boardgame/shared';
 import {
+  clearStoredLastRoomCode,
   consumeCreatedRoomHandoff,
   getStoredSessionToken,
+  setStoredLastRoomCode,
   setStoredNickname,
   setStoredSessionToken,
 } from '@/lib/session';
@@ -44,6 +47,7 @@ export interface UseRoomSocketResult extends RoomActions {
   isJoining: boolean;
   needsJoinDialog: boolean;
   fatalErrorUk: string | null;
+  kickedReasonUk: string | null;
   joinErrorUk: string | null;
   toasts: RoomToastItem[];
   activeReactions: Record<string, RoomReactionEvent>;
@@ -52,6 +56,7 @@ export interface UseRoomSocketResult extends RoomActions {
   dismissToast: (id: string) => void;
   submitJoin: (nickname: string, preferredRole: ParticipantRole) => Promise<boolean>;
   reconnectFromIdle: () => void;
+  retryJoinAfterKick: () => void;
 }
 
 interface SocketSubscriptionParams {
@@ -63,6 +68,7 @@ interface SocketSubscriptionParams {
   onConnectedChange: (connected: boolean) => void;
   onStateReceived: (state: RoomStateView) => void;
   onInvalidCode: (msg: string) => void;
+  onKicked: (reasonUk: string) => void;
   pushToast: (msg: string, variant?: RoomToastVariant) => void;
   recordReaction: (event: RoomReactionEvent) => void;
 }
@@ -77,6 +83,7 @@ function useRoomSocketListeners(params: SocketSubscriptionParams): void {
     onConnectedChange,
     onStateReceived,
     onInvalidCode,
+    onKicked,
     pushToast,
     recordReaction,
   } = params;
@@ -113,12 +120,18 @@ function useRoomSocketListeners(params: SocketSubscriptionParams): void {
         pushToast(err.errorUk, 'error');
       }
     };
+    const onRoomKicked = (event: RoomKickedEvent): void => {
+      if (event.code === code) {
+        onKicked(event.reasonUk);
+      }
+    };
 
     socket.on('connect', onConnect);
     socket.on('disconnect', onDisconnect);
     socket.on('room:state', onState);
     socket.on('room:notice', onNotice);
     socket.on('room:error', onError);
+    socket.on('room:kicked', onRoomKicked);
     socket.on('room:reaction', recordReaction);
 
     if (socket.connected) {
@@ -134,6 +147,7 @@ function useRoomSocketListeners(params: SocketSubscriptionParams): void {
       socket.off('room:state', onState);
       socket.off('room:notice', onNotice);
       socket.off('room:error', onError);
+      socket.off('room:kicked', onRoomKicked);
       socket.off('room:reaction', recordReaction);
     };
   }, [
@@ -143,6 +157,7 @@ function useRoomSocketListeners(params: SocketSubscriptionParams): void {
     isValidCode,
     onConnectedChange,
     onInvalidCode,
+    onKicked,
     onResetJoinRef,
     onStateReceived,
     pushToast,
@@ -164,6 +179,7 @@ export function useRoomSocket(rawCode: string): UseRoomSocketResult {
   const [isJoining, setIsJoining] = useState<boolean>(true);
   const [needsJoinDialog, setNeedsJoinDialog] = useState<boolean>(false);
   const [fatalErrorUk, setFatalErrorUk] = useState<string | null>(invalidMsg);
+  const [kickedReasonUk, setKickedReasonUk] = useState<string | null>(null);
   const [joinErrorUk, setJoinErrorUk] = useState<string | null>(null);
 
   const { toasts, pushToast, dismissToast } = useRoomToasts();
@@ -184,10 +200,12 @@ export function useRoomSocket(rawCode: string): UseRoomSocketResult {
 
   const applyJoinedState = useCallback((state: RoomStateView): void => {
     setRoomState(state);
+    setStoredLastRoomCode(state.code);
     setIsIdlePaused(false);
     setServerActivityTick((prev) => prev + 1);
     setNeedsJoinDialog(false);
     setFatalErrorUk(null);
+    setKickedReasonUk(null);
     setIsJoining(false);
   }, []);
 
@@ -228,6 +246,9 @@ export function useRoomSocket(rawCode: string): UseRoomSocketResult {
       return;
     }
     setNeedsJoinDialog(false);
+    if (res.code === 'ROOM_NOT_FOUND') {
+      clearStoredLastRoomCode();
+    }
     setFatalErrorUk(res.errorUk);
     setIsConnected(false);
     disconnectRoomSocket();
@@ -238,6 +259,20 @@ export function useRoomSocket(rawCode: string): UseRoomSocketResult {
     setIsJoining(false);
   }, []);
 
+  const handleKicked = useCallback(
+    (reasonUk: string): void => {
+      resetSocketJoin();
+      clearStoredLastRoomCode();
+      setRoomState(null);
+      setNeedsJoinDialog(false);
+      setIsJoining(false);
+      setIsConnected(false);
+      setKickedReasonUk(reasonUk);
+      disconnectRoomSocket();
+    },
+    [resetSocketJoin],
+  );
+
   useRoomSocketListeners({
     code,
     isValidCode: parsed.success,
@@ -247,6 +282,7 @@ export function useRoomSocket(rawCode: string): UseRoomSocketResult {
     onConnectedChange: setIsConnected,
     onStateReceived: applyJoinedState,
     onInvalidCode: handleInvalidCode,
+    onKicked: handleKicked,
     pushToast,
     recordReaction,
   });
@@ -316,8 +352,18 @@ export function useRoomSocket(rawCode: string): UseRoomSocketResult {
     }
   }, [attemptAutoJoin, parsed.success]);
 
+  const retryJoinAfterKick = useCallback((): void => {
+    if (!parsed.success) {
+      return;
+    }
+    setKickedReasonUk(null);
+    setFatalErrorUk(null);
+    setJoinErrorUk(null);
+    setNeedsJoinDialog(true);
+  }, [parsed.success]);
+
   useRoomIdleDisconnect({
-    enabled: parsed.success && fatalErrorUk === null,
+    enabled: parsed.success && fatalErrorUk === null && kickedReasonUk === null,
     isIdlePaused,
     serverActivityTick,
     onIdlePause: handleIdlePause,
@@ -340,6 +386,7 @@ export function useRoomSocket(rawCode: string): UseRoomSocketResult {
     isJoining,
     needsJoinDialog,
     fatalErrorUk,
+    kickedReasonUk,
     joinErrorUk,
     toasts,
     activeReactions,
@@ -348,6 +395,7 @@ export function useRoomSocket(rawCode: string): UseRoomSocketResult {
     dismissToast,
     submitJoin,
     reconnectFromIdle,
+    retryJoinAfterKick,
     ...actions,
   };
 }

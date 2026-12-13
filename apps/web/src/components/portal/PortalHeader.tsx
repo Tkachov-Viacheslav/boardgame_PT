@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { SlidersHorizontal } from 'lucide-react';
 import { RoomCodeSchema } from '@boardgame/shared';
+import { AuthHeaderButton } from '@/components/auth/AuthHeaderButton';
 import { ImageQualityControl } from '@/components/shared/ImageQualityControl';
 import { AdaptiveImage } from '@/components/ui/AdaptiveImage';
 
@@ -124,6 +125,7 @@ export function PortalHeader(): JSX.Element {
             </button>
           </form>
 
+          <AuthHeaderButton />
           <HeaderQualityPopover />
         </div>
       </div>

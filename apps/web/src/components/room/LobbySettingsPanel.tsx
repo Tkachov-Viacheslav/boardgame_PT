@@ -3,11 +3,14 @@
 import { useEffect, useState } from 'react';
 import {
   DURAK_DECK_SIZES,
+  SMISHNO_BLACK_LIMIT_OPTIONS,
+  SMISHNO_TARGET_SCORE_OPTIONS,
   TURN_TIMER_OPTIONS,
   type GameId,
+  type SmishnoEndMode,
   type TurnTimerOption,
 } from '@boardgame/shared';
-import { ChevronDown, Clock, SlidersHorizontal } from 'lucide-react';
+import { ChevronDown, Clock, Globe, Lock, SlidersHorizontal } from 'lucide-react';
 import { AdaptiveImage } from '@/components/ui/AdaptiveImage';
 import { cn } from '@/lib/cn';
 import {
@@ -21,10 +24,12 @@ export interface LobbySettingsPanelProps {
   gameId: GameId;
   turnTimerSec: TurnTimerOption;
   gameConfig: unknown;
+  isPublic?: boolean;
   onUpdateSettings: (payload: {
     gameId?: GameId;
     turnTimerSec?: TurnTimerOption;
     gameConfig?: unknown;
+    isPublic?: boolean;
   }) => void;
 }
 
@@ -111,6 +116,61 @@ function RouletteRoundsControl({
   );
 }
 
+function SmishnoLobbyChips({
+  cfg,
+  onPatchConfig,
+}: {
+  cfg: Record<string, unknown>;
+  onPatchConfig: (nextConfig: Record<string, unknown>) => void;
+}): JSX.Element {
+  const mode = cfg.mode === 'fortune' ? 'fortune' : 'classic';
+  const endMode: SmishnoEndMode =
+    cfg.endMode === 'target_score' || cfg.endMode === 'black_limit' ? cfg.endMode : 'all_black';
+  const targetScore = typeof cfg.targetScore === 'number' ? cfg.targetScore : 10;
+  const blackCardLimit = typeof cfg.blackCardLimit === 'number' ? cfg.blackCardLimit : 15;
+  const base = { mode, endMode, targetScore, blackCardLimit };
+
+  return (
+    <div className="space-y-2">
+      <div className="flex flex-wrap gap-2">
+        <OptionChip active={mode === 'classic'} tone="terracotta" label="Класична (3–10)" onClick={() => onPatchConfig({ ...base, mode: 'classic' })} />
+        <OptionChip active={mode === 'fortune'} label="Гадання (1–10)" onClick={() => onPatchConfig({ ...base, mode: 'fortune' })} />
+      </div>
+
+      {mode === 'classic' && (
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-xs font-semibold text-textMuted">Граємо:</span>
+          <OptionChip active={endMode === 'all_black'} tone="terracotta" label="Вся колода" onClick={() => onPatchConfig({ ...base, endMode: 'all_black' })} />
+          <OptionChip active={endMode === 'target_score'} label="До перемог" onClick={() => onPatchConfig({ ...base, endMode: 'target_score' })} />
+          <OptionChip active={endMode === 'black_limit'} label="Ліміт чорних" onClick={() => onPatchConfig({ ...base, endMode: 'black_limit' })} />
+
+          {endMode === 'target_score' &&
+            SMISHNO_TARGET_SCORE_OPTIONS.map((score) => (
+              <OptionChip
+                key={score}
+                active={targetScore === score}
+                tone="terracotta"
+                label={`до ${score}`}
+                onClick={() => onPatchConfig({ ...base, targetScore: score })}
+              />
+            ))}
+
+          {endMode === 'black_limit' &&
+            SMISHNO_BLACK_LIMIT_OPTIONS.map((limit) => (
+              <OptionChip
+                key={limit}
+                active={blackCardLimit === limit}
+                tone="terracotta"
+                label={`${limit} карт`}
+                onClick={() => onPatchConfig({ ...base, blackCardLimit: limit })}
+              />
+            ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function GameModeChips({
   gameId,
   gameConfig,
@@ -150,6 +210,10 @@ function GameModeChips({
         <OptionChip active={isLong} label="Довгі" onClick={() => onPatchConfig({ variant: 'long' })} />
       </div>
     );
+  }
+
+  if (gameId === 'smishno') {
+    return <SmishnoLobbyChips cfg={cfg} onPatchConfig={onPatchConfig} />;
   }
 
   if (gameId === 'durak') {
@@ -293,6 +357,7 @@ export function LobbySettingsPanel({
   gameId,
   turnTimerSec,
   gameConfig,
+  isPublic = false,
   onUpdateSettings,
 }: LobbySettingsPanelProps): JSX.Element {
   const modeChips = GameModeChips({
@@ -329,6 +394,23 @@ export function LobbySettingsPanel({
             onClick={() => onUpdateSettings({ turnTimerSec: option })}
           />
         ))}
+      </div>
+
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-borderWarm/70 pt-2.5">
+        <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-textMuted">
+          {isPublic ? (
+            <Globe className="h-3.5 w-3.5 text-olive" />
+          ) : (
+            <Lock className="h-3.5 w-3.5" />
+          )}
+          {isPublic ? 'Відкрита кімната (видна на головній)' : 'Приватна кімната (лише за кодом)'}
+        </span>
+        <OptionChip
+          active={isPublic}
+          tone="olive"
+          label={isPublic ? 'Відкрита' : 'Зробити відкритою'}
+          onClick={() => onUpdateSettings({ isPublic: !isPublic })}
+        />
       </div>
     </div>
   );

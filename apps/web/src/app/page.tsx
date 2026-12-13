@@ -3,8 +3,10 @@
 import dynamic from 'next/dynamic';
 import { useState } from 'react';
 import type { GameId } from '@boardgame/shared';
-import { PortalHeader } from '@/components/portal/PortalHeader';
+import { ActiveRoomBanner } from '@/components/portal/ActiveRoomBanner';
 import { CatalogCards } from '@/components/portal/CatalogCards';
+import { PortalHeader } from '@/components/portal/PortalHeader';
+import { PublicRoomsSection } from '@/components/portal/PublicRoomsSection';
 
 const CreateRoomModal = dynamic(
   () => import('@/components/portal/CreateRoomModal').then((m) => m.CreateRoomModal),
@@ -25,6 +27,8 @@ export default function HomePage(): JSX.Element {
       <PortalHeader />
 
       <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col items-center justify-center px-4 pb-16 pt-10 sm:px-8 sm:pt-14">
+        <ActiveRoomBanner />
+
         <div className="mb-10 max-w-xl text-center sm:mb-12">
           <h1 className="font-serif text-4xl font-medium tracking-tight text-textPrimary sm:text-5xl">
             Оберіть гру
@@ -32,6 +36,8 @@ export default function HomePage(): JSX.Element {
         </div>
 
         <CatalogCards onSelectGame={setSelectedGame} onOpenRules={setRulesGame} />
+
+        <PublicRoomsSection />
       </main>
 
       <CreateRoomModal

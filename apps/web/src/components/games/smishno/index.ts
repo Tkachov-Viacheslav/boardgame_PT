@@ -1,0 +1,1 @@
+export { SmishnoTable } from './SmishnoTable';

@@ -3,17 +3,23 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Clock, SlidersHorizontal, X } from 'lucide-react';
+import { Clock, Globe, SlidersHorizontal, X } from 'lucide-react';
 import {
   DURAK_DECK_SIZES,
   NicknameSchema,
+  SMISHNO_BLACK_LIMIT_OPTIONS,
+  SMISHNO_TARGET_SCORE_OPTIONS,
   TURN_TIMER_OPTIONS,
   type BackgammonVariant,
   type ChessVariant,
   type DurakDeckSize,
   type GameId,
+  type SmishnoEndMode,
+  type SmishnoMode,
   type TurnTimerOption,
 } from '@boardgame/shared';
+import { useAuth } from '@/components/auth/AuthProvider';
+import { ProfileNicknameField } from '@/components/auth/ProfileNicknameField';
 import { cn } from '@/lib/cn';
 import { CATALOG_GAMES, formatTurnTimerLabel, type CatalogGameItem } from '@/lib/gameCatalog';
 import { getStoredNickname } from '@/lib/session';
@@ -39,6 +45,10 @@ interface ModeOptionsState {
   jumpIn: boolean;
   rouletteRounds: number;
   customRouletteRounds: boolean;
+  smishnoMode: SmishnoMode;
+  smishnoEndMode: SmishnoEndMode;
+  smishnoTargetScore: number;
+  smishnoBlackLimit: number;
 }
 
 const DEFAULT_MODE_OPTIONS: ModeOptionsState = {
@@ -56,6 +66,10 @@ const DEFAULT_MODE_OPTIONS: ModeOptionsState = {
   jumpIn: false,
   rouletteRounds: 10,
   customRouletteRounds: false,
+  smishnoMode: 'classic',
+  smishnoEndMode: 'all_black',
+  smishnoTargetScore: 10,
+  smishnoBlackLimit: 15,
 };
 
 function ModeChip({
@@ -84,6 +98,70 @@ function ModeChip({
     >
       {label}
     </button>
+  );
+}
+
+function SmishnoModeSelectors({
+  opts,
+  onPatch,
+}: {
+  opts: ModeOptionsState;
+  onPatch: (patch: Partial<ModeOptionsState>) => void;
+}): JSX.Element {
+  return (
+    <div className="space-y-3">
+      <div>
+        <span className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-textMuted">
+          <SlidersHorizontal className="h-3.5 w-3.5" />
+          Режим гри
+        </span>
+        <div className="mt-2 grid grid-cols-2 gap-2">
+          <ModeChip active={opts.smishnoMode === 'classic'} tone="terracotta" label="Класична (3–10)" onClick={() => onPatch({ smishnoMode: 'classic' })} />
+          <ModeChip active={opts.smishnoMode === 'fortune'} tone="olive" label="Гадання (1–10)" onClick={() => onPatch({ smishnoMode: 'fortune' })} />
+        </div>
+      </div>
+
+      {opts.smishnoMode === 'classic' && (
+        <div>
+          <span className="block text-xs font-semibold uppercase tracking-wide text-textMuted">
+            Завершення партії
+          </span>
+          <div className="mt-2 grid grid-cols-3 gap-1.5">
+            <ModeChip active={opts.smishnoEndMode === 'all_black'} tone="terracotta" label="Вся колода" onClick={() => onPatch({ smishnoEndMode: 'all_black' })} />
+            <ModeChip active={opts.smishnoEndMode === 'target_score'} tone="olive" label="До перемог" onClick={() => onPatch({ smishnoEndMode: 'target_score' })} />
+            <ModeChip active={opts.smishnoEndMode === 'black_limit'} tone="olive" label="Ліміт чорних" onClick={() => onPatch({ smishnoEndMode: 'black_limit' })} />
+          </div>
+
+          {opts.smishnoEndMode === 'target_score' && (
+            <div className="mt-2 grid grid-cols-3 gap-1.5">
+              {SMISHNO_TARGET_SCORE_OPTIONS.map((score) => (
+                <ModeChip
+                  key={score}
+                  active={opts.smishnoTargetScore === score}
+                  tone="terracotta"
+                  label={`${score}`}
+                  onClick={() => onPatch({ smishnoTargetScore: score })}
+                />
+              ))}
+            </div>
+          )}
+
+          {opts.smishnoEndMode === 'black_limit' && (
+            <div className="mt-2 grid grid-cols-4 gap-1.5">
+              {SMISHNO_BLACK_LIMIT_OPTIONS.map((limit) => (
+                <ModeChip
+                  key={limit}
+                  active={opts.smishnoBlackLimit === limit}
+                  tone="terracotta"
+                  label={`${limit}`}
+                  onClick={() => onPatch({ smishnoBlackLimit: limit })}
+                />
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -232,6 +310,9 @@ function GameModeSelectors({
       </div>
     );
   }
+  if (gameId === 'smishno') {
+    return <SmishnoModeSelectors opts={opts} onPatch={onPatch} />;
+  }
   return null;
 }
 
@@ -239,6 +320,14 @@ function buildGameConfig(gameId: GameId, o: ModeOptionsState): Record<string, un
   if (gameId === 'checkers') return { giveaway: o.giveaway };
   if (gameId === 'chess') return { variant: o.chessVariant };
   if (gameId === 'backgammon') return { variant: o.backgammonVariant };
+  if (gameId === 'smishno') {
+    return {
+      mode: o.smishnoMode,
+      endMode: o.smishnoEndMode,
+      targetScore: o.smishnoTargetScore,
+      blackCardLimit: o.smishnoBlackLimit,
+    };
+  }
   if (gameId === 'durak') {
     return {
       transferable: o.transferable,
@@ -262,18 +351,23 @@ function buildGameConfig(gameId: GameId, o: ModeOptionsState): Record<string, un
 
 function CreateRoomDialogCard({ game, onClose }: { game: CatalogGameItem; onClose: () => void }): JSX.Element {
   const router = useRouter();
-  const [nickname, setNickname] = useState<string>(() => getStoredNickname());
+  const { profile } = useAuth();
+  const [nickname, setNickname] = useState<string>(
+    () => profile?.displayName ?? getStoredNickname(),
+  );
   const [turnTimerSec, setTurnTimerSec] = useState<TurnTimerOption>(60);
+  const [isPublic, setIsPublic] = useState<boolean>(false);
   const [opts, setOpts] = useState<ModeOptionsState>(DEFAULT_MODE_OPTIONS);
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [errorUk, setErrorUk] = useState<string | null>(null);
 
   useEffect(() => {
-    setNickname((prev) => prev || getStoredNickname());
+    setNickname(profile?.displayName ?? getStoredNickname());
     setOpts(DEFAULT_MODE_OPTIONS);
+    setIsPublic(false);
     setErrorUk(null);
     setIsSubmitting(false);
-  }, [game.id]);
+  }, [game.id, profile?.displayName]);
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>): Promise<void> => {
     e.preventDefault();
@@ -294,6 +388,7 @@ function CreateRoomDialogCard({ game, onClose }: { game: CatalogGameItem; onClos
       nickname: parsedNick.data,
       gameId: game.id,
       turnTimerSec,
+      ...(isPublic ? { isPublic: true } : {}),
       ...(gameConfig ? { gameConfig } : {}),
     });
     if (!res.ok) {
@@ -334,21 +429,14 @@ function CreateRoomDialogCard({ game, onClose }: { game: CatalogGameItem; onClos
       </div>
 
       <form onSubmit={(e) => void handleSubmit(e)} className="mt-5 space-y-4">
-        <div>
-          <label htmlFor="creator-nickname" className="block text-xs font-semibold uppercase tracking-wide text-textMuted">
-            Ваш нікнейм за столом
-          </label>
-          <input
-            id="creator-nickname"
-            type="text"
-            autoFocus
-            maxLength={24}
-            value={nickname}
-            onChange={(e) => setNickname(e.target.value)}
-            placeholder="Наприклад, Олена"
-            className="mt-1.5 h-11 w-full rounded-xl border border-borderWarm bg-surface px-3.5 text-sm font-medium text-textPrimary placeholder:text-textMuted/70 focus:border-terracotta"
-          />
-        </div>
+        <ProfileNicknameField
+          id="creator-nickname"
+          label="Ваш нікнейм за столом"
+          placeholder="Наприклад, Олена"
+          nickname={nickname}
+          profile={profile}
+          onChange={setNickname}
+        />
 
         <GameModeSelectors gameId={game.id} opts={opts} onPatch={(p) => setOpts((prev) => ({ ...prev, ...p }))} />
 
@@ -363,6 +451,26 @@ function CreateRoomDialogCard({ game, onClose }: { game: CatalogGameItem; onClos
             ))}
           </div>
         </div>
+
+        <label className="flex cursor-pointer items-center justify-between gap-3 rounded-2xl border border-borderWarm bg-canvas/65 px-3.5 py-2.5">
+          <div className="flex items-center gap-2.5">
+            <Globe className="h-4 w-4 shrink-0 text-olive" />
+            <div>
+              <span className="block text-xs font-semibold text-textPrimary">
+                Відкрита кімната
+              </span>
+              <span className="block text-[11px] text-textMuted">
+                Показувати лобі у списку на головній
+              </span>
+            </div>
+          </div>
+          <input
+            type="checkbox"
+            checked={isPublic}
+            onChange={(e) => setIsPublic(e.target.checked)}
+            className="h-4 w-4 rounded border-borderWarm accent-olive"
+          />
+        </label>
 
         {errorUk && (
           <p className="rounded-xl border border-terracotta/30 bg-terracotta/10 px-3.5 py-2 text-xs font-medium text-terracotta">

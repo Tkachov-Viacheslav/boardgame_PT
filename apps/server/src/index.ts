@@ -53,6 +53,11 @@ function attachGracefulShutdown(bundle: ServerBundle): void {
 }
 
 async function startFromCli(): Promise<void> {
+  try {
+    process.loadEnvFile?.();
+  } catch {
+    // Локальний .env опціональний
+  }
   const port = Number(process.env.PORT ?? 8080);
   const host = process.env.HOST ?? '0.0.0.0';
   const bundle = await createServer({ corsOrigin: process.env.CORS_ORIGIN ?? true });
