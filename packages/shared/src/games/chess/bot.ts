@@ -1,8 +1,8 @@
 import type { TimeoutOrSkipOutcome } from '../../types';
 import { isKingInCheck, isSquareAttacked } from './attacks';
 import { getOpponentColor } from './board';
-import { getLegalMovesForState } from './moves';
-import { applyResolvedChessMove } from './rules';
+import { applyMoveToBoard, getLegalMovesForState, hasAnyLegalMove } from './moves';
+import { applyResolvedChessMove, computeEnPassantTarget, updateCastlingRights } from './rules';
 import {
   CHESS_PIECE_VALUES,
   type ChessPos,
@@ -12,23 +12,25 @@ import {
 
 const BOT_NOTICE_UK = 'Час вийшов або хід пропущено — зроблено автоматичний хід';
 
-function centerControlBonus(pos: ChessPos): number {
-  const isCoreCenter = pos.row >= 3 && pos.row <= 4 && pos.col >= 3 && pos.col <= 4;
-  if (isCoreCenter) {
+function centerControlBonus(pos: ChessPos, boardSize: number): number {
+  const half = boardSize / 2;
+  const dist = Math.max(Math.abs(pos.row - (half - 0.5)), Math.abs(pos.col - (half - 0.5)));
+  if (dist <= 1) {
     return 18;
   }
-  const isExtendedCenter = pos.row >= 2 && pos.row <= 5 && pos.col >= 2 && pos.col <= 5;
-  return isExtendedCenter ? 10 : 0;
+  const extendedLimit = boardSize > 8 ? 3.5 : 2;
+  return dist <= extendedLimit ? 10 : 0;
 }
 
-function developmentBonus(move: ResolvedChessMove): number {
+function developmentBonus(move: ResolvedChessMove, boardSize: number): number {
   if (move.isCastle) {
     return 14;
   }
-  const homeRow = move.piece.color === 'white' ? 7 : 0;
+  const homeRow = move.piece.color === 'white' ? boardSize - 1 : 0;
   if (
     move.from.row === homeRow &&
-    (move.piece.type === 'knight' || move.piece.type === 'bishop')
+    move.piece.type !== 'king' &&
+    move.piece.type !== 'queen'
   ) {
     return 12;
   }
@@ -39,12 +41,19 @@ function developmentBonus(move: ResolvedChessMove): number {
 }
 
 function scoreBotMove(state: ChessState, move: ResolvedChessMove): number {
+  const variant = state.variant ?? 'classic';
+  const boardSize = state.board.length;
   const promotion = move.requiresPromotion ? 'queen' : undefined;
-  const nextState = applyResolvedChessMove(state, move, promotion);
+  const nextBoard = applyMoveToBoard(state.board, move, promotion);
   const opponentColor = getOpponentColor(state.turnColor);
+  const givesCheck = isKingInCheck(nextBoard, opponentColor, variant);
 
-  if (nextState.result?.status === 'win' && nextState.result.winnerId === state.players[state.turnColor].id) {
-    return 100_000;
+  if (givesCheck) {
+    const nextRights = updateCastlingRights(state.castlingRights, move, variant);
+    const nextEp = computeEnPassantTarget(move, variant);
+    if (!hasAnyLegalMove(nextBoard, opponentColor, nextRights, nextEp, variant)) {
+      return 100_000;
+    }
   }
 
   let score = 0;
@@ -57,14 +66,14 @@ function scoreBotMove(state: ChessState, move: ResolvedChessMove): number {
     score += 9_500;
   }
 
-  if (isKingInCheck(nextState.board, opponentColor)) {
+  if (givesCheck) {
     score += 1_500;
   }
 
   const movedPieceValue = move.requiresPromotion
     ? CHESS_PIECE_VALUES.queen
     : CHESS_PIECE_VALUES[move.piece.type];
-  const landsOnAttacked = isSquareAttacked(nextState.board, move.to, opponentColor);
+  const landsOnAttacked = isSquareAttacked(nextBoard, move.to, opponentColor, variant);
   if (landsOnAttacked) {
     const netGain = (move.captured ? CHESS_PIECE_VALUES[move.captured] : 0) - movedPieceValue;
     if (netGain < 0) {
@@ -72,7 +81,7 @@ function scoreBotMove(state: ChessState, move: ResolvedChessMove): number {
     }
   }
 
-  score += centerControlBonus(move.to) + developmentBonus(move);
+  score += centerControlBonus(move.to, boardSize) + developmentBonus(move, boardSize);
   return score;
 }
 

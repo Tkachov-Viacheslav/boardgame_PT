@@ -62,6 +62,7 @@ function makeCustomState(options: {
   const key = buildPositionKey(board, turnColor, castlingRights, enPassantTarget);
 
   return {
+    variant: 'classic',
     board,
     players: {
       white: { ...WHITE_PLAYER, color: 'white' },
@@ -85,7 +86,7 @@ describe('chessPlugin', () => {
     expect(chessPlugin.meta).toEqual({
       id: 'chess',
       titleUk: 'Шахи',
-      descriptionUk: 'Класичні шахи 8×8 з рокіровкою, взяттям на проході та перетворенням пішаків',
+      descriptionUk: 'Класичні шахи 8×8 та Совині шахи 16×16 з унікальними фігурами',
       minPlayers: 2,
       maxPlayers: 2,
     });

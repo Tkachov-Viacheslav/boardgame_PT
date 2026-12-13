@@ -1,17 +1,20 @@
 'use client';
 
 import {
-  CHESS_PROMOTION_PIECES,
+  getAllowedPromotionPieces,
   type ChessColor,
   type ChessPromotionPiece,
+  type ChessVariant,
 } from '@boardgame/shared';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useEffect } from 'react';
-import { CHESS_PIECE_LABELS, ChessPieceSvg } from './ChessPieceSvg';
+import { cn } from '@/lib/cn';
+import { ChessPieceIcon, getChessPieceLabel } from './ChessPieceIcon';
 
 export interface PromotionModalProps {
   isOpen: boolean;
   color: ChessColor;
+  variant: ChessVariant;
   onSelect: (piece: ChessPromotionPiece) => void;
   onCancel: () => void;
 }
@@ -19,9 +22,12 @@ export interface PromotionModalProps {
 export function PromotionModal({
   isOpen,
   color,
+  variant,
   onSelect,
   onCancel,
 }: PromotionModalProps): JSX.Element {
+  const pieces = getAllowedPromotionPieces(variant);
+  const isOwl = variant === 'owl';
   useEffect(() => {
     if (!isOpen) {
       return;
@@ -55,26 +61,36 @@ export function PromotionModal({
             exit={{ opacity: 0, scale: 0.94, y: 6 }}
             transition={{ type: 'spring', stiffness: 420, damping: 28 }}
             onClick={(event) => event.stopPropagation()}
-            className="w-full max-w-xs rounded-2xl border border-borderWarm bg-surface p-4 shadow-[0_20px_48px_-14px_rgba(42,29,19,0.5)]"
+            className={cn(
+              'w-full rounded-2xl border border-borderWarm bg-surface p-4 shadow-[0_20px_48px_-14px_rgba(42,29,19,0.5)]',
+              isOwl ? 'max-w-md' : 'max-w-xs',
+            )}
           >
             <h2 className="text-center text-base font-bold text-textPrimary">
-              Перетворення пішака
+              {isOwl ? 'Перетворення Козака' : 'Перетворення пішака'}
             </h2>
             <p className="mt-0.5 text-center text-xs text-textMuted">
               Оберіть фігуру для заміни
             </p>
 
-            <div className="mt-3.5 grid grid-cols-2 gap-2.5">
-              {CHESS_PROMOTION_PIECES.map((piece) => (
+            <div className={cn('mt-3.5 grid gap-2.5', isOwl ? 'grid-cols-3 sm:grid-cols-4' : 'grid-cols-2')}>
+              {pieces.map((piece) => (
                 <button
                   key={piece}
                   type="button"
                   onClick={() => onSelect(piece)}
-                  className="flex flex-col items-center justify-center gap-1 rounded-xl border border-borderWarm bg-[#F8F1E5] px-3 py-3 transition-all hover:border-terracotta hover:bg-[#EFE3CE] focus:outline-none focus-visible:ring-2 focus-visible:ring-terracotta active:scale-95"
+                  className="flex flex-col items-center justify-center gap-1 rounded-xl border border-borderWarm bg-[#F8F1E5] px-2 py-2.5 transition-all hover:border-terracotta hover:bg-[#EFE3CE] focus:outline-none focus-visible:ring-2 focus-visible:ring-terracotta active:scale-95"
                 >
-                  <ChessPieceSvg type={piece} color={color} className="h-11 w-11" />
-                  <span className="text-xs font-semibold text-textPrimary">
-                    {CHESS_PIECE_LABELS[piece]}
+                  <ChessPieceIcon
+                    type={piece}
+                    color={color}
+                    variant={variant}
+                    sizePx={48}
+                    sizes="48px"
+                    className="h-11 w-11"
+                  />
+                  <span className="text-center text-[11px] font-semibold leading-tight text-textPrimary">
+                    {getChessPieceLabel(piece, variant)}
                   </span>
                 </button>
               ))}

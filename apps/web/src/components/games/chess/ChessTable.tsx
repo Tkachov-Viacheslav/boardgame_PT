@@ -2,6 +2,7 @@
 
 import {
   findKingPos,
+  getPieceAt,
   samePos,
   type AckResponse,
   type ChessLegalMove,
@@ -10,11 +11,14 @@ import {
   type ChessPromotionPiece,
   type ChessView,
 } from '@boardgame/shared';
+import { BookOpen } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { GameTableSlotProps } from '@/components/games/GameTableSlot';
 import { playWoodCapture, playWoodMove } from '@/lib/sound';
 import { ChessBoard, chessPosKey } from './ChessBoard';
+import { ChessPieceIcon, OWL_PIECE_META_MAP } from './ChessPieceIcon';
 import { ChessPlayerBar } from './ChessPlayerBar';
+import { OwlPiecesLegendModal } from './OwlPiecesLegendModal';
 import { PromotionModal } from './PromotionModal';
 
 function isChessView(value: unknown): value is ChessView {
@@ -168,6 +172,7 @@ export function ChessTable({
   activeReactions,
   isMuted,
 }: GameTableSlotProps): JSX.Element {
+  const [isLegendOpen, setIsLegendOpen] = useState(false);
   const view = isChessView(roomState.gameView) ? roomState.gameView : null;
   const isMyTurn =
     view !== null &&
@@ -190,6 +195,8 @@ export function ChessTable({
     );
   }
 
+  const variant = view.variant ?? 'classic';
+  const isOwl = variant === 'owl';
   const isFlipped =
     roomState.me.role === 'player' && roomState.me.id === view.players.black.id;
   const topPlayer = isFlipped ? view.players.white : view.players.black;
@@ -198,11 +205,15 @@ export function ChessTable({
   const checkedKingPos = view.inCheckColor ? findKingPos(view.board, view.inCheckColor) : null;
   const checkedKingKey = checkedKingPos ? chessPosKey(checkedKingPos) : null;
   const showCheckBadge = view.inCheckColor !== null && view.result === null;
+  const selectedPiece =
+    isOwl && interaction.selectedPos ? getPieceAt(view.board, interaction.selectedPos) : null;
+  const selectedOwlMeta = selectedPiece ? OWL_PIECE_META_MAP[selectedPiece.type] : null;
 
   return (
     <div className="flex h-full w-full flex-col items-center justify-center gap-1.5 overflow-hidden px-1 py-1 sm:gap-2.5 sm:px-4 sm:py-2">
       <ChessPlayerBar
         player={topPlayer}
+        variant={variant}
         isActiveTurn={view.activePlayerId === topPlayer.id}
         isOnline={onlineMap.get(topPlayer.id) ?? false}
         isMe={roomState.me.id === topPlayer.id}
@@ -211,6 +222,7 @@ export function ChessTable({
       />
       <ChessBoard
         board={view.board}
+        variant={variant}
         isFlipped={isFlipped}
         selectedPos={interaction.selectedPos}
         movableKeys={interaction.movableKeys}
@@ -223,26 +235,55 @@ export function ChessTable({
       <div className="flex w-full flex-col items-center gap-1 pl-12 sm:w-auto sm:pl-0">
         <ChessPlayerBar
           player={bottomPlayer}
+          variant={variant}
           isActiveTurn={view.activePlayerId === bottomPlayer.id}
           isOnline={onlineMap.get(bottomPlayer.id) ?? false}
           isMe={roomState.me.id === bottomPlayer.id}
           position="bottom"
           reaction={activeReactions[bottomPlayer.id]}
         />
-        <div className="flex h-5 items-center justify-center">
+        <div className="flex min-h-6 flex-wrap items-center justify-center gap-1.5">
           {showCheckBadge && (
             <span className="inline-flex items-center rounded-full border border-[#C83E2B]/40 bg-[#C83E2B]/12 px-3 py-0.5 text-xs font-bold text-[#B33120]">
               Шах!
             </span>
+          )}
+          {isOwl && selectedPiece && selectedOwlMeta && (
+            <span className="inline-flex max-w-[min(78vw,420px)] items-center gap-1.5 rounded-full border border-borderWarm bg-surface/95 px-2.5 py-0.5 text-[11px] text-textPrimary shadow-sm">
+              <ChessPieceIcon
+                type={selectedPiece.type}
+                color={selectedPiece.color}
+                variant="owl"
+                sizePx={20}
+                sizes="20px"
+                className="h-4 w-4 shrink-0"
+              />
+              <span className="shrink-0 font-bold">{selectedOwlMeta.nameUk}:</span>
+              <span className="truncate text-textMuted">{selectedOwlMeta.shortHintUk}</span>
+            </span>
+          )}
+          {isOwl && (
+            <button
+              type="button"
+              onClick={() => setIsLegendOpen(true)}
+              className="inline-flex items-center gap-1 rounded-full border border-borderWarm bg-surface/90 px-2.5 py-0.5 text-[11px] font-semibold text-textPrimary transition hover:border-terracotta hover:bg-table"
+            >
+              <BookOpen className="h-3 w-3 text-terracotta" />
+              <span>Фігури</span>
+            </button>
           )}
         </div>
       </div>
       <PromotionModal
         isOpen={interaction.pendingPromotion !== null}
         color={view.turnColor}
+        variant={variant}
         onSelect={interaction.handlePromotionSelect}
         onCancel={interaction.handlePromotionCancel}
       />
+      {isOwl && (
+        <OwlPiecesLegendModal isOpen={isLegendOpen} onClose={() => setIsLegendOpen(false)} />
+      )}
     </div>
   );
 }

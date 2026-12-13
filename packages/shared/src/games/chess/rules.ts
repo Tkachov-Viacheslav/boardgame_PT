@@ -1,9 +1,15 @@
 import type { GameResult, MoveValidation } from '../../types';
 import { isKingInCheck } from './attacks';
-import { getOpponentColor, getPieceAt, isInBounds, samePos } from './board';
-import { applyMoveToBoard, getLegalMovesForColor, getLegalMovesForState } from './moves';
 import {
-  CHESS_BOARD_SIZE,
+  getAllowedPromotionPieces,
+  getChessBoardSize,
+  getOpponentColor,
+  getPieceAt,
+  isInBounds,
+  samePos,
+} from './board';
+import { applyMoveToBoard, getLegalMovesForState, hasAnyLegalMove } from './moves';
+import {
   MAX_HALF_MOVE_CLOCK,
   REPETITION_DRAW_COUNT,
   type CastlingRights,
@@ -15,6 +21,7 @@ import {
   type ChessPos,
   type ChessPromotionPiece,
   type ChessState,
+  type ChessVariant,
   type ResolvedChessMove,
 } from './types';
 
@@ -25,9 +32,24 @@ const PIECE_KEY_CHARS: Readonly<Record<ChessPieceType, string>> = {
   rook: 'r',
   queen: 'q',
   king: 'k',
+  sotnykRook: 'c',
+  sotnykBishop: 'a',
+  jumper: 'j',
 };
 
-export function updateCastlingRights(rights: CastlingRights, move: ResolvedChessMove): CastlingRights {
+export function updateCastlingRights(
+  rights: CastlingRights,
+  move: ResolvedChessMove,
+  variant: ChessVariant = 'classic',
+): CastlingRights {
+  if (variant === 'owl') {
+    return {
+      whiteKingSide: false,
+      whiteQueenSide: false,
+      blackKingSide: false,
+      blackQueenSide: false,
+    };
+  }
   let { whiteKingSide, whiteQueenSide, blackKingSide, blackQueenSide } = rights;
   if (move.piece.type === 'king') {
     if (move.piece.color === 'white') {
@@ -47,19 +69,28 @@ export function updateCastlingRights(rights: CastlingRights, move: ResolvedChess
   return { whiteKingSide, whiteQueenSide, blackKingSide, blackQueenSide };
 }
 
-export function computeEnPassantTarget(move: ResolvedChessMove): ChessPos | null {
-  if (move.piece.type !== 'pawn' || Math.abs(move.to.row - move.from.row) !== 2) {
+export function computeEnPassantTarget(
+  move: ResolvedChessMove,
+  variant: ChessVariant = 'classic',
+): ChessPos | null {
+  if (variant !== 'classic' || move.piece.type !== 'pawn' || Math.abs(move.to.row - move.from.row) !== 2) {
     return null;
   }
   return { row: (move.from.row + move.to.row) / 2, col: move.from.col };
 }
 
-function hasEffectiveEnPassant(board: ChessBoard, turnColor: ChessColor, ep: ChessPos | null): boolean {
-  if (!ep) return false;
+function hasEffectiveEnPassant(
+  board: ChessBoard,
+  turnColor: ChessColor,
+  ep: ChessPos | null,
+  variant: ChessVariant = 'classic',
+): boolean {
+  if (!ep || variant !== 'classic') return false;
+  const size = board.length;
   const pawnRow = turnColor === 'white' ? ep.row + 1 : ep.row - 1;
   for (const dCol of [-1, 1]) {
     const pawnCol = ep.col + dCol;
-    if (!isInBounds(pawnRow, pawnCol)) continue;
+    if (!isInBounds(pawnRow, pawnCol, size)) continue;
     const piece = board[pawnRow]?.[pawnCol];
     if (!piece || piece.color !== turnColor || piece.type !== 'pawn') continue;
     const epMove: ResolvedChessMove = {
@@ -72,7 +103,7 @@ function hasEffectiveEnPassant(board: ChessBoard, turnColor: ChessColor, ep: Che
       isEnPassant: true,
       requiresPromotion: false,
     };
-    if (!isKingInCheck(applyMoveToBoard(board, epMove), turnColor)) return true;
+    if (!isKingInCheck(applyMoveToBoard(board, epMove), turnColor, variant)) return true;
   }
   return false;
 }
@@ -82,6 +113,7 @@ export function buildPositionKey(
   turnColor: ChessColor,
   rights: CastlingRights,
   ep: ChessPos | null,
+  variant: ChessVariant = 'classic',
 ): string {
   const rows = board.map((row) =>
     row
@@ -95,14 +127,15 @@ export function buildPositionKey(
   const rightsKey =
     `${rights.whiteKingSide ? 'K' : ''}${rights.whiteQueenSide ? 'Q' : ''}` +
     `${rights.blackKingSide ? 'k' : ''}${rights.blackQueenSide ? 'q' : ''}` || '-';
-  const epKey = ep && hasEffectiveEnPassant(board, turnColor, ep) ? `${ep.row},${ep.col}` : '-';
+  const epKey = ep && hasEffectiveEnPassant(board, turnColor, ep, variant) ? `${ep.row},${ep.col}` : '-';
   return `${rows.join('/')}|${turnColor === 'white' ? 'w' : 'b'}|${rightsKey}|${epKey}`;
 }
 
 export function isInsufficientMaterial(board: ChessBoard): boolean {
+  const size = board.length;
   const minors: { color: ChessColor; type: ChessPieceType; squareColor: number }[] = [];
-  for (let row = 0; row < CHESS_BOARD_SIZE; row += 1) {
-    for (let col = 0; col < CHESS_BOARD_SIZE; col += 1) {
+  for (let row = 0; row < size; row += 1) {
+    for (let col = 0; col < size; col += 1) {
       const piece = board[row]?.[col];
       if (!piece || piece.type === 'king') continue;
       if (piece.type !== 'bishop' && piece.type !== 'knight') return false;
@@ -117,11 +150,15 @@ export function isInsufficientMaterial(board: ChessBoard): boolean {
 
 export function evaluateGameResult(
   nextState: ChessState,
-  nextLegalMoves: readonly ResolvedChessMove[],
+  nextLegalMovesOrHasMove: readonly ResolvedChessMove[] | boolean,
   positionKey: string,
 ): GameResult | null {
-  if (nextLegalMoves.length === 0) {
-    if (isKingInCheck(nextState.board, nextState.turnColor)) {
+  const hasLegalMoves =
+    typeof nextLegalMovesOrHasMove === 'boolean'
+      ? nextLegalMovesOrHasMove
+      : nextLegalMovesOrHasMove.length > 0;
+  if (!hasLegalMoves) {
+    if (isKingInCheck(nextState.board, nextState.turnColor, nextState.variant ?? 'classic')) {
       const winnerColor = getOpponentColor(nextState.turnColor);
       return {
         status: 'win',
@@ -147,6 +184,20 @@ export function evaluateGameResult(
 export function validateChessMove(state: ChessState, playerId: string, move: ChessMove): MoveValidation {
   if (state.result !== null) return { valid: false, reasonUk: 'Партія вже завершена' };
   if (state.players[state.turnColor].id !== playerId) return { valid: false, reasonUk: 'Зараз хід іншого гравця' };
+
+  const variant = state.variant ?? 'classic';
+  const boardSize = getChessBoardSize(variant);
+  if (
+    !isInBounds(move.from.row, move.from.col, boardSize) ||
+    !isInBounds(move.to.row, move.to.col, boardSize)
+  ) {
+    return { valid: false, reasonUk: 'Координати виходять за межі дошки' };
+  }
+
+  if (move.promotion && !getAllowedPromotionPieces(variant).includes(move.promotion)) {
+    return { valid: false, reasonUk: 'Ця фігура недоступна для перетворення в поточному режимі' };
+  }
+
   const piece = getPieceAt(state.board, move.from);
   if (!piece || piece.color !== state.turnColor) {
     return { valid: false, reasonUk: 'На вибраній клітинці немає вашої фігури' };
@@ -160,25 +211,28 @@ export function applyResolvedChessMove(
   resolved: ResolvedChessMove,
   promotion?: ChessPromotionPiece,
 ): ChessState {
+  const variant = state.variant ?? 'classic';
   const chosenPromo = resolved.requiresPromotion ? (promotion ?? 'queen') : undefined;
   const nextBoard = applyMoveToBoard(state.board, resolved, chosenPromo);
   const nextTurn = getOpponentColor(state.turnColor);
-  const nextRights = updateCastlingRights(state.castlingRights, resolved);
-  const nextEp = computeEnPassantTarget(resolved);
+  const nextRights = updateCastlingRights(state.castlingRights, resolved, variant);
+  const nextEp = computeEnPassantTarget(resolved, variant);
   const nextClock = resolved.piece.type === 'pawn' || resolved.isCapture ? 0 : state.halfMoveClock + 1;
-  const key = buildPositionKey(nextBoard, nextTurn, nextRights, nextEp);
+  const key = buildPositionKey(nextBoard, nextTurn, nextRights, nextEp, variant);
 
   const lastMove: ChessLastMove = {
     from: { ...resolved.from },
     to: { ...resolved.to },
     piece: resolved.piece.type,
     ...(resolved.captured ? { captured: resolved.captured } : {}),
+    ...(resolved.capturedPos ? { capturedPos: { ...resolved.capturedPos } } : {}),
     ...(resolved.isCastle ? { isCastle: true } : {}),
     ...(resolved.isEnPassant ? { isEnPassant: true } : {}),
     ...(chosenPromo ? { promotion: chosenPromo } : {}),
   };
 
   const nextState: ChessState = {
+    variant,
     board: nextBoard,
     players: state.players,
     turnColor: nextTurn,
@@ -199,8 +253,8 @@ export function applyResolvedChessMove(
     result: null,
   };
 
-  const nextLegal = getLegalMovesForColor(nextBoard, nextTurn, nextRights, nextEp);
-  const result = evaluateGameResult(nextState, nextLegal, key);
+  const hasNextMoves = hasAnyLegalMove(nextBoard, nextTurn, nextRights, nextEp, variant);
+  const result = evaluateGameResult(nextState, hasNextMoves, key);
   return result ? { ...nextState, result } : nextState;
 }
 

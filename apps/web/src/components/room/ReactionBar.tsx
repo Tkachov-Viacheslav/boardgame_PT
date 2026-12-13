@@ -193,7 +193,7 @@ function StickerGrid({
       role="tabpanel"
       aria-label={`Стікери: ${pack.labelUk}`}
       className={cn(
-        'grid justify-items-center gap-1.5 sm:gap-2',
+        'grid max-h-[55vh] justify-items-center gap-1.5 overflow-y-auto sm:gap-2',
         pack.columns === 4 ? 'grid-cols-4' : 'grid-cols-3',
       )}
     >

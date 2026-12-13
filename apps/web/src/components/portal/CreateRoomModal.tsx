@@ -9,6 +9,7 @@ import {
   NicknameSchema,
   TURN_TIMER_OPTIONS,
   type BackgammonVariant,
+  type ChessVariant,
   type DurakDeckSize,
   type GameId,
   type TurnTimerOption,
@@ -25,6 +26,7 @@ export interface CreateRoomModalProps {
 
 interface ModeOptionsState {
   giveaway: boolean;
+  chessVariant: ChessVariant;
   backgammonVariant: BackgammonVariant;
   transferable: boolean;
   deckSize: DurakDeckSize;
@@ -39,6 +41,7 @@ interface ModeOptionsState {
 
 const DEFAULT_MODE_OPTIONS: ModeOptionsState = {
   giveaway: false,
+  chessVariant: 'classic',
   backgammonVariant: 'short',
   transferable: false,
   deckSize: 36,
@@ -157,6 +160,30 @@ function GameModeSelectors({
       </div>
     );
   }
+  if (gameId === 'chess') {
+    return (
+      <div>
+        <span className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-textMuted">
+          <SlidersHorizontal className="h-3.5 w-3.5" />
+          Режим шахів
+        </span>
+        <div className="mt-2 grid grid-cols-2 gap-2">
+          <ModeChip
+            active={opts.chessVariant === 'classic'}
+            tone="terracotta"
+            label="Класичні 8×8"
+            onClick={() => onPatch({ chessVariant: 'classic' })}
+          />
+          <ModeChip
+            active={opts.chessVariant === 'owl'}
+            tone="olive"
+            label="Совині 16×16"
+            onClick={() => onPatch({ chessVariant: 'owl' })}
+          />
+        </div>
+      </div>
+    );
+  }
   if (gameId === 'backgammon') {
     return (
       <div>
@@ -186,6 +213,7 @@ function GameModeSelectors({
 
 function buildGameConfig(gameId: GameId, o: ModeOptionsState): Record<string, unknown> | undefined {
   if (gameId === 'checkers') return { giveaway: o.giveaway };
+  if (gameId === 'chess') return { variant: o.chessVariant };
   if (gameId === 'backgammon') return { variant: o.backgammonVariant };
   if (gameId === 'durak') {
     return {

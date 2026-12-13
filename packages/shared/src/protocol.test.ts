@@ -121,6 +121,12 @@ describe('Game, host, and reaction protocol schemas', () => {
     expect(RoomReactionPayloadSchema.parse({ emoji: 'royal-owl:freeze' })).toEqual({
       emoji: 'royal-owl:freeze',
     });
+    expect(RoomReactionPayloadSchema.parse({ emoji: 'owls:book' })).toEqual({
+      emoji: 'owls:book',
+    });
+    expect(RoomReactionPayloadSchema.parse({ emoji: 'owls:crossbow' })).toEqual({
+      emoji: 'owls:crossbow',
+    });
     expect(RoomReactionPayloadSchema.safeParse({ emoji: 'beaver:unknown' }).success).toBe(false);
     expect(RoomReactionPayloadSchema.safeParse({ emoji: 'royal-owl:unknown' }).success).toBe(false);
     expect(RoomReactionPayloadSchema.safeParse({ emoji: '🚀' }).success).toBe(false);

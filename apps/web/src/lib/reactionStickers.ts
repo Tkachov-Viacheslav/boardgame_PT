@@ -68,6 +68,26 @@ export const REACTION_STICKERS: Record<ReactionEmoji, ReactionStickerInfo> = {
   '🔍': { emoji: '🔍', src: '/owls/memory/owl-3.png', labelUk: 'Підозріло…' },
   '🎧': { emoji: '🎧', src: '/owls/memory/owl-4.png', labelUk: 'Вайб!' },
   '👑': { emoji: '👑', src: '/owls/memory/owl-6.png', labelUk: 'Королівський хід!' },
+  'owls:book': {
+    emoji: 'owls:book',
+    src: '/stickers/owls/book.png',
+    labelUk: 'За правилами!',
+  },
+  'owls:tablet': {
+    emoji: 'owls:tablet',
+    src: '/stickers/owls/tablet.png',
+    labelUk: 'Прораховую…',
+  },
+  'owls:crossbow': {
+    emoji: 'owls:crossbow',
+    src: '/stickers/owls/crossbow.png',
+    labelUk: 'Точно в ціль!',
+  },
+  'owls:cloak-chill': {
+    emoji: 'owls:cloak-chill',
+    src: '/stickers/owls/cloak-chill.png',
+    labelUk: 'Спокійно, граємо',
+  },
   'beaver:stop': {
     emoji: 'beaver:stop',
     src: '/stickers/beaver/stop.png',

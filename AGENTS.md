@@ -20,7 +20,7 @@
 | `uno` | УНО | 2–8 | `{ stacking, sevenZero, drawUntilPlayable, jumpIn }` |
 | `roulette` | Рулетка | 2–8 | `{}` (Європейська рулетка з віртуальними фішками) |
 
-Константи (`packages/shared/src/types.ts`): `TURN_TIMER_OPTIONS = [0, 30, 60, 90]`, `PARTICIPANT_ROLES = ['player', 'spectator']`, `ROOM_STATUSES = ['lobby', 'playing', 'finished']`, `REACTION_EMOJIS` (32 стікери / 4 паки у `public/stickers/{owls,beaver,horse,royal-owl}/`).
+Константи (`packages/shared/src/types.ts`): `TURN_TIMER_OPTIONS = [0, 30, 60, 90]`, `PARTICIPANT_ROLES = ['player', 'spectator']`, `ROOM_STATUSES = ['lobby', 'playing', 'finished']`, `REACTION_EMOJIS` (36 стікерів / 4 паки у `public/stickers/{owls,beaver,horse,royal-owl}/`).
 
 ## 3. Framework-first (`GamePlugin`)
 Усі ігри реалізуються виключно через `GamePlugin<TConfig, TState, TMove, TView>` у `packages/shared`. Клієнт отримує тільки персоналізований `TView` (приховані дані суперника ніколи не передаються).

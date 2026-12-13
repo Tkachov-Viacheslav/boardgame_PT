@@ -86,6 +86,16 @@ function GameModeChips({
     );
   }
 
+  if (gameId === 'chess') {
+    const isOwl = cfg.variant === 'owl';
+    return (
+      <div className="flex flex-wrap gap-2">
+        <OptionChip active={!isOwl} tone="terracotta" label="Класичні 8×8" onClick={() => onPatchConfig({ variant: 'classic' })} />
+        <OptionChip active={isOwl} label="Совині 16×16" onClick={() => onPatchConfig({ variant: 'owl' })} />
+      </div>
+    );
+  }
+
   if (gameId === 'backgammon') {
     const isLong = cfg.variant === 'long';
     return (

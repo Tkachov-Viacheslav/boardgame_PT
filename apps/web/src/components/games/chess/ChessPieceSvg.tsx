@@ -16,6 +16,9 @@ export const CHESS_PIECE_LABELS: Readonly<Record<ChessPieceType, string>> = {
   rook: 'Тура',
   queen: 'Ферзь',
   king: 'Король',
+  sotnykRook: 'Сотник городовий',
+  sotnykBishop: 'Сотник наказний',
+  jumper: 'Стрибунець',
 };
 
 interface PiecePalette {

@@ -2,8 +2,14 @@ import { z } from 'zod';
 import type { GameResult, PlayerInfo } from '../../types';
 
 export const CHESS_BOARD_SIZE = 8;
+export const OWL_CHESS_BOARD_SIZE = 16;
+export const MAX_CHESS_BOARD_SIZE = 16;
+export const OWL_PAWN_MAX_FIRST_STEP = 6;
 export const MAX_HALF_MOVE_CLOCK = 100;
 export const REPETITION_DRAW_COUNT = 3;
+
+export const CHESS_VARIANTS = ['classic', 'owl'] as const;
+export type ChessVariant = (typeof CHESS_VARIANTS)[number];
 
 export const CHESS_COLORS = ['white', 'black'] as const;
 export type ChessColor = (typeof CHESS_COLORS)[number];
@@ -15,17 +21,33 @@ export const CHESS_PIECE_TYPES = [
   'rook',
   'queen',
   'king',
+  'sotnykRook',
+  'sotnykBishop',
+  'jumper',
 ] as const;
 export type ChessPieceType = (typeof CHESS_PIECE_TYPES)[number];
 
 export const CHESS_PROMOTION_PIECES = ['queen', 'rook', 'bishop', 'knight'] as const;
-export type ChessPromotionPiece = (typeof CHESS_PROMOTION_PIECES)[number];
+export const OWL_CHESS_PROMOTION_PIECES = [
+  'queen',
+  'sotnykRook',
+  'sotnykBishop',
+  'rook',
+  'bishop',
+  'jumper',
+  'knight',
+] as const;
+export const ALL_CHESS_PROMOTION_PIECES = OWL_CHESS_PROMOTION_PIECES;
+export type ChessPromotionPiece = (typeof ALL_CHESS_PROMOTION_PIECES)[number];
 
 export const CHESS_PIECE_VALUES: Readonly<Record<ChessPieceType, number>> = {
   pawn: 1,
   knight: 3,
   bishop: 3,
+  jumper: 4,
   rook: 5,
+  sotnykBishop: 5,
+  sotnykRook: 7,
   queen: 9,
   king: 0,
 };
@@ -49,13 +71,22 @@ export interface ChessMove {
   readonly promotion?: ChessPromotionPiece;
 }
 
-export type ChessConfig = Record<string, never>;
+export interface ChessConfig {
+  readonly variant: ChessVariant;
+}
 
 export const ChessConfigSchema = z
-  .object({}, { invalid_type_error: 'Некоректні налаштування гри Шахи' })
+  .object(
+    {
+      variant: z.enum(CHESS_VARIANTS).optional(),
+    },
+    { invalid_type_error: 'Некоректні налаштування гри Шахи' },
+  )
   .passthrough()
   .optional()
-  .transform((): ChessConfig => ({}));
+  .transform((val): ChessConfig => ({
+    variant: val?.variant ?? 'classic',
+  }));
 
 export const ChessPosSchema = z.object(
   {
@@ -65,16 +96,16 @@ export const ChessPosSchema = z.object(
         invalid_type_error: 'Рядок клітинки має бути числом',
       })
       .int('Рядок клітинки має бути цілим числом')
-      .min(0, 'Рядок клітинки має бути від 0 до 7')
-      .max(CHESS_BOARD_SIZE - 1, 'Рядок клітинки має бути від 0 до 7'),
+      .min(0, 'Рядок клітинки має бути від 0 до 15')
+      .max(MAX_CHESS_BOARD_SIZE - 1, 'Рядок клітинки має бути від 0 до 15'),
     col: z
       .number({
         required_error: 'Вкажіть стовпчик клітинки',
         invalid_type_error: 'Стовпчик клітинки має бути числом',
       })
       .int('Стовпчик клітинки має бути цілим числом')
-      .min(0, 'Стовпчик клітинки має бути від 0 до 7')
-      .max(CHESS_BOARD_SIZE - 1, 'Стовпчик клітинки має бути від 0 до 7'),
+      .min(0, 'Стовпчик клітинки має бути від 0 до 15')
+      .max(MAX_CHESS_BOARD_SIZE - 1, 'Стовпчик клітинки має бути від 0 до 15'),
   },
   {
     required_error: 'Вкажіть координати клітинки',
@@ -82,7 +113,7 @@ export const ChessPosSchema = z.object(
   },
 );
 
-export const ChessPromotionPieceSchema = z.enum(CHESS_PROMOTION_PIECES, {
+export const ChessPromotionPieceSchema = z.enum(ALL_CHESS_PROMOTION_PIECES, {
   invalid_type_error: 'Некоректна фігура для перетворення пішака',
 });
 
@@ -110,6 +141,7 @@ export interface ChessLastMove {
   readonly to: ChessPos;
   readonly piece: ChessPieceType;
   readonly captured?: ChessPieceType;
+  readonly capturedPos?: ChessPos;
   readonly isCastle?: boolean;
   readonly isEnPassant?: boolean;
   readonly promotion?: ChessPromotionPiece;
@@ -119,6 +151,7 @@ export interface ChessLegalMove {
   readonly from: ChessPos;
   readonly to: ChessPos;
   readonly isCapture: boolean;
+  readonly capturedPos?: ChessPos;
   readonly isCastle: boolean;
   readonly isEnPassant: boolean;
   readonly requiresPromotion: boolean;
@@ -129,6 +162,7 @@ export interface ResolvedChessMove {
   readonly to: ChessPos;
   readonly piece: ChessPiece;
   readonly captured?: ChessPieceType;
+  readonly capturedPos?: ChessPos;
   readonly isCapture: boolean;
   readonly isCastle: boolean;
   readonly castleSide?: 'king' | 'queen';
@@ -156,6 +190,7 @@ export interface ChessPlayersView {
 }
 
 export interface ChessState {
+  readonly variant: ChessVariant;
   readonly board: ChessBoard;
   readonly players: ChessPlayersState;
   readonly turnColor: ChessColor;
@@ -171,6 +206,7 @@ export interface ChessState {
 }
 
 export interface ChessView {
+  readonly variant: ChessVariant;
   readonly board: ChessBoard;
   readonly players: ChessPlayersView;
   readonly turnColor: ChessColor;

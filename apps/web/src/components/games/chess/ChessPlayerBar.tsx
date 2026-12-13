@@ -4,14 +4,16 @@ import type {
   ChessColor,
   ChessPieceType,
   ChessPlayerSummary,
+  ChessVariant,
   RoomReactionEvent,
 } from '@boardgame/shared';
 import { AvatarBadge } from '@/components/ui/AvatarBadge';
 import { cn } from '@/lib/cn';
-import { ChessPieceSvg } from './ChessPieceSvg';
+import { ChessPieceIcon } from './ChessPieceIcon';
 
 export interface ChessPlayerBarProps {
   player: ChessPlayerSummary;
+  variant: ChessVariant;
   isActiveTurn: boolean;
   isOnline: boolean;
   isMe: boolean;
@@ -21,11 +23,14 @@ export interface ChessPlayerBarProps {
 
 const PIECE_SORT_ORDER: Readonly<Record<ChessPieceType, number>> = {
   queen: 0,
-  rook: 1,
-  bishop: 2,
-  knight: 3,
-  pawn: 4,
-  king: 5,
+  sotnykRook: 1,
+  sotnykBishop: 2,
+  rook: 3,
+  jumper: 4,
+  bishop: 5,
+  knight: 6,
+  pawn: 7,
+  king: 8,
 };
 
 function PieceColorChip({ color }: { color: ChessColor }): JSX.Element {
@@ -47,10 +52,12 @@ function PieceColorChip({ color }: { color: ChessColor }): JSX.Element {
 function CapturedPiecesTray({
   pieces,
   ownerColor,
+  variant,
   materialAdvantage,
 }: {
   pieces: ChessPieceType[];
   ownerColor: ChessColor;
+  variant: ChessVariant;
   materialAdvantage: number;
 }): JSX.Element | null {
   if (pieces.length === 0 && materialAdvantage <= 0) {
@@ -70,10 +77,13 @@ function CapturedPiecesTray({
           className="flex max-w-[108px] items-center -space-x-1.5 overflow-hidden sm:max-w-[152px]"
         >
           {sorted.map((pieceType, idx) => (
-            <ChessPieceSvg
+            <ChessPieceIcon
               key={`${pieceType}-${idx}`}
               type={pieceType}
               color={capturedColor}
+              variant={variant}
+              sizePx={20}
+              sizes="20px"
               className="h-4 w-4 shrink-0"
             />
           ))}
@@ -93,6 +103,7 @@ function CapturedPiecesTray({
 
 export function ChessPlayerBar({
   player,
+  variant,
   isActiveTurn,
   isOnline,
   isMe,
@@ -129,6 +140,7 @@ export function ChessPlayerBar({
         <CapturedPiecesTray
           pieces={player.capturedPieces}
           ownerColor={player.color}
+          variant={variant}
           materialAdvantage={player.materialAdvantage}
         />
       </div>

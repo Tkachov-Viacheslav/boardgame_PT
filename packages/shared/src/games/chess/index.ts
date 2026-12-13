@@ -31,25 +31,27 @@ import {
 export const CHESS_META: GameMeta = {
   id: 'chess',
   titleUk: 'Шахи',
-  descriptionUk: 'Класичні шахи 8×8 з рокіровкою, взяттям на проході та перетворенням пішаків',
+  descriptionUk: 'Класичні шахи 8×8 та Совині шахи 16×16 з унікальними фігурами',
   minPlayers: 2,
   maxPlayers: 2,
 };
 
 export function createInitialChessState(
   players: PlayerInfo[],
-  _config: ChessConfig = {},
+  config: Partial<ChessConfig> = {},
   _rng?: RngFn,
 ): ChessState {
   if (players.length !== 2) {
     throw new Error('Для гри в шахи потрібні рівно 2 гравці');
   }
+  const variant = config.variant === 'owl' ? 'owl' : 'classic';
   const [whitePlayer, blackPlayer] = players as [PlayerInfo, PlayerInfo];
-  const board = createInitialBoard();
-  const castlingRights = createInitialCastlingRights();
-  const initialKey = buildPositionKey(board, 'white', castlingRights, null);
+  const board = createInitialBoard(variant);
+  const castlingRights = createInitialCastlingRights(variant);
+  const initialKey = buildPositionKey(board, 'white', castlingRights, null, variant);
 
   return {
+    variant,
     board,
     players: {
       white: { ...whitePlayer, color: 'white' },
@@ -111,18 +113,20 @@ export function getChessView(
   viewerId: string,
   role: ParticipantRole,
 ): ChessView {
+  const variant = state.variant ?? 'classic';
   const activePlayerId = getChessTimerTargetPlayerId(state);
   const canAct = role === 'player' && activePlayerId !== null && viewerId === activePlayerId;
   const legalMoves = canAct ? toLegalMoveViews(getLegalMovesForState(state)) : [];
 
   let inCheckColor: ChessColor | null = null;
-  if (isKingInCheck(state.board, 'white')) {
+  if (isKingInCheck(state.board, 'white', variant)) {
     inCheckColor = 'white';
-  } else if (isKingInCheck(state.board, 'black')) {
+  } else if (isKingInCheck(state.board, 'black', variant)) {
     inCheckColor = 'black';
   }
 
   return {
+    variant,
     board: cloneBoard(state.board),
     players: {
       white: buildPlayerSummary(state.players.white, state.capturedByWhite, state.board),
@@ -136,6 +140,7 @@ export function getChessView(
           ...state.lastMove,
           from: { ...state.lastMove.from },
           to: { ...state.lastMove.to },
+          ...(state.lastMove.capturedPos ? { capturedPos: { ...state.lastMove.capturedPos } } : {}),
         }
       : null,
     legalMoves,

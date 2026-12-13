@@ -33,6 +33,10 @@ export const OWL_REACTION_IDS = [
   '🔍',
   '🎧',
   '👑',
+  'owls:book',
+  'owls:tablet',
+  'owls:crossbow',
+  'owls:cloak-chill',
 ] as const;
 
 export const BEAVER_REACTION_IDS = [

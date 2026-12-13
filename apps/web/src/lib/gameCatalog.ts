@@ -84,11 +84,11 @@ export const CATALOG_GAMES: Record<GameId, CatalogGameItem> = {
     minPlayers: 2,
     maxPlayers: 2,
     summaryUk:
-      'Класичні шахи 8×8 за правилами FIDE з рокіровкою, шахом, матом і перетворенням пішака.',
+      'Класичні шахи 8×8 за правилами FIDE або Совині шахи 16×16 із Сотниками, Стрибунцями та новими ходами.',
     rulesHighlightsUk: [
-      'Повні правила FIDE: рокіровка, взяття на проході, перетворення',
-      'Підсвітка легальних ходів та попередження про шах',
-      'Автоматичне визначення мату, пату й нічиєї',
+      'Два режими: Класичні 8×8 (FIDE) та Совині шахи 16×16',
+      'У Совиних шахах: Козак до 6 клітинок, Вершник кутом 3×3, Стрибунець та Сотники з прольотом після бою',
+      'Підсвітка легальних ходів, попередження про шах та автоматичний мат',
     ],
   },
   uno: {
@@ -204,6 +204,12 @@ export function getRoomModeBadgesUk(gameId: GameId, gameConfig: unknown): string
     if (readConfigBool(gameConfig, 'sevenZero')) badges.push('7–0');
     if (readConfigBool(gameConfig, 'drawUntilPlayable')) badges.push('До придатної');
     if (readConfigBool(gameConfig, 'jumpIn')) badges.push('Jump-In');
+  } else if (gameId === 'chess') {
+    const isOwl =
+      gameConfig !== null &&
+      typeof gameConfig === 'object' &&
+      (gameConfig as Record<string, unknown>).variant === 'owl';
+    if (isOwl) badges.push('Совині 16×16');
   } else if (gameId === 'backgammon') {
     const isLong =
       gameConfig !== null &&
