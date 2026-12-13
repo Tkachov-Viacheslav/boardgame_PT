@@ -26,12 +26,23 @@ export default function AuthCallbackPage(): JSX.Element {
         return;
       }
 
+      const { data: existingSession } = await client.auth.getSession();
+      if (existingSession.session) {
+        router.replace(consumeAuthReturnPath());
+        return;
+      }
+
       const code = params.get('code');
       if (code) {
         const { error } = await client.auth.exchangeCodeForSession(code);
         if (error) {
-          setErrorUk('Посилання авторизації застаріло або некоректне. Спробуйте увійти ще раз.');
-          return;
+          const { data: afterSession } = await client.auth.getSession();
+          if (!afterSession.session) {
+            setErrorUk(
+              'Посилання авторизації застаріло або некоректне. Спробуйте увійти ще раз.',
+            );
+            return;
+          }
         }
       }
 

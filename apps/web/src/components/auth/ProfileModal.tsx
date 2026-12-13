@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState, type FormEvent } from 'react';
+import { createPortal } from 'react-dom';
 import { Check, Loader2, LogOut, RefreshCw, Trophy, X } from 'lucide-react';
 import { AvatarBadge } from '@/components/ui/AvatarBadge';
 import { CATALOG_GAMES } from '@/lib/gameCatalog';
@@ -34,7 +35,7 @@ export function ProfileModal({ isOpen, onClose }: ProfileModalProps): JSX.Elemen
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [isOpen, onClose]);
 
-  if (!isOpen || !profile) {
+  if (!isOpen || !profile || typeof document === 'undefined') {
     return null;
   }
 
@@ -61,9 +62,9 @@ export function ProfileModal({ isOpen, onClose }: ProfileModalProps): JSX.Elemen
     onClose();
   };
 
-  return (
+  return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#2A2018]/50 p-4 backdrop-blur-xs"
+      className="fixed inset-0 z-[100] flex items-center justify-center bg-[#2A2018]/50 p-4 backdrop-blur-sm"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -208,6 +209,7 @@ export function ProfileModal({ isOpen, onClose }: ProfileModalProps): JSX.Elemen
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
