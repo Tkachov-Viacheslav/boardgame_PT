@@ -24,7 +24,8 @@ describe('roulettePlugin', () => {
       ROULETTE_STARTING_CHIPS,
       ROULETTE_STARTING_CHIPS,
     ]);
-    expect(() => roulettePlugin.createInitialState(players(1), {})).toThrow();
+    expect(roulettePlugin.createInitialState(players(1), {}).players).toHaveLength(1);
+    expect(() => roulettePlugin.createInitialState([], {})).toThrow();
     expect(() => roulettePlugin.createInitialState(players(9), {})).toThrow();
   });
 
@@ -89,6 +90,19 @@ describe('roulettePlugin', () => {
     expect(state.history).toHaveLength(ROULETTE_ROUNDS);
     expect(state.result.status).toBe('draw');
     expect(roulettePlugin.getTimerTargetPlayerId(state)).toBeNull();
+  });
+
+  it('allows a solo player to play all ten rounds', () => {
+    vi.spyOn(Math, 'random').mockReturnValue(0.5);
+    let state: RouletteState = roulettePlugin.createInitialState(players(1));
+    for (let round = 0; round < ROULETTE_ROUNDS; round += 1) {
+      const playerId = state.activePlayerId;
+      if (!playerId) throw new Error('Очікувався активний гравець');
+      state = roulettePlugin.applyMove(state, playerId, { type: 'skip' });
+      if (round < ROULETTE_ROUNDS - 1) expect(state.result).toBeNull();
+    }
+    expect(state.history).toHaveLength(ROULETTE_ROUNDS);
+    expect(state.result?.winnerId).toBe('p1');
   });
 
   it('keeps hidden player controls out of the spectator view', () => {

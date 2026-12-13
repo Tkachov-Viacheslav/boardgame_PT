@@ -150,8 +150,8 @@ export const CATALOG_GAMES: Record<GameId, CatalogGameItem> = {
   roulette: {
     id: 'roulette',
     titleUk: 'Рулетка',
-    playersPillUk: '2–8 гравців',
-    minPlayers: 2,
+    playersPillUk: '1–8 гравців',
+    minPlayers: 1,
     maxPlayers: 8,
     summaryUk: 'Європейська рулетка з віртуальними фішками. Жодних реальних ставок.',
     rulesHighlightsUk: [

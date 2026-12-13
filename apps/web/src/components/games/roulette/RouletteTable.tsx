@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import type {
   AckResponse,
@@ -56,37 +56,45 @@ function makeWheelGradient(): string {
 
 function RouletteWheel({
   degrees,
-  number,
+  stickerDegrees,
+  stickerSpinning,
 }: {
   degrees: number;
-  number: number | null;
+  stickerDegrees: number;
+  stickerSpinning: boolean;
 }): JSX.Element {
   return (
     <div className="relative mx-auto h-[218px] w-[218px] shrink-0 sm:h-[260px] sm:w-[260px]">
       <span className="absolute left-1/2 top-0 z-20 -translate-x-1/2 border-x-[9px] border-t-[17px] border-x-transparent border-t-[#F2CF72] drop-shadow-md" />
       <div
-        className="absolute inset-2 rounded-full border-[10px] border-[#8F6A4A] shadow-[0_9px_20px_rgba(23,30,20,0.4),inset_0_0_0_4px_#E9D9B7] transition-transform duration-[3200ms] [transition-timing-function:cubic-bezier(0.12,0.74,0.15,1)] motion-reduce:transition-none sm:inset-3"
+        className="absolute inset-2 rounded-full border-[10px] border-[#8F6A4A] shadow-[0_9px_20px_rgba(23,30,20,0.4),inset_0_0_0_4px_#E9D9B7] transition-transform duration-[3000ms] [transition-timing-function:cubic-bezier(0.12,0.74,0.15,1)] motion-reduce:transition-none sm:inset-3"
         style={{
           background: makeWheelGradient(),
           transform: `rotate(${degrees}deg)`,
         }}
       >
         {WHEEL_ORDER.map((number, numberIndex) => {
-          const angle = (numberIndex * 360) / 37 + 4.8;
+          const angle = ((numberIndex + 0.5) * 360) / 37;
+          const radius = 42;
           return (
             <span
               key={number}
-              className="absolute left-1/2 top-1/2 -ml-2 -mt-2 text-[8px] font-black text-[#FFF8E9] sm:text-[9px]"
-              style={{ transform: `rotate(${angle}deg) translateY(-87px) rotate(-${angle}deg)` }}
+              className="absolute w-6 -translate-x-1/2 -translate-y-1/2 text-center text-[8px] font-black leading-none text-[#FFF8E9] drop-shadow-[0_1px_1px_rgba(0,0,0,0.9)] sm:text-[9px]"
+              style={{ left: `${50 + Math.sin((angle * Math.PI) / 180) * radius}%`, top: `${50 - Math.cos((angle * Math.PI) / 180) * radius}%` }}
             >
               {number}
             </span>
           );
         })}
         <div className="absolute inset-[31%] flex items-center justify-center rounded-full border-[6px] border-[#D5BF9E] bg-[radial-gradient(circle_at_35%_30%,#9B7250,#583B2A_68%,#30251D)] shadow-inner">
-          <span className="flex h-12 w-12 items-center justify-center rounded-full border-2 border-[#E7D8B7] bg-[#FFFDF8] font-serif text-2xl font-bold text-[#3A2C20] shadow-lg sm:h-14 sm:w-14 sm:text-3xl">
-            {number ?? '✦'}
-          </span>
+          <img
+            src="/games/roulette.webp"
+            alt=""
+            width={52}
+            height={52}
+            className={`h-10 w-10 rounded-full object-cover shadow-lg sm:h-12 sm:w-12 ${stickerSpinning ? 'transition-transform duration-[3000ms] [transition-timing-function:cubic-bezier(0.12,0.74,0.15,1)]' : ''}`}
+            style={{ transform: `rotate(${stickerDegrees}deg)` }}
+          />
         </div>
       </div>
       <span className="absolute -right-1 top-[48%] z-20 h-3 w-3 rounded-full border-2 border-white bg-[#F2CF72] shadow" />
@@ -162,19 +170,41 @@ function RouletteBettingLayout({
 }
 
 function PlayerAndHistory({ view, isSpinning }: { view: RouletteView; isSpinning: boolean }): JSX.Element {
-  const playersById = useMemo(() => new Map(view.players.map((player) => [player.id, player.nickname])), [view.players]);
+  const [selectedPlayerId, setSelectedPlayerId] = useState<string | null>(null);
+  const settlingSpin = isSpinning ? view.history[view.history.length - 1] : null;
+  const displayedPlayers = view.players.map((player) => {
+    const bet = settlingSpin?.bets.find((entry) => entry.playerId === player.id);
+    return bet ? { ...player, chips: player.chips - bet.payout + bet.stake } : player;
+  });
   const visibleHistory = isSpinning ? view.history.slice(0, -1) : view.history;
-  const lastSpin = visibleHistory[visibleHistory.length - 1];
+  const selectedPlayer = displayedPlayers.find((player) => player.id === selectedPlayerId) ?? displayedPlayers[0];
+  const playerHistory = visibleHistory.map((spin) => {
+    const bet = spin.bets.find((entry) => entry.playerId === selectedPlayer?.id);
+    return { spin, bet, net: bet ? (bet.won ? bet.payout - bet.stake : -bet.stake) : 0 };
+  });
+  const gains = playerHistory.reduce((total, row) => total + Math.max(row.net, 0), 0);
+  const losses = playerHistory.reduce((total, row) => total + Math.max(-row.net, 0), 0);
   return (
     <aside className="grid gap-3 sm:grid-cols-2 lg:flex lg:flex-col">
       <section className="rounded-2xl border border-[#D4C4A7] bg-[#FFFDF8] p-3">
         <h2 className="text-xs font-bold uppercase tracking-wider text-[#7A6A58]">Гравці · фішки</h2>
-        <ul className="mt-2 space-y-2">{view.players.map((player) => <li key={player.id} className={`flex items-center justify-between gap-2 rounded-xl px-2.5 py-2 ${player.isActiveTurn ? 'bg-olive/15 ring-1 ring-olive/30' : 'bg-[#F6F1E7]'}`}><span className="min-w-0 truncate text-sm font-semibold text-[#3A2C20]">{player.nickname}{player.isRemoved ? ' · вийшов' : player.hasActed ? ' · готово' : ''}</span><span className="shrink-0 text-xs font-bold text-[#56704F]">{player.chips.toLocaleString('uk-UA')}</span></li>)}</ul>
+        <ul className="mt-2 space-y-2">{displayedPlayers.map((player) => <li key={player.id}><button type="button" aria-pressed={selectedPlayer?.id === player.id} onClick={() => setSelectedPlayerId(player.id)} className={`flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-left ${selectedPlayer?.id === player.id ? 'bg-olive/15 ring-1 ring-olive/40' : 'bg-[#F6F1E7]'} ${player.isActiveTurn ? 'ring-1 ring-olive/30' : ''}`}><span className="min-w-0 truncate text-sm font-semibold text-[#3A2C20]">{player.nickname}{player.isRemoved ? ' · вийшов' : player.hasActed ? ' · готово' : ''}</span><span className="shrink-0 text-xs font-bold text-[#56704F]">{player.chips.toLocaleString('uk-UA')} фішок</span></button></li>)}</ul>
       </section>
       <section className="rounded-2xl border border-[#D4C4A7] bg-[#FFFDF8] p-3">
-        <h2 className="text-xs font-bold uppercase tracking-wider text-[#7A6A58]">Історія спінів</h2>
+        <h2 className="text-xs font-bold uppercase tracking-wider text-[#7A6A58]">Історія рулетки</h2>
         <div className="mt-2 flex min-h-8 flex-wrap gap-1.5">{visibleHistory.slice().reverse().map((spin) => <span key={spin.round} title={`Раунд ${spin.round}`} className={`flex h-8 w-8 items-center justify-center rounded-md text-xs font-bold text-white ${spin.color === 'red' ? 'bg-[#B94034]' : spin.color === 'black' ? 'bg-[#25231F]' : 'bg-olive'}`}>{spin.number}</span>)}</div>
-        {lastSpin && <ul className="mt-3 space-y-1 border-t border-[#E2D6C1] pt-2 text-xs text-[#3A2C20]">{lastSpin.bets.map((bet, index) => <li key={`${bet.playerId}-${index}`}>{playersById.get(bet.playerId) ?? 'Гравець'}: {bet.won ? `+${bet.payout}` : `−${bet.stake}`}</li>)}</ul>}
+        {visibleHistory.length === 0 && <p className="mt-2 text-xs text-[#7A6A58]">Результатів поки немає</p>}
+      </section>
+      <section className="rounded-2xl border border-[#D4C4A7] bg-[#FFFDF8] p-3 sm:col-span-2 lg:col-span-1">
+        <h2 className="text-xs font-bold uppercase tracking-wider text-[#7A6A58]">Історія гравця · {selectedPlayer?.nickname ?? '—'}</h2>
+        <div className="mt-2 grid grid-cols-3 gap-1.5 text-center text-[11px]">
+          <p className="rounded-lg bg-[#F6F1E7] px-1 py-2">Втратив<strong className="mt-0.5 block text-terracotta">−{losses.toLocaleString('uk-UA')}</strong></p>
+          <p className="rounded-lg bg-[#F6F1E7] px-1 py-2">У плюсі<strong className="mt-0.5 block text-olive">+{gains.toLocaleString('uk-UA')}</strong></p>
+          <p className="rounded-lg bg-[#F6F1E7] px-1 py-2">Баланс<strong className="mt-0.5 block text-[#3A2C20]">{(selectedPlayer?.chips ?? 0).toLocaleString('uk-UA')}</strong></p>
+        </div>
+        <ul className="mt-2 max-h-40 space-y-1 overflow-y-auto text-xs text-[#3A2C20]">
+          {playerHistory.slice().reverse().map(({ spin, bet, net }) => <li key={spin.round} className="flex justify-between gap-2"><span>Раунд {spin.round}: {spin.number} · {spin.color === 'green' ? 'зелений' : spin.color === 'red' ? 'червоний' : 'чорний'}{bet ? ` · ${choiceLabel(bet.kind, bet.choice)}` : ' · без ставки'}</span><strong className={net > 0 ? 'text-olive' : net < 0 ? 'text-terracotta' : ''}>{net > 0 ? '+' : ''}{net}</strong></li>)}
+        </ul>
       </section>
     </aside>
   );
@@ -235,6 +265,8 @@ export function RouletteTable({ roomState, onMove }: GameTableSlotProps): JSX.El
   const view = isRouletteView(roomState.gameView) ? roomState.gameView : null;
   const [draft, setDraft] = useState<BetDraft | null>(null);
   const [wheelDegrees, setWheelDegrees] = useState(0);
+  const [stickerDegrees, setStickerDegrees] = useState(0);
+  const [stickerSpinning, setStickerSpinning] = useState(false);
   const [isSpinning, setIsSpinning] = useState(false);
   const previousRound = useRef(0);
   const lastSpin = view?.history[view.history.length - 1] ?? null;
@@ -247,18 +279,22 @@ export function RouletteTable({ roomState, onMove }: GameTableSlotProps): JSX.El
   const activeName = view?.players.find((player) => player.id === view.activePlayerId)?.nickname;
   const isDisabled = roomState.isPaused || roomState.status !== 'playing' || Boolean(view?.result) || isSpinning;
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!latestSpinRound || latestSpinRound === previousRound.current) return;
     previousRound.current = latestSpinRound;
     setIsSpinning(true);
+    setStickerSpinning(true);
+    setStickerDegrees((degrees) => degrees + 1080);
     const wheelIndex = WHEEL_ORDER.indexOf(latestSpinNumber ?? 0);
     setWheelDegrees((degrees) => degrees + 1800 - wheelIndex * (360 / 37));
     playRouletteSpin();
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const timer = window.setTimeout(() => {
       setIsSpinning(false);
+      setStickerDegrees(0);
+      setStickerSpinning(false);
       if (latestSpinWon !== null) playRouletteResult(latestSpinWon);
-    }, reducedMotion ? 0 : 3200);
+    }, reducedMotion ? 0 : 3000);
     return () => window.clearTimeout(timer);
   }, [latestSpinNumber, latestSpinRound, latestSpinWon]);
 
@@ -288,16 +324,18 @@ export function RouletteTable({ roomState, onMove }: GameTableSlotProps): JSX.El
           <main className="flex min-w-0 flex-col gap-3 rounded-2xl border border-[#D4C4A7] bg-[#1C5536] p-3 shadow-inner sm:gap-4 sm:p-4">
             <div className="rounded-xl bg-[#17452F] px-3 py-2 text-center text-white">
               <div className="mb-2 flex justify-between gap-2 text-xs font-bold text-white/75 sm:hidden">
-                <span>Баланс: {self?.chips.toLocaleString('uk-UA') ?? 0}</span>
-                <span>{view.canBet ? 'Ваш хід' : activeName ? `Ставить ${activeName}` : 'Раунд завершено'}</span>
+                <span>Баланс: {(isSpinning && ownSettledBet && self ? self.chips - ownSettledBet.payout + ownSettledBet.stake : self?.chips ?? 0).toLocaleString('uk-UA')}</span>
+                <span>{isSpinning ? 'Кулька крутиться…' : view.canBet ? 'Ваш хід' : activeName ? `Ставить ${activeName}` : 'Раунд завершено'}</span>
               </div>
               <div className="relative flex items-center justify-center">
-                <span className="absolute left-1 hidden text-left text-xs font-bold text-white/75 sm:block">Баланс<br />{self?.chips.toLocaleString('uk-UA') ?? 0}</span>
-                <RouletteWheel degrees={wheelDegrees} number={displayedSpin?.number ?? null} />
-                <span className="absolute right-1 hidden max-w-28 text-right text-xs font-bold text-white/75 sm:block">{view.canBet ? 'Ваш хід' : activeName ? `Ставить ${activeName}` : 'Раунд завершено'}</span>
+                <span className="absolute left-1 hidden text-left text-xs font-bold text-white/75 sm:block">Баланс<br />{(isSpinning && ownSettledBet && self ? self.chips - ownSettledBet.payout + ownSettledBet.stake : self?.chips ?? 0).toLocaleString('uk-UA')}</span>
+                <RouletteWheel degrees={wheelDegrees} stickerDegrees={stickerDegrees} stickerSpinning={stickerSpinning} />
+                <span className="absolute right-1 hidden max-w-28 text-right text-xs font-bold text-white/75 sm:block">{isSpinning ? 'Кулька крутиться…' : view.canBet ? 'Ваш хід' : activeName ? `Ставить ${activeName}` : 'Раунд завершено'}</span>
               </div>
             </div>
-            {displayedSpin && <p className="text-center text-sm font-bold text-white">Випало: {displayedSpin.number} · {displayedSpin.color === 'green' ? 'зелений' : displayedSpin.color === 'red' ? 'червоний' : 'чорний'}</p>}
+            <div aria-live="polite" className="min-h-12 rounded-xl bg-[#17452F] px-3 py-2 text-center text-sm font-bold text-white">
+              {isSpinning ? <p className="pt-1">Кулька крутиться… Результат буде за мить.</p> : displayedSpin ? <p>Раунд {displayedSpin.round}: {displayedSpin.number} · {displayedSpin.color === 'green' ? 'зелений' : displayedSpin.color === 'red' ? 'червоний' : 'чорний'} · {displayedSpin.number === 0 ? 'без парності' : displayedSpin.number % 2 === 0 ? 'парне' : 'непарне'}{ownSettledBet ? ` · ${ownSettledBet.won ? 'виграли' : 'втратили'} ${ownSettledBet.won ? ownSettledBet.payout - ownSettledBet.stake : ownSettledBet.stake} фішок` : ' · ви пропустили раунд'}</p> : <p className="pt-1">Зробіть ставку або пропустіть хід</p>}
+            </div>
             <RouletteBettingLayout draft={draft} disabled={!view.canBet || isDisabled} onSelect={selectBet} />
             {roomState.isPaused && <p className="rounded-lg bg-[#F5EFE2] px-3 py-2 text-center text-sm font-semibold text-[#7A6A58]">Гру поставлено на паузу</p>}
             <StakeAction canBet={view.canBet} chips={self?.chips ?? 0} disabled={isDisabled} draft={draft} onMove={sendMove} />
