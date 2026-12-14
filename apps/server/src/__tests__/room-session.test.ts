@@ -1,4 +1,10 @@
-import type { RoomNoticeEvent, RoomReactionEvent, RoomStateView } from '@boardgame/shared';
+import {
+  durakPlugin,
+  registerGamePlugin,
+  type RoomNoticeEvent,
+  type RoomReactionEvent,
+  type RoomStateView,
+} from '@boardgame/shared';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { RoomManager } from '../room-manager';
 import { RoomSession } from '../room-session';
@@ -571,5 +577,65 @@ describe('RoomSession & RoomManager', () => {
     expect(room.getPublicSummary()).toBeNull();
 
     room.dispose();
+  });
+
+  it('merges sequential partial gameConfig patches in updateSettings and broadcasts updated room:state', () => {
+    registerGamePlugin(durakPlugin);
+    const s1 = createMockSocket('s1');
+    const s2 = createMockSocket('s2');
+    const room = new RoomSession({
+      code: 'CFG100',
+      gameId: 'durak',
+      turnTimerSec: 60,
+      hostNickname: 'Хост',
+      hostSocket: s1.socket,
+      isPublic: false,
+    });
+    const hostId = room.getHostId();
+    const join2 = room.join({ socket: s2.socket, nickname: 'Гість' });
+    if (!join2.ok) throw new Error('Join failed');
+
+    try {
+      expect(room.updateSettings(hostId, { gameConfig: { transferable: true } })).toEqual({ ok: true });
+      expect(room.updateSettings(hostId, { gameConfig: { deckSize: 52, jokers: true } })).toEqual({
+        ok: true,
+      });
+
+      const afterMerge = s2.states[s2.states.length - 1]!;
+      expect(afterMerge.gameConfig).toEqual({
+        transferable: true,
+        deckSize: 52,
+        teamMode: false,
+        neighborsOnly: false,
+        jokers: true,
+      });
+
+      expect(
+        room.updateSettings(hostId, {
+          gameConfig: { deckSize: 36 },
+          turnTimerSec: 30,
+          isPublic: true,
+        }),
+      ).toEqual({ ok: true });
+
+      const afterReset = room.getStateForParticipant(hostId);
+      expect(afterReset.gameConfig).toEqual({
+        transferable: true,
+        deckSize: 36,
+        teamMode: false,
+        neighborsOnly: false,
+        jokers: false,
+      });
+      expect(afterReset.turnTimerSec).toBe(30);
+      expect(afterReset.isPublic).toBe(true);
+      expect(room.getPublicSummary()).toMatchObject({
+        code: 'CFG100',
+        turnTimerSec: 30,
+        gameConfig: afterReset.gameConfig,
+      });
+    } finally {
+      room.dispose();
+      registerMockPlugins();
+    }
   });
 });
