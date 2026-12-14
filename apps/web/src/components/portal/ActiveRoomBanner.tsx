@@ -6,7 +6,7 @@ import { ArrowRight, DoorOpen, X } from 'lucide-react';
 import type { GameId, RoomStatus } from '@boardgame/shared';
 import { CATALOG_GAMES } from '@/lib/gameCatalog';
 import { clearStoredLastRoomCode, getStoredLastRoomCode } from '@/lib/session';
-import { resolveServerUrl } from '@/lib/socketClient';
+import { resolveActiveServerUrl } from '@/lib/socketClient';
 
 interface ActiveRoomSummary {
   code: string;
@@ -29,7 +29,8 @@ export function ActiveRoomBanner(): JSX.Element | null {
     if (!code) return;
 
     const controller = new AbortController();
-    fetch(`${resolveServerUrl()}/rooms/${code}/status`, { signal: controller.signal })
+    void resolveActiveServerUrl()
+      .then((serverUrl) => fetch(`${serverUrl}/rooms/${code}/status`, { signal: controller.signal }))
       .then((res) => (res.ok ? res.json() : null))
       .then((data: { exists?: boolean; code?: string; gameId?: GameId; status?: RoomStatus; playerCount?: number } | null) => {
         if (!data || !data.exists || !data.code || !data.gameId || !data.status) {

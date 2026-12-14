@@ -41,6 +41,16 @@ export interface DurakTablePair {
   defense: DurakCard | null;
 }
 
+export type DurakBoutOutcome = 'bito' | 'take';
+
+export interface DurakLastBout {
+  id: number;
+  outcome: DurakBoutOutcome;
+  pairs: DurakTablePair[];
+  defenderId: string;
+  defenderNickname: string;
+}
+
 export interface DurakPlayerState {
   id: string;
   nickname: string;
@@ -162,6 +172,7 @@ export interface DurakState {
   hasFirstDiscard: boolean;
   defenderCardsAtBoutStart: number;
   nextOutOrder: number;
+  lastBout: DurakLastBout | null;
   result: GameResult | null;
 }
 
@@ -207,5 +218,6 @@ export interface DurakView {
   attackerId: string;
   defenderId: string;
   legalActions: DurakLegalActions;
+  lastBout: DurakLastBout | null;
   result: GameResult | null;
 }

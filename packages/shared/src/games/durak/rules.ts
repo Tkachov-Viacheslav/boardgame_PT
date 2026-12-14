@@ -85,6 +85,7 @@ export function createInitialDurakState(
     hasFirstDiscard: false,
     defenderCardsAtBoutStart: defender.hand.length,
     nextOutOrder: 1,
+    lastBout: null,
     result: null,
   };
 }

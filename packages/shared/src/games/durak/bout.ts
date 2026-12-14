@@ -5,7 +5,31 @@ import {
   findNextDefenderForAttacker,
   getAllowedThrowerIds,
 } from './team';
-import type { DurakCard, DurakPlayerState, DurakState, DurakTablePair } from './types';
+import type {
+  DurakBoutOutcome,
+  DurakCard,
+  DurakLastBout,
+  DurakPlayerState,
+  DurakState,
+  DurakTablePair,
+} from './types';
+
+function clonePairs(pairs: readonly DurakTablePair[]): DurakTablePair[] {
+  return pairs.map((pair) => ({
+    attack: { ...pair.attack },
+    defense: pair.defense ? { ...pair.defense } : null,
+  }));
+}
+
+function cloneLastBout(lastBout: DurakLastBout | null): DurakLastBout | null {
+  if (!lastBout) {
+    return null;
+  }
+  return {
+    ...lastBout,
+    pairs: clonePairs(lastBout.pairs),
+  };
+}
 
 export function cloneDurakState(state: DurakState): DurakState {
   return {
@@ -17,11 +41,9 @@ export function cloneDurakState(state: DurakState): DurakState {
     deck: state.deck.map((card) => ({ ...card })),
     discard: state.discard.map((card) => ({ ...card })),
     trumpCard: { ...state.trumpCard },
-    tablePairs: state.tablePairs.map((pair) => ({
-      attack: { ...pair.attack },
-      defense: pair.defense ? { ...pair.defense } : null,
-    })),
+    tablePairs: clonePairs(state.tablePairs),
     passedPlayerIds: [...state.passedPlayerIds],
+    lastBout: cloneLastBout(state.lastBout),
     result: state.result ? { ...state.result } : null,
   };
 }
@@ -223,7 +245,22 @@ export function settleGameEndOrStartBout(
   state.passedPlayerIds = [];
 }
 
+function recordLastBout(state: DurakState, outcome: DurakBoutOutcome): void {
+  if (state.tablePairs.length === 0) {
+    return;
+  }
+  const defender = getPlayerById(state, state.defenderId);
+  state.lastBout = {
+    id: (state.lastBout?.id ?? 0) + 1,
+    outcome,
+    pairs: clonePairs(state.tablePairs),
+    defenderId: state.defenderId,
+    defenderNickname: defender?.nickname ?? 'Захисник',
+  };
+}
+
 export function finishBoutAsBito(state: DurakState): void {
+  recordLastBout(state, 'bito');
   const defenderSeat = getPlayerById(state, state.defenderId)?.seatIndex ?? 0;
   state.discard.push(...collectTableCards(state.tablePairs));
   state.tablePairs = [];
@@ -233,6 +270,7 @@ export function finishBoutAsBito(state: DurakState): void {
 }
 
 export function completeTake(state: DurakState): void {
+  recordLastBout(state, 'take');
   const defender = getPlayerById(state, state.defenderId);
   const defenderSeat = defender?.seatIndex ?? 0;
   if (defender) {

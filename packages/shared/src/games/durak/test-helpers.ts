@@ -88,6 +88,7 @@ export function buildCustomState(opts: CustomStateOptions): DurakState {
     hasFirstDiscard: opts.hasFirstDiscard ?? false,
     defenderCardsAtBoutStart: players[defenderIdx]!.hand.length,
     nextOutOrder: 1,
+    lastBout: null,
     result: null,
   };
 }

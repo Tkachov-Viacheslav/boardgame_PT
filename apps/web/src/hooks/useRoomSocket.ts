@@ -27,7 +27,9 @@ import {
   getRoomSocket,
   isSilentSocketRefresh,
   joinRoomViaSocket,
+  resolveActiveServerUrl,
   scheduleDisconnectRoomSocket,
+  type TypedRoomSocket,
 } from '@/lib/socketClient';
 import { useRoomActions, type RoomActions } from '@/hooks/useRoomActions';
 import { useRoomIdleDisconnect } from '@/hooks/useRoomIdleDisconnect';
@@ -96,7 +98,9 @@ function useRoomSocketListeners(params: SocketSubscriptionParams): void {
     }
 
     cancelScheduledDisconnect();
-    const socket = getRoomSocket();
+    let cancelled = false;
+    let boundSocket: TypedRoomSocket | null = null;
+
     const onConnect = (): void => {
       onConnectedChange(true);
       void attemptAutoJoin();
@@ -126,29 +130,44 @@ function useRoomSocketListeners(params: SocketSubscriptionParams): void {
       }
     };
 
-    socket.on('connect', onConnect);
-    socket.on('disconnect', onDisconnect);
-    socket.on('room:state', onState);
-    socket.on('room:notice', onNotice);
-    socket.on('room:error', onError);
-    socket.on('room:kicked', onRoomKicked);
-    socket.on('room:reaction', recordReaction);
+    const attachAndConnect = (socket: TypedRoomSocket): void => {
+      boundSocket = socket;
+      socket.on('connect', onConnect);
+      socket.on('disconnect', onDisconnect);
+      socket.on('room:state', onState);
+      socket.on('room:notice', onNotice);
+      socket.on('room:error', onError);
+      socket.on('room:kicked', onRoomKicked);
+      socket.on('room:reaction', recordReaction);
 
-    if (socket.connected) {
-      onConnectedChange(true);
-      void attemptAutoJoin();
+      if (socket.connected) {
+        onConnectedChange(true);
+        void attemptAutoJoin();
+      } else {
+        socket.connect();
+      }
+    };
+
+    const existingSocket = getRoomSocket();
+    if (existingSocket.connected) {
+      attachAndConnect(existingSocket);
     } else {
-      socket.connect();
+      void resolveActiveServerUrl().then(() => {
+        if (cancelled) return;
+        attachAndConnect(getRoomSocket());
+      });
     }
 
     return () => {
-      socket.off('connect', onConnect);
-      socket.off('disconnect', onDisconnect);
-      socket.off('room:state', onState);
-      socket.off('room:notice', onNotice);
-      socket.off('room:error', onError);
-      socket.off('room:kicked', onRoomKicked);
-      socket.off('room:reaction', recordReaction);
+      cancelled = true;
+      if (!boundSocket) return;
+      boundSocket.off('connect', onConnect);
+      boundSocket.off('disconnect', onDisconnect);
+      boundSocket.off('room:state', onState);
+      boundSocket.off('room:notice', onNotice);
+      boundSocket.off('room:error', onError);
+      boundSocket.off('room:kicked', onRoomKicked);
+      boundSocket.off('room:reaction', recordReaction);
     };
   }, [
     attemptAutoJoin,

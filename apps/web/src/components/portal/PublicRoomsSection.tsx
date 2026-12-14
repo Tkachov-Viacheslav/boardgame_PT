@@ -12,7 +12,7 @@ import {
   formatTurnTimerLabel,
   getRoomModeBadgesUk,
 } from '@/lib/gameCatalog';
-import { resolveServerUrl } from '@/lib/socketClient';
+import { resolveActiveServerUrl } from '@/lib/socketClient';
 
 function PublicRoomCard({ room }: { room: PublicRoomSummary }): JSX.Element {
   const game = CATALOG_GAMES[room.gameId];
@@ -77,7 +77,8 @@ export function PublicRoomsSection(): JSX.Element {
     setLoading(true);
     setFailed(false);
     try {
-      const res = await fetch(`${resolveServerUrl()}/rooms/public`);
+      const serverUrl = await resolveActiveServerUrl();
+      const res = await fetch(`${serverUrl}/rooms/public`);
       if (!res.ok) throw new Error('Failed to load');
       const data = (await res.json()) as { rooms?: PublicRoomSummary[] };
       setRooms(Array.isArray(data.rooms) ? data.rooms : []);

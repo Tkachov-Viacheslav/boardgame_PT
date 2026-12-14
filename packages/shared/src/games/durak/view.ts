@@ -160,6 +160,15 @@ export function getDurakView(
     attackerId: state.attackerId,
     defenderId: state.defenderId,
     legalActions: computeDurakLegalActions(state, viewerId, role),
+    lastBout: state.lastBout
+      ? {
+          ...state.lastBout,
+          pairs: state.lastBout.pairs.map((pair) => ({
+            attack: { ...pair.attack },
+            defense: pair.defense ? { ...pair.defense } : null,
+          })),
+        }
+      : null,
     result: state.result ? { ...state.result } : null,
   };
 }
