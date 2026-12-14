@@ -9,6 +9,7 @@ import {
 import {
   RouletteConfigSchema,
   RouletteMoveSchema,
+  ROULETTE_SPIN_DURATION_MS,
   type RouletteConfig,
   type RouletteMove,
   type RouletteState,
@@ -28,8 +29,13 @@ export const roulettePlugin: GamePlugin<RouletteConfig, RouletteState, RouletteM
   meta: ROULETTE_META,
   configSchema: RouletteConfigSchema,
   moveSchema: RouletteMoveSchema,
-  createInitialState(players: PlayerInfo[]) {
-    return createInitialRouletteState(players);
+  createInitialState(players: PlayerInfo[], config: RouletteConfig) {
+    return createInitialRouletteState(players, config);
+  },
+  getTransitionDelayMs(previousState, nextState) {
+    const previousRound = previousState.history[previousState.history.length - 1]?.round ?? 0;
+    const nextRound = nextState.history[nextState.history.length - 1]?.round ?? 0;
+    return nextRound !== previousRound ? ROULETTE_SPIN_DURATION_MS : 0;
   },
   getTimerTargetPlayerId(state) {
     return state.result ? null : state.activePlayerId;

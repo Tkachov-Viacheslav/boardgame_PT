@@ -1,5 +1,5 @@
 import type { ParticipantRole } from '../../types';
-import { ROULETTE_ROUNDS, type RouletteState, type RouletteView } from './types';
+import type { RouletteState, RouletteView } from './types';
 
 export function getRouletteView(state: RouletteState, viewerId: string, role: ParticipantRole): RouletteView {
   return {
@@ -9,7 +9,7 @@ export function getRouletteView(state: RouletteState, viewerId: string, role: Pa
       hasActed: state.actedPlayerIds.includes(player.id),
     })),
     round: state.round,
-    totalRounds: ROULETTE_ROUNDS,
+    totalRounds: state.totalRounds,
     activePlayerId: state.activePlayerId,
     bets: state.bets.map((bet) => ({ ...bet })),
     actedPlayerIds: [...state.actedPlayerIds],

@@ -170,6 +170,7 @@ export interface GamePlugin<
   readonly moveSchema: ValidationSchema<TMove>;
   getMinPlayers?(config: TConfig): number;
   createInitialState(players: PlayerInfo[], config: TConfig, rng?: RngFn): TState;
+  getTransitionDelayMs?(previousState: TState, nextState: TState): number;
   getTimerTargetPlayerId(state: TState): string | null;
   validateMove(state: TState, playerId: string, move: TMove): MoveValidation;
   applyMove(state: TState, playerId: string, move: TMove): TState;

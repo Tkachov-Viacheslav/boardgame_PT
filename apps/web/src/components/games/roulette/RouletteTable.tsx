@@ -8,6 +8,7 @@ import type {
   RouletteMove,
   RouletteView,
 } from '@boardgame/shared';
+import { ROULETTE_SPIN_DURATION_MS } from '@boardgame/shared';
 import type { GameTableSlotProps } from '@/components/games/GameTableSlot';
 import { playRouletteChip, playRouletteResult, playRouletteSpin } from '@/lib/sound';
 
@@ -32,6 +33,7 @@ function isRouletteView(value: unknown): value is RouletteView {
 function choiceLabel(kind: RouletteBetKind, choice: string | number): string {
   if (kind === 'number') return `число ${choice}`;
   if (kind === 'color') return choice === 'red' ? 'червоне' : 'чорне';
+  if (kind === 'column') return `${choice}-а колонка`;
   if (kind === 'parity') {
     if (choice === 'odd') return 'непарне';
     if (choice === 'even') return 'парне';
@@ -143,18 +145,20 @@ function RouletteBettingLayout({
           {NUMBER_ROWS.map((row, rowIndex) => row.map((number) => (
             <BetCell
               key={number}
-              selected={draft?.kind === 'number' && draft.choice === number}
+              selected={(draft?.kind === 'number' && draft.choice === number) || (draft?.kind === 'column' && draft.choice === rowIndex + 1) || (draft?.kind === 'dozen' && draft.choice === Math.ceil(number / 12))}
               className={RED_NUMBERS.has(number) ? 'bg-[#A9302A]' : 'bg-[#25231F]'}
               onClick={select('number', number)}
             >
               {number}
             </BetCell>
           )).concat(
-            <BetCell key={`dozen-${rowIndex}`} selected={draft?.kind === 'dozen' && draft.choice === rowIndex + 1} className="bg-[#31573D] text-[9px] sm:text-[10px]" onClick={select('dozen', rowIndex + 1)}>2 до 1</BetCell>,
+            <BetCell key={`column-${rowIndex}`} selected={draft?.kind === 'column' && draft.choice === rowIndex + 1} className="bg-[#31573D] text-[9px] sm:text-[10px]" onClick={select('column', rowIndex + 1)}>×2</BetCell>,
           ))}
         </div>
-        <div className="grid grid-cols-3">
-          {[1, 2, 3].map((dozen) => <BetCell key={`box-${dozen}`} selected={draft?.kind === 'dozen' && draft.choice === dozen} className="min-h-8 bg-[#31573D] text-[10px] uppercase sm:min-h-9 sm:text-xs" onClick={select('dozen', dozen)}>{dozen}-а дюжина</BetCell>)}
+        <div className="grid grid-cols-[30px_repeat(12,minmax(0,1fr))_34px]">
+          <span aria-hidden="true" />
+          {[1, 2, 3].map((dozen) => <BetCell key={`box-${dozen}`} selected={draft?.kind === 'dozen' && draft.choice === dozen} className="col-span-4 min-h-8 bg-[#31573D] text-[10px] uppercase sm:min-h-9 sm:text-xs" onClick={select('dozen', dozen)}>{dozen}-а дюжина · ×2</BetCell>)}
+          <span aria-hidden="true" />
         </div>
         <div className="grid grid-cols-6">
           <BetCell selected={draft?.kind === 'parity' && draft.choice === 'low'} className="bg-[#31573D]" onClick={select('parity', 'low')}>1–18</BetCell>
@@ -164,6 +168,7 @@ function RouletteBettingLayout({
           <BetCell selected={draft?.kind === 'parity' && draft.choice === 'odd'} className="bg-[#31573D]" onClick={select('parity', 'odd')}>Непарне</BetCell>
           <BetCell selected={draft?.kind === 'parity' && draft.choice === 'high'} className="bg-[#31573D]" onClick={select('parity', 'high')}>19–36</BetCell>
         </div>
+        <p className="mt-1.5 text-center text-[10px] font-medium text-white/80">Виплата: число ×3 · колір і парність ×1,5 · дюжина та колонка ×2</p>
       </div>
     </div>
   );
@@ -286,7 +291,7 @@ export function RouletteTable({ roomState, onMove }: GameTableSlotProps): JSX.El
     setStickerSpinning(true);
     setStickerDegrees((degrees) => degrees + 1080);
     const wheelIndex = WHEEL_ORDER.indexOf(latestSpinNumber ?? 0);
-    setWheelDegrees((degrees) => degrees + 1800 - wheelIndex * (360 / 37));
+    setWheelDegrees((degrees) => degrees + 1800 - (wheelIndex + 0.5) * (360 / 37));
     playRouletteSpin();
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const timer = window.setTimeout(() => {
@@ -294,7 +299,7 @@ export function RouletteTable({ roomState, onMove }: GameTableSlotProps): JSX.El
       setStickerDegrees(0);
       setStickerSpinning(false);
       if (latestSpinWon !== null) playRouletteResult(latestSpinWon);
-    }, reducedMotion ? 0 : 3000);
+    }, reducedMotion ? 0 : ROULETTE_SPIN_DURATION_MS);
     return () => window.clearTimeout(timer);
   }, [latestSpinNumber, latestSpinRound, latestSpinWon]);
 
