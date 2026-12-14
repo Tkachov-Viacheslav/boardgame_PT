@@ -71,6 +71,23 @@ export function useRoomActions({
   onResetSocketJoin,
   pushToast,
 }: UseRoomActionsParams): RoomActions {
+  const emitWithAck = useCallback(
+    <T = Record<string, never>>(
+      send: (socket: ReturnType<typeof getRoomSocket>, ack: (res: AckResponse<T>) => void) => void,
+    ): Promise<AckResponse<T>> => {
+      const socket = getRoomSocket();
+      if (!socket.connected) {
+        return Promise.resolve({
+          ok: false,
+          code: 'DISCONNECTED',
+          errorUk: 'Немає зʼєднання з сервером — зачекайте перепідключення',
+        });
+      }
+      return withAckTimeout<T>((ack) => send(socket, ack));
+    },
+    [],
+  );
+
   const runAction = useCallback(
     async (send: () => Promise<AckResponse>): Promise<AckResponse> => {
       const res = await send();
@@ -97,74 +114,72 @@ export function useRoomActions({
   }, [onResetSocketJoin]);
 
   const startGame = useCallback(
-    () => runAction(() => withAckTimeout((ack) => getRoomSocket().emit('game:start', {}, ack))),
-    [runAction],
+    () => runAction(() => emitWithAck((socket, ack) => socket.emit('game:start', {}, ack))),
+    [emitWithAck, runAction],
   );
 
   const restartGame = useCallback(
-    () => runAction(() => withAckTimeout((ack) => getRoomSocket().emit('game:restart', {}, ack))),
-    [runAction],
+    () => runAction(() => emitWithAck((socket, ack) => socket.emit('game:restart', {}, ack))),
+    [emitWithAck, runAction],
   );
 
   const rematchGame = useCallback(
-    () => runAction(() => withAckTimeout((ack) => getRoomSocket().emit('game:rematch', {}, ack))),
-    [runAction],
+    () => runAction(() => emitWithAck((socket, ack) => socket.emit('game:rematch', {}, ack))),
+    [emitWithAck, runAction],
   );
 
   const respondRematch = useCallback(
     (accept: boolean) =>
       runAction(() =>
-        withAckTimeout((ack) => getRoomSocket().emit('game:respondRematch', { accept }, ack)),
+        emitWithAck((socket, ack) => socket.emit('game:respondRematch', { accept }, ack)),
       ),
-    [runAction],
+    [emitWithAck, runAction],
   );
 
   const sendMove = useCallback(
     (move: unknown) =>
-      runAction(() => withAckTimeout((ack) => getRoomSocket().emit('game:move', { move }, ack))),
-    [runAction],
+      runAction(() => emitWithAck((socket, ack) => socket.emit('game:move', { move }, ack))),
+    [emitWithAck, runAction],
   );
 
   const togglePause = useCallback(
-    () =>
-      runAction(() => withAckTimeout((ack) => getRoomSocket().emit('host:togglePause', {}, ack))),
-    [runAction],
+    () => runAction(() => emitWithAck((socket, ack) => socket.emit('host:togglePause', {}, ack))),
+    [emitWithAck, runAction],
   );
 
   const forceSkip = useCallback(
-    () =>
-      runAction(() => withAckTimeout((ack) => getRoomSocket().emit('host:forceSkip', {}, ack))),
-    [runAction],
+    () => runAction(() => emitWithAck((socket, ack) => socket.emit('host:forceSkip', {}, ack))),
+    [emitWithAck, runAction],
   );
 
   const setParticipantRole = useCallback(
     (targetPlayerId: string, role: ParticipantRole) =>
       runAction(() =>
-        withAckTimeout((ack) =>
-          getRoomSocket().emit('host:setRole', { targetPlayerId, role }, ack),
+        emitWithAck((socket, ack) =>
+          socket.emit('host:setRole', { targetPlayerId, role }, ack),
         ),
       ),
-    [runAction],
+    [emitWithAck, runAction],
   );
 
   const transferHost = useCallback(
     (targetPlayerId: string) =>
       runAction(() =>
-        withAckTimeout((ack) =>
-          getRoomSocket().emit('host:transferHost', { targetPlayerId }, ack),
+        emitWithAck((socket, ack) =>
+          socket.emit('host:transferHost', { targetPlayerId }, ack),
         ),
       ),
-    [runAction],
+    [emitWithAck, runAction],
   );
 
   const kickParticipant = useCallback(
     (targetPlayerId: string) =>
       runAction(() =>
-        withAckTimeout((ack) =>
-          getRoomSocket().emit('host:kickParticipant', { targetPlayerId }, ack),
+        emitWithAck((socket, ack) =>
+          socket.emit('host:kickParticipant', { targetPlayerId }, ack),
         ),
       ),
-    [runAction],
+    [emitWithAck, runAction],
   );
 
   const updateSettings = useCallback(
@@ -175,47 +190,45 @@ export function useRoomActions({
       isPublic?: boolean;
     }) =>
       runAction(() =>
-        withAckTimeout((ack) =>
-          getRoomSocket().emit('host:updateSettings', payload, ack),
+        emitWithAck((socket, ack) =>
+          socket.emit('host:updateSettings', payload, ack),
         ),
       ),
-    [runAction],
+    [emitWithAck, runAction],
   );
 
   const resignGame = useCallback(
-    () =>
-      runAction(() => withAckTimeout((ack) => getRoomSocket().emit('game:resign', {}, ack))),
-    [runAction],
+    () => runAction(() => emitWithAck((socket, ack) => socket.emit('game:resign', {}, ack))),
+    [emitWithAck, runAction],
   );
 
   const offerDraw = useCallback(
-    () =>
-      runAction(() => withAckTimeout((ack) => getRoomSocket().emit('game:offerDraw', {}, ack))),
-    [runAction],
+    () => runAction(() => emitWithAck((socket, ack) => socket.emit('game:offerDraw', {}, ack))),
+    [emitWithAck, runAction],
   );
 
   const respondDraw = useCallback(
     (accept: boolean) =>
       runAction(() =>
-        withAckTimeout((ack) => getRoomSocket().emit('game:respondDraw', { accept }, ack)),
+        emitWithAck((socket, ack) => socket.emit('game:respondDraw', { accept }, ack)),
       ),
-    [runAction],
+    [emitWithAck, runAction],
   );
 
   const sendReaction = useCallback(
     (emoji: ReactionEmoji) =>
       runAction(() =>
-        withAckTimeout((ack) => getRoomSocket().emit('room:reaction', { emoji }, ack)),
+        emitWithAck((socket, ack) => socket.emit('room:reaction', { emoji }, ack)),
       ),
-    [runAction],
+    [emitWithAck, runAction],
   );
 
   const updateNickname = useCallback(
     async (nickname: string): Promise<AckResponse> => {
       const trimmed = nickname.trim();
       const res = await runAction(() =>
-        withAckTimeout((ack) =>
-          getRoomSocket().emit('room:updateNickname', { nickname: trimmed }, ack),
+        emitWithAck((socket, ack) =>
+          socket.emit('room:updateNickname', { nickname: trimmed }, ack),
         ),
       );
       if (res.ok) {
@@ -223,37 +236,37 @@ export function useRoomActions({
       }
       return res;
     },
-    [runAction],
+    [emitWithAck, runAction],
   );
 
   const selectTeam = useCallback(
     (teamIndex: 0 | 1) =>
       runAction(() =>
-        withAckTimeout((ack) =>
-          getRoomSocket().emit('room:selectTeam', { teamIndex }, ack),
+        emitWithAck((socket, ack) =>
+          socket.emit('room:selectTeam', { teamIndex }, ack),
         ),
       ),
-    [runAction],
+    [emitWithAck, runAction],
   );
 
   const toggleNextGameQueue = useCallback(
     () =>
       runAction(() =>
-        withAckTimeout((ack) =>
-          getRoomSocket().emit('room:toggleNextGameQueue', {}, ack),
+        emitWithAck((socket, ack) =>
+          socket.emit('room:toggleNextGameQueue', {}, ack),
         ),
       ),
-    [runAction],
+    [emitWithAck, runAction],
   );
 
   const draftNextPlayers = useCallback(
     () =>
       runAction(() =>
-        withAckTimeout((ack) =>
-          getRoomSocket().emit('host:draftNextPlayers', {}, ack),
+        emitWithAck((socket, ack) =>
+          socket.emit('host:draftNextPlayers', {}, ack),
         ),
       ),
-    [runAction],
+    [emitWithAck, runAction],
   );
 
   const switchOwnLobbyRole = useCallback(

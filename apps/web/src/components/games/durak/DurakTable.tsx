@@ -10,6 +10,7 @@ import { DiscardPile } from './DiscardPile';
 import { DurakActionBar } from './DurakActionBar';
 import { OpponentStrip } from './OpponentStrip';
 import { TableBoutArea } from './TableBoutArea';
+import { useDurakBoutTransition } from './useDurakBoutTransition';
 
 export function DurakTable({
   roomState,
@@ -23,6 +24,7 @@ export function DurakTable({
 
   const view = isDurakView(roomState.gameView) ? roomState.gameView : null;
   const isSpectator = roomState.me.role === 'spectator';
+  const settlingBout = useDurakBoutTransition(view);
 
   useEffect(() => {
     setSelectedCardId(null);
@@ -58,6 +60,7 @@ export function DurakTable({
     roomState.isPaused ||
     roomState.status !== 'playing' ||
     view.phase === 'finished' ||
+    Boolean(settlingBout) ||
     isSubmitting;
 
   const playableCardIds = new Set(isDisabled ? [] : view.legalActions.playableCardIds);
@@ -203,11 +206,14 @@ export function DurakTable({
             trumpSuit={view.trumpSuit}
             targetablePairIndices={targetablePairIndices}
             statusMessage={statusMessage}
+            settlingBout={settlingBout}
+            myId={roomState.me.id}
             onSelectTargetPair={handleSelectTargetPair}
           />
 
           <DiscardPile
             discardCount={view.discardCount}
+            isHighlighted={settlingBout?.bout.outcome === 'bito' && settlingBout.stage === 'exit'}
             className="absolute right-1.5 top-1 z-10 origin-top-right scale-[0.78] sm:right-5 sm:top-1/2 sm:-translate-y-1/2 sm:scale-100 md:right-7"
           />
         </div>

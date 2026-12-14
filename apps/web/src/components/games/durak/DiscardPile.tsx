@@ -5,14 +5,23 @@ import { CardBack } from './PlayingCard';
 
 export interface DiscardPileProps {
   discardCount: number;
+  isHighlighted?: boolean;
   className?: string;
 }
 
-export function DiscardPile({ discardCount, className }: DiscardPileProps): JSX.Element {
+export function DiscardPile({
+  discardCount,
+  isHighlighted = false,
+  className,
+}: DiscardPileProps): JSX.Element {
   return (
     <div
       aria-label={`Колода відбою: ${discardCount} карт`}
-      className={cn('flex flex-col items-center gap-1.5 select-none', className)}
+      className={cn(
+        'flex flex-col items-center gap-1.5 select-none rounded-xl transition-transform duration-300',
+        isHighlighted && 'scale-105 ring-2 ring-[#56704F]/60 ring-offset-2 ring-offset-[#DDE5D7]',
+        className,
+      )}
     >
       {discardCount === 0 ? (
         <div className="flex h-[66px] w-[48px] flex-col items-center justify-center rounded-[8px] border border-dashed border-[#56704F]/35 bg-[#FFFDF8]/25 text-center sm:h-[88px] sm:w-[62px] sm:rounded-[10px] md:h-[108px] md:w-[78px] lg:h-[120px] lg:w-[86px]">

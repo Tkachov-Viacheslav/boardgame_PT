@@ -50,7 +50,7 @@ export interface RoomLobbyViewProps {
     turnTimerSec?: TurnTimerOption;
     gameConfig?: unknown;
     isPublic?: boolean;
-  }) => void;
+  }) => Promise<AckResponse> | void;
   onCopied: (messageUk: string) => void;
 }
 

@@ -124,11 +124,25 @@ function resolveActivePlayerId(roomState: RoomStateView): string | null {
 export function useRoomAudioCues(roomState: RoomStateView | null): void {
   const prevTargetRef = useRef<string | null>(null);
   const prevStatusRef = useRef<RoomStateView['status'] | null>(null);
+  const fanfareTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (fanfareTimerRef.current !== null) {
+        clearTimeout(fanfareTimerRef.current);
+        fanfareTimerRef.current = null;
+      }
+    };
+  }, []);
 
   useEffect(() => {
     if (!roomState) {
       prevTargetRef.current = null;
       prevStatusRef.current = null;
+      if (fanfareTimerRef.current !== null) {
+        clearTimeout(fanfareTimerRef.current);
+        fanfareTimerRef.current = null;
+      }
       return;
     }
 
@@ -136,8 +150,20 @@ export function useRoomAudioCues(roomState: RoomStateView | null): void {
     const prevTarget = prevTargetRef.current;
     const nextTarget = resolveActivePlayerId(roomState);
 
+    if (roomState.status !== 'finished' && fanfareTimerRef.current !== null) {
+      clearTimeout(fanfareTimerRef.current);
+      fanfareTimerRef.current = null;
+    }
+
     if (prevStatus === 'playing' && roomState.status === 'finished') {
-      playGameEndFanfare();
+      const delayMs = roomState.gameId === 'durak' ? 1_450 : 1_000;
+      if (fanfareTimerRef.current !== null) {
+        clearTimeout(fanfareTimerRef.current);
+      }
+      fanfareTimerRef.current = setTimeout(() => {
+        fanfareTimerRef.current = null;
+        playGameEndFanfare();
+      }, delayMs);
     } else if (
       roomState.status === 'playing' &&
       !roomState.isPaused &&

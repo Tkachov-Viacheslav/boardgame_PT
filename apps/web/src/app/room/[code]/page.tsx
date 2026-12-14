@@ -172,7 +172,7 @@ export default function RoomPage(): JSX.Element {
               onUpdateNickname={room.updateNickname}
               onKickParticipant={(id) => void room.kickParticipant(id)}
               onOpenRules={() => setRulesOpen(true)}
-              onUpdateSettings={(payload) => void room.updateSettings(payload)}
+              onUpdateSettings={room.updateSettings}
               onCopied={(msg) => room.pushToast(msg, 'success')}
             />
           ) : (

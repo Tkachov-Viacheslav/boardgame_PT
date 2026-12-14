@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Check, Eye, Hand, RotateCcw, Trophy, Undo2, X } from 'lucide-react';
 import type { RematchOfferView, RoomStateView } from '@boardgame/shared';
@@ -8,7 +8,10 @@ import { AdaptiveImage } from '@/components/ui/AdaptiveImage';
 import { AvatarBadge } from '@/components/ui/AvatarBadge';
 import { cn } from '@/lib/cn';
 
-type ViewerOutcome = 'winner' | 'durak_loser' | 'loser' | 'draw';
+type ViewerOutcome = 'winner' | 'durak_loser' | 'durak_escaped' | 'loser' | 'draw';
+
+const RESULT_REVEAL_DELAY_MS = 1_000;
+const DURAK_RESULT_REVEAL_DELAY_MS = 1_450;
 
 const CONFETTI_COLORS = ['#C45D3E', '#F2C12E', '#56704F', '#3C6E9C', '#FFFDF8'] as const;
 
@@ -229,8 +232,36 @@ function resolveViewerOutcome(roomState: RoomStateView): ViewerOutcome {
   if (!result || result.status === 'draw') {
     return 'draw';
   }
-  if (roomState.gameId === 'durak' && result.loserId === roomState.me.id) {
-    return 'durak_loser';
+  if (roomState.gameId === 'durak') {
+    if (result.loserId === roomState.me.id) {
+      return 'durak_loser';
+    }
+    const cfg = roomState.gameConfig;
+    const isTeamMode =
+      cfg !== null &&
+      typeof cfg === 'object' &&
+      Boolean((cfg as Record<string, unknown>).teamMode);
+    if (isTeamMode && roomState.me.role === 'player') {
+      const me = roomState.participants.find((p) => p.id === roomState.me.id);
+      const winner = result.winnerId
+        ? roomState.participants.find((p) => p.id === result.winnerId)
+        : undefined;
+      if (
+        me?.teamIndex !== null &&
+        me?.teamIndex !== undefined &&
+        me.teamIndex === winner?.teamIndex
+      ) {
+        return 'winner';
+      }
+      return 'durak_loser';
+    }
+    if (
+      roomState.me.role === 'player' &&
+      result.winnerId !== roomState.me.id &&
+      result.loserId !== roomState.me.id
+    ) {
+      return 'durak_escaped';
+    }
   }
   if (roomState.me.role === 'player' && result.winnerId !== roomState.me.id) {
     return 'loser';
@@ -241,6 +272,7 @@ function resolveViewerOutcome(roomState: RoomStateView): ViewerOutcome {
 const OUTCOME_HEADINGS: Record<ViewerOutcome, string> = {
   winner: 'Перемога!',
   durak_loser: 'Ви залишились Дурнем!',
+  durak_escaped: 'Ви вийшли з гри!',
   loser: 'Цього разу не пощастило',
   draw: 'Нічия!',
 };
@@ -323,14 +355,34 @@ export function GameResultModal({
   onToggleNextGameQueue,
 }: GameResultModalProps): JSX.Element | null {
   const [inspectingTable, setInspectingTable] = useState<boolean>(false);
+  const [isRevealReady, setIsRevealReady] = useState<boolean>(
+    () => roomState.status === 'finished',
+  );
+  const prevStatusRef = useRef<RoomStateView['status']>(roomState.status);
 
   useEffect(() => {
+    const prevStatus = prevStatusRef.current;
+    prevStatusRef.current = roomState.status;
+
     if (roomState.status !== 'finished') {
       setInspectingTable(false);
+      setIsRevealReady(false);
+      return;
     }
-  }, [roomState.status]);
 
-  if (roomState.status !== 'finished' || !roomState.result) {
+    if (prevStatus === 'playing') {
+      setIsRevealReady(false);
+      const delayMs =
+        roomState.gameId === 'durak' ? DURAK_RESULT_REVEAL_DELAY_MS : RESULT_REVEAL_DELAY_MS;
+      const timer = window.setTimeout(() => setIsRevealReady(true), delayMs);
+      return () => window.clearTimeout(timer);
+    }
+
+    setIsRevealReady(true);
+    return undefined;
+  }, [roomState.status, roomState.gameId]);
+
+  if (roomState.status !== 'finished' || !roomState.result || !isRevealReady) {
     return null;
   }
 

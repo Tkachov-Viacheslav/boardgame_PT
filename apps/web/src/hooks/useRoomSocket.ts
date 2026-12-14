@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type MutableRefObject } from 'react';
 import {
   RoomCodeSchema,
   type ParticipantRole,
@@ -65,6 +65,8 @@ interface SocketSubscriptionParams {
   code: string;
   isValidCode: boolean;
   invalidMessage: string | null;
+  boundSocketRef: MutableRefObject<TypedRoomSocket | null>;
+  socketBindEpoch: number;
   attemptAutoJoin: () => Promise<void>;
   onResetJoinRef: () => void;
   onConnectedChange: (connected: boolean) => void;
@@ -80,6 +82,8 @@ function useRoomSocketListeners(params: SocketSubscriptionParams): void {
     code,
     isValidCode,
     invalidMessage,
+    boundSocketRef,
+    socketBindEpoch,
     attemptAutoJoin,
     onResetJoinRef,
     onConnectedChange,
@@ -132,6 +136,7 @@ function useRoomSocketListeners(params: SocketSubscriptionParams): void {
 
     const attachAndConnect = (socket: TypedRoomSocket): void => {
       boundSocket = socket;
+      boundSocketRef.current = socket;
       socket.on('connect', onConnect);
       socket.on('disconnect', onDisconnect);
       socket.on('room:state', onState);
@@ -161,6 +166,9 @@ function useRoomSocketListeners(params: SocketSubscriptionParams): void {
     return () => {
       cancelled = true;
       if (!boundSocket) return;
+      if (boundSocketRef.current === boundSocket) {
+        boundSocketRef.current = null;
+      }
       boundSocket.off('connect', onConnect);
       boundSocket.off('disconnect', onDisconnect);
       boundSocket.off('room:state', onState);
@@ -171,6 +179,7 @@ function useRoomSocketListeners(params: SocketSubscriptionParams): void {
     };
   }, [
     attemptAutoJoin,
+    boundSocketRef,
     code,
     invalidMessage,
     isValidCode,
@@ -181,6 +190,7 @@ function useRoomSocketListeners(params: SocketSubscriptionParams): void {
     onStateReceived,
     pushToast,
     recordReaction,
+    socketBindEpoch,
   ]);
 }
 
@@ -200,6 +210,9 @@ export function useRoomSocket(rawCode: string): UseRoomSocketResult {
   const [fatalErrorUk, setFatalErrorUk] = useState<string | null>(invalidMsg);
   const [kickedReasonUk, setKickedReasonUk] = useState<string | null>(null);
   const [joinErrorUk, setJoinErrorUk] = useState<string | null>(null);
+  const [socketBindEpoch, setSocketBindEpoch] = useState<number>(0);
+
+  const boundSocketRef = useRef<TypedRoomSocket | null>(null);
 
   const { toasts, pushToast, dismissToast } = useRoomToasts();
   const { activeReactions, reactionFeed, recordReaction } = useRoomReactions();
@@ -296,6 +309,8 @@ export function useRoomSocket(rawCode: string): UseRoomSocketResult {
     code,
     isValidCode: parsed.success,
     invalidMessage: invalidMsg,
+    boundSocketRef,
+    socketBindEpoch,
     attemptAutoJoin,
     onResetJoinRef: resetSocketJoin,
     onConnectedChange: setIsConnected,
@@ -315,6 +330,9 @@ export function useRoomSocket(rawCode: string): UseRoomSocketResult {
         cancelScheduledDisconnect();
         setIsIdlePaused(false);
         socket = await ensureSocketConnected();
+        if (boundSocketRef.current !== socket) {
+          setSocketBindEpoch((prev) => prev + 1);
+        }
       } catch (err) {
         setIsJoining(false);
         setJoinErrorUk(
@@ -362,13 +380,19 @@ export function useRoomSocket(rawCode: string): UseRoomSocketResult {
     }
     cancelScheduledDisconnect();
     setIsIdlePaused(false);
-    const socket = getRoomSocket();
-    if (socket.connected) {
-      setIsConnected(true);
-      void attemptAutoJoin();
-    } else {
-      socket.connect();
-    }
+    void resolveActiveServerUrl().then(() => {
+      const socket = getRoomSocket();
+      if (boundSocketRef.current !== socket) {
+        setSocketBindEpoch((prev) => prev + 1);
+        return;
+      }
+      if (socket.connected) {
+        setIsConnected(true);
+        void attemptAutoJoin();
+      } else {
+        socket.connect();
+      }
+    });
   }, [attemptAutoJoin, parsed.success]);
 
   const retryJoinAfterKick = useCallback((): void => {

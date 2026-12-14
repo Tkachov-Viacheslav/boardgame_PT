@@ -1,11 +1,12 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   DURAK_DECK_SIZES,
   SMISHNO_BLACK_LIMIT_OPTIONS,
   SMISHNO_TARGET_SCORE_OPTIONS,
   TURN_TIMER_OPTIONS,
+  type AckResponse,
   type GameId,
   type SmishnoEndMode,
   type TurnTimerOption,
@@ -30,7 +31,14 @@ export interface LobbySettingsPanelProps {
     turnTimerSec?: TurnTimerOption;
     gameConfig?: unknown;
     isPublic?: boolean;
-  }) => void;
+  }) => Promise<AckResponse> | void;
+}
+
+interface PendingSettings {
+  gameId?: GameId;
+  turnTimerSec?: TurnTimerOption;
+  isPublic?: boolean;
+  configPatch?: Record<string, unknown>;
 }
 
 function asRecord(value: unknown): Record<string, unknown> {
@@ -128,21 +136,20 @@ function SmishnoLobbyChips({
     cfg.endMode === 'target_score' || cfg.endMode === 'black_limit' ? cfg.endMode : 'all_black';
   const targetScore = typeof cfg.targetScore === 'number' ? cfg.targetScore : 10;
   const blackCardLimit = typeof cfg.blackCardLimit === 'number' ? cfg.blackCardLimit : 15;
-  const base = { mode, endMode, targetScore, blackCardLimit };
 
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap gap-2">
-        <OptionChip active={mode === 'classic'} tone="terracotta" label="Класична (3–10)" onClick={() => onPatchConfig({ ...base, mode: 'classic' })} />
-        <OptionChip active={mode === 'fortune'} label="Гадання (1–10)" onClick={() => onPatchConfig({ ...base, mode: 'fortune' })} />
+        <OptionChip active={mode === 'classic'} tone="terracotta" label="Класична (3–10)" onClick={() => onPatchConfig({ mode: 'classic' })} />
+        <OptionChip active={mode === 'fortune'} label="Гадання (1–10)" onClick={() => onPatchConfig({ mode: 'fortune' })} />
       </div>
 
       {mode === 'classic' && (
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-xs font-semibold text-textMuted">Граємо:</span>
-          <OptionChip active={endMode === 'all_black'} tone="terracotta" label="Вся колода" onClick={() => onPatchConfig({ ...base, endMode: 'all_black' })} />
-          <OptionChip active={endMode === 'target_score'} label="До перемог" onClick={() => onPatchConfig({ ...base, endMode: 'target_score' })} />
-          <OptionChip active={endMode === 'black_limit'} label="Ліміт чорних" onClick={() => onPatchConfig({ ...base, endMode: 'black_limit' })} />
+          <OptionChip active={endMode === 'all_black'} tone="terracotta" label="Вся колода" onClick={() => onPatchConfig({ endMode: 'all_black' })} />
+          <OptionChip active={endMode === 'target_score'} label="До перемог" onClick={() => onPatchConfig({ endMode: 'target_score' })} />
+          <OptionChip active={endMode === 'black_limit'} label="Ліміт чорних" onClick={() => onPatchConfig({ endMode: 'black_limit' })} />
 
           {endMode === 'target_score' &&
             SMISHNO_TARGET_SCORE_OPTIONS.map((score) => (
@@ -151,7 +158,7 @@ function SmishnoLobbyChips({
                 active={targetScore === score}
                 tone="terracotta"
                 label={`до ${score}`}
-                onClick={() => onPatchConfig({ ...base, targetScore: score })}
+                onClick={() => onPatchConfig({ targetScore: score })}
               />
             ))}
 
@@ -162,7 +169,7 @@ function SmishnoLobbyChips({
                 active={blackCardLimit === limit}
                 tone="terracotta"
                 label={`${limit} карт`}
-                onClick={() => onPatchConfig({ ...base, blackCardLimit: limit })}
+                onClick={() => onPatchConfig({ blackCardLimit: limit })}
               />
             ))}
         </div>
@@ -222,25 +229,26 @@ function GameModeChips({
     const teamMode = readBool(cfg, 'teamMode');
     const neighborsOnly = readBool(cfg, 'neighborsOnly');
     const jokers = deckSize === 52 && readBool(cfg, 'jokers');
-    const base = { transferable, deckSize, teamMode, neighborsOnly, jokers };
 
     return (
       <div className="flex flex-wrap gap-2">
-        <OptionChip active={!transferable} tone="terracotta" label="Підкидний" onClick={() => onPatchConfig({ ...base, transferable: false })} />
-        <OptionChip active={transferable} label="Перевідний" onClick={() => onPatchConfig({ ...base, transferable: true })} />
+        <OptionChip active={!transferable} tone="terracotta" label="Підкидний" onClick={() => onPatchConfig({ transferable: false })} />
+        <OptionChip active={transferable} label="Перевідний" onClick={() => onPatchConfig({ transferable: true })} />
         {DURAK_DECK_SIZES.map((size) => (
           <OptionChip
             key={size}
             active={deckSize === size}
             tone="terracotta"
             label={size === 36 ? '36 карт' : '52 карти'}
-            onClick={() => onPatchConfig({ ...base, deckSize: size, jokers: size === 36 ? false : jokers })}
+            onClick={() =>
+              onPatchConfig(size === 36 ? { deckSize: size, jokers: false } : { deckSize: size })
+            }
           />
         ))}
-        <OptionChip active={teamMode} label="2 на 2" onClick={() => onPatchConfig({ ...base, teamMode: !teamMode })} />
-        <OptionChip active={neighborsOnly} label="Тільки сусіди" onClick={() => onPatchConfig({ ...base, neighborsOnly: !neighborsOnly })} />
+        <OptionChip active={teamMode} label="2 на 2" onClick={() => onPatchConfig({ teamMode: !teamMode })} />
+        <OptionChip active={neighborsOnly} label="Тільки сусіди" onClick={() => onPatchConfig({ neighborsOnly: !neighborsOnly })} />
         {deckSize === 52 && (
-          <OptionChip active={jokers} label="2 Джокери" onClick={() => onPatchConfig({ ...base, jokers: !jokers })} />
+          <OptionChip active={jokers} label="2 Джокери" onClick={() => onPatchConfig({ jokers: !jokers })} />
         )}
       </div>
     );
@@ -251,14 +259,13 @@ function GameModeChips({
     const sevenZero = readBool(cfg, 'sevenZero');
     const drawUntilPlayable = readBool(cfg, 'drawUntilPlayable');
     const jumpIn = readBool(cfg, 'jumpIn');
-    const base = { stacking, sevenZero, drawUntilPlayable, jumpIn };
 
     return (
       <div className="flex flex-wrap gap-2">
-        <OptionChip active={stacking} label="Складання +2/+4" onClick={() => onPatchConfig({ ...base, stacking: !stacking })} />
-        <OptionChip active={sevenZero} label="Режим «7–0»" onClick={() => onPatchConfig({ ...base, sevenZero: !sevenZero })} />
-        <OptionChip active={drawUntilPlayable} label="Тягни до придатної" onClick={() => onPatchConfig({ ...base, drawUntilPlayable: !drawUntilPlayable })} />
-        <OptionChip active={jumpIn} label="Jump-In" onClick={() => onPatchConfig({ ...base, jumpIn: !jumpIn })} />
+        <OptionChip active={stacking} label="Складання +2/+4" onClick={() => onPatchConfig({ stacking: !stacking })} />
+        <OptionChip active={sevenZero} label="Режим «7–0»" onClick={() => onPatchConfig({ sevenZero: !sevenZero })} />
+        <OptionChip active={drawUntilPlayable} label="Тягни до придатної" onClick={() => onPatchConfig({ drawUntilPlayable: !drawUntilPlayable })} />
+        <OptionChip active={jumpIn} label="Jump-In" onClick={() => onPatchConfig({ jumpIn: !jumpIn })} />
       </div>
     );
   }
@@ -360,10 +367,62 @@ export function LobbySettingsPanel({
   isPublic = false,
   onUpdateSettings,
 }: LobbySettingsPanelProps): JSX.Element {
+  const [pending, setPending] = useState<PendingSettings>({});
+  const requestSeqRef = useRef<number>(0);
+
+  useEffect(() => {
+    setPending({});
+  }, [gameId, turnTimerSec, gameConfig, isPublic]);
+
+  const effectiveGameId = pending.gameId ?? gameId;
+  const effectiveTurnTimerSec = pending.turnTimerSec ?? turnTimerSec;
+  const effectiveIsPublic = pending.isPublic ?? isPublic;
+  const effectiveConfig =
+    pending.gameId !== undefined && pending.gameId !== gameId
+      ? (pending.configPatch ?? {})
+      : { ...asRecord(gameConfig), ...pending.configPatch };
+
+  const applySettings = (payload: {
+    gameId?: GameId;
+    turnTimerSec?: TurnTimerOption;
+    gameConfig?: Record<string, unknown>;
+    isPublic?: boolean;
+  }): void => {
+    requestSeqRef.current += 1;
+    const seq = requestSeqRef.current;
+
+    setPending((prev) => {
+      if (payload.gameId !== undefined && payload.gameId !== gameId) {
+        return {
+          ...prev,
+          gameId: payload.gameId,
+          configPatch: payload.gameConfig,
+        };
+      }
+      return {
+        ...prev,
+        ...(payload.turnTimerSec !== undefined ? { turnTimerSec: payload.turnTimerSec } : {}),
+        ...(payload.isPublic !== undefined ? { isPublic: payload.isPublic } : {}),
+        ...(payload.gameConfig !== undefined
+          ? { configPatch: { ...prev.configPatch, ...payload.gameConfig } }
+          : {}),
+      };
+    });
+
+    const result = onUpdateSettings(payload);
+    if (result && typeof result.then === 'function') {
+      void result.then((ack) => {
+        if (!ack.ok && requestSeqRef.current === seq) {
+          setPending({});
+        }
+      });
+    }
+  };
+
   const modeChips = GameModeChips({
-    gameId,
-    gameConfig,
-    onPatchConfig: (nextConfig) => onUpdateSettings({ gameConfig: nextConfig }),
+    gameId: effectiveGameId,
+    gameConfig: effectiveConfig,
+    onPatchConfig: (nextConfig) => applySettings({ gameConfig: nextConfig }),
   });
 
   return (
@@ -374,8 +433,8 @@ export function LobbySettingsPanel({
       </div>
 
       <LobbyGameSelector
-        gameId={gameId}
-        onSelectGame={(nextGameId) => onUpdateSettings({ gameId: nextGameId })}
+        gameId={effectiveGameId}
+        onSelectGame={(nextGameId) => applySettings({ gameId: nextGameId })}
       />
 
       {modeChips}
@@ -388,28 +447,28 @@ export function LobbySettingsPanel({
         {TURN_TIMER_OPTIONS.map((option) => (
           <OptionChip
             key={option}
-            active={turnTimerSec === option}
+            active={effectiveTurnTimerSec === option}
             tone="terracotta"
             label={formatTurnTimerLabel(option)}
-            onClick={() => onUpdateSettings({ turnTimerSec: option })}
+            onClick={() => applySettings({ turnTimerSec: option })}
           />
         ))}
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-borderWarm/70 pt-2.5">
         <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-textMuted">
-          {isPublic ? (
+          {effectiveIsPublic ? (
             <Globe className="h-3.5 w-3.5 text-olive" />
           ) : (
             <Lock className="h-3.5 w-3.5" />
           )}
-          {isPublic ? 'Відкрита кімната (видна на головній)' : 'Приватна кімната (лише за кодом)'}
+          {effectiveIsPublic ? 'Відкрита кімната (видна на головній)' : 'Приватна кімната (лише за кодом)'}
         </span>
         <OptionChip
-          active={isPublic}
+          active={effectiveIsPublic}
           tone="olive"
-          label={isPublic ? 'Відкрита' : 'Зробити відкритою'}
-          onClick={() => onUpdateSettings({ isPublic: !isPublic })}
+          label={effectiveIsPublic ? 'Відкрита' : 'Зробити відкритою'}
+          onClick={() => applySettings({ isPublic: !effectiveIsPublic })}
         />
       </div>
     </div>

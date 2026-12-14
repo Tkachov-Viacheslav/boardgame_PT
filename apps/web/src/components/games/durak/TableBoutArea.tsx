@@ -1,15 +1,18 @@
 'use client';
 
 import type { DurakSuit, DurakTablePair } from '@boardgame/shared';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { cn } from '@/lib/cn';
 import { PlayingCard } from './PlayingCard';
+import type { SettlingBoutState } from './useDurakBoutTransition';
 
 export interface TableBoutAreaProps {
   tablePairs: DurakTablePair[];
   trumpSuit: DurakSuit;
   targetablePairIndices: Set<number>;
   statusMessage: string | null;
+  settlingBout?: SettlingBoutState | null;
+  myId?: string;
   onSelectTargetPair: (pairIndex: number) => void;
 }
 
@@ -89,27 +92,92 @@ function BoutPairItem({
   return <div className="p-0.5">{content}</div>;
 }
 
+function getSettlingExitTarget(
+  settling: SettlingBoutState,
+  myId: string | undefined,
+  reducedMotion: boolean,
+): { x: number; y: number; scale: number; opacity: number } {
+  if (settling.stage !== 'exit') {
+    return { x: 0, y: 0, scale: 1, opacity: 1 };
+  }
+  if (reducedMotion) {
+    return { x: 0, y: 0, scale: 0.96, opacity: 0 };
+  }
+  if (settling.bout.outcome === 'bito') {
+    return { x: 110, y: -18, scale: 0.78, opacity: 0 };
+  }
+  if (myId && settling.bout.defenderId === myId) {
+    return { x: 0, y: 95, scale: 0.82, opacity: 0 };
+  }
+  return { x: 0, y: -90, scale: 0.82, opacity: 0 };
+}
+
 export function TableBoutArea({
   tablePairs,
   trumpSuit,
   targetablePairIndices,
   statusMessage,
+  settlingBout = null,
+  myId,
   onSelectTargetPair,
 }: TableBoutAreaProps): JSX.Element {
-  const compact = tablePairs.length >= 4;
+  const reducedMotion = Boolean(useReducedMotion());
+  const showingSettling = tablePairs.length === 0 && settlingBout !== null;
+  const displayedPairs = showingSettling ? settlingBout.bout.pairs : tablePairs;
+  const compact = displayedPairs.length >= 4;
+  const emptyTarget = new Set<number>();
 
   return (
     <div className="flex h-full w-full flex-col items-center justify-center px-2 py-1 sm:px-32 md:px-40 lg:px-48">
-      {statusMessage && (
-        <div className="mb-1.5 max-w-[92%] rounded-full border border-[#C8D4BF] bg-[#FFFDF8]/85 px-3 py-1 text-center text-[11px] font-semibold text-[#3A2C20] shadow-sm backdrop-blur-[2px] sm:mb-3 sm:px-4 sm:text-xs">
-          {statusMessage}
-        </div>
+      {showingSettling ? (
+        <motion.div
+          key={`outcome-${settlingBout.bout.id}`}
+          initial={{ opacity: 0, y: -6, scale: 0.95 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          transition={{ duration: 0.2 }}
+          role="status"
+          className={cn(
+            'mb-1.5 max-w-[92%] rounded-full px-3.5 py-1 text-center text-[11px] font-bold text-[#FFFDF8] shadow-sm sm:mb-3 sm:px-4 sm:text-xs',
+            settlingBout.bout.outcome === 'bito' ? 'bg-[#56704F]' : 'bg-[#C45D3E]',
+          )}
+        >
+          {settlingBout.bout.outcome === 'bito'
+            ? 'Бито! Карти йдуть у відбій'
+            : `${settlingBout.bout.defenderNickname} забирає карти`}
+        </motion.div>
+      ) : (
+        statusMessage && (
+          <div className="mb-1.5 max-w-[92%] rounded-full border border-[#C8D4BF] bg-[#FFFDF8]/85 px-3 py-1 text-center text-[11px] font-semibold text-[#3A2C20] shadow-sm backdrop-blur-[2px] sm:mb-3 sm:px-4 sm:text-xs">
+            {statusMessage}
+          </div>
+        )
       )}
 
-      {tablePairs.length === 0 ? (
+      {displayedPairs.length === 0 ? (
         <div className="flex min-h-[84px] items-center justify-center rounded-2xl border border-dashed border-[#56704F]/25 px-5 py-3 text-center text-xs font-medium text-[#56704F]/75 sm:min-h-[112px] sm:text-sm">
           Стіл порожній — очікуємо атаку
         </div>
+      ) : showingSettling ? (
+        <motion.div
+          key={`settling-pairs-${settlingBout.bout.id}`}
+          aria-label="Завершений кін"
+          initial={{ x: 0, y: 0, scale: 1, opacity: 1 }}
+          animate={getSettlingExitTarget(settlingBout, myId, reducedMotion)}
+          transition={{ duration: reducedMotion ? 0.2 : 0.42, ease: [0.22, 1, 0.36, 1] }}
+          className="pointer-events-none flex max-w-[780px] flex-wrap items-center justify-center gap-x-2.5 gap-y-2 sm:gap-x-5 sm:gap-y-3 md:gap-x-6 md:gap-y-4 lg:max-w-[920px]"
+        >
+          {settlingBout.bout.pairs.map((pair, index) => (
+            <BoutPairItem
+              key={`settling-${settlingBout.bout.id}-${pair.attack.id}-${index}`}
+              pair={pair}
+              index={index}
+              trumpSuit={trumpSuit}
+              isTargetable={emptyTarget.has(index)}
+              compact={compact}
+              onSelect={onSelectTargetPair}
+            />
+          ))}
+        </motion.div>
       ) : (
         <div
           aria-label="Карти на столі"
