@@ -727,4 +727,41 @@ describe('durakPlugin — авто-пас без карт та підкидан�
       'JOKER-RED',
     ]);
   });
+
+  it('зберігає lastBout із фінальними картами для анімації «Бито» та «Взяти»', () => {
+    let state = buildCustomState({
+      trumpSuit: 'spades',
+      hands: [
+        [card('hearts', 7), card('clubs', 10)],
+        [card('hearts', 11), card('clubs', 12)],
+        [card('diamonds', 8), card('diamonds', 9)],
+      ],
+    });
+    expect(state.lastBout).toBeNull();
+
+    state = durakPlugin.applyMove(state, 'p1', { type: 'attack', cardId: 'hearts-7' });
+    state = durakPlugin.applyMove(state, 'p2', { type: 'defend', cardId: 'hearts-11' });
+
+    const viewAfterBito = durakPlugin.getView(state, 'p1', 'player');
+    expect(viewAfterBito.tablePairs).toHaveLength(0);
+    expect(viewAfterBito.lastBout).toEqual({
+      id: 1,
+      outcome: 'bito',
+      pairs: [{ attack: card('hearts', 7), defense: card('hearts', 11) }],
+      defenderId: 'p2',
+      defenderNickname: 'Гравець 2',
+    });
+
+    state = durakPlugin.applyMove(state, 'p2', { type: 'attack', cardId: 'clubs-12' });
+    state = durakPlugin.applyMove(state, 'p3', { type: 'take' });
+
+    const viewAfterTake = durakPlugin.getView(state, 'p3', 'player');
+    expect(viewAfterTake.lastBout).toEqual({
+      id: 2,
+      outcome: 'take',
+      pairs: [{ attack: card('clubs', 12), defense: null }],
+      defenderId: 'p3',
+      defenderNickname: 'Гравець 3',
+    });
+  });
 });
