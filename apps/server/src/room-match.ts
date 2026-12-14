@@ -418,18 +418,30 @@ export class RoomMatch {
       this.callbacks.onStateChanged();
     } catch {
       const targetId = this.plugin.getTimerTargetPlayerId(this.gameState);
-      if (this.turnTimerSec > 0 && targetId) {
-        this.turnTimer.start(targetId, this.turnTimerSec * 1000);
+      const retryDurationMs = this.resolveTimerDurationMs(this.gameState);
+      if (retryDurationMs > 0 && targetId) {
+        this.turnTimer.start(targetId, retryDurationMs);
       }
       this.callbacks.emitNotice('warning', 'Не вдалося виконати автохід за таймером');
       this.callbacks.onStateChanged();
     }
   }
 
+  private resolveTimerDurationMs(state: unknown): number {
+    if (this.plugin.getTimerDurationMs) {
+      return this.plugin.getTimerDurationMs(this.gameConfig, state, this.turnTimerSec);
+    }
+    return this.turnTimerSec * 1000;
+  }
+
   private applyState(nextState: unknown): void {
-    const transitionDelayMs = this.gameState === null
+    const previousState = this.gameState;
+    const transitionDelayMs = previousState === null
       ? 0
-      : this.plugin.getTransitionDelayMs?.(this.gameState, nextState) ?? 0;
+      : this.plugin.getTransitionDelayMs?.(previousState, nextState) ?? 0;
+    const preserveTimer =
+      previousState !== null &&
+      (this.plugin.shouldPreserveTimer?.(previousState, nextState) ?? false);
     this.clearTransitionTimeout();
     this.gameState = nextState;
     this.result = this.plugin.getResult(nextState);
@@ -442,9 +454,13 @@ export class RoomMatch {
       this.callbacks.onMatchFinished?.(this.result);
       return;
     }
-    if (this.status === 'playing' && this.turnTimerSec > 0) {
+    const durationMs = this.resolveTimerDurationMs(nextState);
+    if (this.status === 'playing' && durationMs > 0) {
+      if (preserveTimer) {
+        return;
+      }
       const targetId = this.plugin.getTimerTargetPlayerId(nextState);
-      this.turnTimer.start(targetId, this.turnTimerSec * 1000);
+      this.turnTimer.start(targetId, durationMs);
       if (this.isPaused || transitionDelayMs > 0) {
         this.turnTimer.pause();
       }

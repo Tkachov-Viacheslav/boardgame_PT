@@ -24,7 +24,7 @@ function DiceStageHeader({
         className={cn(
           'inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold uppercase tracking-wider',
           winnerId
-            ? 'border-olive/40 bg-felt text-olive'
+            ? 'border-olive/40 bg-felt text-olive dark:text-[#A9C79F]'
             : 'border-borderWarm bg-surface text-terracotta',
         )}
       >
@@ -75,9 +75,9 @@ function DicePlayerCard({
       className={cn(
         'flex flex-col justify-between gap-2.5 rounded-2xl border p-3.5 transition-all duration-300',
         isWinner
-          ? 'animate-dice-winner border-2 border-olive bg-[#F4F9F0] ring-2 ring-olive/35'
+          ? 'animate-dice-winner border-2 border-olive bg-[#F4F9F0] ring-2 ring-olive/35 dark:bg-[#232F1F]'
           : isTieContender
-            ? 'border-2 border-terracotta/70 bg-[#FFF7F3] shadow-sm'
+            ? 'border-2 border-terracotta/70 bg-[#FFF7F3] shadow-sm dark:bg-[#33221C]'
             : dimmed
               ? 'scale-[0.98] border-borderWarm/60 bg-canvas/60 opacity-50'
               : 'border-borderWarm bg-surface shadow-sm',
@@ -99,7 +99,7 @@ function DicePlayerCard({
 
         <div className="flex shrink-0 items-center gap-1.5">
           {isWinner && (
-            <span className="inline-flex items-center gap-1 rounded-lg bg-olive px-2 py-0.5 text-[11px] font-bold text-surface">
+            <span className="inline-flex items-center gap-1 rounded-lg bg-olive px-2 py-0.5 text-[11px] font-bold text-onAccent">
               <Crown className="h-3 w-3" />
               Ведучий!
             </span>
@@ -115,7 +115,7 @@ function DicePlayerCard({
               className={cn(
                 'rounded-lg px-2 py-0.5 text-xs font-extrabold',
                 isWinner
-                  ? 'bg-olive text-surface'
+                  ? 'bg-olive text-onAccent'
                   : isCurrentLeader || isTieContender
                     ? 'bg-terracotta/15 text-terracotta'
                     : 'bg-table text-textPrimary',
@@ -229,7 +229,7 @@ export function SmishnoDiceStage({
           <button
             type="button"
             onClick={onContinue}
-            className="inline-flex items-center gap-2 rounded-2xl bg-olive px-6 py-3 text-sm font-bold text-surface shadow-[0_6px_18px_rgba(86,112,79,0.3)] transition hover:bg-[#496043] sm:text-base"
+            className="inline-flex items-center gap-2 rounded-2xl bg-olive px-6 py-3 text-sm font-bold text-onAccent shadow-[0_6px_18px_rgba(86,112,79,0.3)] transition hover:bg-oliveHover sm:text-base"
           >
             До чорної колоди
             <ArrowRight className="h-5 w-5" />
@@ -242,7 +242,7 @@ export function SmishnoDiceStage({
             type="button"
             disabled={isBusy}
             onClick={onRollDice}
-            className="inline-flex items-center gap-2 rounded-2xl bg-terracotta px-6 py-3 text-sm font-bold text-surface shadow-[0_6px_18px_rgba(196,93,62,0.32)] transition hover:bg-[#B14F32] disabled:opacity-60 sm:text-base"
+            className="inline-flex items-center gap-2 rounded-2xl bg-terracotta px-6 py-3 text-sm font-bold text-onAccent shadow-[0_6px_18px_rgba(196,93,62,0.32)] transition hover:bg-terracottaHover disabled:opacity-60 sm:text-base"
           >
             <Dice5 className="h-5 w-5" />
             Кинути 2 кубики

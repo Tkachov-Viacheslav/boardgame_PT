@@ -153,7 +153,7 @@ function RulesModalCard({
       exit={{ opacity: 0, y: 8, scale: 0.98 }}
       transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
       onClick={(e) => e.stopPropagation()}
-      className="flex max-h-[88dvh] w-full max-w-lg flex-col overflow-hidden rounded-3xl border border-borderWarm bg-surface shadow-[0_24px_60px_-15px_rgba(58,44,32,0.3)]"
+      className="flex max-h-[88dvh] w-full max-w-lg flex-col overflow-hidden rounded-3xl border border-borderWarm bg-surface shadow-[0_24px_60px_-15px_rgba(58,44,32,0.3)] dark:shadow-[0_24px_60px_-15px_rgba(0,0,0,0.7)]"
     >
       <RulesModalHeader game={game} onClose={onClose} />
       <RulesModalBody rules={rules} />
@@ -171,7 +171,7 @@ function RulesModalCard({
             <button
               type="button"
               onClick={() => onPlayGame(game.id)}
-              className="flex-1 rounded-xl bg-terracotta px-5 py-2.5 text-sm font-semibold text-surface shadow-[0_4px_14px_rgba(196,93,62,0.28)] transition hover:bg-[#B14F32]"
+              className="flex-1 rounded-xl bg-terracotta px-5 py-2.5 text-sm font-semibold text-onAccent shadow-[0_4px_14px_rgba(196,93,62,0.28)] transition hover:bg-terracottaHover"
             >
               Створити кімнату
             </button>
@@ -180,7 +180,7 @@ function RulesModalCard({
           <button
             type="button"
             onClick={onClose}
-            className="w-full rounded-xl bg-terracotta px-5 py-2.5 text-sm font-semibold text-surface shadow-sm transition hover:bg-[#B14F32]"
+            className="w-full rounded-xl bg-terracotta px-5 py-2.5 text-sm font-semibold text-onAccent shadow-sm transition hover:bg-terracottaHover"
           >
             Зрозуміло
           </button>
@@ -218,7 +218,7 @@ export function GameRulesModal({
           exit={{ opacity: 0 }}
           transition={{ duration: 0.16 }}
           onClick={onClose}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#2A1E14]/45 p-4 backdrop-blur-[2px]"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#2A1E14]/45 p-4 backdrop-blur-[2px] dark:bg-black/65"
         >
           <RulesModalCard
             game={game}

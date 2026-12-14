@@ -49,8 +49,13 @@ export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
   maximumScale: 1,
-  themeColor: '#F6F1E7',
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: '#F6F1E7' },
+    { media: '(prefers-color-scheme: dark)', color: '#181411' },
+  ],
 };
+
+const THEME_INIT_SCRIPT = `(function(){try{var p=localStorage.getItem('boardgame_theme');var d=p==='dark'||(p!=='light'&&window.matchMedia('(prefers-color-scheme: dark)').matches);var r=document.documentElement;if(d){r.classList.add('dark');r.style.colorScheme='dark';}else{r.classList.remove('dark');r.style.colorScheme='light';}}catch(e){}})();`;
 
 export default function RootLayout({
   children,
@@ -58,7 +63,14 @@ export default function RootLayout({
   children: ReactNode;
 }>): JSX.Element {
   return (
-    <html lang="uk" className={`${literata.variable} ${manrope.variable}`}>
+    <html
+      lang="uk"
+      suppressHydrationWarning
+      className={`${literata.variable} ${manrope.variable}`}
+    >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+      </head>
       <body className="min-h-[100dvh] bg-canvas font-sans text-textPrimary antialiased">
         <AuthProvider>{children}</AuthProvider>
         <SpeedInsights />

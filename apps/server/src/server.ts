@@ -4,10 +4,12 @@ import { Server as SocketIOServer } from 'socket.io';
 import {
   GAME_IDS,
   listGameMetas,
+  setInvestigationDeckProvider,
   setSmishnoDeckProvider,
   type ClientToServerEvents,
   type ServerToClientEvents,
 } from '@boardgame/shared';
+import { loadInvestigationDeckFromDisk } from './investigation-deck';
 import { RoomManager, type RoomManagerOptions } from './room-manager';
 import { loadSmishnoDeckFromDisk } from './smishno-deck';
 import { registerSocketHandlers } from './socket-handlers';
@@ -61,6 +63,7 @@ export async function createServer(
   const corsOrigin = parseCorsOrigin(options.corsOrigin ?? process.env.CORS_ORIGIN);
 
   setSmishnoDeckProvider(() => loadSmishnoDeckFromDisk());
+  setInvestigationDeckProvider(() => loadInvestigationDeckFromDisk());
 
   const fastify = Fastify({ logger: false });
   await fastify.register(cors, { origin: corsOrigin });

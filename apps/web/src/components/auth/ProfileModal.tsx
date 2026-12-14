@@ -64,12 +64,12 @@ export function ProfileModal({ isOpen, onClose }: ProfileModalProps): JSX.Elemen
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[100] flex items-center justify-center bg-[#2A2018]/50 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-[100] flex items-center justify-center bg-[#2A2018]/50 p-4 backdrop-blur-sm dark:bg-black/65"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-3xl border border-borderWarm bg-surface p-5 shadow-[0_24px_60px_rgba(42,32,24,0.28)] sm:p-6">
+      <div className="max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-3xl border border-borderWarm bg-surface p-5 shadow-[0_24px_60px_rgba(42,32,24,0.28)] dark:shadow-[0_24px_60px_rgba(0,0,0,0.65)] sm:p-6">
         <div className="flex items-start justify-between gap-3">
           <div className="flex min-w-0 items-center gap-3">
             <AvatarBadge
@@ -118,7 +118,7 @@ export function ProfileModal({ isOpen, onClose }: ProfileModalProps): JSX.Elemen
             <button
               type="submit"
               disabled={saving || nameInput.trim() === profile.displayName}
-              className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-olive px-4 text-xs font-semibold text-surface transition hover:bg-[#496043] disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-olive px-4 text-xs font-semibold text-onAccent transition hover:bg-oliveHover disabled:cursor-not-allowed disabled:opacity-50"
             >
               {saving ? (
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />

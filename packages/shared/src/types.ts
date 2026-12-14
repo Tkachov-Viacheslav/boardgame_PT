@@ -9,6 +9,7 @@ export const GAME_IDS = [
   'backgammon',
   'roulette',
   'smishno',
+  'investigation',
 ] as const;
 export type GameId = (typeof GAME_IDS)[number];
 
@@ -171,6 +172,12 @@ export interface GamePlugin<
   getMinPlayers?(config: TConfig): number;
   createInitialState(players: PlayerInfo[], config: TConfig, rng?: RngFn): TState;
   getTransitionDelayMs?(previousState: TState, nextState: TState): number;
+  getTimerDurationMs?(
+    config: TConfig,
+    state: TState,
+    defaultTurnTimerSec: TurnTimerOption,
+  ): number;
+  shouldPreserveTimer?(previousState: TState, nextState: TState): boolean;
   getTimerTargetPlayerId(state: TState): string | null;
   validateMove(state: TState, playerId: string, move: TMove): MoveValidation;
   applyMove(state: TState, playerId: string, move: TMove): TState;

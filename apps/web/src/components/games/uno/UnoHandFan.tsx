@@ -74,11 +74,11 @@ function ActionControls({
   const toneClass =
     action.tone === 'terracotta'
       ? action.enabled
-        ? 'bg-[#C45D3E] hover:bg-[#AE4E31]'
-        : 'cursor-not-allowed bg-[#C45D3E] opacity-40'
+        ? 'bg-terracotta hover:bg-terracottaHover'
+        : 'cursor-not-allowed bg-terracotta opacity-40'
       : action.enabled
-        ? 'bg-[#56704F] hover:bg-[#496043]'
-        : 'cursor-not-allowed bg-[#56704F] opacity-40';
+        ? 'bg-olive hover:bg-oliveHover'
+        : 'cursor-not-allowed bg-olive opacity-40';
 
   return (
     <div className={cn('flex items-center gap-2', fullWidth && 'w-full')}>
@@ -90,7 +90,7 @@ function ActionControls({
           animate={{ scale: 1, opacity: 1 }}
           whileHover={{ scale: 1.04 }}
           whileTap={{ scale: 0.96 }}
-          className="min-h-[44px] shrink-0 rounded-xl bg-gradient-to-br from-[#DFA428] to-[#C45D3E] px-4 py-2 text-sm font-extrabold tracking-wide text-[#FFFDF8] shadow-[0_0_16px_rgba(223,164,40,0.55)] ring-2 ring-[#FFFDF8]/85 sm:px-5 sm:text-base"
+          className="min-h-[44px] shrink-0 rounded-xl bg-gradient-to-br from-[#DFA428] to-[#C45D3E] px-4 py-2 text-sm font-extrabold tracking-wide text-onAccent shadow-[0_0_16px_rgba(223,164,40,0.55)] ring-2 ring-[#FFFDF8]/85 dark:ring-[#F5EFE2]/75 sm:px-5 sm:text-base"
         >
           UNO!
         </motion.button>
@@ -100,7 +100,7 @@ function ActionControls({
         disabled={!action.enabled}
         onClick={action.onClick}
         className={cn(
-          'min-h-[44px] rounded-xl px-4 py-2 text-sm font-bold text-[#FFFDF8] shadow-sm transition active:scale-[0.98] sm:min-w-[144px] sm:px-5 sm:text-base',
+          'min-h-[44px] rounded-xl px-4 py-2 text-sm font-bold text-onAccent shadow-sm transition active:scale-[0.98] sm:min-w-[144px] sm:px-5 sm:text-base',
           toneClass,
           fullWidth && 'flex-1',
         )}
@@ -210,7 +210,7 @@ function UnoHandCardButton({
         marginLeft: index > 0 ? `-${overlapPx}px` : undefined,
       }}
       className={cn(
-        'relative shrink-0 touch-none rounded-[12px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C45D3E]',
+        'relative shrink-0 touch-none rounded-[12px] focus:outline-none focus-visible:ring-2 focus-visible:ring-terracotta',
         isClickable ? 'cursor-pointer' : 'cursor-default',
       )}
     >
@@ -268,7 +268,7 @@ function HandCardsRow({
 
   if (cards.length === 0) {
     return (
-      <div className="flex h-[106px] items-center justify-center text-xs font-medium text-[#7A6A58] sm:h-[112px] sm:text-sm">
+      <div className="flex h-[106px] items-center justify-center text-xs font-medium text-textMuted sm:h-[112px] sm:text-sm">
         У вас немає карт на руках
       </div>
     );
@@ -317,8 +317,8 @@ function HandCardsRow({
 export function UnoHandFan(props: UnoHandFanProps): JSX.Element {
   if (props.isSpectator) {
     return (
-      <div className="mt-1.5 flex shrink-0 items-center justify-center gap-2 rounded-2xl border border-[#E2D6C1] bg-[#FFFDF8]/85 px-4 py-2.5 text-xs font-semibold text-[#7A6A58] sm:mt-2.5 sm:text-sm">
-        <Eye className="h-4 w-4 text-[#56704F]" />
+      <div className="mt-1.5 flex shrink-0 items-center justify-center gap-2 rounded-2xl border border-borderWarm bg-surface/85 px-4 py-2.5 text-xs font-semibold text-textMuted sm:mt-2.5 sm:text-sm">
+        <Eye className="h-4 w-4 text-olive" />
         <span>Режим глядача — карти гравців приховані</span>
       </div>
     );

@@ -50,7 +50,7 @@ export function JoinRoomModal({
 
   return (
     <div className="flex flex-1 items-center justify-center p-4">
-      <div className="w-full max-w-md rounded-3xl border border-borderWarm bg-surface p-6 shadow-[0_20px_50px_-15px_rgba(58,44,32,0.2)] sm:p-8">
+      <div className="w-full max-w-md rounded-3xl border border-borderWarm bg-surface p-6 shadow-[0_20px_50px_-15px_rgba(58,44,32,0.2)] dark:shadow-[0_20px_50px_-15px_rgba(0,0,0,0.6)] sm:p-8">
         <div className="flex items-center justify-between">
           <span className="rounded-xl border border-borderWarm bg-canvas px-3 py-1 text-xs font-bold tracking-wider text-textPrimary">
             Кімната {code}
@@ -91,7 +91,7 @@ export function JoinRoomModal({
                 className={cn(
                   'flex items-center justify-center gap-2 rounded-xl border py-2.5 text-sm font-semibold transition',
                   role === 'player'
-                    ? 'border-terracotta bg-terracotta text-surface shadow-sm'
+                    ? 'border-terracotta bg-terracotta text-onAccent shadow-sm'
                     : 'border-borderWarm bg-canvas/70 text-textPrimary hover:bg-table',
                 )}
               >
@@ -104,7 +104,7 @@ export function JoinRoomModal({
                 className={cn(
                   'flex items-center justify-center gap-2 rounded-xl border py-2.5 text-sm font-semibold transition',
                   role === 'spectator'
-                    ? 'border-olive bg-olive text-surface shadow-sm'
+                    ? 'border-olive bg-olive text-onAccent shadow-sm'
                     : 'border-borderWarm bg-canvas/70 text-textPrimary hover:bg-table',
                 )}
               >
@@ -123,7 +123,7 @@ export function JoinRoomModal({
           <button
             type="submit"
             disabled={isSubmitting}
-            className="w-full rounded-xl bg-terracotta py-3.5 text-sm font-semibold text-surface shadow-[0_4px_14px_rgba(196,93,62,0.28)] transition hover:bg-[#B14F32] disabled:opacity-65 sm:text-base"
+            className="w-full rounded-xl bg-terracotta py-3.5 text-sm font-semibold text-onAccent shadow-[0_4px_14px_rgba(196,93,62,0.28)] transition hover:bg-terracottaHover disabled:opacity-65 sm:text-base"
           >
             {isSubmitting ? 'Підключення…' : 'Увійти до кімнати'}
           </button>

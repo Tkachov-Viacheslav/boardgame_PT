@@ -19,7 +19,7 @@ export interface MemoryCardTileProps {
 
 function CardBackOrnament(): JSX.Element {
   return (
-    <div className="flex h-full w-full items-center justify-center rounded-[10px] border border-[#D8B467]/45 bg-[#4A6344] p-1.5 sm:rounded-xl sm:p-2">
+    <div className="flex h-full w-full items-center justify-center rounded-[10px] border border-[#D8B467]/45 bg-[#4A6344] p-1.5 dark:border-[#D8B467]/40 dark:bg-[#31442D] sm:rounded-xl sm:p-2">
       <div className="flex h-full w-full items-center justify-center rounded-lg border border-[#E5C67E]/30 bg-[radial-gradient(circle_at_center,rgba(229,198,126,0.16),transparent_70%)]">
         <svg
           viewBox="0 0 36 36"
@@ -48,7 +48,7 @@ function MatchedBadge(): JSX.Element {
   return (
     <span
       aria-hidden="true"
-      className="absolute right-1 top-1 flex h-4 w-4 items-center justify-center rounded-full bg-[#56704F] text-[#FFFDF8] shadow-sm sm:right-1.5 sm:top-1.5 sm:h-5 sm:w-5"
+      className="absolute right-1 top-1 flex h-4 w-4 items-center justify-center rounded-full bg-olive text-onAccent shadow-sm sm:right-1.5 sm:top-1.5 sm:h-5 sm:w-5"
     >
       <svg viewBox="0 0 16 16" className="h-2.5 w-2.5 sm:h-3 sm:w-3" fill="none">
         <path
@@ -111,14 +111,22 @@ export function MemoryCardTile({
       aria-pressed={isFaceUp}
       onClick={() => onFlip(card.index)}
       className={cn(
-        'relative aspect-square h-full w-full overflow-hidden rounded-xl border-2 transition-all duration-300 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C45D3E] sm:rounded-2xl',
-        !isFaceUp && 'border-[#384D33] bg-[#4A6344] p-1 shadow-[0_3px_0_rgba(45,62,40,0.35)]',
-        !isFaceUp && canFlip && 'cursor-pointer hover:-translate-y-0.5 hover:border-[#D8B467] hover:shadow-[0_5px_12px_rgba(58,44,32,0.18)] active:scale-95',
+        'relative aspect-square h-full w-full overflow-hidden rounded-xl border-2 transition-all duration-300 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracotta sm:rounded-2xl',
+        !isFaceUp &&
+          'border-[#384D33] bg-[#4A6344] p-1 shadow-[0_3px_0_rgba(45,62,40,0.35)] dark:border-[#243321] dark:bg-[#31442D] dark:shadow-[0_3px_0_rgba(10,16,10,0.55)]',
+        !isFaceUp &&
+          canFlip &&
+          'cursor-pointer hover:-translate-y-0.5 hover:border-[#D8B467] hover:shadow-[0_5px_12px_rgba(58,44,32,0.18)] dark:hover:shadow-[0_5px_14px_rgba(0,0,0,0.5)] active:scale-95',
         !isFaceUp && !canFlip && 'cursor-default opacity-95',
-        isFaceUp && !card.isMatched && !isMismatchPeek && 'border-[#C45D3E]/70 bg-[#FFFDF8] shadow-md',
-        isMismatchPeek && 'border-[#C45D3E] bg-[#FFF8F5] ring-2 ring-[#C45D3E]/30 shadow-md',
-        card.isMatched && 'border-[#56704F]/70 bg-[#F3F8F0] shadow-sm',
-        isLastMatched && 'ring-2 ring-[#56704F]/40',
+        isFaceUp &&
+          !card.isMatched &&
+          !isMismatchPeek &&
+          'border-terracotta/70 bg-surface shadow-md dark:border-terracotta/85 dark:bg-[#EAE0CE]',
+        isMismatchPeek &&
+          'border-terracotta bg-[#FFF8F5] ring-2 ring-terracotta/30 shadow-md dark:bg-[#F0D8D1]',
+        card.isMatched &&
+          'border-olive/70 bg-[#F3F8F0] shadow-sm dark:border-olive/80 dark:bg-[#D6E2D0]',
+        isLastMatched && 'ring-2 ring-olive/40 dark:ring-olive/60',
       )}
     >
       {isFaceUp && displayOwlId !== null ? (

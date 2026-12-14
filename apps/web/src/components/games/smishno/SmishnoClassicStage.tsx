@@ -53,7 +53,7 @@ export function SmishnoClassicStage({
     return (
       <div className={`mx-auto flex w-full max-w-2xl flex-col items-center gap-5 ${needsBottomPad}`}>
         {view.diceNoticeUk && (
-          <div className="rounded-xl border border-olive/35 bg-felt/60 px-4 py-2 text-center text-xs font-semibold text-olive sm:text-sm">
+          <div className="rounded-xl border border-olive/35 bg-felt/60 px-4 py-2 text-center text-xs font-semibold text-olive dark:text-[#A9C79F] sm:text-sm">
             {view.diceNoticeUk}
           </div>
         )}
@@ -70,7 +70,7 @@ export function SmishnoClassicStage({
           type="button"
           disabled={!view.canDrawBlack || isBusy}
           onClick={() => onAction({ type: 'draw_black' })}
-          className="group relative flex h-52 w-44 flex-col items-center justify-center rounded-3xl border-2 border-[#594739] bg-[#1F1A17] p-5 text-center text-[#FFFDF8] shadow-[0_18px_36px_-12px_rgba(24,18,14,0.65)] transition enabled:cursor-pointer enabled:hover:-translate-y-1.5 enabled:border-terracotta disabled:opacity-85"
+          className="group relative flex h-52 w-44 flex-col items-center justify-center rounded-3xl border-2 border-[#594739] bg-[#1F1A17] p-5 text-center text-[#FFFDF8] shadow-[0_18px_36px_-12px_rgba(24,18,14,0.65)] transition enabled:cursor-pointer enabled:hover:-translate-y-1.5 enabled:border-terracotta disabled:opacity-85 dark:border-[#6B5848] dark:shadow-[0_18px_36px_-10px_rgba(0,0,0,0.75)]"
         >
           <Heart className="h-9 w-9 fill-terracotta text-terracotta transition-transform group-enabled:group-hover:scale-110" />
           <span className="mt-3 font-serif text-base font-semibold">
@@ -243,7 +243,7 @@ export function SmishnoClassicStage({
                 type="button"
                 disabled={!selectedVoteId || isBusy}
                 onClick={() => selectedVoteId && onAction({ type: 'cast_vote', entryId: selectedVoteId })}
-                className="inline-flex items-center gap-2 rounded-xl bg-terracotta px-5 py-2.5 text-sm font-bold text-surface shadow-sm transition hover:bg-[#B14F32] disabled:cursor-not-allowed disabled:opacity-50"
+                className="inline-flex items-center gap-2 rounded-xl bg-terracotta px-5 py-2.5 text-sm font-bold text-onAccent shadow-sm transition hover:bg-terracottaHover disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <Vote className="h-4 w-4" />
                 {selectedVoteId ? 'Проголосувати' : 'Оберіть картку вище'}

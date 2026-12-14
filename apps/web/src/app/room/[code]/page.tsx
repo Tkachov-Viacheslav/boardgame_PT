@@ -32,7 +32,7 @@ const GameRulesModal = dynamic(
 function RoomErrorScreen({ messageUk }: { messageUk: string }): JSX.Element {
   return (
     <div className="flex flex-1 items-center justify-center p-4">
-      <div className="w-full max-w-md rounded-3xl border border-borderWarm bg-surface p-7 text-center shadow-[0_18px_46px_-18px_rgba(58,44,32,0.18)]">
+      <div className="w-full max-w-md rounded-3xl border border-borderWarm bg-surface p-7 text-center shadow-[0_18px_46px_-18px_rgba(58,44,32,0.18)] dark:shadow-[0_18px_46px_-18px_rgba(0,0,0,0.55)]">
         <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-terracotta/12 text-terracotta">
           <AlertCircle className="h-6 w-6" />
         </div>
@@ -42,7 +42,7 @@ function RoomErrorScreen({ messageUk }: { messageUk: string }): JSX.Element {
         <p className="mt-2 text-sm text-textMuted">{messageUk}</p>
         <Link
           href="/"
-          className="mt-6 inline-flex items-center justify-center rounded-xl bg-terracotta px-6 py-3 text-sm font-semibold text-surface transition hover:bg-[#B14F32]"
+          className="mt-6 inline-flex items-center justify-center rounded-xl bg-terracotta px-6 py-3 text-sm font-semibold text-onAccent transition hover:bg-terracottaHover"
         >
           Повернутися до каталогу
         </Link>
@@ -60,7 +60,7 @@ function RoomKickedScreen({
 }): JSX.Element {
   return (
     <div className="flex flex-1 items-center justify-center p-4">
-      <div className="w-full max-w-md rounded-3xl border border-borderWarm bg-surface p-7 text-center shadow-[0_18px_46px_-18px_rgba(58,44,32,0.18)]">
+      <div className="w-full max-w-md rounded-3xl border border-borderWarm bg-surface p-7 text-center shadow-[0_18px_46px_-18px_rgba(58,44,32,0.18)] dark:shadow-[0_18px_46px_-18px_rgba(0,0,0,0.55)]">
         <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-terracotta/12 text-terracotta">
           <UserX className="h-6 w-6" />
         </div>
@@ -72,7 +72,7 @@ function RoomKickedScreen({
           <button
             type="button"
             onClick={onRetryJoin}
-            className="inline-flex items-center justify-center gap-2 rounded-xl bg-olive px-5 py-3 text-sm font-semibold text-surface transition hover:bg-[#496043]"
+            className="inline-flex items-center justify-center gap-2 rounded-xl bg-olive px-5 py-3 text-sm font-semibold text-onAccent transition hover:bg-oliveHover"
           >
             <LogIn className="h-4 w-4" />
             Увійти знову

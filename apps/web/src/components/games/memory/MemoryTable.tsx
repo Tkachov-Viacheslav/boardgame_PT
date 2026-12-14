@@ -65,10 +65,10 @@ function MemoryStatusBar({
 }): JSX.Element {
   return (
     <div className="flex w-full shrink-0 flex-wrap items-center justify-center gap-2 pl-14 pr-3 pb-2 pt-1 sm:px-3 sm:pb-3">
-      <span className="rounded-full border border-[#E2D6C1] bg-[#FFFDF8]/90 px-3 py-1 text-xs font-semibold text-[#3A2C20] shadow-sm sm:text-sm">
+      <span className="rounded-full border border-borderWarm bg-surface/90 px-3 py-1 text-xs font-semibold text-textPrimary shadow-sm sm:text-sm">
         {statusText}
       </span>
-      <span className="rounded-full bg-[#56704F]/15 px-2.5 py-1 text-xs font-bold text-[#3A4D35] sm:text-sm">
+      <span className="rounded-full bg-olive/15 px-2.5 py-1 text-xs font-bold text-[#3A4D35] dark:bg-olive/25 dark:text-[#B9D8AF] sm:text-sm">
         Знайдено пар: {matchedPairs} / {totalPairs}
       </span>
     </div>
@@ -95,7 +95,7 @@ export function MemoryTable({
 
   if (!view) {
     return (
-      <div className="flex h-full w-full items-center justify-center bg-[#EAE0CE] p-4 text-sm font-medium text-[#7A6A58]">
+      <div className="flex h-full w-full items-center justify-center bg-table p-4 text-sm font-medium text-textMuted">
         Завантаження столу «Меморі із совами»…
       </div>
     );
@@ -108,8 +108,8 @@ export function MemoryTable({
   const statusText = getMemoryStatusText(view, roomState.me.id, isSpectator, roomState.isPaused);
 
   return (
-    <div className="flex h-full w-full flex-col overflow-hidden bg-[#EAE0CE] px-2 pb-2 pt-1 sm:px-5 sm:pb-3 sm:pt-2">
-      <div className="relative flex min-h-0 flex-1 flex-col items-center justify-between overflow-hidden rounded-[28px] border-[4px] border-[#D5BF9E] bg-[#DDE5D7] shadow-[inset_0_2px_16px_rgba(58,44,32,0.08)] sm:rounded-[44px] sm:border-[5px]">
+    <div className="flex h-full w-full flex-col overflow-hidden bg-table px-2 pb-2 pt-1 sm:px-5 sm:pb-3 sm:pt-2">
+      <div className="relative flex min-h-0 flex-1 flex-col items-center justify-between overflow-hidden rounded-[28px] border-[4px] border-borderWarm bg-felt shadow-[inset_0_2px_16px_rgba(58,44,32,0.08)] dark:shadow-[inset_0_2px_16px_rgba(0,0,0,0.45)] sm:rounded-[44px] sm:border-[5px]">
         <MemoryScoreStrip
           players={view.players}
           selfPlayerId={roomState.me.id}
@@ -127,7 +127,7 @@ export function MemoryTable({
         {errorUk && (
           <div
             role="alert"
-            className="pointer-events-none absolute bottom-11 left-1/2 z-30 -translate-x-1/2 rounded-full border border-[#C45D3E]/40 bg-[#FFFDF8] px-3.5 py-1 text-xs font-semibold text-[#C45D3E] shadow-md"
+            className="pointer-events-none absolute bottom-11 left-1/2 z-30 -translate-x-1/2 rounded-full border border-terracotta/40 bg-surface px-3.5 py-1 text-xs font-semibold text-terracotta shadow-md"
           >
             {errorUk}
           </div>

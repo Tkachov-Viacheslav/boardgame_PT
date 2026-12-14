@@ -56,7 +56,7 @@ function SideDropButton({
       animate={{ scale: 1, opacity: 1 }}
       whileHover={{ scale: 1.04 }}
       whileTap={{ scale: 0.96 }}
-      className="min-h-[34px] shrink-0 rounded-xl border border-[#FFFDF8]/80 bg-[#56704F] px-3 py-1 text-xs font-extrabold text-[#FFFDF8] shadow-md transition hover:bg-[#496043] sm:px-3.5"
+      className="min-h-[34px] shrink-0 rounded-xl border border-[#FFFDF8]/80 bg-olive px-3 py-1 text-xs font-extrabold text-onAccent shadow-md transition hover:bg-oliveHover sm:px-3.5"
     >
       {label}
     </motion.button>
@@ -95,7 +95,7 @@ function SnakeEndCapBadge({
         style={{ left: cap.x, top: cap.y }}
         className={cn(
           posClass,
-          'inline-flex h-7 min-w-[28px] items-center justify-center rounded-lg border-2 border-[#FFFDF8] bg-[#56704F] px-1.5 text-xs font-extrabold text-[#FFFDF8] shadow-[0_0_12px_rgba(86,112,79,0.65)] hover:bg-[#496043]',
+          'inline-flex h-7 min-w-[28px] items-center justify-center rounded-lg border-2 border-[#FFFDF8] bg-olive px-1.5 text-xs font-extrabold text-onAccent shadow-[0_0_12px_rgba(86,112,79,0.65)] hover:bg-oliveHover',
         )}
       >
         {value}
@@ -109,7 +109,7 @@ function SnakeEndCapBadge({
       style={{ left: cap.x, top: cap.y }}
       className={cn(
         posClass,
-        'inline-flex h-7 min-w-[28px] items-center justify-center rounded-lg border border-[#D5BF9E] bg-[#FFFDF8]/85 px-1.5 text-xs font-extrabold text-[#7A6A58] shadow-sm',
+        'inline-flex h-7 min-w-[28px] items-center justify-center rounded-lg border border-borderWarm bg-surface/85 px-1.5 text-xs font-extrabold text-textMuted shadow-sm',
       )}
     >
       {value}
@@ -126,10 +126,10 @@ function ChainStatusHeader({
 }): JSX.Element {
   return (
     <div className="flex flex-wrap items-center justify-center gap-1.5 sm:gap-2">
-      <span className="rounded-full border border-[#D5BF9E] bg-[#FFFDF8]/90 px-3 py-1 text-xs font-bold text-[#3A2C20] shadow-sm">
+      <span className="rounded-full border border-borderWarm bg-surface/90 px-3 py-1 text-xs font-bold text-textPrimary shadow-sm">
         Базар: {boneyardCount}
       </span>
-      <span className="max-w-[260px] truncate rounded-full border border-[#D5BF9E]/90 bg-[#EFE6D5]/95 px-3 py-1 text-xs font-semibold text-[#5E4D3B] shadow-sm sm:max-w-[420px]">
+      <span className="max-w-[260px] truncate rounded-full border border-borderWarm/90 bg-table/80 px-3 py-1 text-xs font-semibold text-textPrimary/80 shadow-sm dark:bg-surface/85 sm:max-w-[420px]">
         {statusText}
       </span>
     </div>
@@ -223,19 +223,19 @@ export function DominoChainArea(props: DominoChainAreaProps): JSX.Element {
               animate={{ scale: 1, opacity: 1 }}
               whileHover={{ scale: 1.03 }}
               whileTap={{ scale: 0.97 }}
-              className="m-auto flex flex-col items-center justify-center rounded-2xl border-2 border-[#FFFDF8]/85 bg-[#56704F] px-7 py-5 text-center text-[#FFFDF8] shadow-[0_10px_28px_rgba(86,112,79,0.4)] transition hover:bg-[#496043]"
+              className="m-auto flex flex-col items-center justify-center rounded-2xl border-2 border-[#FFFDF8]/85 bg-olive px-7 py-5 text-center text-onAccent shadow-[0_10px_28px_rgba(86,112,79,0.4)] transition hover:bg-oliveHover"
             >
               <span className="text-sm font-extrabold sm:text-base">
                 Викласти кістяшку на стіл
               </span>
-              <span className="mt-1 text-xs text-[#FFFDF8]/85">
+              <span className="mt-1 text-xs text-onAccent/85">
                 Натисніть сюди, щоб розпочати ланцюжок
               </span>
             </motion.button>
           ) : (
-            <div className="m-auto flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-[#CBB594] bg-[#EFE6D5]/60 px-6 py-5 text-center">
-              <p className="text-sm font-bold text-[#5E4D3B]">Стіл порожній</p>
-              <p className="mt-1 text-xs text-[#7A6A58]">
+            <div className="m-auto flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-borderWarm bg-table/60 px-6 py-5 text-center dark:bg-surface/60">
+              <p className="text-sm font-bold text-textPrimary/80">Стіл порожній</p>
+              <p className="mt-1 text-xs text-textMuted">
                 Оберіть кістяшку в руці, щоб розпочати ланцюжок
               </p>
             </div>
@@ -268,7 +268,7 @@ export function DominoChainArea(props: DominoChainAreaProps): JSX.Element {
         <button
           type="button"
           onClick={props.onCancelSelection}
-          className="rounded-full border border-[#D5BF9E] bg-[#FFFDF8]/90 px-3 py-1 text-[11px] font-semibold text-[#7A6A58] transition hover:text-[#3A2C20]"
+          className="rounded-full border border-borderWarm bg-surface/90 px-3 py-1 text-[11px] font-semibold text-textMuted transition hover:text-textPrimary"
         >
           Скасувати
         </button>

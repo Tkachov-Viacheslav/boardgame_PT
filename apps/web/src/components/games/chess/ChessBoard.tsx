@@ -101,14 +101,14 @@ function SquareOverlays({
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center"
         >
-          <span className="h-[32%] w-[32%] rounded-full bg-[#56704F] shadow-[0_2px_6px_rgba(40,56,35,0.45)] ring-1 ring-[#EFE3CE]/70 transition-transform duration-150 group-hover:scale-125 group-active:scale-110" />
+          <span className="h-[32%] w-[32%] rounded-full bg-olive shadow-[0_2px_6px_rgba(40,56,35,0.45)] ring-1 ring-boardLight/70 transition-transform duration-150 group-hover:scale-125 group-active:scale-110" />
         </span>
       )}
       {isDirectCapture && (
         <span
           aria-hidden="true"
           className={cn(
-            'pointer-events-none absolute inset-[5%] z-20 rounded-full border-terracotta/85 ring-1 ring-[#56704F]/75 transition-transform duration-150 group-hover:scale-105',
+            'pointer-events-none absolute inset-[5%] z-20 rounded-full border-terracotta/85 ring-1 ring-olive/75 transition-transform duration-150 group-hover:scale-105',
             ringBorder,
           )}
         />
@@ -138,7 +138,7 @@ function SquareEdgeLabels({
   showRankLabel: boolean;
   showFileLabel: boolean;
 }): JSX.Element {
-  const labelColor = isDark ? 'text-[#EFE3CE]/80' : 'text-[#8F6A4A]/85';
+  const labelColor = isDark ? 'text-boardLight/85' : 'text-boardDark/90';
   return (
     <>
       {showRankLabel && (
@@ -199,7 +199,7 @@ function ChessSquare(props: ChessSquareProps): JSX.Element {
       aria-label={`Клітинка ${getSquareCoordLabel(pos, boardSize, variant)}${pieceDesc}${targetDesc}`}
       className={cn(
         'group relative flex aspect-square w-full items-center justify-center p-0 focus:outline-none focus-visible:z-30 focus-visible:ring-2 focus-visible:ring-terracotta',
-        isDark ? 'bg-[#8F6A4A]' : 'bg-[#EFE3CE]',
+        isDark ? 'bg-boardDark' : 'bg-boardLight',
         interactive ? 'cursor-pointer' : 'cursor-default',
       )}
     >
@@ -272,7 +272,7 @@ export function ChessBoard({
   return (
     <div
       className={cn(
-        'aspect-square shrink-0 rounded-2xl border border-[#7A5739] bg-[linear-gradient(145deg,#C49C71_0%,#9E7650_48%,#86603F_100%)] shadow-[0_18px_36px_-14px_rgba(58,40,24,0.42),inset_0_1px_1px_rgba(255,244,225,0.45)]',
+        'aspect-square shrink-0 rounded-2xl border border-[#7A5739] bg-[linear-gradient(145deg,#C49C71_0%,#9E7650_48%,#86603F_100%)] shadow-[0_18px_36px_-14px_rgba(58,40,24,0.42),inset_0_1px_1px_rgba(255,244,225,0.45)] dark:border-[#4B3624] dark:bg-[linear-gradient(145deg,#7A583B_0%,#5B4029_48%,#47311E_100%)] dark:shadow-[0_18px_36px_-14px_rgba(0,0,0,0.7),inset_0_1px_1px_rgba(255,236,210,0.18)]',
         isOwl
           ? 'w-[min(98vw,calc(100dvh-170px),700px)] p-1 sm:p-2'
           : 'w-[min(96vw,calc(100dvh-185px),560px)] p-1.5 sm:w-[min(100%,calc(100dvh-210px),600px)] sm:p-3',
@@ -297,7 +297,7 @@ export function ChessBoard({
           )}
 
           <div
-            className="grid h-full flex-1 overflow-hidden rounded-[10px] border-2 border-[#5D4029] shadow-[inset_0_2px_8px_rgba(38,24,13,0.38)]"
+            className="grid h-full flex-1 overflow-hidden rounded-[10px] border-2 border-[#5D4029] shadow-[inset_0_2px_8px_rgba(38,24,13,0.38)] dark:border-[#372415]"
             style={{
               gridTemplateColumns: `repeat(${boardSize}, minmax(0, 1fr))`,
               gridTemplateRows: `repeat(${boardSize}, minmax(0, 1fr))`,

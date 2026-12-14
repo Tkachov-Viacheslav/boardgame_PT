@@ -22,6 +22,7 @@ import {
 } from 'lucide-react';
 import type { ParticipantRole, ParticipantView, RoomStateView } from '@boardgame/shared';
 import { ImageQualityControl } from '@/components/shared/ImageQualityControl';
+import { ThemeControl } from '@/components/shared/ThemeControl';
 import { AvatarBadge } from '@/components/ui/AvatarBadge';
 import { copyTextToClipboard, shareRoomInvite } from '@/lib/clipboard';
 import { cn } from '@/lib/cn';
@@ -106,7 +107,7 @@ function DrawerInviteCard({
         <button
           type="button"
           onClick={() => void handleCopy('link')}
-          className="inline-flex flex-1 items-center justify-center gap-1 rounded-xl bg-olive py-1.5 text-xs font-semibold text-surface transition hover:bg-[#496043]"
+          className="inline-flex flex-1 items-center justify-center gap-1 rounded-xl bg-olive py-1.5 text-xs font-semibold text-onAccent transition hover:bg-oliveHover"
         >
           {copiedType === 'link' ? (
             <Check className="h-3.5 w-3.5" />
@@ -219,7 +220,7 @@ function ParticipantRow({
         {participant.isHost ? (
           <span
             title="Поточний хост"
-            className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-[#F5E8D0] text-[#B48A4E]"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-[#F5E8D0] text-[#B48A4E] dark:bg-[#3A2E1E] dark:text-[#DFB674]"
           >
             <Crown className="h-4 w-4 fill-current" />
           </span>
@@ -229,7 +230,7 @@ function ParticipantRow({
               type="button"
               onClick={() => onTransferHost(participant.id)}
               title={`Передати права хоста (${participant.nickname})`}
-              className="inline-flex h-8 w-8 items-center justify-center rounded-xl text-textMuted transition hover:bg-[#F5E8D0] hover:text-[#9A6F32]"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-xl text-textMuted transition hover:bg-[#F5E8D0] hover:text-[#9A6F32] dark:hover:bg-[#3A2E1E] dark:hover:text-[#DFB674]"
             >
               <Crown className="h-4 w-4" />
             </button>
@@ -260,7 +261,7 @@ function ParticipantRow({
             className={cn(
               'inline-flex h-8 items-center justify-center rounded-xl transition',
               confirmKick
-                ? 'bg-terracotta px-2 text-[11px] font-semibold text-surface'
+                ? 'bg-terracotta px-2 text-[11px] font-semibold text-onAccent'
                 : 'w-8 text-textMuted hover:bg-terracotta/15 hover:text-terracotta',
             )}
           >
@@ -324,7 +325,7 @@ export function HostDrawer({
             exit={{ opacity: 0 }}
             transition={{ duration: 0.16 }}
             onClick={onClose}
-            className="fixed inset-0 bg-[#2A1E14]/30 backdrop-blur-[1px]"
+            className="fixed inset-0 bg-[#2A1E14]/30 backdrop-blur-[1px] dark:bg-black/60"
           />
 
           <motion.aside
@@ -335,7 +336,7 @@ export function HostDrawer({
             animate={{ x: 0 }}
             exit={{ x: '100%' }}
             transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-            className="relative z-10 flex h-full w-[310px] max-w-[90vw] flex-col border-l border-borderWarm bg-surface shadow-[-16px_0_40px_rgba(58,44,32,0.18)] sm:m-3 sm:h-[calc(100%-24px)] sm:rounded-3xl sm:border"
+            className="relative z-10 flex h-full w-[310px] max-w-[90vw] flex-col border-l border-borderWarm bg-surface shadow-[-16px_0_40px_rgba(58,44,32,0.18)] dark:shadow-[-16px_0_40px_rgba(0,0,0,0.55)] sm:m-3 sm:h-[calc(100%-24px)] sm:rounded-3xl sm:border"
           >
             <div className="flex items-center justify-between border-b border-borderWarm px-5 py-4">
               <h2 className="font-serif text-xl font-semibold text-textPrimary">
@@ -366,7 +367,7 @@ export function HostDrawer({
                   className={cn(
                     'flex w-full items-center justify-center gap-2 rounded-xl border py-2.5 text-sm font-semibold shadow-sm transition',
                     meWantsNextGame
-                      ? 'border-olive bg-olive text-surface hover:bg-[#496043]'
+                      ? 'border-olive bg-olive text-onAccent hover:bg-oliveHover'
                       : 'border-borderWarm bg-surface text-textPrimary hover:bg-table',
                   )}
                 >
@@ -397,7 +398,7 @@ export function HostDrawer({
                               onRespondDraw(true);
                               onClose();
                             }}
-                            className="flex-1 rounded-lg bg-olive py-1.5 text-xs font-semibold text-surface transition hover:bg-[#496043]"
+                            className="flex-1 rounded-lg bg-olive py-1.5 text-xs font-semibold text-onAccent transition hover:bg-oliveHover"
                           >
                             Прийняти
                           </button>
@@ -431,7 +432,7 @@ export function HostDrawer({
                           setConfirmResign(false);
                           onClose();
                         }}
-                        className="flex-1 rounded-xl bg-terracotta py-2.5 text-xs font-bold text-surface shadow-sm transition hover:bg-[#B14F32]"
+                        className="flex-1 rounded-xl bg-terracotta py-2.5 text-xs font-bold text-onAccent shadow-sm transition hover:bg-terracottaHover"
                       >
                         Підтвердити здачу
                       </button>
@@ -493,7 +494,7 @@ export function HostDrawer({
                     <button
                       type="button"
                       onClick={onRestartGame}
-                      className="flex w-full items-center justify-center gap-2 rounded-xl bg-terracotta py-2.5 text-sm font-semibold text-surface shadow-sm transition hover:bg-[#B14F32]"
+                      className="flex w-full items-center justify-center gap-2 rounded-xl bg-terracotta py-2.5 text-sm font-semibold text-onAccent shadow-sm transition hover:bg-terracottaHover"
                     >
                       <Undo2 className="h-4 w-4" />
                       Повернутися в лобі
@@ -537,7 +538,7 @@ export function HostDrawer({
                         onDraftNextPlayers();
                         onClose();
                       }}
-                      className="inline-flex items-center gap-1 rounded-lg bg-terracotta px-2.5 py-1 text-[11px] font-semibold text-surface transition hover:bg-[#B14F32]"
+                      className="inline-flex items-center gap-1 rounded-lg bg-terracotta px-2.5 py-1 text-[11px] font-semibold text-onAccent transition hover:bg-terracottaHover"
                     >
                       <Dices className="h-3.5 w-3.5" />
                       Випадковий вибір ({connectedQueuedCount})
@@ -563,7 +564,8 @@ export function HostDrawer({
                 </div>
               </section>
 
-              <section aria-label="Налаштування відображення">
+              <section aria-label="Налаштування відображення" className="space-y-3">
+                <ThemeControl />
                 <ImageQualityControl />
               </section>
             </div>

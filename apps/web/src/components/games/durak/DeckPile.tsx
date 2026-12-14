@@ -18,18 +18,18 @@ function EmptyDeckTrumpWatermark({ trumpSuit }: { trumpSuit: DurakSuit }): JSX.E
   return (
     <div
       aria-label={`Колода порожня. Козир: ${suitMeta.labelUk}`}
-      className="flex h-[66px] w-[48px] flex-col items-center justify-center rounded-[10px] border border-dashed border-[#56704F]/40 bg-[#FFFDF8]/35 text-center sm:h-[88px] sm:w-[62px] md:h-[108px] md:w-[78px] lg:h-[120px] lg:w-[86px]"
+      className="flex h-[66px] w-[48px] flex-col items-center justify-center rounded-[10px] border border-dashed border-olive/40 bg-surface/40 text-center dark:border-borderWarm/60 dark:bg-surface/50 sm:h-[88px] sm:w-[62px] md:h-[108px] md:w-[78px] lg:h-[120px] lg:w-[86px]"
     >
       <span
         aria-hidden="true"
         className={cn(
-          'font-serif text-2xl leading-none opacity-80 sm:text-4xl',
-          suitMeta.isRed ? 'text-[#C45D3E]' : 'text-[#3A2C20]',
+          'font-serif text-2xl leading-none opacity-85 sm:text-4xl',
+          suitMeta.isRed ? 'text-terracotta' : 'text-textPrimary',
         )}
       >
         {suitMeta.glyph}
       </span>
-      <span className="mt-1 text-[9px] font-bold uppercase tracking-wider text-[#56704F] sm:text-[10px]">
+      <span className="mt-1 text-[9px] font-bold uppercase tracking-wider text-olive dark:text-[#A9C79F] sm:text-[10px]">
         Козир
       </span>
     </div>
@@ -71,7 +71,7 @@ export function DeckPile({
               />
             )}
             <CardBack size="sm" className="relative" />
-            <span className="absolute -bottom-1.5 -right-2 flex h-6 min-w-6 items-center justify-center rounded-full border-2 border-[#FFFDF8] bg-[#3A2C20] px-1 text-[11px] font-bold text-[#FFFDF8] shadow-md sm:h-7 sm:min-w-7 sm:text-xs">
+            <span className="absolute -bottom-1.5 -right-2 flex h-6 min-w-6 items-center justify-center rounded-full border-2 border-[#FFFDF8] bg-[#3A2C20] px-1 text-[11px] font-bold text-[#FFFDF8] shadow-md dark:border-borderWarm dark:bg-[#201A15] dark:text-[#F5EFE2] sm:h-7 sm:min-w-7 sm:text-xs">
               {deckCount}
             </span>
           </div>
@@ -80,7 +80,7 @@ export function DeckPile({
         <EmptyDeckTrumpWatermark trumpSuit={trumpSuit} />
       )}
 
-      <div className="flex items-center rounded-full bg-[#3A2C20]/10 px-2.5 py-0.5 text-[10px] font-semibold text-[#5C4D3D] sm:text-[11px]">
+      <div className="flex items-center rounded-full bg-[#3A2C20]/10 px-2.5 py-0.5 text-[10px] font-semibold text-[#5C4D3D] dark:bg-surface/75 dark:text-textMuted sm:text-[11px]">
         <span>Колода</span>
       </div>
     </div>

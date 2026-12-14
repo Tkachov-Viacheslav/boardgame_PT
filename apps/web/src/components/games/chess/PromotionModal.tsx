@@ -53,7 +53,7 @@ export function PromotionModal({
           aria-modal="true"
           aria-label="Перетворення пішака"
           onClick={onCancel}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#2A1D13]/55 p-4 backdrop-blur-[2px]"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#2A1D13]/55 p-4 backdrop-blur-[2px] dark:bg-black/70"
         >
           <motion.div
             initial={{ opacity: 0, scale: 0.92, y: 10 }}
@@ -62,7 +62,7 @@ export function PromotionModal({
             transition={{ type: 'spring', stiffness: 420, damping: 28 }}
             onClick={(event) => event.stopPropagation()}
             className={cn(
-              'w-full rounded-2xl border border-borderWarm bg-surface p-4 shadow-[0_20px_48px_-14px_rgba(42,29,19,0.5)]',
+              'w-full rounded-2xl border border-borderWarm bg-surface p-4 shadow-[0_20px_48px_-14px_rgba(42,29,19,0.5)] dark:shadow-[0_20px_48px_-14px_rgba(0,0,0,0.75)]',
               isOwl ? 'max-w-md' : 'max-w-xs',
             )}
           >
@@ -79,7 +79,7 @@ export function PromotionModal({
                   key={piece}
                   type="button"
                   onClick={() => onSelect(piece)}
-                  className="flex flex-col items-center justify-center gap-1 rounded-xl border border-borderWarm bg-[#F8F1E5] px-2 py-2.5 transition-all hover:border-terracotta hover:bg-[#EFE3CE] focus:outline-none focus-visible:ring-2 focus-visible:ring-terracotta active:scale-95"
+                  className="flex flex-col items-center justify-center gap-1 rounded-xl border border-borderWarm bg-table/60 px-2 py-2.5 transition-all hover:border-terracotta hover:bg-table focus:outline-none focus-visible:ring-2 focus-visible:ring-terracotta active:scale-95"
                 >
                   <ChessPieceIcon
                     type={piece}

@@ -143,7 +143,7 @@ export function AvatarBadge({
           className={cn(
             'absolute rounded-full ring-2 ring-surface',
             DOT_CLASSES[size],
-            isOnline ? 'bg-olive' : 'bg-[#B9AC9A]',
+            isOnline ? 'bg-olive' : 'bg-[#B9AC9A] dark:bg-[#6E6052]',
           )}
         />
       )}

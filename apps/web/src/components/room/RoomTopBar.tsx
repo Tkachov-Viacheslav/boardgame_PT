@@ -17,6 +17,7 @@ import {
   VolumeX,
 } from 'lucide-react';
 import type { RoomStateView } from '@boardgame/shared';
+import { ThemeToggleButton } from '@/components/shared/ThemeToggleButton';
 import { cn } from '@/lib/cn';
 import { copyTextToClipboard } from '@/lib/clipboard';
 import { CATALOG_GAMES, getRoomModeBadgesUk } from '@/lib/gameCatalog';
@@ -51,7 +52,7 @@ function TimerPauseButton({
       className={cn(
         'inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border transition',
         isPaused
-          ? 'border-olive bg-olive text-surface shadow-sm hover:bg-[#496043]'
+          ? 'border-olive bg-olive text-onAccent shadow-sm hover:bg-oliveHover'
           : 'border-borderWarm bg-surface text-textPrimary hover:bg-table',
       )}
     >
@@ -64,17 +65,46 @@ function TimerPauseButton({
   );
 }
 
+function readInvestigationCaseTimerSec(gameConfig: unknown): number {
+  if (gameConfig === null || typeof gameConfig !== 'object') return 0;
+  const val = (gameConfig as Record<string, unknown>).caseTimerSec;
+  return typeof val === 'number' && val > 0 ? val : 0;
+}
+
+function formatSecondsSimple(totalSeconds: number): string {
+  const minutes = Math.floor(totalSeconds / 60);
+  const seconds = totalSeconds % 60;
+  return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+}
+
 function RoomTimerBadge({ roomState }: { roomState: RoomStateView }): JSX.Element {
-  const countdown = useTurnCountdown(roomState.timer, roomState.turnTimerSec);
+  const isInvestigation = roomState.gameId === 'investigation';
+  const investigationCaseSec = isInvestigation
+    ? readInvestigationCaseTimerSec(roomState.gameConfig)
+    : 0;
+  const fallbackTurnTimerSec = isInvestigation ? 0 : roomState.turnTimerSec;
+  const countdown = useTurnCountdown(roomState.timer, fallbackTurnTimerSec);
   const isMyTurn =
     roomState.status === 'playing' &&
     roomState.timer.targetPlayerId === roomState.me.id;
   const isPaused = roomState.isPaused || countdown.isPaused;
 
+  if (isInvestigation && roomState.status === 'lobby' && investigationCaseSec > 0) {
+    return (
+      <div
+        title="Таймер на справу"
+        className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-borderWarm bg-surface px-3.5 text-sm font-bold tabular-nums text-textPrimary sm:text-base"
+      >
+        <Clock className="h-3.5 w-3.5 text-textMuted" />
+        <span>{formatSecondsSimple(investigationCaseSec)}</span>
+      </div>
+    );
+  }
+
   if (!countdown.enabled) {
     return (
       <div
-        title="Без обмеження часу на хід"
+        title="Без обмеження часу"
         className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-borderWarm bg-surface px-3 text-sm font-semibold tabular-nums text-textMuted"
       >
         <span>∞</span>
@@ -84,7 +114,7 @@ function RoomTimerBadge({ roomState }: { roomState: RoomStateView }): JSX.Elemen
 
   if (isPaused) {
     return (
-      <div className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-[#D9B88C] bg-[#F8EBD7] px-3 text-xs font-semibold text-textPrimary sm:text-sm">
+      <div className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-[#D9B88C] bg-[#F8EBD7] px-3 text-xs font-semibold text-textPrimary dark:border-[#755A3B] dark:bg-[#33271B] sm:text-sm">
         <Pause className="h-3.5 w-3.5 text-terracotta" />
         <span>Пауза</span>
       </div>
@@ -102,7 +132,7 @@ function RoomTimerBadge({ roomState }: { roomState: RoomStateView }): JSX.Elemen
         <div className="pointer-events-none fixed left-1/2 top-2 z-40 -translate-x-1/2 sm:top-2.5">
           <div
             className={cn(
-              'inline-flex items-center justify-center rounded-2xl border-2 border-[#FFFDF8]/85 bg-terracotta px-4 py-1.5 font-extrabold tabular-nums text-surface shadow-[0_10px_28px_rgba(196,93,62,0.48)] transition-[font-size]',
+              'inline-flex items-center justify-center rounded-2xl border-2 border-onAccent/85 bg-terracotta px-4 py-1.5 font-extrabold tabular-nums text-onAccent shadow-[0_10px_28px_rgba(196,93,62,0.48)] transition-[font-size]',
               isCritical
                 ? 'animate-timer-shake-fast text-3xl sm:text-4xl'
                 : 'animate-timer-shake text-2xl sm:text-3xl',
@@ -120,7 +150,7 @@ function RoomTimerBadge({ roomState }: { roomState: RoomStateView }): JSX.Elemen
       className={cn(
         'inline-flex h-9 items-center gap-1.5 rounded-xl px-3.5 text-sm font-bold tabular-nums transition sm:text-base',
         highlightTerracotta
-          ? 'bg-terracotta text-surface shadow-[0_3px_10px_rgba(196,93,62,0.28)]'
+          ? 'bg-terracotta text-onAccent shadow-[0_3px_10px_rgba(196,93,62,0.28)]'
           : 'border border-borderWarm bg-surface text-textPrimary',
       )}
     >
@@ -149,7 +179,9 @@ export function RoomTopBar({
     Boolean(onTogglePause) &&
     roomState.me.isHost &&
     roomState.status === 'playing' &&
-    roomState.turnTimerSec > 0;
+    (roomState.gameId === 'investigation'
+      ? roomState.timer.enabled
+      : roomState.turnTimerSec > 0);
   const meWantsNextGame = Boolean(
     roomState.participants.find((p) => p.id === roomState.me.id)?.wantsNextGame,
   );
@@ -164,7 +196,7 @@ export function RoomTopBar({
   };
 
   return (
-    <header className="flex h-14 shrink-0 items-center justify-between gap-2 border-b border-borderWarm bg-[#FAF6EE]/95 px-2.5 sm:h-16 sm:gap-3 sm:px-5">
+    <header className="flex h-14 shrink-0 items-center justify-between gap-2 border-b border-borderWarm bg-[#FAF6EE]/95 px-2.5 dark:bg-[#1E1915]/95 sm:h-16 sm:gap-3 sm:px-5">
       <div className="flex min-w-0 items-center gap-2 sm:gap-3">
         <button
           type="button"
@@ -193,7 +225,7 @@ export function RoomTopBar({
             type="button"
             onClick={() => void handleCopyCode()}
             title="Скопіювати код кімнати"
-            className="hidden h-9 shrink-0 items-center gap-1.5 rounded-xl border border-borderWarm bg-[#F0E9DA] px-3 text-sm font-medium text-textPrimary transition hover:bg-table md:inline-flex"
+            className="hidden h-9 shrink-0 items-center gap-1.5 rounded-xl border border-borderWarm bg-[#F0E9DA] px-3 text-sm font-medium text-textPrimary transition hover:bg-table dark:bg-table md:inline-flex"
           >
             <span className="hidden text-textMuted md:inline">Код:</span>
             <span className="font-bold tracking-wider">{roomState.code}</span>
@@ -224,7 +256,7 @@ export function RoomTopBar({
             className={cn(
               'inline-flex h-9 items-center gap-1.5 rounded-xl border px-2.5 text-xs font-semibold transition sm:px-3 sm:text-sm',
               meWantsNextGame
-                ? 'border-olive bg-olive text-surface shadow-sm hover:bg-[#496043]'
+                ? 'border-olive bg-olive text-onAccent shadow-sm hover:bg-oliveHover'
                 : 'border-borderWarm bg-surface text-textPrimary hover:bg-table',
             )}
           >
@@ -270,6 +302,8 @@ export function RoomTopBar({
           <span className="hidden lg:inline">{isMuted ? 'Без звуку' : 'Звук'}</span>
         </button>
 
+        <ThemeToggleButton size="sm" />
+
         <button
           type="button"
           onClick={onOpenDrawer}
@@ -278,7 +312,7 @@ export function RoomTopBar({
           className={cn(
             'inline-flex h-9 items-center gap-1.5 rounded-xl px-2.5 text-xs font-semibold shadow-sm transition sm:px-3 sm:text-sm',
             roomState.me.isHost
-              ? 'bg-[#C59B5F] text-surface hover:bg-[#B48A4E]'
+              ? 'bg-[#C59B5F] text-onAccent hover:bg-[#B48A4E] dark:bg-[#B68D52] dark:hover:bg-[#A47C43]'
               : 'border border-borderWarm bg-surface text-textPrimary hover:bg-table',
           )}
         >

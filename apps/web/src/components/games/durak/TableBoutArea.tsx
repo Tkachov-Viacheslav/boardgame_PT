@@ -45,7 +45,7 @@ function BoutPairItem({
           card={pair.attack}
           size={cardSize}
           isTrump={pair.attack.suit === trumpSuit}
-          className={cn(isTargetable && 'border-[#56704F]')}
+          className={cn(isTargetable && 'border-olive')}
         />
       </motion.div>
 
@@ -69,7 +69,7 @@ function BoutPairItem({
       </AnimatePresence>
 
       {isTargetable && (
-        <span className="pointer-events-none absolute -bottom-1 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-[#56704F] px-2 py-0.5 text-[10px] font-bold text-[#FFFDF8] shadow-sm">
+        <span className="pointer-events-none absolute -bottom-1 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-olive px-2 py-0.5 text-[10px] font-bold text-onAccent shadow-sm">
           Побити
         </span>
       )}
@@ -82,7 +82,7 @@ function BoutPairItem({
         type="button"
         onClick={() => onSelect(index)}
         aria-label={`Побити карту ${index + 1}`}
-        className="rounded-xl p-0.5 ring-2 ring-[#56704F] ring-offset-2 ring-offset-[#DDE5D7] transition-transform hover:scale-[1.04] active:scale-[0.98]"
+        className="rounded-xl p-0.5 ring-2 ring-olive ring-offset-2 ring-offset-felt transition-transform hover:scale-[1.04] active:scale-[0.98]"
       >
         {content}
       </button>
@@ -137,8 +137,8 @@ export function TableBoutArea({
           transition={{ duration: 0.2 }}
           role="status"
           className={cn(
-            'mb-1.5 max-w-[92%] rounded-full px-3.5 py-1 text-center text-[11px] font-bold text-[#FFFDF8] shadow-sm sm:mb-3 sm:px-4 sm:text-xs',
-            settlingBout.bout.outcome === 'bito' ? 'bg-[#56704F]' : 'bg-[#C45D3E]',
+            'mb-1.5 max-w-[92%] rounded-full px-3.5 py-1 text-center text-[11px] font-bold text-onAccent shadow-sm sm:mb-3 sm:px-4 sm:text-xs',
+            settlingBout.bout.outcome === 'bito' ? 'bg-olive' : 'bg-terracotta',
           )}
         >
           {settlingBout.bout.outcome === 'bito'
@@ -147,14 +147,14 @@ export function TableBoutArea({
         </motion.div>
       ) : (
         statusMessage && (
-          <div className="mb-1.5 max-w-[92%] rounded-full border border-[#C8D4BF] bg-[#FFFDF8]/85 px-3 py-1 text-center text-[11px] font-semibold text-[#3A2C20] shadow-sm backdrop-blur-[2px] sm:mb-3 sm:px-4 sm:text-xs">
+          <div className="mb-1.5 max-w-[92%] rounded-full border border-borderWarm bg-surface/90 px-3 py-1 text-center text-[11px] font-semibold text-textPrimary shadow-sm backdrop-blur-[2px] sm:mb-3 sm:px-4 sm:text-xs">
             {statusMessage}
           </div>
         )
       )}
 
       {displayedPairs.length === 0 ? (
-        <div className="flex min-h-[84px] items-center justify-center rounded-2xl border border-dashed border-[#56704F]/25 px-5 py-3 text-center text-xs font-medium text-[#56704F]/75 sm:min-h-[112px] sm:text-sm">
+        <div className="flex min-h-[84px] items-center justify-center rounded-2xl border border-dashed border-olive/30 px-5 py-3 text-center text-xs font-medium text-olive/80 dark:border-borderWarm/50 dark:text-textMuted sm:min-h-[112px] sm:text-sm">
           Стіл порожній — очікуємо атаку
         </div>
       ) : showingSettling ? (

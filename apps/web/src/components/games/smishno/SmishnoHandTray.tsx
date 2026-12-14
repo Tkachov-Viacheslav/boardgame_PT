@@ -40,7 +40,7 @@ function HandTrayHeader({
             type="button"
             disabled={!selectedCard || isBusy}
             onClick={onSubmitSelected}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-terracotta px-4 py-1.5 text-xs font-bold text-surface shadow-sm transition hover:bg-[#B14F32] disabled:cursor-not-allowed disabled:opacity-50 sm:text-sm"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-terracotta px-4 py-1.5 text-xs font-bold text-onAccent shadow-sm transition hover:bg-terracottaHover disabled:cursor-not-allowed disabled:opacity-50 sm:text-sm"
           >
             <Send className="h-3.5 w-3.5" />
             {selectedCard ? 'Подати обрану картку' : 'Оберіть картку нижче'}
@@ -100,7 +100,7 @@ export function SmishnoHandTray({
   const selectedCard = cards.find((c) => c.id === selectedCardId) ?? null;
 
   return (
-    <section className="shrink-0 border-t border-borderWarm bg-surface/95 pb-3 pl-16 pr-3 pt-2.5 shadow-[0_-8px_24px_-12px_rgba(58,44,32,0.16)] sm:py-3 xl:px-5">
+    <section className="shrink-0 border-t border-borderWarm bg-surface/95 pb-3 pl-16 pr-3 pt-2.5 shadow-[0_-8px_24px_-12px_rgba(58,44,32,0.16)] dark:shadow-[0_-8px_24px_-12px_rgba(0,0,0,0.45)] sm:py-3 xl:px-5">
       <div className="mx-auto max-w-5xl">
         <HandTrayHeader
           cardsCount={cards.length}

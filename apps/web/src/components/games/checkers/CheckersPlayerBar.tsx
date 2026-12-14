@@ -23,8 +23,8 @@ function PieceColorChip({ color }: { color: CheckersPlayerSummary['color'] }): J
       className={cn(
         'inline-block h-3.5 w-3.5 shrink-0 rounded-full border shadow-sm',
         isWhite
-          ? 'border-[#C4AE8E] bg-[#F5EBDC]'
-          : 'border-[#25170E] bg-[#3E2A1D]',
+          ? 'border-[#C4AE8E] bg-[#F5EBDC] dark:border-[#A69276] dark:bg-[#E8DEC8]'
+          : 'border-[#25170E] bg-[#3E2A1D] dark:border-[#6E523E]',
       )}
     />
   );
@@ -40,7 +40,7 @@ export function CheckersPlayerBar({
     <div className="relative flex items-center justify-center">
       <div
         className={cn(
-          'flex items-center gap-2.5 rounded-full border bg-surface/95 px-3 py-1.5 shadow-[0_6px_18px_-8px_rgba(58,44,32,0.22)] transition-all sm:gap-3 sm:px-4',
+          'flex items-center gap-2.5 rounded-full border bg-surface/95 px-3 py-1.5 shadow-[0_6px_18px_-8px_rgba(58,44,32,0.22)] transition-all dark:shadow-[0_8px_20px_-8px_rgba(0,0,0,0.65)] sm:gap-3 sm:px-4',
           isActiveTurn
             ? 'border-terracotta ring-2 ring-terracotta/25'
             : 'border-borderWarm',
@@ -72,9 +72,9 @@ export function CheckersPlayerBar({
           {player.kingCount > 0 && (
             <span
               aria-label={`Дамок: ${player.kingCount}`}
-              className="inline-flex items-center gap-0.5 text-amber-700"
+              className="inline-flex items-center gap-0.5 text-amber-700 dark:text-amber-300"
             >
-              <Crown className="h-3 w-3 fill-amber-400 text-amber-700" />
+              <Crown className="h-3 w-3 fill-amber-400 text-amber-700 dark:text-amber-300" />
               {player.kingCount}
             </span>
           )}

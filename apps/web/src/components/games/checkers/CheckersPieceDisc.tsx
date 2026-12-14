@@ -103,7 +103,7 @@ export function CheckersPieceDisc({
       {isPendingCaptured && (
         <span
           aria-label="Збита у поточній серії"
-          className="absolute -right-0.5 -top-0.5 z-20 flex h-4 w-4 items-center justify-center rounded-full bg-terracotta text-surface shadow-sm"
+          className="absolute -right-0.5 -top-0.5 z-20 flex h-4 w-4 items-center justify-center rounded-full bg-terracotta text-onAccent shadow-sm"
         >
           <X className="h-2.5 w-2.5" strokeWidth={3} />
         </span>

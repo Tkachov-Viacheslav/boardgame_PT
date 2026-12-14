@@ -20,16 +20,16 @@ const MAX_MINI_BACKS = 7;
 
 function getRoleChip(player: DurakPlayerView): { label: string; tone: string } | null {
   if (player.isRemoved) {
-    return { label: 'Вибув', tone: 'bg-[#E2D6C1]/80 text-[#7A6A58]' };
+    return { label: 'Вибув', tone: 'bg-borderWarm/80 text-textMuted' };
   }
   if (player.isOut) {
-    return { label: 'Вийшов', tone: 'bg-[#56704F]/18 text-[#3E5538]' };
+    return { label: 'Вийшов', tone: 'bg-olive/18 text-[#3E5538] dark:bg-olive/25 dark:text-[#B4D1AB]' };
   }
   if (player.isDefender) {
-    return { label: 'Захист', tone: 'bg-[#C45D3E]/16 text-[#A3462B]' };
+    return { label: 'Захист', tone: 'bg-terracotta/16 text-[#A3462B] dark:bg-terracotta/25 dark:text-[#F09A80]' };
   }
   if (player.isAttacker) {
-    return { label: 'Атака', tone: 'bg-[#56704F]/16 text-[#3E5538]' };
+    return { label: 'Атака', tone: 'bg-olive/16 text-[#3E5538] dark:bg-olive/25 dark:text-[#B4D1AB]' };
   }
   return null;
 }
@@ -50,7 +50,7 @@ function MiniCardFan({ count }: MiniCardFanProps): JSX.Element {
         <div
           key={index}
           className={cn(
-            'h-7 w-5 overflow-hidden rounded-[3px] border border-[#FFFDF8] bg-[#FFFDF8] p-[1px] shadow-sm sm:h-9 sm:w-6',
+            'h-7 w-5 overflow-hidden rounded-[3px] border border-[#FFFDF8] bg-[#FFFDF8] p-[1px] shadow-sm dark:border-[#DFD4BF] dark:bg-[#F5EFE2] sm:h-9 sm:w-6',
             index > 0 && '-ml-3 sm:-ml-3.5',
           )}
         >
@@ -79,8 +79,14 @@ function OpponentCard({
   const teamTag =
     teamMode && player.teamIndex !== null
       ? player.teamIndex === 0
-        ? { label: 'Команда 1', tone: 'bg-[#56704F]/15 text-[#3E5538] border border-[#56704F]/25' }
-        : { label: 'Команда 2', tone: 'bg-[#C45D3E]/15 text-[#A3462B] border border-[#C45D3E]/25' }
+        ? {
+            label: 'Команда 1',
+            tone: 'border border-olive/25 bg-olive/15 text-[#3E5538] dark:border-olive/45 dark:bg-olive/25 dark:text-[#B4D1AB]',
+          }
+        : {
+            label: 'Команда 2',
+            tone: 'border border-terracotta/25 bg-terracotta/15 text-[#A3462B] dark:border-terracotta/45 dark:bg-terracotta/25 dark:text-[#F09A80]',
+          }
       : null;
 
   return (
@@ -88,8 +94,8 @@ function OpponentCard({
       className={cn(
         'relative flex shrink-0 flex-col items-center rounded-2xl border px-2 py-1 transition-all sm:px-2.5 sm:py-1.5',
         isActive
-          ? 'border-[#C45D3E] bg-[#FFFDF8]/95 shadow-[0_0_0_2px_rgba(196,93,62,0.22)]'
-          : 'border-[#E2D6C1]/90 bg-[#FFFDF8]/75',
+          ? 'border-terracotta bg-surface/95 shadow-[0_0_0_2px_rgba(196,93,62,0.22)]'
+          : 'border-borderWarm/90 bg-surface/80',
         (player.isOut || player.isRemoved) && 'opacity-70',
       )}
     >
@@ -104,14 +110,14 @@ function OpponentCard({
       </div>
 
       <div className="mt-1 flex items-center gap-1.5">
-        <span className="max-w-[72px] truncate text-[11px] font-semibold text-[#3A2C20] sm:max-w-[96px] sm:text-xs">
+        <span className="max-w-[72px] truncate text-[11px] font-semibold text-textPrimary sm:max-w-[96px] sm:text-xs">
           {player.nickname}
         </span>
         <span
           aria-label={`Карт у гравця: ${player.cardCount}`}
-          className="inline-flex items-center gap-1 rounded-full bg-[#3A2C20] px-1.5 py-0.5 text-[10px] font-bold leading-none text-[#FFFDF8]"
+          className="inline-flex items-center gap-1 rounded-full bg-[#3A2C20] px-1.5 py-0.5 text-[10px] font-bold leading-none text-[#FFFDF8] dark:border dark:border-borderWarm dark:bg-[#201A15] dark:text-[#F5EFE2]"
         >
-          <span aria-hidden="true" className="inline-block h-2 w-1.5 rounded-[1px] bg-[#FFFDF8]/90" />
+          <span aria-hidden="true" className="inline-block h-2 w-1.5 rounded-[1px] bg-[#FFFDF8]/90 dark:bg-[#F5EFE2]/90" />
           {player.cardCount}
         </span>
         {roleChip && (

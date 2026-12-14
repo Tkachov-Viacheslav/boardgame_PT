@@ -6,6 +6,8 @@ import { SlidersHorizontal } from 'lucide-react';
 import { RoomCodeSchema } from '@boardgame/shared';
 import { AuthHeaderButton } from '@/components/auth/AuthHeaderButton';
 import { ImageQualityControl } from '@/components/shared/ImageQualityControl';
+import { ThemeControl } from '@/components/shared/ThemeControl';
+import { ThemeToggleButton } from '@/components/shared/ThemeToggleButton';
 import { AdaptiveImage } from '@/components/ui/AdaptiveImage';
 
 function HeaderQualityPopover(): JSX.Element {
@@ -40,15 +42,16 @@ function HeaderQualityPopover(): JSX.Element {
         type="button"
         onClick={() => setIsOpen((prev) => !prev)}
         aria-expanded={isOpen}
-        aria-label="Налаштування якості графіки"
-        title="Якість графіки"
+        aria-label="Вигляд і графіка"
+        title="Вигляд і графіка"
         className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-borderWarm bg-surface text-textPrimary transition hover:bg-table active:scale-95"
       >
         <SlidersHorizontal className="h-4 w-4 text-textMuted" />
       </button>
 
       {isOpen && (
-        <div className="absolute right-0 top-12 z-40 w-72 rounded-2xl border border-borderWarm bg-surface p-2 shadow-[0_14px_34px_rgba(58,44,32,0.2)]">
+        <div className="absolute right-0 top-12 z-40 w-72 space-y-2 rounded-2xl border border-borderWarm bg-surface p-2 shadow-[0_14px_34px_rgba(58,44,32,0.2)] dark:shadow-[0_14px_34px_rgba(0,0,0,0.5)]">
+          <ThemeControl />
           <ImageQualityControl />
         </div>
       )}
@@ -73,7 +76,7 @@ export function PortalHeader(): JSX.Element {
   };
 
   return (
-    <header className="border-b border-borderWarm bg-[#FAF6EE]/90 backdrop-blur-sm">
+    <header className="border-b border-borderWarm bg-[#FAF6EE]/90 backdrop-blur-sm dark:bg-[#1E1915]/95">
       <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-8">
         <div className="flex items-center gap-3">
           <AdaptiveImage
@@ -119,13 +122,14 @@ export function PortalHeader(): JSX.Element {
             </div>
             <button
               type="submit"
-              className="h-10 rounded-xl bg-terracotta px-5 text-sm font-semibold text-surface shadow-[0_3px_10px_rgba(196,93,62,0.24)] transition hover:bg-[#B14F32] active:translate-y-px"
+              className="h-10 rounded-xl bg-terracotta px-5 text-sm font-semibold text-onAccent shadow-[0_3px_10px_rgba(196,93,62,0.24)] transition hover:bg-terracottaHover active:translate-y-px"
             >
               Увійти
             </button>
           </form>
 
           <AuthHeaderButton />
+          <ThemeToggleButton size="md" />
           <HeaderQualityPopover />
         </div>
       </div>

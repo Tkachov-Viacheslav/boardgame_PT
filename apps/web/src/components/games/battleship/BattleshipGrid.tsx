@@ -40,20 +40,22 @@ function getCellSurfaceClass(
       : 'bg-terracotta/45 ring-1 ring-inset ring-terracotta';
   }
   if (cell === 'sunk') {
-    return 'bg-[#3A2C20] border-[#261C14]';
+    return 'bg-[#3A2C20] border-[#261C14] dark:bg-[#16110D] dark:border-[#493A2E]';
   }
   if (cell === 'hit') {
-    return 'bg-[#C45D3E] border-[#A3472C]';
+    return 'bg-terracotta border-[#A3472C] dark:border-[#8E3C24]';
   }
   if (cell === 'ship') {
     return cn(
-      'bg-[#56704F] border-[#43593D]',
-      mode === 'placement' && canClick && 'hover:bg-[#66845E] cursor-pointer',
+      'bg-olive border-[#43593D] dark:border-[#4A6343]',
+      mode === 'placement' && canClick && 'hover:bg-[#66845E] dark:hover:bg-[#789B6D] cursor-pointer',
     );
   }
-  const baseSea = isAlternate ? 'bg-[#DCE6E8]' : 'bg-[#EBF1F2]';
+  const baseSea = isAlternate
+    ? 'bg-[#DCE6E8] dark:bg-[#1A2A33]'
+    : 'bg-[#EBF1F2] dark:bg-[#20333E]';
   if (canClick && cell === 'empty') {
-    return cn(baseSea, 'hover:bg-[#C8D9DC] cursor-crosshair');
+    return cn(baseSea, 'hover:bg-[#C8D9DC] dark:hover:bg-[#2A4250] cursor-crosshair');
   }
   return baseSea;
 }
@@ -70,7 +72,7 @@ function CellGlyph({
       <span
         aria-hidden="true"
         className={cn(
-          'h-2 w-2 rounded-full bg-[#7A6A58]/70 sm:h-2.5 sm:w-2.5',
+          'h-2 w-2 rounded-full bg-[#7A6A58]/70 dark:bg-[#8DA4B0]/80 sm:h-2.5 sm:w-2.5',
           isLastShot && 'ring-2 ring-terracotta/70',
         )}
       />
@@ -80,7 +82,7 @@ function CellGlyph({
     return (
       <Flame
         aria-hidden="true"
-        className="h-3.5 w-3.5 text-[#FFFDF8] drop-shadow-sm sm:h-4 sm:w-4"
+        className="h-3.5 w-3.5 text-onAccent drop-shadow-sm sm:h-4 sm:w-4"
       />
     );
   }
@@ -129,14 +131,14 @@ export function BattleshipGrid({
   return (
     <div
       className={cn(
-        'flex flex-col rounded-2xl border border-borderWarm bg-surface/95 shadow-[0_10px_24px_-14px_rgba(58,44,32,0.28)]',
+        'flex flex-col rounded-2xl border border-borderWarm bg-surface/95 shadow-[0_10px_24px_-14px_rgba(58,44,32,0.28)] dark:shadow-[0_10px_24px_-14px_rgba(0,0,0,0.65)]',
         compact ? 'p-2 sm:p-2.5' : 'p-2.5 sm:p-3',
       )}
     >
       <GridHeader title={title} subtitle={subtitle} />
 
       <div
-        className="w-full select-none rounded-xl border border-[#D4C5AD] bg-[#EAE0CE] p-1.5 sm:p-2"
+        className="w-full select-none rounded-xl border border-borderWarm bg-table p-1.5 sm:p-2"
         onMouseLeave={() => onCellHover?.(null)}
       >
         <div className="grid grid-cols-[18px_repeat(10,minmax(0,1fr))] gap-[2px] sm:grid-cols-[20px_repeat(10,minmax(0,1fr))]">
@@ -175,7 +177,7 @@ export function BattleshipGrid({
                     onClick={() => canClick && onCellClick?.(rowIdx, colIdx)}
                     onMouseEnter={() => onCellHover?.({ row: rowIdx, col: colIdx })}
                     className={cn(
-                      'group relative flex aspect-square w-full items-center justify-center rounded-[4px] border border-[#C6D5D8] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-terracotta',
+                      'group relative flex aspect-square w-full items-center justify-center rounded-[4px] border border-[#C6D5D8] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-terracotta dark:border-[#2C424E]',
                       getCellSurfaceClass(
                         cell,
                         (rowIdx + colIdx) % 2 === 1,
@@ -184,7 +186,7 @@ export function BattleshipGrid({
                         canClick,
                         mode,
                       ),
-                      isLastShot && 'ring-2 ring-terracotta ring-offset-1 ring-offset-[#EAE0CE]',
+                      isLastShot && 'ring-2 ring-terracotta ring-offset-1 ring-offset-table',
                     )}
                   >
                     {isLastShot && (

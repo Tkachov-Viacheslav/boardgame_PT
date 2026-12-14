@@ -168,7 +168,7 @@ export function MobileSpotlightCarousel({
           type="button"
           onClick={() => onSelectGame(activeGame.id)}
           className={cn(
-            'relative z-20 h-[176px] w-[176px] rounded-[26px] border-2 border-borderWarm bg-surface p-2.5 shadow-[0_18px_42px_-12px_rgba(58,44,32,0.22)] active:scale-[0.98] sm:h-[216px] sm:w-[216px]',
+            'relative z-20 h-[176px] w-[176px] rounded-[26px] border-2 border-borderWarm bg-surface p-2.5 shadow-[0_18px_42px_-12px_rgba(58,44,32,0.22)] active:scale-[0.98] dark:shadow-[0_18px_42px_-12px_rgba(0,0,0,0.55)] sm:h-[216px] sm:w-[216px]',
             hasInteracted &&
               (direction >= 0 ? 'animate-spotlight-next' : 'animate-spotlight-prev'),
           )}
@@ -199,7 +199,7 @@ export function MobileSpotlightCarousel({
           <h2 className="font-serif text-2xl font-bold uppercase tracking-wide text-textPrimary sm:text-3xl">
             {activeGame.titleUk}
           </h2>
-          <span className="rounded-lg border border-[#C9B99F] bg-[#F5EFE2] px-2 py-0.5 text-[11px] font-semibold text-textPrimary sm:text-xs">
+          <span className="rounded-lg border border-[#C9B99F] bg-[#F5EFE2] px-2 py-0.5 text-[11px] font-semibold text-textPrimary dark:border-borderWarm dark:bg-table sm:text-xs">
             {activeGame.playersPillUk}
           </span>
         </div>
@@ -213,7 +213,7 @@ export function MobileSpotlightCarousel({
             <button
               type="button"
               onClick={() => onSelectGame(activeGame.id)}
-              className="rounded-2xl bg-terracotta px-7 py-3 text-sm font-bold uppercase tracking-wider text-surface shadow-[0_6px_18px_rgba(196,93,62,0.3)] transition hover:bg-[#B14F32] active:scale-[0.98]"
+              className="rounded-2xl bg-terracotta px-7 py-3 text-sm font-bold uppercase tracking-wider text-onAccent shadow-[0_6px_18px_rgba(196,93,62,0.3)] transition hover:bg-terracottaHover active:scale-[0.98]"
             >
               ГРАТИ →
             </button>

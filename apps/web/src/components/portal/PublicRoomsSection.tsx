@@ -19,7 +19,7 @@ function PublicRoomCard({ room }: { room: PublicRoomSummary }): JSX.Element {
   const badges = getRoomModeBadgesUk(room.gameId, room.gameConfig);
 
   return (
-    <div className="flex items-center justify-between gap-3 rounded-2xl border border-borderWarm bg-surface px-4 py-3 shadow-sm transition hover:border-[#C7B69B]">
+    <div className="flex items-center justify-between gap-3 rounded-2xl border border-borderWarm bg-surface px-4 py-3 shadow-sm transition hover:border-[#C7B69B] dark:hover:border-textMuted/45">
       <div className="flex min-w-0 items-center gap-3">
         <AdaptiveImage
           src={GAME_ICON_SRC[room.gameId]}
@@ -59,7 +59,7 @@ function PublicRoomCard({ room }: { room: PublicRoomSummary }): JSX.Element {
 
       <Link
         href={`/room/${room.code}`}
-        className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-terracotta px-3.5 py-2 text-xs font-semibold text-surface transition hover:bg-[#B14F32]"
+        className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-terracotta px-3.5 py-2 text-xs font-semibold text-onAccent transition hover:bg-terracottaHover"
       >
         Увійти
         <ArrowRight className="h-3.5 w-3.5" />

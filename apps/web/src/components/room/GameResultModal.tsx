@@ -307,7 +307,7 @@ function RematchOfferBox({
               <button
                 type="button"
                 onClick={() => onRespondRematch(true)}
-                className="inline-flex flex-1 items-center justify-center gap-1 rounded-xl bg-olive py-2 text-xs font-semibold text-surface transition hover:bg-[#496043]"
+                className="inline-flex flex-1 items-center justify-center gap-1 rounded-xl bg-olive py-2 text-xs font-semibold text-onAccent transition hover:bg-oliveHover"
               >
                 <Check className="h-3.5 w-3.5" />
                 Прийняти
@@ -411,7 +411,7 @@ export function GameResultModal({
 
   if (inspectingTable) {
     return (
-      <div className="fixed bottom-4 right-4 z-40 flex items-center gap-2 rounded-2xl border border-borderWarm bg-surface/95 p-2 shadow-[0_12px_32px_rgba(58,44,32,0.2)]">
+      <div className="fixed bottom-4 right-4 z-40 flex items-center gap-2 rounded-2xl border border-borderWarm bg-surface/95 p-2 shadow-[0_12px_32px_rgba(58,44,32,0.2)] dark:shadow-[0_12px_32px_rgba(0,0,0,0.55)]">
         <button
           type="button"
           onClick={() => setInspectingTable(false)}
@@ -423,7 +423,7 @@ export function GameResultModal({
           <button
             type="button"
             onClick={() => onRespondRematch?.(true)}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-olive px-3.5 py-2 text-xs font-semibold text-surface transition hover:bg-[#496043]"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-olive px-3.5 py-2 text-xs font-semibold text-onAccent transition hover:bg-oliveHover"
           >
             <Check className="h-3.5 w-3.5" />
             Прийняти реванш
@@ -433,7 +433,7 @@ export function GameResultModal({
           <button
             type="button"
             onClick={onRematchGame}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-olive px-3.5 py-2 text-xs font-semibold text-surface transition hover:bg-[#496043]"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-olive px-3.5 py-2 text-xs font-semibold text-onAccent transition hover:bg-oliveHover"
           >
             <RotateCcw className="h-3.5 w-3.5" />
             {seatedCount <= 1 ? 'Реванш' : 'Запропонувати реванш'}
@@ -443,7 +443,7 @@ export function GameResultModal({
           <button
             type="button"
             onClick={onRestartGame}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-terracotta px-3.5 py-2 text-xs font-semibold text-surface transition hover:bg-[#B14F32]"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-terracotta px-3.5 py-2 text-xs font-semibold text-onAccent transition hover:bg-terracottaHover"
           >
             <Undo2 className="h-3.5 w-3.5" />
             У лобі
@@ -459,7 +459,7 @@ export function GameResultModal({
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
-        className="fixed inset-0 z-40 flex items-center justify-center bg-[#2A1E14]/45 p-4 backdrop-blur-[2px]"
+        className="fixed inset-0 z-40 flex items-center justify-center bg-[#2A1E14]/45 p-4 backdrop-blur-[2px] dark:bg-black/65"
       >
         {outcome === 'winner' && <PixelConfettiBurst />}
 
@@ -471,8 +471,8 @@ export function GameResultModal({
           animate={{ opacity: 1, y: 0, scale: 1 }}
           transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
           className={cn(
-            'relative z-10 w-full max-w-md rounded-3xl border border-borderWarm p-6 text-center shadow-[0_24px_60px_-15px_rgba(58,44,32,0.32)] sm:p-8',
-            outcome === 'loser' ? 'bg-[#F8F3EA]' : 'bg-surface',
+            'relative z-10 w-full max-w-md rounded-3xl border border-borderWarm p-6 text-center shadow-[0_24px_60px_-15px_rgba(58,44,32,0.32)] dark:shadow-[0_24px_60px_-15px_rgba(0,0,0,0.65)] sm:p-8',
+            outcome === 'loser' ? 'bg-[#F8F3EA] dark:bg-[#211C18]' : 'bg-surface',
           )}
         >
           <ResultEmblem outcome={outcome} />
@@ -505,7 +505,7 @@ export function GameResultModal({
           {hasSeriesWins && (
             <div className="mt-4 rounded-2xl border border-borderWarm bg-canvas/75 px-3.5 py-2.5 text-left">
               <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-textMuted">
-                <Trophy className="h-3.5 w-3.5 text-[#C78D24]" />
+                <Trophy className="h-3.5 w-3.5 text-[#C78D24] dark:text-[#DFB674]" />
                 <span>Рахунок серії</span>
               </div>
               <div className="mt-2 flex flex-wrap gap-1.5">
@@ -515,7 +515,7 @@ export function GameResultModal({
                     className="inline-flex items-center gap-1.5 rounded-xl border border-borderWarm bg-surface px-2.5 py-1 text-xs font-semibold text-textPrimary"
                   >
                     <span className="max-w-[110px] truncate">{p.nickname}</span>
-                    <span className="rounded-md bg-[#F5E8D0] px-1.5 py-0.5 font-mono text-[11px] font-bold text-[#8E652B]">
+                    <span className="rounded-md bg-[#F5E8D0] px-1.5 py-0.5 font-mono text-[11px] font-bold text-[#8E652B] dark:bg-[#3A2E1E] dark:text-[#DFB674]">
                       {p.wins ?? 0}
                     </span>
                   </span>
@@ -541,7 +541,7 @@ export function GameResultModal({
               className={cn(
                 'mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl border py-2.5 text-sm font-semibold transition',
                 meWantsNextGame
-                  ? 'border-olive bg-olive text-surface shadow-sm hover:bg-[#496043]'
+                  ? 'border-olive bg-olive text-onAccent shadow-sm hover:bg-oliveHover'
                   : 'border-borderWarm bg-canvas text-textPrimary hover:bg-table',
               )}
             >
@@ -555,7 +555,7 @@ export function GameResultModal({
               <button
                 type="button"
                 onClick={onRematchGame}
-                className="inline-flex w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-olive py-3 text-sm font-semibold text-surface shadow-[0_4px_14px_rgba(86,112,79,0.28)] transition hover:bg-[#496043]"
+                className="inline-flex w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-olive py-3 text-sm font-semibold text-onAccent shadow-[0_4px_14px_rgba(86,112,79,0.28)] transition hover:bg-oliveHover"
               >
                 <RotateCcw className="h-4 w-4 shrink-0" />
                 {seatedCount <= 1 ? 'Реванш' : 'Запропонувати реванш'}
@@ -576,7 +576,7 @@ export function GameResultModal({
                 <button
                   type="button"
                   onClick={onRestartGame}
-                  className="inline-flex flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-terracotta px-3 py-3 text-sm font-semibold text-surface shadow-[0_4px_14px_rgba(196,93,62,0.28)] transition hover:bg-[#B14F32]"
+                  className="inline-flex flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-terracotta px-3 py-3 text-sm font-semibold text-onAccent shadow-[0_4px_14px_rgba(196,93,62,0.28)] transition hover:bg-terracottaHover"
                 >
                   <Undo2 className="h-4 w-4 shrink-0" />
                   У лобі

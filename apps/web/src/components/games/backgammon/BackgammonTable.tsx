@@ -132,21 +132,21 @@ function BackgammonTableContent({
   const opponent = getBackgammonOpponent(view);
 
   return (
-    <div className="flex h-full w-full flex-col items-center overflow-hidden bg-[#EAE0CE] px-2 pb-2 pt-1.5 sm:px-5 sm:pb-3 sm:pt-2.5">
+    <div className="flex h-full w-full flex-col items-center overflow-hidden bg-table px-2 pb-2 pt-1.5 sm:px-5 sm:pb-3 sm:pt-2.5">
       <div className="mb-1.5 flex w-full max-w-3xl shrink-0 items-center justify-between gap-2 px-1">
-        <div className="inline-flex items-center gap-2 rounded-full border border-[#D5BF9E] bg-[#FFFDF8]/90 px-3 py-1 text-xs font-semibold text-[#3A2C20] shadow-sm">
+        <div className="inline-flex items-center gap-2 rounded-full border border-borderWarm bg-surface/90 px-3 py-1 text-xs font-semibold text-textPrimary shadow-sm">
           <span
             className={
               opponent.color === 'white'
-                ? 'h-3 w-3 rounded-full border border-[#CBB89D] bg-[#FFFDF8]'
-                : 'h-3 w-3 rounded-full bg-[#2B1F16]'
+                ? 'h-3 w-3 rounded-full border border-[#CBB89D] bg-[#FFFDF8] dark:border-[#A69276] dark:bg-[#E8DEC8]'
+                : 'h-3 w-3 rounded-full bg-[#2B1F16] dark:border dark:border-[#6E523E]'
             }
           />
           <span>{opponent.nickname}</span>
-          <span className="text-[#7A6A58]">({view.borneOff[opponent.color]}/15)</span>
+          <span className="text-textMuted">({view.borneOff[opponent.color]}/15)</span>
         </div>
 
-        <span className="rounded-full border border-[#D5BF9E] bg-[#EFE6D5] px-2.5 py-0.5 text-[11px] font-semibold text-[#5E4D3B]">
+        <span className="rounded-full border border-borderWarm bg-table/80 px-2.5 py-0.5 text-[11px] font-semibold text-textPrimary/80 dark:bg-surface/85">
           {view.variant === 'long' ? 'Довгі нарди' : 'Короткі нарди'}
         </span>
       </div>
@@ -185,7 +185,7 @@ function BackgammonTableContent({
       {errorUk && (
         <div
           role="alert"
-          className="pointer-events-none fixed bottom-20 left-1/2 z-40 -translate-x-1/2 rounded-full border border-[#C45D3E]/40 bg-[#FFFDF8] px-3.5 py-1 text-xs font-semibold text-[#C45D3E] shadow-md"
+          className="pointer-events-none fixed bottom-20 left-1/2 z-40 -translate-x-1/2 rounded-full border border-terracotta/40 bg-surface px-3.5 py-1 text-xs font-semibold text-terracotta shadow-md"
         >
           {errorUk}
         </div>
@@ -198,7 +198,7 @@ export function BackgammonTable(props: GameTableSlotProps): JSX.Element {
   const view = isBackgammonView(props.roomState.gameView) ? props.roomState.gameView : null;
   if (!view) {
     return (
-      <div className="flex h-full w-full items-center justify-center bg-[#EAE0CE] p-4 text-sm font-medium text-[#7A6A58]">
+      <div className="flex h-full w-full items-center justify-center bg-table p-4 text-sm font-medium text-textMuted">
         Завантаження столу «Нарди»…
       </div>
     );

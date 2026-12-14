@@ -66,7 +66,7 @@ export default function AuthCallbackPage(): JSX.Element {
           <p className="mt-2 text-sm text-textMuted">{errorUk}</p>
           <Link
             href="/"
-            className="mt-6 inline-flex items-center justify-center rounded-xl bg-terracotta px-5 py-2.5 text-sm font-semibold text-surface transition hover:bg-[#B14F32]"
+            className="mt-6 inline-flex items-center justify-center rounded-xl bg-terracotta px-5 py-2.5 text-sm font-semibold text-onAccent transition hover:bg-terracottaHover"
           >
             На головну
           </Link>

@@ -131,11 +131,11 @@ export function CheckersBoard({
 
   return (
     <div
-      className="aspect-square w-[min(96vw,calc(100dvh-185px),560px)] shrink-0 rounded-2xl border border-[#7A5739] bg-[linear-gradient(145deg,#C49C71_0%,#9E7650_48%,#86603F_100%)] p-1.5 shadow-[0_18px_36px_-14px_rgba(58,40,24,0.42),inset_0_1px_1px_rgba(255,244,225,0.45)] sm:w-[min(100%,calc(100dvh-220px))] sm:max-w-[600px] sm:p-3"
+      className="aspect-square w-[min(96vw,calc(100dvh-185px),560px)] shrink-0 rounded-2xl border border-[#7A5739] bg-[linear-gradient(145deg,#C49C71_0%,#9E7650_48%,#86603F_100%)] p-1.5 shadow-[0_18px_36px_-14px_rgba(58,40,24,0.42),inset_0_1px_1px_rgba(255,244,225,0.45)] dark:border-[#4B3624] dark:bg-[linear-gradient(145deg,#7A583B_0%,#5B4029_48%,#47311E_100%)] dark:shadow-[0_18px_36px_-14px_rgba(0,0,0,0.7),inset_0_1px_1px_rgba(255,236,210,0.18)] sm:w-[min(100%,calc(100dvh-220px))] sm:max-w-[600px] sm:p-3"
       role="grid"
       aria-label="Шашкова дошка 8 на 8"
     >
-      <div className="grid h-full w-full grid-cols-8 grid-rows-8 overflow-hidden rounded-[10px] border-2 border-[#5D4029] shadow-[inset_0_2px_8px_rgba(38,24,13,0.38)]">
+      <div className="grid h-full w-full grid-cols-8 grid-rows-8 overflow-hidden rounded-[10px] border-2 border-[#5D4029] shadow-[inset_0_2px_8px_rgba(38,24,13,0.38)] dark:border-[#372415]">
         {rowOrder.map((row) =>
           colOrder.map((col) => {
             const pos: CheckersPos = { row, col };

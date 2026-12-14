@@ -120,7 +120,7 @@ function InviteCodeStrip({
         <button
           type="button"
           onClick={() => void copyValue('link')}
-          className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-olive px-3.5 text-xs font-semibold text-surface transition hover:bg-[#496043]"
+          className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-olive px-3.5 text-xs font-semibold text-onAccent transition hover:bg-oliveHover"
         >
           {copiedType === 'link' ? (
             <Check className="h-3.5 w-3.5" />
@@ -197,7 +197,7 @@ function SeatedPlayerCard({
         {player.isHost && (
           <span
             title="Хост кімнати"
-            className="inline-flex items-center gap-1 rounded-lg bg-[#F5E8D0] px-2 py-1 text-[11px] font-semibold text-[#8E652B]"
+            className="inline-flex items-center gap-1 rounded-lg bg-[#F5E8D0] px-2 py-1 text-[11px] font-semibold text-[#8E652B] dark:bg-[#3A2E1E] dark:text-[#DFB674]"
           >
             <Crown className="h-3.5 w-3.5" />
             Хост
@@ -270,8 +270,8 @@ function TeamColumnCard({
             onClick={() => onSelectTeam(teamIndex)}
             className={
               isOlive
-                ? 'rounded-lg bg-olive px-2.5 py-1 text-[11px] font-semibold text-surface transition hover:bg-[#496043]'
-                : 'rounded-lg bg-terracotta px-2.5 py-1 text-[11px] font-semibold text-surface transition hover:bg-[#B14F32]'
+                ? 'rounded-lg bg-olive px-2.5 py-1 text-[11px] font-semibold text-onAccent transition hover:bg-oliveHover'
+                : 'rounded-lg bg-terracotta px-2.5 py-1 text-[11px] font-semibold text-onAccent transition hover:bg-terracottaHover'
             }
           >
             Приєднатися
@@ -298,7 +298,7 @@ function TeamColumnCard({
               key={`team-${teamIndex}-slot-${idx}`}
               type="button"
               onClick={() => onSelectTeam(teamIndex)}
-              className="flex w-full items-center gap-2.5 rounded-2xl border border-dashed border-[#C7B69B] bg-surface/65 px-3.5 py-3 text-xs font-semibold text-textPrimary transition hover:bg-surface"
+              className="flex w-full items-center gap-2.5 rounded-2xl border border-dashed border-[#C7B69B] bg-surface/65 px-3.5 py-3 text-xs font-semibold text-textPrimary transition hover:bg-surface dark:border-borderWarm"
             >
               <UserPlus className="h-4 w-4 shrink-0 text-olive" />
               <span>Приєднатися до Команди {teamIndex + 1}</span>
@@ -306,7 +306,7 @@ function TeamColumnCard({
           ) : (
             <div
               key={`team-${teamIndex}-empty-${idx}`}
-              className="flex items-center gap-2.5 rounded-2xl border border-dashed border-[#D3C4AC] bg-canvas/50 px-3.5 py-3 text-xs font-medium text-textMuted"
+              className="flex items-center gap-2.5 rounded-2xl border border-dashed border-[#D3C4AC] bg-canvas/50 px-3.5 py-3 text-xs font-medium text-textMuted dark:border-borderWarm"
             >
               <UserPlus className="h-4 w-4 shrink-0 opacity-70" />
               <span>Вільне місце у вашій команді</span>
@@ -402,7 +402,7 @@ export function RoomLobbyView({
 
   return (
     <div className="flex flex-1 min-h-0 flex-col items-center overflow-y-auto px-3 pb-16 pt-3 sm:p-6">
-      <div className="my-auto w-full max-w-2xl shrink-0 rounded-[28px] border border-borderWarm bg-surface p-5 shadow-[0_18px_46px_-18px_rgba(58,44,32,0.18)] sm:p-7">
+      <div className="my-auto w-full max-w-2xl shrink-0 rounded-[28px] border border-borderWarm bg-surface p-5 shadow-[0_18px_46px_-18px_rgba(58,44,32,0.18)] dark:shadow-[0_18px_46px_-18px_rgba(0,0,0,0.55)] sm:p-7">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <div className="flex flex-wrap items-center gap-2">
@@ -493,7 +493,7 @@ export function RoomLobbyView({
               {Array.from({ length: openSlots }).map((_, idx) => (
                 <div
                   key={`empty-${idx}`}
-                  className="flex items-center gap-2.5 rounded-2xl border border-dashed border-[#D3C4AC] bg-canvas/50 px-3.5 py-3 text-xs font-medium text-textMuted"
+                  className="flex items-center gap-2.5 rounded-2xl border border-dashed border-[#D3C4AC] bg-canvas/50 px-3.5 py-3 text-xs font-medium text-textMuted dark:border-borderWarm"
                 >
                   <UserPlus className="h-4 w-4 shrink-0 opacity-70" />
                   <span>Вільне місце — надішліть код другу</span>
@@ -528,7 +528,7 @@ export function RoomLobbyView({
                 type="button"
                 disabled={!canStart}
                 onClick={onStartGame}
-                className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-terracotta px-6 py-3 text-sm font-semibold text-surface shadow-[0_4px_14px_rgba(196,93,62,0.28)] transition hover:bg-[#B14F32] disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto sm:text-base"
+                className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-terracotta px-6 py-3 text-sm font-semibold text-onAccent shadow-[0_4px_14px_rgba(196,93,62,0.28)] transition hover:bg-terracottaHover disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto sm:text-base"
               >
                 <Play className="h-4 w-4 fill-current" />
                 Почати партію

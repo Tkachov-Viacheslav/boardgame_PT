@@ -47,7 +47,7 @@ export function SmishnoFortuneStage({
       </div>
 
       {view.phase === 'fortune_ask' ? (
-        <div className="mx-auto w-full max-w-xl rounded-3xl border border-[#4A3B2F] bg-[#1F1A17] p-5 text-[#FFFDF8] shadow-[0_18px_38px_-14px_rgba(24,18,14,0.62)] sm:p-7">
+        <div className="mx-auto w-full max-w-xl rounded-3xl border border-[#4A3B2F] bg-[#1F1A17] p-5 text-[#FFFDF8] shadow-[0_18px_38px_-14px_rgba(24,18,14,0.62)] dark:border-[#635243] dark:shadow-[0_18px_38px_-12px_rgba(0,0,0,0.75)] sm:p-7">
           <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#D3C4AC]">
             <Heart className="h-3.5 w-3.5 fill-terracotta text-terracotta" />
             Введіть запитання для передбачення
@@ -81,7 +81,7 @@ export function SmishnoFortuneStage({
                   <button
                     type="submit"
                     disabled={!questionDraft.trim() || isBusy}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-terracotta px-5 py-2 text-xs font-bold text-surface transition hover:bg-[#B14F32] disabled:opacity-50 sm:text-sm"
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-terracotta px-5 py-2 text-xs font-bold text-onAccent transition hover:bg-terracottaHover disabled:opacity-50 sm:text-sm"
                   >
                     Поставити питання
                     <ArrowRight className="h-4 w-4" />
@@ -138,7 +138,7 @@ export function SmishnoFortuneStage({
                 type="button"
                 disabled={isBusy}
                 onClick={() => onAction({ type: 'fortune_draw' })}
-                className="inline-flex items-center gap-2 rounded-2xl bg-terracotta px-6 py-3 text-sm font-bold text-surface shadow-[0_6px_18px_rgba(196,93,62,0.3)] transition hover:bg-[#B14F32] disabled:opacity-60"
+                className="inline-flex items-center gap-2 rounded-2xl bg-terracotta px-6 py-3 text-sm font-bold text-onAccent shadow-[0_6px_18px_rgba(196,93,62,0.3)] transition hover:bg-terracottaHover disabled:opacity-60"
               >
                 <Sparkles className="h-4 w-4" />
                 Витягнути білу картку ({drawnCount + 1}/3)
@@ -151,7 +151,7 @@ export function SmishnoFortuneStage({
                   type="button"
                   disabled={isBusy}
                   onClick={() => onAction({ type: 'fortune_next' })}
-                  className="inline-flex items-center gap-2 rounded-2xl bg-olive px-5 py-2.5 text-sm font-bold text-surface shadow-sm transition hover:bg-[#496043] disabled:opacity-60"
+                  className="inline-flex items-center gap-2 rounded-2xl bg-olive px-5 py-2.5 text-sm font-bold text-onAccent shadow-sm transition hover:bg-oliveHover disabled:opacity-60"
                 >
                   <ArrowRight className="h-4 w-4" />
                   Наступне питання

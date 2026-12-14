@@ -42,8 +42,8 @@ function PieceColorChip({ color }: { color: ChessColor }): JSX.Element {
       className={cn(
         'inline-block h-3.5 w-3.5 shrink-0 rounded-full border shadow-sm',
         isWhite
-          ? 'border-[#3A2C20]/60 bg-[#FFFDF8]'
-          : 'border-[#1E150E] bg-[#3A2C20]',
+          ? 'border-[#3A2C20]/60 bg-[#FFFDF8] dark:border-[#A69276] dark:bg-[#E8DEC8]'
+          : 'border-[#1E150E] bg-[#3A2C20] dark:border-[#785E49]',
       )}
     />
   );
@@ -112,7 +112,7 @@ export function ChessPlayerBar({
     <div className="relative flex max-w-full items-center justify-center">
       <div
         className={cn(
-          'flex max-w-full items-center gap-2 rounded-full border bg-surface/95 px-2.5 py-1.5 shadow-[0_6px_18px_-8px_rgba(58,44,32,0.22)] transition-all sm:gap-3 sm:px-4',
+          'flex max-w-full items-center gap-2 rounded-full border bg-surface/95 px-2.5 py-1.5 shadow-[0_6px_18px_-8px_rgba(58,44,32,0.22)] transition-all dark:shadow-[0_8px_20px_-8px_rgba(0,0,0,0.65)] sm:gap-3 sm:px-4',
           isActiveTurn
             ? 'border-terracotta ring-2 ring-terracotta/25'
             : 'border-borderWarm',

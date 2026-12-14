@@ -6,6 +6,8 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { Clock, Globe, SlidersHorizontal, X } from 'lucide-react';
 import {
   DURAK_DECK_SIZES,
+  INVESTIGATION_CASE_TIMER_OPTIONS,
+  INVESTIGATION_TARGET_SCORE_OPTIONS,
   NicknameSchema,
   SMISHNO_BLACK_LIMIT_OPTIONS,
   SMISHNO_TARGET_SCORE_OPTIONS,
@@ -14,6 +16,8 @@ import {
   type ChessVariant,
   type DurakDeckSize,
   type GameId,
+  type InvestigationCaseTimerSec,
+  type InvestigationTargetScore,
   type SmishnoEndMode,
   type SmishnoMode,
   type TurnTimerOption,
@@ -49,6 +53,8 @@ interface ModeOptionsState {
   smishnoEndMode: SmishnoEndMode;
   smishnoTargetScore: number;
   smishnoBlackLimit: number;
+  investigationTargetScore: InvestigationTargetScore;
+  investigationCaseTimerSec: InvestigationCaseTimerSec;
 }
 
 const DEFAULT_MODE_OPTIONS: ModeOptionsState = {
@@ -70,6 +76,8 @@ const DEFAULT_MODE_OPTIONS: ModeOptionsState = {
   smishnoEndMode: 'all_black',
   smishnoTargetScore: 10,
   smishnoBlackLimit: 15,
+  investigationTargetScore: 30,
+  investigationCaseTimerSec: 0,
 };
 
 function ModeChip({
@@ -85,8 +93,8 @@ function ModeChip({
 }): JSX.Element {
   const activeStyle =
     tone === 'olive'
-      ? 'border-olive bg-olive text-surface shadow-sm'
-      : 'border-terracotta bg-terracotta text-surface shadow-sm';
+      ? 'border-olive bg-olive text-onAccent shadow-sm'
+      : 'border-terracotta bg-terracotta text-onAccent shadow-sm';
   return (
     <button
       type="button"
@@ -313,6 +321,46 @@ function GameModeSelectors({
   if (gameId === 'smishno') {
     return <SmishnoModeSelectors opts={opts} onPatch={onPatch} />;
   }
+  if (gameId === 'investigation') {
+    return (
+      <div className="space-y-3">
+        <div>
+          <span className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-textMuted">
+            <SlidersHorizontal className="h-3.5 w-3.5" />
+            Ціль партії
+          </span>
+          <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
+            {INVESTIGATION_TARGET_SCORE_OPTIONS.map((score) => (
+              <ModeChip
+                key={score}
+                active={opts.investigationTargetScore === score}
+                tone="terracotta"
+                label={score === 0 ? 'Вільна гра' : `До ${score} б.`}
+                onClick={() => onPatch({ investigationTargetScore: score })}
+              />
+            ))}
+          </div>
+        </div>
+        <div>
+          <span className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-textMuted">
+            <Clock className="h-3.5 w-3.5" />
+            Таймер на справу
+          </span>
+          <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
+            {INVESTIGATION_CASE_TIMER_OPTIONS.map((sec) => (
+              <ModeChip
+                key={sec}
+                active={opts.investigationCaseTimerSec === sec}
+                tone="olive"
+                label={sec === 0 ? 'Без таймера' : `${sec / 60} хв`}
+                onClick={() => onPatch({ investigationCaseTimerSec: sec })}
+              />
+            ))}
+          </div>
+        </div>
+      </div>
+    );
+  }
   return null;
 }
 
@@ -346,6 +394,12 @@ function buildGameConfig(gameId: GameId, o: ModeOptionsState): Record<string, un
     };
   }
   if (gameId === 'roulette') return { rounds: o.rouletteRounds };
+  if (gameId === 'investigation') {
+    return {
+      targetScore: o.investigationTargetScore,
+      caseTimerSec: o.investigationCaseTimerSec,
+    };
+  }
   return undefined;
 }
 
@@ -387,7 +441,7 @@ function CreateRoomDialogCard({ game, onClose }: { game: CatalogGameItem; onClos
     const res = await createRoomViaSocket({
       nickname: parsedNick.data,
       gameId: game.id,
-      turnTimerSec,
+      turnTimerSec: game.id === 'investigation' ? 0 : turnTimerSec,
       ...(isPublic ? { isPublic: true } : {}),
       ...(gameConfig ? { gameConfig } : {}),
     });
@@ -409,7 +463,7 @@ function CreateRoomDialogCard({ game, onClose }: { game: CatalogGameItem; onClos
       exit={{ opacity: 0, y: 8, scale: 0.98 }}
       transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
       onClick={(e) => e.stopPropagation()}
-      className="max-h-[92dvh] w-full max-w-md overflow-y-auto rounded-3xl border border-borderWarm bg-surface p-6 shadow-[0_24px_60px_-15px_rgba(58,44,32,0.3)] sm:p-7"
+      className="max-h-[92dvh] w-full max-w-md overflow-y-auto rounded-3xl border border-borderWarm bg-surface p-6 shadow-[0_24px_60px_-15px_rgba(58,44,32,0.3)] dark:shadow-[0_24px_60px_-15px_rgba(0,0,0,0.65)] sm:p-7"
     >
       <div className="flex items-start justify-between gap-3">
         <div>
@@ -440,17 +494,19 @@ function CreateRoomDialogCard({ game, onClose }: { game: CatalogGameItem; onClos
 
         <GameModeSelectors gameId={game.id} opts={opts} onPatch={(p) => setOpts((prev) => ({ ...prev, ...p }))} />
 
-        <div>
-          <label className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-textMuted">
-            <Clock className="h-3.5 w-3.5" />
-            Таймер на хід
-          </label>
-          <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
-            {TURN_TIMER_OPTIONS.map((option) => (
-              <ModeChip key={option} active={turnTimerSec === option} tone="terracotta" label={formatTurnTimerLabel(option)} onClick={() => setTurnTimerSec(option)} />
-            ))}
+        {game.id !== 'investigation' && (
+          <div>
+            <label className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-textMuted">
+              <Clock className="h-3.5 w-3.5" />
+              Таймер на хід
+            </label>
+            <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
+              {TURN_TIMER_OPTIONS.map((option) => (
+                <ModeChip key={option} active={turnTimerSec === option} tone="terracotta" label={formatTurnTimerLabel(option)} onClick={() => setTurnTimerSec(option)} />
+              ))}
+            </div>
           </div>
-        </div>
+        )}
 
         <label className="flex cursor-pointer items-center justify-between gap-3 rounded-2xl border border-borderWarm bg-canvas/65 px-3.5 py-2.5">
           <div className="flex items-center gap-2.5">
@@ -481,7 +537,7 @@ function CreateRoomDialogCard({ game, onClose }: { game: CatalogGameItem; onClos
         <button
           type="submit"
           disabled={isSubmitting}
-          className="w-full rounded-xl bg-terracotta py-3.5 text-sm font-semibold text-surface shadow-[0_4px_14px_rgba(196,93,62,0.28)] transition hover:bg-[#B14F32] disabled:cursor-not-allowed disabled:opacity-65 sm:text-base"
+          className="w-full rounded-xl bg-terracotta py-3.5 text-sm font-semibold text-onAccent shadow-[0_4px_14px_rgba(196,93,62,0.28)] transition hover:bg-terracottaHover disabled:cursor-not-allowed disabled:opacity-65 sm:text-base"
         >
           {isSubmitting ? 'Створюємо кімнату…' : 'Створити та увійти'}
         </button>
@@ -501,7 +557,7 @@ export function CreateRoomModal({ gameId, onClose }: CreateRoomModalProps): JSX.
           exit={{ opacity: 0 }}
           transition={{ duration: 0.16 }}
           onClick={onClose}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#2A1E14]/45 p-4 backdrop-blur-[2px]"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#2A1E14]/45 p-4 backdrop-blur-[2px] dark:bg-black/65"
         >
           <CreateRoomDialogCard game={game} onClose={onClose} />
         </motion.div>

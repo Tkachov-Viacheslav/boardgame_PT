@@ -70,7 +70,7 @@ function SpectatorChip({
           Хоче грати
         </span>
       )}
-      {spec.isHost && <Crown className="h-3.5 w-3.5 text-[#B48A4E]" />}
+      {spec.isHost && <Crown className="h-3.5 w-3.5 text-[#B48A4E] dark:text-[#DFB674]" />}
       {canKick && (
         <button
           type="button"
@@ -133,7 +133,7 @@ export function LobbySpectatorsSection({
               className={cn(
                 'inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition active:scale-95',
                 myQueued
-                  ? 'border-olive bg-olive text-surface shadow-sm hover:bg-[#496043]'
+                  ? 'border-olive bg-olive text-onAccent shadow-sm hover:bg-oliveHover'
                   : 'border-borderWarm bg-canvas text-textPrimary hover:bg-table',
               )}
             >
@@ -146,7 +146,7 @@ export function LobbySpectatorsSection({
             <button
               type="button"
               onClick={onDraftNextPlayers}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-terracotta px-3 py-1.5 text-xs font-semibold text-surface shadow-sm transition hover:bg-[#B14F32] active:scale-95"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-terracotta px-3 py-1.5 text-xs font-semibold text-onAccent shadow-sm transition hover:bg-terracottaHover active:scale-95"
             >
               <Dices className="h-3.5 w-3.5" />
               Випадковий вибір ({connectedQueuedCount})

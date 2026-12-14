@@ -19,9 +19,9 @@ export interface RoomBannersProps {
 
 const TOAST_STYLES: Record<RoomToastItem['variant'], string> = {
   info: 'border-borderWarm bg-surface text-textPrimary',
-  success: 'border-olive/40 bg-[#EFF4EC] text-textPrimary',
-  warning: 'border-[#D9B88C] bg-[#FCF3E4] text-textPrimary',
-  error: 'border-terracotta/40 bg-[#FBECE8] text-terracotta',
+  success: 'border-olive/40 bg-[#EFF4EC] text-textPrimary dark:bg-[#222F24]',
+  warning: 'border-[#D9B88C] bg-[#FCF3E4] text-textPrimary dark:border-[#755A3B] dark:bg-[#33271B]',
+  error: 'border-terracotta/40 bg-[#FBECE8] text-terracotta dark:bg-[#3A221C]',
 };
 
 export function RoomBanners({
@@ -50,7 +50,7 @@ export function RoomBanners({
   return (
     <>
       {isIdlePaused && roomState !== null ? (
-        <div className="flex shrink-0 flex-wrap items-center justify-center gap-2.5 border-b border-[#D9B88C] bg-[#FCF3E4] px-3 py-1.5 text-xs font-medium text-textPrimary">
+        <div className="flex shrink-0 flex-wrap items-center justify-center gap-2.5 border-b border-[#D9B88C] bg-[#FCF3E4] px-3 py-1.5 text-xs font-medium text-textPrimary dark:border-[#755A3B] dark:bg-[#33271B]">
           <span className="inline-flex items-center gap-1.5">
             <WifiOff className="h-3.5 w-3.5 text-terracotta" />
             <span>З’єднання призупинено через 10 хв неактивності</span>
@@ -59,7 +59,7 @@ export function RoomBanners({
             <button
               type="button"
               onClick={onReconnect}
-              className="rounded-lg bg-terracotta px-2.5 py-1 text-xs font-semibold text-surface transition hover:bg-[#B14F32]"
+              className="rounded-lg bg-terracotta px-2.5 py-1 text-xs font-semibold text-onAccent transition hover:bg-terracottaHover"
             >
               Підключитися
             </button>
@@ -68,7 +68,7 @@ export function RoomBanners({
       ) : (
         !isConnected &&
         roomState !== null && (
-          <div className="flex shrink-0 items-center justify-center gap-2 border-b border-[#D9B88C] bg-[#FCF3E4] px-3 py-1.5 text-xs font-medium text-textPrimary">
+          <div className="flex shrink-0 items-center justify-center gap-2 border-b border-[#D9B88C] bg-[#FCF3E4] px-3 py-1.5 text-xs font-medium text-textPrimary dark:border-[#755A3B] dark:bg-[#33271B]">
             <WifiOff className="h-3.5 w-3.5 text-terracotta" />
             <span>З’єднання перервано. Автоматичне перепідключення…</span>
           </div>
@@ -76,7 +76,7 @@ export function RoomBanners({
       )}
 
       {roomState?.isPaused && (
-        <div className="flex shrink-0 items-center justify-center gap-3 border-b border-[#D9B88C] bg-[#F9EEDB] px-3 py-1.5 text-xs font-semibold text-textPrimary sm:text-sm">
+        <div className="flex shrink-0 items-center justify-center gap-3 border-b border-[#D9B88C] bg-[#F9EEDB] px-3 py-1.5 text-xs font-semibold text-textPrimary dark:border-[#755A3B] dark:bg-[#33271B] sm:text-sm">
           <span className="inline-flex items-center gap-1.5">
             <PauseCircle className="h-4 w-4 text-terracotta" />
             Партію поставлено на паузу
@@ -85,7 +85,7 @@ export function RoomBanners({
             <button
               type="button"
               onClick={onResumeGame}
-              className="inline-flex items-center gap-1 rounded-lg bg-terracotta px-2.5 py-1 text-xs font-semibold text-surface transition hover:bg-[#B14F32]"
+              className="inline-flex items-center gap-1 rounded-lg bg-terracotta px-2.5 py-1 text-xs font-semibold text-onAccent transition hover:bg-terracottaHover"
             >
               <Play className="h-3 w-3" />
               Продовжити
@@ -111,7 +111,7 @@ export function RoomBanners({
             <button
               type="button"
               onClick={() => onRespondDraw(true)}
-              className="rounded-lg bg-olive px-3 py-1 text-xs font-semibold text-surface transition hover:bg-[#496043]"
+              className="rounded-lg bg-olive px-3 py-1 text-xs font-semibold text-onAccent transition hover:bg-oliveHover"
             >
               Прийняти
             </button>
@@ -139,7 +139,7 @@ export function RoomBanners({
               exit={{ opacity: 0, y: -8, scale: 0.97 }}
               transition={{ duration: 0.18 }}
               className={cn(
-                'pointer-events-auto flex max-w-md items-center gap-2.5 rounded-2xl border px-4 py-2.5 text-xs font-medium shadow-[0_10px_28px_rgba(58,44,32,0.14)] sm:text-sm',
+                'pointer-events-auto flex max-w-md items-center gap-2.5 rounded-2xl border px-4 py-2.5 text-xs font-medium shadow-[0_10px_28px_rgba(58,44,32,0.14)] dark:shadow-[0_10px_28px_rgba(0,0,0,0.45)] sm:text-sm',
                 TOAST_STYLES[toast.variant],
               )}
             >

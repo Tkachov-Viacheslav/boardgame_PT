@@ -37,8 +37,8 @@ function DieFace({
       className={cn(
         'grid h-10 w-10 grid-cols-3 grid-rows-3 place-items-center rounded-xl border p-1.5 transition sm:h-11 sm:w-11',
         used
-          ? 'border-[#D5C3A8] bg-[#EFE6D5] opacity-40 shadow-none'
-          : 'border-[#BBA483] bg-gradient-to-br from-[#FFFDF9] to-[#EAE0CE] shadow-[0_3px_0_#BBA483,0_5px_10px_rgba(58,44,32,0.16)]',
+          ? 'border-[#D5C3A8] bg-[#EFE6D5] opacity-40 shadow-none dark:border-[#5D4C3D] dark:bg-[#3A2F26]'
+          : 'border-[#BBA483] bg-gradient-to-br from-[#FFFDF9] to-[#EAE0CE] shadow-[0_3px_0_#BBA483,0_5px_10px_rgba(58,44,32,0.16)] dark:border-[#9E8B6E] dark:from-[#EFE6D5] dark:to-[#D5C5AA] dark:shadow-[0_3px_0_#7F6D54,0_5px_12px_rgba(0,0,0,0.45)]',
         tumble && 'animate-dice-tumble',
       )}
     >
@@ -145,17 +145,17 @@ export function BackgammonDiceBar({
   const displayDice = buildDisplayDice(dice, remainingDice);
 
   return (
-    <div className="ml-12 mt-2 flex shrink-0 flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#D5BF9E] bg-[#FFFDF8]/90 px-3 py-2 shadow-sm sm:ml-0 sm:px-4">
-      <div className="flex items-center gap-2 text-xs font-semibold text-[#5E4D3B] sm:text-sm">
-        <span className="rounded-lg border border-[#D5BF9E] bg-[#FFFDF8] px-2 py-0.5 text-[#3A2C20]">
+    <div className="ml-12 mt-2 flex shrink-0 flex-wrap items-center justify-between gap-2 rounded-2xl border border-borderWarm bg-surface/90 px-3 py-2 shadow-sm sm:ml-0 sm:px-4">
+      <div className="flex items-center gap-2 text-xs font-semibold text-textPrimary/80 sm:text-sm">
+        <span className="rounded-lg border border-borderWarm bg-table/70 px-2 py-0.5 text-textPrimary dark:bg-table">
           Білі: {borneOff.white}/15
         </span>
-        <span className="rounded-lg border border-[#4E3929]/35 bg-[#3A2C20] px-2 py-0.5 text-[#FFFDF8]">
+        <span className="rounded-lg border border-[#4E3929]/35 bg-[#3A2C20] px-2 py-0.5 text-[#FFFDF8] dark:border-[#6A5340] dark:bg-[#221913]">
           Чорні: {borneOff.black}/15
         </span>
       </div>
 
-      <span className="text-xs font-semibold text-[#7A6A58] sm:text-sm">{statusText}</span>
+      <span className="text-xs font-semibold text-textMuted sm:text-sm">{statusText}</span>
 
       <div className="flex items-center gap-2">
         {isRolling || isPendingRoll ? (
@@ -168,7 +168,7 @@ export function BackgammonDiceBar({
             type="button"
             disabled={isSubmitting}
             onClick={onRoll}
-            className="inline-flex min-h-[42px] items-center gap-2 rounded-xl bg-[#C45D3E] px-4 py-2 text-xs font-bold text-[#FFFDF8] shadow-[0_4px_12px_rgba(196,93,62,0.28)] transition hover:bg-[#AE4E31] active:scale-95 disabled:opacity-50 sm:px-5 sm:text-sm"
+            className="inline-flex min-h-[42px] items-center gap-2 rounded-xl bg-terracotta px-4 py-2 text-xs font-bold text-onAccent shadow-[0_4px_12px_rgba(196,93,62,0.28)] transition hover:bg-terracottaHover active:scale-95 disabled:opacity-50 sm:px-5 sm:text-sm"
           >
             <Dices className="h-4 w-4" />
             <span>Кинути кубики</span>
@@ -180,7 +180,7 @@ export function BackgammonDiceBar({
             ))}
           </div>
         ) : (
-          <span className="text-xs font-medium text-[#7A6A58]">Очікуємо кидка…</span>
+          <span className="text-xs font-medium text-textMuted">Очікуємо кидка…</span>
         )}
       </div>
     </div>

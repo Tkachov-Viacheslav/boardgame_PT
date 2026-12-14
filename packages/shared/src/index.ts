@@ -110,3 +110,4 @@ export {
 } from './games/backgammon';
 export * from './games/roulette';
 export * from './games/smishno';
+export * from './games/investigation';

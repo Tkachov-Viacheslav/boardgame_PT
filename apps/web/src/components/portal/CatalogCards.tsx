@@ -57,7 +57,7 @@ function QuickListRow({
         <button
           type="button"
           onClick={() => onSelectGame(game.id)}
-          className="rounded-xl bg-terracotta px-4 py-2 text-xs font-semibold text-surface shadow-sm transition hover:bg-[#B14F32] active:scale-95 sm:px-5 sm:py-2.5 sm:text-sm"
+          className="rounded-xl bg-terracotta px-4 py-2 text-xs font-semibold text-onAccent shadow-sm transition hover:bg-terracottaHover active:scale-95 sm:px-5 sm:py-2.5 sm:text-sm"
         >
           Грати
         </button>

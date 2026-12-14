@@ -100,7 +100,7 @@ function FloatingReactionLayer({
                 width={96}
                 height={96}
                 sizes="(max-width: 640px) 80px, 96px"
-                className="h-20 w-20 object-contain drop-shadow-[0_10px_18px_rgba(58,44,32,0.28)] sm:h-24 sm:w-24"
+                className="h-20 w-20 object-contain drop-shadow-[0_10px_18px_rgba(58,44,32,0.28)] dark:drop-shadow-[0_10px_18px_rgba(0,0,0,0.55)] sm:h-24 sm:w-24"
               />
               <span className="max-w-[130px] truncate rounded-full border border-borderWarm/80 bg-surface/85 px-2.5 py-0.5 text-[11px] font-semibold text-textPrimary shadow-sm backdrop-blur-sm">
                 {item.nickname}
@@ -285,7 +285,7 @@ export function ReactionBar({
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: 8, scale: 0.92 }}
               transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
-              className="mb-2 w-[292px] max-w-[calc(100vw-1.25rem)] rounded-2xl border border-borderWarm bg-surface/95 p-2.5 shadow-[0_14px_34px_rgba(58,44,32,0.22)] backdrop-blur-sm sm:w-[336px] sm:p-3"
+              className="mb-2 w-[292px] max-w-[calc(100vw-1.25rem)] rounded-2xl border border-borderWarm bg-surface/95 p-2.5 shadow-[0_14px_34px_rgba(58,44,32,0.22)] backdrop-blur-sm dark:shadow-[0_14px_34px_rgba(0,0,0,0.55)] sm:w-[336px] sm:p-3"
             >
               <StickerPackTabs
                 activePackMeta={activePackMeta}
@@ -305,7 +305,7 @@ export function ReactionBar({
           onClick={() => setIsOpen((prev) => !prev)}
           aria-label={isOpen ? 'Закрити стікери' : 'Відкрити стікери'}
           className={cn(
-            'flex h-11 w-11 items-center justify-center rounded-full border border-borderWarm bg-surface/95 shadow-[0_8px_22px_rgba(58,44,32,0.18)] transition hover:scale-105 hover:bg-canvas active:scale-95',
+            'flex h-11 w-11 items-center justify-center rounded-full border border-borderWarm bg-surface/95 shadow-[0_8px_22px_rgba(58,44,32,0.18)] transition hover:scale-105 hover:bg-canvas active:scale-95 dark:shadow-[0_8px_22px_rgba(0,0,0,0.5)]',
             isOpen && 'border-terracotta ring-2 ring-terracotta/25',
           )}
         >

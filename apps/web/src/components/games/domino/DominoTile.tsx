@@ -101,14 +101,14 @@ export function DominoTile({
       aria-hidden="true"
       style={style}
       className={cn(
-        'relative flex select-none rounded-[8px] border bg-gradient-to-b from-[#FFFDF8] to-[#F5ECDC] transition-all duration-150',
+        'relative flex select-none rounded-[8px] border bg-gradient-to-b from-[#FFFDF8] to-[#F5ECDC] transition-all duration-150 dark:from-[#E8DEC8] dark:to-[#DCD0B6]',
         isHorizontal ? 'flex-row' : 'flex-col',
         TILE_SIZES[orientation][size],
         isSelected
-          ? 'border-[#56704F] shadow-[0_6px_14px_rgba(86,112,79,0.32)] ring-2 ring-[#56704F]'
+          ? 'border-olive shadow-[0_6px_14px_rgba(86,112,79,0.32)] ring-2 ring-olive'
           : isPlayable
-            ? 'border-[#56704F]/85 shadow-[0_0_12px_rgba(86,112,79,0.35),0_3px_0_#9EAD96] ring-1 ring-[#56704F]/70'
-            : 'border-[#D5C3A8] shadow-[0_2px_0_#C9B69A,0_2px_5px_rgba(58,44,32,0.1)]',
+            ? 'border-olive/85 shadow-[0_0_12px_rgba(86,112,79,0.35),0_3px_0_#9EAD96] ring-1 ring-olive/70 dark:shadow-[0_0_12px_rgba(103,136,94,0.45),0_3px_0_#596B52]'
+            : 'border-[#D5C3A8] shadow-[0_2px_0_#C9B69A,0_2px_5px_rgba(58,44,32,0.1)] dark:border-[#B6A58B] dark:shadow-[0_2px_0_#8F7E66,0_3px_8px_rgba(0,0,0,0.45)]',
         isDimmed && 'opacity-45 saturate-75',
         className,
       )}
@@ -116,7 +116,7 @@ export function DominoTile({
       <PipHalf value={first} isHorizontal={isHorizontal} size={size} />
       <div
         className={cn(
-          'shrink-0 bg-[#CBB89D]',
+          'shrink-0 bg-[#CBB89D] dark:bg-[#A69377]',
           isHorizontal ? 'mx-[2px] my-0.5 w-[1.5px]' : 'mx-0.5 my-[2px] h-[1.5px]',
         )}
       />

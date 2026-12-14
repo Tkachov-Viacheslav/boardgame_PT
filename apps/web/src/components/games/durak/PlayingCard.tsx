@@ -113,8 +113,10 @@ export function PlayingCard({
     <div
       aria-label={formatCardAriaLabel(card)}
       className={cn(
-        'relative select-none border shadow-[0_3px_10px_-3px_rgba(58,44,32,0.22)] transition-shadow',
-        joker ? 'bg-gradient-to-b from-[#FFFDF8] to-[#FBF2DC]' : 'bg-[#FFFDF8]',
+        'relative select-none border shadow-[0_3px_10px_-3px_rgba(58,44,32,0.22)] transition-shadow dark:shadow-[0_6px_16px_-3px_rgba(0,0,0,0.55)]',
+        joker
+          ? 'bg-gradient-to-b from-[#FFFDF8] to-[#FBF2DC] dark:from-[#F5EFE2] dark:to-[#EADBC0]'
+          : 'bg-[#FFFDF8] dark:bg-[#F5EFE2]',
         tokens.box,
         tokens.padding,
         isSelected
@@ -122,8 +124,8 @@ export function PlayingCard({
           : joker
             ? 'border-[#D9A73E] ring-1 ring-[#E8BF5A]/45 hover:border-[#C45D3E]'
             : isPlayable
-              ? 'border-[#D5C3A5] hover:border-[#56704F] hover:shadow-[0_6px_14px_-3px_rgba(58,44,32,0.28)]'
-              : 'border-[#E2D6C1]',
+              ? 'border-[#D5C3A5] hover:border-[#56704F] hover:shadow-[0_6px_14px_-3px_rgba(58,44,32,0.28)] dark:border-[#C2B094] dark:hover:shadow-[0_8px_18px_-3px_rgba(0,0,0,0.65)]'
+              : 'border-[#E2D6C1] dark:border-[#CBBBA0]',
         isDimmed && 'opacity-65 saturate-[0.85]',
         className,
       )}
@@ -170,7 +172,7 @@ export function PlayingCard({
         <span
           aria-hidden="true"
           title="Можна перевести"
-          className="pointer-events-none absolute right-1 top-1 flex h-4 w-4 items-center justify-center rounded-full bg-[#B57B3E] text-[9px] font-bold leading-none text-[#FFFDF8] shadow-sm sm:h-[18px] sm:w-[18px] sm:text-[10px]"
+          className="pointer-events-none absolute right-1 top-1 flex h-4 w-4 items-center justify-center rounded-full bg-[#B57B3E] text-[9px] font-bold leading-none text-onAccent shadow-sm sm:h-[18px] sm:w-[18px] sm:text-[10px]"
         >
           ⇄
         </span>
@@ -199,7 +201,7 @@ export function CardBack({ size = 'md', compact = false, className }: CardBackPr
     <div
       aria-hidden="true"
       className={cn(
-        'relative select-none overflow-hidden border border-[#E2D6C1] bg-[#FFFDF8] p-[2.5px] shadow-[0_2px_6px_-2px_rgba(58,44,32,0.25)]',
+        'relative select-none overflow-hidden border border-[#E2D6C1] bg-[#FFFDF8] p-[2.5px] shadow-[0_2px_6px_-2px_rgba(58,44,32,0.25)] dark:border-[#CBBBA0] dark:bg-[#F5EFE2] dark:shadow-[0_6px_14px_-2px_rgba(0,0,0,0.55)]',
         tokens.box,
         className,
       )}

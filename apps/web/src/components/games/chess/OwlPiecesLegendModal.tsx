@@ -35,7 +35,7 @@ export function OwlPiecesLegendModal({
           aria-modal="true"
           aria-label="Довідник фігур Совиних шахів"
           onClick={onClose}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#2A1D13]/55 p-3 backdrop-blur-[2px] sm:p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#2A1D13]/55 p-3 backdrop-blur-[2px] dark:bg-black/70 sm:p-4"
         >
           <motion.div
             initial={{ opacity: 0, scale: 0.95, y: 10 }}
@@ -43,7 +43,7 @@ export function OwlPiecesLegendModal({
             exit={{ opacity: 0, scale: 0.96, y: 6 }}
             transition={{ duration: 0.18 }}
             onClick={(event) => event.stopPropagation()}
-            className="max-h-[88dvh] w-full max-w-lg overflow-y-auto rounded-2xl border border-borderWarm bg-surface p-4 shadow-[0_24px_60px_-14px_rgba(42,29,19,0.5)] sm:p-5"
+            className="max-h-[88dvh] w-full max-w-lg overflow-y-auto rounded-2xl border border-borderWarm bg-surface p-4 shadow-[0_24px_60px_-14px_rgba(42,29,19,0.5)] dark:shadow-[0_24px_60px_-14px_rgba(0,0,0,0.75)] sm:p-5"
           >
             <div className="flex items-start justify-between gap-3">
               <div>
@@ -70,7 +70,7 @@ export function OwlPiecesLegendModal({
                   key={item.type}
                   className="flex items-center gap-3 rounded-xl border border-borderWarm bg-canvas/70 px-3 py-2"
                 >
-                  <div className="flex shrink-0 items-center gap-1 rounded-lg bg-[#EFE3CE] p-1">
+                  <div className="flex shrink-0 items-center gap-1 rounded-lg bg-[#EFE3CE] p-1 dark:bg-boardLight/85">
                     <ChessPieceIcon
                       type={item.type}
                       color="white"

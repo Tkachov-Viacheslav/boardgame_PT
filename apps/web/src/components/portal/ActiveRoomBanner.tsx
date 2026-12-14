@@ -60,7 +60,7 @@ export function ActiveRoomBanner(): JSX.Element | null {
   return (
     <div className="mb-6 flex w-full max-w-3xl flex-wrap items-center justify-between gap-3 rounded-2xl border border-olive/35 bg-felt/85 px-4 py-3 shadow-sm">
       <div className="flex min-w-0 items-center gap-3">
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-olive text-surface">
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-olive text-onAccent">
           <DoorOpen className="h-4 w-4" />
         </span>
         <div className="min-w-0">
@@ -77,7 +77,7 @@ export function ActiveRoomBanner(): JSX.Element | null {
       <div className="flex items-center gap-2">
         <Link
           href={`/room/${room.code}`}
-          className="inline-flex items-center gap-1.5 rounded-xl bg-olive px-3.5 py-2 text-xs font-semibold text-surface transition hover:bg-[#496043]"
+          className="inline-flex items-center gap-1.5 rounded-xl bg-olive px-3.5 py-2 text-xs font-semibold text-onAccent transition hover:bg-oliveHover"
         >
           Повернутися
           <ArrowRight className="h-3.5 w-3.5" />

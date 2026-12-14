@@ -46,7 +46,7 @@ function DrawPileStack({ count, canDraw, onDraw }: DrawPileStackProps): JSX.Elem
         {count > 2 && (
           <div
             aria-hidden="true"
-            className="absolute left-1.5 top-1.5 h-full w-full rounded-[11px] border border-[#FFFDF8] bg-[#FFFDF8] p-[3px] opacity-70 shadow-sm sm:rounded-[13px]"
+            className="absolute left-1.5 top-1.5 h-full w-full rounded-[11px] border border-[#FFFDF8] bg-[#FFFDF8] p-[3px] opacity-70 shadow-sm dark:border-[#DFD4BF] dark:bg-[#F5EFE2] sm:rounded-[13px]"
           >
             <OwlCardBackSvg compact className="rounded-[8px]" />
           </div>
@@ -54,23 +54,23 @@ function DrawPileStack({ count, canDraw, onDraw }: DrawPileStackProps): JSX.Elem
         {count > 1 && (
           <div
             aria-hidden="true"
-            className="absolute left-0.5 top-0.5 h-full w-full rounded-[11px] border border-[#FFFDF8] bg-[#FFFDF8] p-[3px] opacity-85 shadow-sm sm:rounded-[13px]"
+            className="absolute left-0.5 top-0.5 h-full w-full rounded-[11px] border border-[#FFFDF8] bg-[#FFFDF8] p-[3px] opacity-85 shadow-sm dark:border-[#DFD4BF] dark:bg-[#F5EFE2] sm:rounded-[13px]"
           >
             <OwlCardBackSvg compact className="rounded-[8px]" />
           </div>
         )}
         <div
           className={cn(
-            'relative h-full w-full overflow-hidden rounded-[11px] border-2 bg-[#FFFDF8] p-[3px] shadow-md transition sm:rounded-[13px]',
+            'relative h-full w-full overflow-hidden rounded-[11px] border-2 bg-[#FFFDF8] p-[3px] shadow-md transition dark:bg-[#F5EFE2] dark:shadow-[0_6px_14px_rgba(0,0,0,0.45)] sm:rounded-[13px]',
             canDraw
               ? 'border-[#DFA428] ring-2 ring-[#DFA428]/50 shadow-[0_8px_18px_rgba(196,93,62,0.28)]'
-              : 'border-[#FFFDF8]',
+              : 'border-[#FFFDF8] dark:border-[#DFD4BF]',
           )}
         >
           <OwlCardBackSvg className="rounded-[8px]" />
         </div>
 
-        <span className="absolute -bottom-2.5 left-1/2 -translate-x-1/2 rounded-full border border-[#FFFDF8]/70 bg-[#3A2C20] px-2.5 py-0.5 text-[11px] font-extrabold leading-none text-[#FFFDF8] shadow">
+        <span className="absolute -bottom-2.5 left-1/2 -translate-x-1/2 rounded-full border border-[#FFFDF8]/70 bg-[#3A2C20] px-2.5 py-0.5 text-[11px] font-extrabold leading-none text-[#FFFDF8] shadow dark:border-borderWarm dark:bg-[#201A15] dark:text-[#F5EFE2]">
           {count}
         </span>
       </div>
@@ -113,7 +113,7 @@ function PileStatusPills({
       <span
         title={directionLabel}
         aria-label={`Напрямок ходу: ${directionLabel}`}
-        className="inline-flex items-center gap-1 rounded-full border border-[#D5BF9E] bg-[#FFFDF8]/90 px-2.5 py-0.5 text-xs font-extrabold text-[#3A2C20] shadow-sm"
+        className="inline-flex items-center gap-1 rounded-full border border-borderWarm bg-surface/90 px-2.5 py-0.5 text-xs font-extrabold text-textPrimary shadow-sm"
       >
         <span aria-hidden="true" className="text-sm leading-none">
           {directionGlyph}
@@ -125,7 +125,7 @@ function PileStatusPills({
         <motion.span
           initial={{ scale: 0.85, opacity: 0 }}
           animate={{ scale: 1, opacity: 1 }}
-          className="inline-flex items-center rounded-full bg-[#C45D3E] px-2.5 py-0.5 text-xs font-extrabold text-[#FFFDF8] shadow-md ring-2 ring-[#FFFDF8]/80"
+          className="inline-flex items-center rounded-full bg-terracotta px-2.5 py-0.5 text-xs font-extrabold text-onAccent shadow-md ring-2 ring-[#FFFDF8]/80 dark:ring-borderWarm"
         >
           +{pendingDrawCount}
         </motion.span>
@@ -172,7 +172,7 @@ export function UnoCenterPile({
 
       <p
         aria-live="polite"
-        className="max-w-md truncate rounded-full border border-[#D5BF9E]/70 bg-[#FFFDF8]/80 px-3.5 py-1 text-center text-[11px] font-semibold text-[#5A4838] shadow-sm sm:text-xs"
+        className="max-w-md truncate rounded-full border border-borderWarm/80 bg-surface/85 px-3.5 py-1 text-center text-[11px] font-semibold text-textPrimary shadow-sm sm:text-xs"
       >
         {statusMessage}
       </p>

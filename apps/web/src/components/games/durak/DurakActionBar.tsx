@@ -41,15 +41,15 @@ function ActionButton({
   const toneClass =
     tone === 'olive'
       ? enabled
-        ? 'bg-[#56704F] hover:bg-[#496043]'
-        : 'bg-[#56704F] cursor-not-allowed opacity-40'
+        ? 'bg-olive hover:bg-oliveHover'
+        : 'bg-olive cursor-not-allowed opacity-40'
       : tone === 'amber'
         ? enabled
-          ? 'bg-[#B57B3E] hover:bg-[#9D6832] ring-2 ring-[#FFFDF8]/70'
+          ? 'bg-[#B57B3E] hover:bg-[#9D6832] ring-2 ring-[#FFFDF8]/70 dark:ring-borderWarm/80'
           : 'bg-[#B57B3E] cursor-not-allowed opacity-40'
         : enabled
-          ? 'bg-[#C45D3E] hover:bg-[#AE4E31]'
-          : 'bg-[#C45D3E] cursor-not-allowed opacity-40';
+          ? 'bg-terracotta hover:bg-terracottaHover'
+          : 'bg-terracotta cursor-not-allowed opacity-40';
 
   return (
     <button
@@ -57,7 +57,7 @@ function ActionButton({
       disabled={!enabled}
       onClick={onClick}
       className={cn(
-        'min-h-[44px] rounded-xl px-5 py-2.5 text-sm font-bold text-[#FFFDF8] shadow-sm transition active:scale-[0.98] sm:min-w-[144px] sm:text-base',
+        'min-h-[44px] rounded-xl px-5 py-2.5 text-sm font-bold text-onAccent shadow-sm transition active:scale-[0.98] sm:min-w-[144px] sm:text-base',
         toneClass,
         fullFlex && 'flex-1',
       )}
@@ -117,8 +117,8 @@ export function DurakActionBar({
 }: DurakActionBarProps): JSX.Element {
   if (isSpectator) {
     return (
-      <div className="mt-1.5 flex shrink-0 items-center justify-center gap-2 rounded-2xl border border-[#E2D6C1] bg-[#FFFDF8]/85 px-4 py-2.5 text-xs font-semibold text-[#7A6A58] sm:mt-2.5 sm:text-sm">
-        <Eye className="h-4 w-4 text-[#56704F]" />
+      <div className="mt-1.5 flex shrink-0 items-center justify-center gap-2 rounded-2xl border border-borderWarm bg-surface/85 px-4 py-2.5 text-xs font-semibold text-textMuted sm:mt-2.5 sm:text-sm">
+        <Eye className="h-4 w-4 text-olive" />
         <span>Режим глядача — карти гравців приховані</span>
       </div>
     );

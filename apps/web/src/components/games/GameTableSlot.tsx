@@ -61,6 +61,9 @@ const RouletteTable = loadTable(() =>
 const SmishnoTable = loadTable(() =>
   import('./smishno').then((m) => m.SmishnoTable),
 );
+const InvestigationTable = loadTable(() =>
+  import('./investigation').then((m) => m.InvestigationTable),
+);
 
 export function GameTableSlot(props: GameTableSlotProps): JSX.Element {
   switch (props.roomState.gameId) {
@@ -84,5 +87,7 @@ export function GameTableSlot(props: GameTableSlotProps): JSX.Element {
       return <RouletteTable {...props} />;
     case 'smishno':
       return <SmishnoTable {...props} />;
+    case 'investigation':
+      return <InvestigationTable {...props} />;
   }
 }

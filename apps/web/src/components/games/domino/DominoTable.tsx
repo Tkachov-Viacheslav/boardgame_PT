@@ -127,8 +127,8 @@ function DominoTableContent({
   }
 
   return (
-    <div className="flex h-full w-full flex-col overflow-hidden bg-[#EAE0CE] px-2 pb-1.5 pt-1 sm:px-5 sm:pb-3 sm:pt-2">
-      <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-[28px] border-[4px] border-[#D5BF9E] bg-gradient-to-b from-[#EFE6D5] to-[#E5DAC6] shadow-[inset_0_2px_16px_rgba(58,44,32,0.09)] sm:rounded-[44px] sm:border-[5px]">
+    <div className="flex h-full w-full flex-col overflow-hidden bg-table px-2 pb-1.5 pt-1 sm:px-5 sm:pb-3 sm:pt-2">
+      <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-[28px] border-[4px] border-borderWarm bg-gradient-to-b from-[#EFE6D5] to-[#E5DAC6] shadow-[inset_0_2px_16px_rgba(58,44,32,0.09)] dark:from-[#26201B] dark:to-[#1F1A15] dark:shadow-[inset_0_2px_16px_rgba(0,0,0,0.45)] sm:rounded-[44px] sm:border-[5px]">
         <DominoOpponentStrip
           opponents={orderDominoOpponents(view.players, roomState.me.id)}
           participantsById={participantsById}
@@ -147,7 +147,7 @@ function DominoTableContent({
         {errorUk && (
           <div
             role="alert"
-            className="pointer-events-none absolute bottom-2 left-1/2 z-30 -translate-x-1/2 rounded-full border border-[#C45D3E]/40 bg-[#FFFDF8] px-3.5 py-1 text-xs font-semibold text-[#C45D3E] shadow-md"
+            className="pointer-events-none absolute bottom-2 left-1/2 z-30 -translate-x-1/2 rounded-full border border-terracotta/40 bg-surface px-3.5 py-1 text-xs font-semibold text-terracotta shadow-md"
           >
             {errorUk}
           </div>
@@ -174,7 +174,7 @@ export function DominoTable(props: GameTableSlotProps): JSX.Element {
   const view = isDominoView(props.roomState.gameView) ? props.roomState.gameView : null;
   if (!view) {
     return (
-      <div className="flex h-full w-full items-center justify-center bg-[#EAE0CE] p-4 text-sm font-medium text-[#7A6A58]">
+      <div className="flex h-full w-full items-center justify-center bg-table p-4 text-sm font-medium text-textMuted">
         Завантаження столу «Доміно»…
       </div>
     );

@@ -62,7 +62,7 @@ export function AuthHeaderButton(): JSX.Element {
         type="button"
         onClick={() => void signInWithDiscord()}
         title="Увійти через Discord для збереження профілю і статистики"
-        className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-[#5865F2]/35 bg-[#5865F2]/10 px-3 text-sm font-semibold text-[#4752C4] transition hover:bg-[#5865F2]/18 active:scale-95"
+        className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-[#5865F2]/35 bg-[#5865F2]/10 px-3 text-sm font-semibold text-[#4752C4] transition hover:bg-[#5865F2]/18 active:scale-95 dark:border-[#7280FF]/45 dark:bg-[#5865F2]/20 dark:text-[#8E9BFF] dark:hover:bg-[#5865F2]/30"
       >
         <DiscordIcon className="h-4 w-4 shrink-0" />
         <span className="hidden sm:inline">Увійти з Discord</span>

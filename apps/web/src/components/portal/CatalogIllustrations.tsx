@@ -26,7 +26,7 @@ export function CheckersCatalogSvg(): JSX.Element {
   return (
     <svg
       viewBox="0 0 200 200"
-      className="mx-auto h-40 w-40 drop-shadow-[0_8px_16px_rgba(58,44,32,0.16)] sm:h-44 sm:w-44"
+      className="mx-auto h-40 w-40 drop-shadow-[0_8px_16px_rgba(58,44,32,0.16)] dark:drop-shadow-[0_8px_18px_rgba(0,0,0,0.45)] sm:h-44 sm:w-44"
       aria-hidden="true"
     >
       <rect x="10" y="10" width="180" height="180" rx="10" fill="#5D3F28" />
@@ -75,7 +75,7 @@ export function DurakCatalogSvg(): JSX.Element {
   return (
     <svg
       viewBox="0 0 220 200"
-      className="mx-auto h-40 w-44 drop-shadow-[0_8px_16px_rgba(58,44,32,0.13)] sm:h-44 sm:w-48"
+      className="mx-auto h-40 w-44 drop-shadow-[0_8px_16px_rgba(58,44,32,0.13)] dark:drop-shadow-[0_8px_18px_rgba(0,0,0,0.45)] sm:h-44 sm:w-48"
       aria-hidden="true"
     >
       <g transform="translate(76, 108) rotate(-19)">
@@ -117,7 +117,7 @@ export function BattleshipCatalogSvg(): JSX.Element {
   return (
     <svg
       viewBox="0 0 200 200"
-      className="mx-auto h-40 w-40 drop-shadow-[0_8px_16px_rgba(58,44,32,0.15)] sm:h-44 sm:w-44"
+      className="mx-auto h-40 w-40 drop-shadow-[0_8px_16px_rgba(58,44,32,0.15)] dark:drop-shadow-[0_8px_18px_rgba(0,0,0,0.45)] sm:h-44 sm:w-44"
       aria-hidden="true"
     >
       <rect x="10" y="10" width="180" height="180" rx="10" fill="#5D3F28" />
@@ -165,7 +165,7 @@ export function ChessCatalogSvg(): JSX.Element {
   return (
     <svg
       viewBox="0 0 200 200"
-      className="mx-auto h-40 w-40 drop-shadow-[0_8px_16px_rgba(58,44,32,0.16)] sm:h-44 sm:w-44"
+      className="mx-auto h-40 w-40 drop-shadow-[0_8px_16px_rgba(58,44,32,0.16)] dark:drop-shadow-[0_8px_18px_rgba(0,0,0,0.45)] sm:h-44 sm:w-44"
       aria-hidden="true"
     >
       <rect x="10" y="10" width="180" height="180" rx="10" fill="#5D3F28" />

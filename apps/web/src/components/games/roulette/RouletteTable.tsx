@@ -191,24 +191,24 @@ function PlayerAndHistory({ view, isSpinning }: { view: RouletteView; isSpinning
   const losses = playerHistory.reduce((total, row) => total + Math.max(-row.net, 0), 0);
   return (
     <aside className="grid gap-3 sm:grid-cols-2 lg:flex lg:flex-col">
-      <section className="rounded-2xl border border-[#D4C4A7] bg-[#FFFDF8] p-3">
-        <h2 className="text-xs font-bold uppercase tracking-wider text-[#7A6A58]">Гравці · фішки</h2>
-        <ul className="mt-2 space-y-2">{displayedPlayers.map((player) => <li key={player.id}><button type="button" aria-pressed={selectedPlayer?.id === player.id} onClick={() => setSelectedPlayerId(player.id)} className={`flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-left ${selectedPlayer?.id === player.id ? 'bg-olive/15 ring-1 ring-olive/40' : 'bg-[#F6F1E7]'} ${player.isActiveTurn ? 'ring-1 ring-olive/30' : ''}`}><span className="min-w-0 truncate text-sm font-semibold text-[#3A2C20]">{player.nickname}{player.isRemoved ? ' · вийшов' : player.hasActed ? ' · готово' : ''}</span><span className="shrink-0 text-xs font-bold text-[#56704F]">{player.chips.toLocaleString('uk-UA')} фішок</span></button></li>)}</ul>
+      <section className="rounded-2xl border border-borderWarm bg-surface p-3">
+        <h2 className="text-xs font-bold uppercase tracking-wider text-textMuted">Гравці · фішки</h2>
+        <ul className="mt-2 space-y-2">{displayedPlayers.map((player) => <li key={player.id}><button type="button" aria-pressed={selectedPlayer?.id === player.id} onClick={() => setSelectedPlayerId(player.id)} className={`flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-left transition ${selectedPlayer?.id === player.id ? 'bg-olive/15 ring-1 ring-olive/40' : 'bg-canvas hover:bg-table/70'} ${player.isActiveTurn ? 'ring-1 ring-olive/30' : ''}`}><span className="min-w-0 truncate text-sm font-semibold text-textPrimary">{player.nickname}{player.isRemoved ? ' · вийшов' : player.hasActed ? ' · готово' : ''}</span><span className="shrink-0 text-xs font-bold text-olive dark:text-[#A4C89A]">{player.chips.toLocaleString('uk-UA')} фішок</span></button></li>)}</ul>
       </section>
-      <section className="rounded-2xl border border-[#D4C4A7] bg-[#FFFDF8] p-3">
-        <h2 className="text-xs font-bold uppercase tracking-wider text-[#7A6A58]">Історія рулетки</h2>
-        <div className="mt-2 flex min-h-8 flex-wrap gap-1.5">{visibleHistory.slice().reverse().map((spin) => <span key={spin.round} title={`Раунд ${spin.round}`} className={`flex h-8 w-8 items-center justify-center rounded-md text-xs font-bold text-white ${spin.color === 'red' ? 'bg-[#B94034]' : spin.color === 'black' ? 'bg-[#25231F]' : 'bg-olive'}`}>{spin.number}</span>)}</div>
-        {visibleHistory.length === 0 && <p className="mt-2 text-xs text-[#7A6A58]">Результатів поки немає</p>}
+      <section className="rounded-2xl border border-borderWarm bg-surface p-3">
+        <h2 className="text-xs font-bold uppercase tracking-wider text-textMuted">Історія рулетки</h2>
+        <div className="mt-2 flex min-h-8 flex-wrap gap-1.5">{visibleHistory.slice().reverse().map((spin) => <span key={spin.round} title={`Раунд ${spin.round}`} className={`flex h-8 w-8 items-center justify-center rounded-md text-xs font-bold text-white ${spin.color === 'red' ? 'bg-[#B94034]' : spin.color === 'black' ? 'border border-black/15 bg-[#25231F] dark:border-white/25' : 'bg-olive'}`}>{spin.number}</span>)}</div>
+        {visibleHistory.length === 0 && <p className="mt-2 text-xs text-textMuted">Результатів поки немає</p>}
       </section>
-      <section className="rounded-2xl border border-[#D4C4A7] bg-[#FFFDF8] p-3 sm:col-span-2 lg:col-span-1">
-        <h2 className="text-xs font-bold uppercase tracking-wider text-[#7A6A58]">Історія гравця · {selectedPlayer?.nickname ?? '—'}</h2>
-        <div className="mt-2 grid grid-cols-3 gap-1.5 text-center text-[11px]">
-          <p className="rounded-lg bg-[#F6F1E7] px-1 py-2">Втратив<strong className="mt-0.5 block text-terracotta">−{losses.toLocaleString('uk-UA')}</strong></p>
-          <p className="rounded-lg bg-[#F6F1E7] px-1 py-2">У плюсі<strong className="mt-0.5 block text-olive">+{gains.toLocaleString('uk-UA')}</strong></p>
-          <p className="rounded-lg bg-[#F6F1E7] px-1 py-2">Баланс<strong className="mt-0.5 block text-[#3A2C20]">{(selectedPlayer?.chips ?? 0).toLocaleString('uk-UA')}</strong></p>
+      <section className="rounded-2xl border border-borderWarm bg-surface p-3 sm:col-span-2 lg:col-span-1">
+        <h2 className="text-xs font-bold uppercase tracking-wider text-textMuted">Історія гравця · {selectedPlayer?.nickname ?? '—'}</h2>
+        <div className="mt-2 grid grid-cols-3 gap-1.5 text-center text-[11px] text-textMuted">
+          <p className="rounded-lg bg-canvas px-1 py-2">Втратив<strong className="mt-0.5 block text-terracotta">−{losses.toLocaleString('uk-UA')}</strong></p>
+          <p className="rounded-lg bg-canvas px-1 py-2">У плюсі<strong className="mt-0.5 block text-olive dark:text-[#A4C89A]">+{gains.toLocaleString('uk-UA')}</strong></p>
+          <p className="rounded-lg bg-canvas px-1 py-2">Баланс<strong className="mt-0.5 block text-textPrimary">{(selectedPlayer?.chips ?? 0).toLocaleString('uk-UA')}</strong></p>
         </div>
-        <ul className="mt-2 max-h-40 space-y-1 overflow-y-auto text-xs text-[#3A2C20]">
-          {playerHistory.slice().reverse().map(({ spin, bet, net }) => <li key={spin.round} className="flex justify-between gap-2"><span>Раунд {spin.round}: {spin.number} · {spin.color === 'green' ? 'зелений' : spin.color === 'red' ? 'червоний' : 'чорний'}{bet ? ` · ${choiceLabel(bet.kind, bet.choice)}` : ' · без ставки'}</span><strong className={net > 0 ? 'text-olive' : net < 0 ? 'text-terracotta' : ''}>{net > 0 ? '+' : ''}{net}</strong></li>)}
+        <ul className="mt-2 max-h-40 space-y-1 overflow-y-auto text-xs text-textPrimary">
+          {playerHistory.slice().reverse().map(({ spin, bet, net }) => <li key={spin.round} className="flex justify-between gap-2"><span>Раунд {spin.round}: {spin.number} · {spin.color === 'green' ? 'зелений' : spin.color === 'red' ? 'червоний' : 'чорний'}{bet ? ` · ${choiceLabel(bet.kind, bet.choice)}` : ' · без ставки'}</span><strong className={net > 0 ? 'text-olive dark:text-[#A4C89A]' : net < 0 ? 'text-terracotta' : ''}>{net > 0 ? '+' : ''}{net}</strong></li>)}
         </ul>
       </section>
     </aside>
@@ -251,17 +251,17 @@ function StakeAction({
   const locked = disabled || !canBet || submitting;
   const shownStake = Math.min(stake, chips);
   return (
-    <div className="rounded-2xl border border-[#D4C4A7] bg-[#FFFDF8]/95 p-3 shadow-sm sm:p-4">
+    <div className="rounded-2xl border border-borderWarm bg-surface/95 p-3 shadow-sm sm:p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div><p className="text-xs font-bold uppercase tracking-wider text-[#7A6A58]">Ставка</p><p className="mt-0.5 text-sm font-bold text-[#3A2C20]">{getChoiceLabel(draft)} · {shownStake} фішок</p></div>
-        <div className="flex items-center gap-2">{availableChips.map((value) => <button key={value} type="button" disabled={locked} onClick={() => { setStake(value); playRouletteChip(); }} className={`relative flex h-10 w-10 items-center justify-center rounded-full border-[3px] text-[10px] font-black shadow-sm transition hover:-translate-y-0.5 disabled:opacity-40 sm:h-11 sm:w-11 ${stake === value ? 'ring-2 ring-[#F2CF72] ring-offset-1' : ''} ${value === 10 ? 'border-white bg-[#C23D83] text-white' : value === 25 ? 'border-white bg-[#1688A6] text-white' : value === 50 ? 'border-white bg-[#315EC6] text-white' : value === 100 ? 'border-white bg-[#7845A6] text-white' : value === 250 ? 'border-white bg-[#A93A34] text-white' : value === 500 ? 'border-white bg-[#34443B] text-white' : 'border-white bg-[#C99535] text-white'}`}>{value}</button>)}</div>
+        <div><p className="text-xs font-bold uppercase tracking-wider text-textMuted">Ставка</p><p className="mt-0.5 text-sm font-bold text-textPrimary">{getChoiceLabel(draft)} · {shownStake} фішок</p></div>
+        <div className="flex items-center gap-2">{availableChips.map((value) => <button key={value} type="button" disabled={locked} onClick={() => { setStake(value); playRouletteChip(); }} className={`relative flex h-10 w-10 items-center justify-center rounded-full border-[3px] text-[10px] font-black shadow-sm transition hover:-translate-y-0.5 disabled:opacity-40 sm:h-11 sm:w-11 ${stake === value ? 'ring-2 ring-[#F2CF72] ring-offset-1 dark:ring-offset-surface' : ''} ${value === 10 ? 'border-white bg-[#C23D83] text-white' : value === 25 ? 'border-white bg-[#1688A6] text-white' : value === 50 ? 'border-white bg-[#315EC6] text-white' : value === 100 ? 'border-white bg-[#7845A6] text-white' : value === 250 ? 'border-white bg-[#A93A34] text-white' : value === 500 ? 'border-white bg-[#34443B] text-white' : 'border-white bg-[#C99535] text-white'}`}>{value}</button>)}</div>
       </div>
       <div className="mt-3 flex flex-wrap gap-2">
-        <button type="button" disabled={locked || !draft || chips < 10} onClick={() => { if (draft) void submit({ type: 'bet', ...draft, stake: shownStake }); }} className="min-h-11 flex-1 rounded-xl bg-terracotta px-5 py-2.5 text-sm font-bold text-white shadow transition hover:bg-[#B14F32] disabled:cursor-not-allowed disabled:opacity-45">Поставити {draft ? `${shownStake} на ${getChoiceLabel(draft)}` : 'ставку'}</button>
-        <button type="button" disabled={locked} onClick={() => void submit({ type: 'skip' })} className="min-h-11 rounded-xl border border-[#D4C4A7] px-4 py-2 text-sm font-semibold text-[#3A2C20] disabled:cursor-not-allowed disabled:opacity-45">Пас</button>
+        <button type="button" disabled={locked || !draft || chips < 10} onClick={() => { if (draft) void submit({ type: 'bet', ...draft, stake: shownStake }); }} className="min-h-11 flex-1 rounded-xl bg-terracotta px-5 py-2.5 text-sm font-bold text-onAccent shadow transition hover:bg-terracottaHover disabled:cursor-not-allowed disabled:opacity-45">Поставити {draft ? `${shownStake} на ${getChoiceLabel(draft)}` : 'ставку'}</button>
+        <button type="button" disabled={locked} onClick={() => void submit({ type: 'skip' })} className="min-h-11 rounded-xl border border-borderWarm bg-canvas/60 px-4 py-2 text-sm font-semibold text-textPrimary transition hover:bg-table disabled:cursor-not-allowed disabled:opacity-45">Пас</button>
       </div>
       {error && <p role="alert" className="mt-2 text-xs font-semibold text-terracotta">{error}</p>}
-      {chips < 10 && canBet && <p className="mt-2 text-xs text-[#7A6A58]">Мінімальна ставка — 10 фішок. Можна пропустити хід.</p>}
+      {chips < 10 && canBet && <p className="mt-2 text-xs text-textMuted">Мінімальна ставка — 10 фішок. Можна пропустити хід.</p>}
     </div>
   );
 }
@@ -319,14 +319,14 @@ export function RouletteTable({ roomState, onMove }: GameTableSlotProps): JSX.El
   };
 
   return (
-    <div className="flex h-full w-full flex-col overflow-y-auto bg-[#EAE0CE] px-2 pb-14 pt-2 sm:px-5 sm:pb-4">
-      <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-3 rounded-[28px] border-[4px] border-[#D5BF9E] bg-[#DDE5D7] p-3 shadow-[inset_0_2px_16px_rgba(58,44,32,0.08)] sm:gap-4 sm:rounded-[40px] sm:border-[5px] sm:p-5">
-        <header className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-[#172018] px-4 py-2.5 text-white">
+    <div className="flex h-full w-full flex-col overflow-y-auto bg-table px-2 pb-14 pt-2 sm:px-5 sm:pb-4">
+      <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-3 rounded-[28px] border-[4px] border-borderWarm bg-felt p-3 shadow-[inset_0_2px_16px_rgba(58,44,32,0.08)] dark:shadow-[inset_0_2px_20px_rgba(0,0,0,0.32)] sm:gap-4 sm:rounded-[40px] sm:border-[5px] sm:p-5">
+        <header className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-[#172018] px-4 py-2.5 text-white dark:border dark:border-borderWarm/60">
           <p className="text-[11px] font-bold uppercase tracking-wider">Європейська рулетка · гра на умовні фішки</p>
           <span className="rounded-full bg-white/10 px-3 py-1 text-sm font-bold">Раунд {view.round} / {view.totalRounds}</span>
         </header>
         <div className="grid min-h-0 flex-1 gap-3 lg:grid-cols-[minmax(0,1fr)_230px]">
-          <main className="flex min-w-0 flex-col gap-3 rounded-2xl border border-[#D4C4A7] bg-[#1C5536] p-3 shadow-inner sm:gap-4 sm:p-4">
+          <main className="flex min-w-0 flex-col gap-3 rounded-2xl border border-borderWarm bg-[#1C5536] p-3 shadow-inner dark:border-[#3D5E46] sm:gap-4 sm:p-4">
             <div className="rounded-xl bg-[#17452F] px-3 py-2 text-center text-white">
               <div className="mb-2 flex justify-between gap-2 text-xs font-bold text-white/75 sm:hidden">
                 <span>Баланс: {(isSpinning && ownSettledBet && self ? self.chips - ownSettledBet.payout + ownSettledBet.stake : self?.chips ?? 0).toLocaleString('uk-UA')}</span>
@@ -342,7 +342,7 @@ export function RouletteTable({ roomState, onMove }: GameTableSlotProps): JSX.El
               {isSpinning ? <p className="pt-1">Кулька крутиться… Результат буде за мить.</p> : displayedSpin ? <p>Раунд {displayedSpin.round}: {displayedSpin.number} · {displayedSpin.color === 'green' ? 'зелений' : displayedSpin.color === 'red' ? 'червоний' : 'чорний'} · {displayedSpin.number === 0 ? 'без парності' : displayedSpin.number % 2 === 0 ? 'парне' : 'непарне'}{ownSettledBet ? ` · ${ownSettledBet.won ? 'виграли' : 'втратили'} ${ownSettledBet.won ? ownSettledBet.payout - ownSettledBet.stake : ownSettledBet.stake} фішок` : ' · ви пропустили раунд'}</p> : <p className="pt-1">Зробіть ставку або пропустіть хід</p>}
             </div>
             <RouletteBettingLayout draft={draft} disabled={!view.canBet || isDisabled} onSelect={selectBet} />
-            {roomState.isPaused && <p className="rounded-lg bg-[#F5EFE2] px-3 py-2 text-center text-sm font-semibold text-[#7A6A58]">Гру поставлено на паузу</p>}
+            {roomState.isPaused && <p className="rounded-lg border border-borderWarm bg-surface px-3 py-2 text-center text-sm font-semibold text-textMuted">Гру поставлено на паузу</p>}
             <StakeAction canBet={view.canBet} chips={self?.chips ?? 0} disabled={isDisabled} draft={draft} onMove={sendMove} />
           </main>
           <PlayerAndHistory view={view} isSpinning={isSpinning} />

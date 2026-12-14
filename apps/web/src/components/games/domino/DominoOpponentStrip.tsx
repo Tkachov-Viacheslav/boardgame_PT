@@ -19,17 +19,17 @@ function OpponentStats({ player }: { player: DominoPlayerView }): JSX.Element {
     <div className="mt-0.5 flex items-center gap-1">
       <span
         aria-label={`Кістяшок у гравця ${player.nickname}: ${player.tileCount}`}
-        className="rounded-full bg-[#3A2C20] px-2 py-0.5 text-[10px] font-bold leading-none text-[#FFFDF8]"
+        className="rounded-full bg-[#3A2C20] px-2 py-0.5 text-[10px] font-bold leading-none text-[#FFFDF8] dark:border dark:border-borderWarm dark:bg-table dark:text-textPrimary"
       >
         Кістяшок: {player.tileCount}
       </span>
       {player.isRemoved && (
-        <span className="rounded-full bg-[#E2D6C1] px-1.5 py-0.5 text-[9px] font-bold leading-none text-[#7A6A58]">
+        <span className="rounded-full bg-borderWarm px-1.5 py-0.5 text-[9px] font-bold leading-none text-textMuted">
           Вибув
         </span>
       )}
       {player.finalPipSum !== null && (
-        <span className="rounded-full bg-[#EFE6D5] px-1.5 py-0.5 text-[9px] font-bold leading-none text-[#7A6A58]">
+        <span className="rounded-full bg-table px-1.5 py-0.5 text-[9px] font-bold leading-none text-textMuted">
           {player.finalPipSum} оч.
         </span>
       )}
@@ -53,8 +53,8 @@ function OpponentCard({
       className={cn(
         'relative flex shrink-0 items-center gap-2 rounded-2xl border px-2.5 py-1.5 transition-all sm:px-3',
         isActive
-          ? 'border-[#C45D3E] bg-[#FFFDF8]/95 shadow-[0_0_0_2px_rgba(196,93,62,0.28)]'
-          : 'border-[#D5BF9E]/90 bg-[#FFFDF8]/80',
+          ? 'border-terracotta bg-surface/95 shadow-[0_0_0_2px_rgba(196,93,62,0.28)]'
+          : 'border-borderWarm/90 bg-surface/80',
         player.isRemoved && 'opacity-60',
       )}
     >
@@ -65,7 +65,7 @@ function OpponentCard({
         size={compact ? 'sm' : 'md'}
       />
       <div className="flex min-w-0 flex-col">
-        <span className="max-w-[78px] truncate text-xs font-semibold text-[#3A2C20] sm:max-w-[108px]">
+        <span className="max-w-[78px] truncate text-xs font-semibold text-textPrimary sm:max-w-[108px]">
           {player.nickname}
         </span>
         <OpponentStats player={player} />

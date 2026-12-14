@@ -150,7 +150,7 @@ function DurakHandCardButton({
         marginLeft: index > 0 && overlapPx > 0 ? `-${overlapPx}px` : undefined,
       }}
       className={cn(
-        'relative shrink-0 rounded-[11px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C45D3E]',
+        'relative shrink-0 rounded-[11px] focus:outline-none focus-visible:ring-2 focus-visible:ring-terracotta',
         needsScroll ? 'touch-pan-x' : 'touch-none',
         isPlayable ? 'cursor-grab active:cursor-grabbing' : 'cursor-default',
       )}
@@ -253,7 +253,7 @@ export function PlayerHandFan({
 
   if (cards.length === 0) {
     return (
-      <div className="flex h-[78px] items-center justify-center text-xs font-medium text-[#7A6A58] sm:h-[104px] sm:text-sm">
+      <div className="flex h-[78px] items-center justify-center text-xs font-medium text-textMuted sm:h-[104px] sm:text-sm">
         У вас немає карт на руках
       </div>
     );

@@ -118,9 +118,10 @@ export function UnoCard({
   return (
     <div
       className={cn(
-        'relative select-none border border-[#E2D6C1] bg-[#FFFDF8] shadow-[0_3px_10px_rgba(58,44,32,0.2)] transition-all',
+        'relative select-none border border-[#E2D6C1] bg-[#FFFDF8] shadow-[0_3px_10px_rgba(58,44,32,0.2)] transition-all dark:border-[#CBBBA0] dark:bg-[#F5EFE2] dark:shadow-[0_6px_16px_rgba(0,0,0,0.5)]',
         SIZE_CLASSES[size],
-        isPlayable && 'ring-2 ring-[#FFFDF8]/90 shadow-[0_6px_14px_rgba(58,44,32,0.28)]',
+        isPlayable &&
+          'ring-2 ring-[#FFFDF8]/90 shadow-[0_6px_14px_rgba(58,44,32,0.28)] dark:ring-[#F5EFE2]/80 dark:shadow-[0_8px_18px_rgba(0,0,0,0.55)]',
         isHighlighted && 'ring-2 ring-[#DFA428] shadow-[0_0_0_3px_rgba(223,164,40,0.4)]',
         isJumpIn && 'ring-2 ring-[#DFA428] shadow-[0_0_16px_rgba(223,164,40,0.7)]',
         isDimmed && 'opacity-55 saturate-[0.75]',

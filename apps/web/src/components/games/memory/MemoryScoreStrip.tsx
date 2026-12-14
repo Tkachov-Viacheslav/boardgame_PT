@@ -34,8 +34,8 @@ function PlayerScoreCard({
       className={cn(
         'relative flex shrink-0 items-center gap-1.5 rounded-2xl border px-2 py-1 transition-all sm:gap-2 sm:px-3 sm:py-1.5',
         isActive
-          ? 'border-[#C45D3E] bg-[#FFFDF8] ring-2 ring-[#C45D3E]/30 shadow-sm'
-          : 'border-[#E2D6C1]/90 bg-[#FFFDF8]/80',
+          ? 'border-terracotta bg-surface ring-2 ring-terracotta/30 shadow-sm'
+          : 'border-borderWarm/90 bg-surface/80',
         player.isRemoved && 'opacity-60',
       )}
     >
@@ -47,23 +47,25 @@ function PlayerScoreCard({
       />
       <div className="flex min-w-0 flex-col">
         <div className="flex items-center gap-1">
-          <span className="max-w-[72px] truncate text-[11px] font-semibold text-[#3A2C20] sm:max-w-[104px] sm:text-xs">
+          <span className="max-w-[72px] truncate text-[11px] font-semibold text-textPrimary sm:max-w-[104px] sm:text-xs">
             {player.nickname}
           </span>
-          {isSelf && <span className="text-[10px] font-medium text-[#7A6A58]">(Ви)</span>}
+          {isSelf && <span className="text-[10px] font-medium text-textMuted">(Ви)</span>}
         </div>
         <div className="mt-0.5 flex items-center gap-1">
           <span
             aria-label={`Знайдено пар: ${player.score}`}
             className={cn(
               'inline-flex items-center rounded-full px-1.5 py-0.5 text-[10px] font-bold leading-none',
-              isActive ? 'bg-[#C45D3E] text-[#FFFDF8]' : 'bg-[#56704F]/15 text-[#3A4D35]',
+              isActive
+                ? 'bg-terracotta text-onAccent'
+                : 'bg-olive/15 text-[#3A4D35] dark:bg-olive/25 dark:text-[#B9D8AF]',
             )}
           >
             Пари: {player.score}
           </span>
           {player.isRemoved && (
-            <span className="rounded-full bg-[#E2D6C1] px-1.5 py-0.5 text-[9px] font-bold leading-none text-[#7A6A58]">
+            <span className="rounded-full bg-borderWarm px-1.5 py-0.5 text-[9px] font-bold leading-none text-textMuted">
               Вибув
             </span>
           )}

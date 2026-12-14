@@ -42,7 +42,7 @@ function UnoModeBadges({ view }: { view: UnoView }): JSX.Element | null {
       {badges.map((label) => (
         <span
           key={label}
-          className="rounded-full border border-[#D8B894] bg-[#FFFDF8]/90 px-2 py-0.5 text-[10px] font-bold tracking-wide text-[#8F5A2B] shadow-sm sm:text-[11px]"
+          className="rounded-full border border-[#D8B894] bg-surface/90 px-2 py-0.5 text-[10px] font-bold tracking-wide text-[#8F5A2B] shadow-sm dark:border-[#8F5A2B]/60 dark:text-[#E5B887] sm:text-[11px]"
         >
           {label}
         </span>
@@ -86,7 +86,7 @@ export function UnoTable({
 
   if (!view) {
     return (
-      <div className="flex h-full w-full items-center justify-center bg-[#EAE0CE] p-4 text-sm font-medium text-[#7A6A58]">
+      <div className="flex h-full w-full items-center justify-center bg-table p-4 text-sm font-medium text-textMuted">
         Завантаження карткового столу «UNO»…
       </div>
     );
@@ -178,8 +178,8 @@ export function UnoTable({
   }
 
   return (
-    <div className="flex h-full w-full flex-col overflow-x-clip bg-[#EAE0CE] px-2 pb-1.5 pt-1 sm:px-5 sm:pb-3 sm:pt-2">
-      <div className="relative z-10 flex min-h-0 flex-1 flex-col overflow-hidden rounded-[28px] border-[4px] border-[#D5BF9E] bg-[#DDE5D7] shadow-[inset_0_2px_16px_rgba(58,44,32,0.08)] sm:rounded-[48px] sm:border-[5px]">
+    <div className="flex h-full w-full flex-col overflow-x-clip bg-table px-2 pb-1.5 pt-1 sm:px-5 sm:pb-3 sm:pt-2">
+      <div className="relative z-10 flex min-h-0 flex-1 flex-col overflow-hidden rounded-[28px] border-[4px] border-borderWarm bg-felt shadow-[inset_0_2px_16px_rgba(58,44,32,0.08)] dark:shadow-[inset_0_2px_20px_rgba(0,0,0,0.32)] sm:rounded-[48px] sm:border-[5px]">
         <UnoModeBadges view={view} />
         <UnoOpponentStrip
           opponents={opponents}
@@ -202,11 +202,11 @@ export function UnoTable({
         {!isSpectator && (
           <div
             aria-label={`Карт у вас на руках: ${view.myHand.length}`}
-            className="pointer-events-none absolute bottom-2 right-2.5 z-20 inline-flex items-center gap-1.5 rounded-full border border-[#D5BF9E] bg-[#FFFDF8]/90 px-2.5 py-1 text-[11px] font-semibold text-[#5E4D3B] shadow-sm sm:bottom-3 sm:right-5"
+            className="pointer-events-none absolute bottom-2 right-2.5 z-20 inline-flex items-center gap-1.5 rounded-full border border-borderWarm bg-surface/90 px-2.5 py-1 text-[11px] font-semibold text-textMuted shadow-sm sm:bottom-3 sm:right-5"
           >
             <span>Карт:</span>
-            <span className="inline-flex items-center gap-1 rounded-full bg-[#3A2C20] px-1.5 py-0.5 text-[10px] font-bold leading-none text-[#FFFDF8]">
-              <span aria-hidden="true" className="inline-block h-2 w-1.5 rounded-[1px] bg-[#FFFDF8]/90" />
+            <span className="inline-flex items-center gap-1 rounded-full bg-[#3A2C20] px-1.5 py-0.5 text-[10px] font-bold leading-none text-[#FFFDF8] dark:border dark:border-borderWarm dark:bg-[#201A15] dark:text-[#F5EFE2]">
+              <span aria-hidden="true" className="inline-block h-2 w-1.5 rounded-[1px] bg-[#FFFDF8]/90 dark:bg-[#F5EFE2]/90" />
               {view.myHand.length}
             </span>
           </div>
@@ -214,7 +214,7 @@ export function UnoTable({
         {errorUk && (
           <div
             role="alert"
-            className="pointer-events-none absolute bottom-2 left-1/2 z-30 -translate-x-1/2 rounded-full border border-[#C45D3E]/40 bg-[#FFFDF8] px-3.5 py-1 text-xs font-semibold text-[#C45D3E] shadow-md"
+            className="pointer-events-none absolute bottom-2 left-1/2 z-30 -translate-x-1/2 rounded-full border border-terracotta/40 bg-surface px-3.5 py-1 text-xs font-semibold text-terracotta shadow-md"
           >
             {errorUk}
           </div>

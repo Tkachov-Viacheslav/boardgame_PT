@@ -244,7 +244,7 @@ export function ChessTable({
         />
         <div className="flex min-h-6 flex-wrap items-center justify-center gap-1.5">
           {showCheckBadge && (
-            <span className="inline-flex items-center rounded-full border border-[#C83E2B]/40 bg-[#C83E2B]/12 px-3 py-0.5 text-xs font-bold text-[#B33120]">
+            <span className="inline-flex items-center rounded-full border border-[#C83E2B]/40 bg-[#C83E2B]/12 px-3 py-0.5 text-xs font-bold text-[#B33120] dark:border-terracotta/50 dark:bg-terracotta/20 dark:text-[#F59B82]">
               Шах!
             </span>
           )}

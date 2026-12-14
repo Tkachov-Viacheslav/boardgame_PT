@@ -21,6 +21,7 @@ export const GAME_ICON_SRC: Record<GameId, string> = {
   backgammon: '/games/backgammon.webp',
   roulette: '/games/roulette.webp',
   smishno: '/games/smishno.png',
+  investigation: '/games/investigation.jpg',
 };
 
 export const CATALOG_GAMES: Record<GameId, CatalogGameItem> = {
@@ -163,6 +164,20 @@ export const CATALOG_GAMES: Record<GameId, CatalogGameItem> = {
       'Режим «Бонус Плюс: Гадання» на 3 білих картках навіть від 1 гравця',
     ],
   },
+  investigation: {
+    id: 'investigation',
+    titleUk: 'Кримінальне розслідування',
+    playersPillUk: '2–15 гравців',
+    minPlayers: 2,
+    maxPlayers: 15,
+    summaryUk:
+      'Детективні загадки для компанії: ставте питання ведучому, збирайте +0.5 бала за кожне «Так» та розкрийте справу першим.',
+    rulesHighlightsUk: [
+      'Ведучий бачить умову й розгадку, а детективи — лише умову справи',
+      'За кожну догадку з відповіддю «Так» гравець отримує +0.5 бала, за розкриту справу — +1 бал',
+      'Той, хто розгадав справу, стає наступним ведучим (якщо ніхто — по колу)',
+    ],
+  },
 };
 
 function compareCatalogGames(a: CatalogGameItem, b: CatalogGameItem): number {
@@ -263,6 +278,17 @@ export function getRoomModeBadgesUk(gameId: GameId, gameConfig: unknown): string
       } else if (cfg.endMode === 'black_limit' && typeof cfg.blackCardLimit === 'number') {
         badges.push(`${cfg.blackCardLimit} чорних`);
       }
+    }
+  } else if (gameId === 'investigation') {
+    const cfg =
+      gameConfig !== null && typeof gameConfig === 'object'
+        ? (gameConfig as Record<string, unknown>)
+        : {};
+    const targetScore = typeof cfg.targetScore === 'number' ? cfg.targetScore : 30;
+    badges.push(targetScore > 0 ? `До ${targetScore} б.` : 'Вільна гра');
+    const caseTimerSec = typeof cfg.caseTimerSec === 'number' ? cfg.caseTimerSec : 0;
+    if (caseTimerSec > 0) {
+      badges.push(`${Math.round(caseTimerSec / 60)} хв/справа`);
     }
   }
   return badges;

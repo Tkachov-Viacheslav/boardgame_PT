@@ -44,7 +44,7 @@ export function UnoColorPickerModal({
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           onClick={onClose}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#3A2C20]/45 p-4 backdrop-blur-[2px]"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#3A2C20]/45 p-4 backdrop-blur-[2px] dark:bg-black/65"
         >
           <motion.div
             initial={{ opacity: 0, scale: 0.92, y: 10 }}
@@ -52,14 +52,14 @@ export function UnoColorPickerModal({
             exit={{ opacity: 0, scale: 0.94, y: 8 }}
             transition={{ type: 'spring', stiffness: 420, damping: 30 }}
             onClick={(event) => event.stopPropagation()}
-            className="w-full max-w-xs rounded-[24px] border-2 border-[#D5BF9E] bg-[#FFFDF8] p-5 shadow-xl"
+            className="w-full max-w-xs rounded-[24px] border-2 border-borderWarm bg-surface p-5 shadow-xl"
           >
             <div className="mb-4 flex items-center justify-between gap-2">
               <div>
-                <h2 className="font-serif text-lg font-bold text-[#3A2C20]">
+                <h2 className="font-serif text-lg font-bold text-textPrimary">
                   Оберіть колір
                 </h2>
-                <p className="text-xs text-[#7A6A58]">
+                <p className="text-xs text-textMuted">
                   {isWildFour ? 'Дика карта +4' : 'Зміна активного кольору'}
                 </p>
               </div>
@@ -67,7 +67,7 @@ export function UnoColorPickerModal({
                 type="button"
                 onClick={onClose}
                 aria-label="Скасувати вибір кольору"
-                className="flex h-8 w-8 items-center justify-center rounded-full border border-[#E2D6C1] bg-[#F6F1E7] text-[#7A6A58] transition hover:text-[#3A2C20]"
+                className="flex h-8 w-8 items-center justify-center rounded-full border border-borderWarm bg-canvas text-textMuted transition hover:text-textPrimary"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -82,7 +82,7 @@ export function UnoColorPickerModal({
                     type="button"
                     onClick={() => onSelectColor(color)}
                     className={cn(
-                      'flex min-h-[56px] items-center justify-center gap-2 rounded-2xl border-2 border-[#FFFDF8]/70 px-3 py-3 text-sm font-bold text-[#FFFDF8] shadow-sm transition active:scale-[0.97]',
+                      'flex min-h-[56px] items-center justify-center gap-2 rounded-2xl border-2 border-[#FFFDF8]/70 px-3 py-3 text-sm font-bold text-onAccent shadow-sm transition active:scale-[0.97] dark:border-white/25',
                       meta.buttonBg,
                       meta.buttonHover,
                     )}

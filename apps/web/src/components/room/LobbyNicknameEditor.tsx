@@ -108,7 +108,7 @@ export function LobbyNicknameEditor({
         disabled={isSaving || draft.trim().length === 0}
         aria-label="Зберегти нікнейм"
         title="Зберегти"
-        className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-olive text-surface transition hover:bg-[#496043] disabled:opacity-45"
+        className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-olive text-onAccent transition hover:bg-oliveHover disabled:opacity-45"
       >
         <Check className="h-3.5 w-3.5" />
       </button>

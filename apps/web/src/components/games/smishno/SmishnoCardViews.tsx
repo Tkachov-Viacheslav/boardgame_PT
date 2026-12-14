@@ -28,7 +28,7 @@ export function DieFace({
     <div
       aria-label={`Кубик ${value}`}
       className={cn(
-        'grid grid-cols-3 grid-rows-3 place-items-center rounded-xl border-2 border-[#3A2C20]/25 bg-[#FFFDF8] shadow-[0_4px_10px_rgba(58,44,32,0.16)]',
+        'grid grid-cols-3 grid-rows-3 place-items-center rounded-xl border-2 border-[#3A2C20]/25 bg-[#FFFDF8] shadow-[0_4px_10px_rgba(58,44,32,0.16)] dark:border-[#CBBBA0] dark:bg-[#F5EFE2] dark:shadow-[0_6px_14px_rgba(0,0,0,0.45)]',
         size === 'sm' ? 'h-8 w-8 p-1.5' : 'h-12 w-12 p-2',
         rolling && 'animate-dice-tumble',
       )}
@@ -42,7 +42,7 @@ export function DieFace({
             pips.includes(idx)
               ? value === 6
                 ? 'bg-terracotta'
-                : 'bg-textPrimary'
+                : 'bg-[#3A2C20]'
               : 'opacity-0',
           )}
         />
@@ -83,7 +83,7 @@ export function BlackCardView({
   return (
     <div
       className={cn(
-        'relative flex flex-col justify-between overflow-hidden rounded-3xl border border-[#4A3B2F] bg-[#1F1A17] text-[#FFFDF8] shadow-[0_18px_38px_-14px_rgba(24,18,14,0.62)]',
+        'relative flex flex-col justify-between overflow-hidden rounded-3xl border border-[#4A3B2F] bg-[#1F1A17] text-[#FFFDF8] shadow-[0_18px_38px_-14px_rgba(24,18,14,0.62)] dark:border-[#635243] dark:shadow-[0_18px_38px_-12px_rgba(0,0,0,0.75)]',
         compact ? 'min-h-[130px] p-4 sm:p-5' : 'min-h-[148px] p-4 sm:min-h-[205px] sm:p-6',
       )}
     >
@@ -159,13 +159,13 @@ export function WhiteCardView({
         disabled={!isInteractive}
         onClick={onClick}
         className={cn(
-          'group relative flex min-h-[132px] w-full flex-col items-center justify-center rounded-2xl border-2 border-[#D7C6AC] bg-[#EFE3CE] p-4 text-center shadow-sm transition',
+          'group relative flex min-h-[132px] w-full flex-col items-center justify-center rounded-2xl border-2 border-[#D7C6AC] bg-[#EFE3CE] p-4 text-center shadow-sm transition dark:border-borderWarm dark:bg-table',
           isInteractive
             ? 'cursor-pointer border-terracotta/60 hover:-translate-y-1 hover:border-terracotta hover:shadow-md'
             : 'cursor-default opacity-90',
         )}
       >
-        <div className="flex h-11 w-11 items-center justify-center rounded-2xl border border-[#C9B393] bg-[#FFFDF8] shadow-inner">
+        <div className="flex h-11 w-11 items-center justify-center rounded-2xl border border-[#C9B393] bg-[#FFFDF8] shadow-inner dark:border-borderWarm dark:bg-surface">
           <Heart className="h-5 w-5 fill-terracotta/85 text-terracotta" />
         </div>
         <span className="mt-2.5 text-xs font-bold uppercase tracking-wider text-textPrimary">
@@ -181,14 +181,14 @@ export function WhiteCardView({
       disabled={!isInteractive}
       onClick={onClick}
       className={cn(
-        'relative flex min-h-[132px] w-full flex-col justify-between rounded-2xl border-2 bg-surface p-3.5 text-left transition',
+        'relative flex min-h-[132px] w-full flex-col justify-between rounded-2xl border-2 bg-[#FFFDF8] p-3.5 text-left transition dark:bg-[#F5EFE2]',
         isWinner
-          ? 'border-olive bg-[#F5F9F2] shadow-[0_10px_24px_-8px_rgba(86,112,79,0.45)]'
+          ? 'border-olive bg-[#F5F9F2] shadow-[0_10px_24px_-8px_rgba(86,112,79,0.45)] dark:bg-[#E7F0E2] dark:shadow-[0_10px_24px_-8px_rgba(0,0,0,0.55)]'
           : selected
-            ? 'border-terracotta bg-[#FFF7F3] shadow-[0_10px_22px_-8px_rgba(196,93,62,0.4)] -translate-y-0.5'
+            ? 'border-terracotta bg-[#FFF7F3] shadow-[0_10px_22px_-8px_rgba(196,93,62,0.4)] -translate-y-0.5 dark:bg-[#F7E9E2] dark:shadow-[0_10px_22px_-8px_rgba(0,0,0,0.55)]'
             : focused
               ? 'border-terracotta/70 shadow-md animate-spotlight-next'
-              : 'border-borderWarm shadow-sm',
+              : 'border-[#E2D6C1] shadow-sm dark:border-[#CBBBA0] dark:shadow-[0_6px_16px_rgba(0,0,0,0.38)]',
         isInteractive && !selected && 'cursor-pointer hover:-translate-y-0.5 hover:border-terracotta/70 hover:shadow-md',
         !isInteractive && 'cursor-default',
         dimmed && 'opacity-45',
@@ -197,34 +197,34 @@ export function WhiteCardView({
       <div className="flex items-start justify-between gap-2">
         <div className="flex flex-wrap items-center gap-1">
           {isWinner && (
-            <span className="inline-flex items-center gap-1 rounded-md bg-olive px-1.5 py-0.5 text-[10px] font-bold text-surface">
+            <span className="inline-flex items-center gap-1 rounded-md bg-olive px-1.5 py-0.5 text-[10px] font-bold text-onAccent">
               <Crown className="h-3 w-3" />
               Переможець
             </span>
           )}
           {isMine && (
-            <span className="rounded-md border border-borderWarm bg-canvas px-1.5 py-0.5 text-[10px] font-bold text-textMuted">
+            <span className="rounded-md border border-[#E2D6C1] bg-[#F6F1E7] px-1.5 py-0.5 text-[10px] font-bold text-[#6E5E4E]">
               Ваша
             </span>
           )}
         </div>
         {selected && (
-          <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-terracotta text-surface">
+          <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-terracotta text-onAccent">
             <Check className="h-3 w-3" />
           </span>
         )}
       </div>
 
-      <p className="my-2 text-sm font-semibold leading-snug text-textPrimary">
+      <p className="my-2 text-sm font-semibold leading-snug text-[#3A2C20]">
         {card.text}
       </p>
 
       <div className="flex items-center justify-between gap-2 text-[11px]">
-        <span className="truncate font-medium text-textMuted">
+        <span className="truncate font-medium text-[#6E5E4E]">
           {authorNickname ?? (actionHintUk ?? 'Біла картка')}
         </span>
         {typeof voteCount === 'number' && (
-          <span className="shrink-0 rounded-md bg-table px-1.5 py-0.5 font-bold text-textPrimary">
+          <span className="shrink-0 rounded-md bg-[#EAE0CE] px-1.5 py-0.5 font-bold text-[#3A2C20]">
             {voteCount} гол.
           </span>
         )}

@@ -33,7 +33,7 @@ function PlayerFleetCard({
   return (
     <div
       className={cn(
-        'relative flex min-w-0 flex-1 items-center gap-2 rounded-2xl border bg-surface/95 px-2.5 py-1.5 shadow-[0_6px_16px_-10px_rgba(58,44,32,0.24)] transition-all sm:gap-2.5 sm:px-3.5',
+        'relative flex min-w-0 flex-1 items-center gap-2 rounded-2xl border bg-surface/95 px-2.5 py-1.5 shadow-[0_6px_16px_-10px_rgba(58,44,32,0.24)] transition-all dark:shadow-[0_6px_16px_-10px_rgba(0,0,0,0.6)] sm:gap-2.5 sm:px-3.5',
         isActiveTurn
           ? 'border-terracotta ring-2 ring-terracotta/25'
           : 'border-borderWarm',

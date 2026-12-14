@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   DURAK_DECK_SIZES,
+  INVESTIGATION_CASE_TIMER_OPTIONS,
+  INVESTIGATION_TARGET_SCORE_OPTIONS,
   SMISHNO_BLACK_LIMIT_OPTIONS,
   SMISHNO_TARGET_SCORE_OPTIONS,
   TURN_TIMER_OPTIONS,
@@ -62,8 +64,8 @@ function OptionChip({
 }): JSX.Element {
   const activeStyle =
     tone === 'olive'
-      ? 'border-olive bg-olive text-surface shadow-sm'
-      : 'border-terracotta bg-terracotta text-surface shadow-sm';
+      ? 'border-olive bg-olive text-onAccent shadow-sm'
+      : 'border-terracotta bg-terracotta text-onAccent shadow-sm';
   return (
     <button
       type="button"
@@ -116,7 +118,7 @@ function RouletteRoundsControl({
             Раунди (2–50)
             <input type="number" min={2} max={50} step={1} value={customValue} onChange={(event) => setCustomValue(event.currentTarget.value)} className="mt-1 h-9 w-28 rounded-lg border border-borderWarm bg-surface px-2 text-sm text-textPrimary" />
           </label>
-          <button type="button" onClick={applyCustomRounds} className="h-9 rounded-lg bg-terracotta px-3 text-xs font-semibold text-surface">Застосувати</button>
+          <button type="button" onClick={applyCustomRounds} className="h-9 rounded-lg bg-terracotta px-3 text-xs font-semibold text-onAccent">Застосувати</button>
         </div>
       )}
       {error && <p role="alert" className="mt-1 text-xs font-medium text-terracotta">{error}</p>}
@@ -221,6 +223,41 @@ function GameModeChips({
 
   if (gameId === 'smishno') {
     return <SmishnoLobbyChips cfg={cfg} onPatchConfig={onPatchConfig} />;
+  }
+
+  if (gameId === 'investigation') {
+    const targetScore = typeof cfg.targetScore === 'number' ? cfg.targetScore : 30;
+    const caseTimerSec = typeof cfg.caseTimerSec === 'number' ? cfg.caseTimerSec : 0;
+    return (
+      <div className="space-y-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-xs font-semibold text-textMuted">Ціль:</span>
+          {INVESTIGATION_TARGET_SCORE_OPTIONS.map((score) => (
+            <OptionChip
+              key={score}
+              active={targetScore === score}
+              tone="terracotta"
+              label={score === 0 ? 'Вільна гра' : `До ${score} б.`}
+              onClick={() => onPatchConfig({ targetScore: score })}
+            />
+          ))}
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="inline-flex items-center gap-1 text-xs font-semibold text-textMuted">
+            <Clock className="h-3.5 w-3.5" />
+            На справу:
+          </span>
+          {INVESTIGATION_CASE_TIMER_OPTIONS.map((sec) => (
+            <OptionChip
+              key={sec}
+              active={caseTimerSec === sec}
+              label={sec === 0 ? 'Без таймера' : `${sec / 60} хв`}
+              onClick={() => onPatchConfig({ caseTimerSec: sec })}
+            />
+          ))}
+        </div>
+      </div>
+    );
   }
 
   if (gameId === 'durak') {
@@ -338,7 +375,7 @@ function LobbyGameSelector({
                 className={cn(
                   'inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-semibold transition',
                   active
-                    ? 'border-terracotta bg-terracotta text-surface shadow-sm'
+                    ? 'border-terracotta bg-terracotta text-onAccent shadow-sm'
                     : 'border-borderWarm bg-surface text-textPrimary hover:bg-table/70',
                 )}
               >
@@ -434,26 +471,34 @@ export function LobbySettingsPanel({
 
       <LobbyGameSelector
         gameId={effectiveGameId}
-        onSelectGame={(nextGameId) => applySettings({ gameId: nextGameId })}
+        onSelectGame={(nextGameId) =>
+          applySettings(
+            nextGameId === 'investigation'
+              ? { gameId: nextGameId, turnTimerSec: 0 }
+              : { gameId: nextGameId },
+          )
+        }
       />
 
       {modeChips}
 
-      <div className="flex flex-wrap items-center gap-2 pt-0.5">
-        <span className="inline-flex items-center gap-1 text-xs font-semibold text-textMuted">
-          <Clock className="h-3.5 w-3.5" />
-          Таймер:
-        </span>
-        {TURN_TIMER_OPTIONS.map((option) => (
-          <OptionChip
-            key={option}
-            active={effectiveTurnTimerSec === option}
-            tone="terracotta"
-            label={formatTurnTimerLabel(option)}
-            onClick={() => applySettings({ turnTimerSec: option })}
-          />
-        ))}
-      </div>
+      {effectiveGameId !== 'investigation' && (
+        <div className="flex flex-wrap items-center gap-2 pt-0.5">
+          <span className="inline-flex items-center gap-1 text-xs font-semibold text-textMuted">
+            <Clock className="h-3.5 w-3.5" />
+            Таймер:
+          </span>
+          {TURN_TIMER_OPTIONS.map((option) => (
+            <OptionChip
+              key={option}
+              active={effectiveTurnTimerSec === option}
+              tone="terracotta"
+              label={formatTurnTimerLabel(option)}
+              onClick={() => applySettings({ turnTimerSec: option })}
+            />
+          ))}
+        </div>
+      )}
 
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-borderWarm/70 pt-2.5">
         <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-textMuted">

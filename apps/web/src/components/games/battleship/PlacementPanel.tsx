@@ -127,7 +127,7 @@ function PlacementActions({
         type="button"
         disabled={isBusy || !canReady}
         onClick={onConfirmReady}
-        className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-olive px-4 py-2 text-sm font-semibold text-[#FFFDF8] shadow-sm transition hover:bg-[#496043] disabled:cursor-not-allowed disabled:opacity-50"
+        className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-olive px-4 py-2 text-sm font-semibold text-onAccent shadow-sm transition hover:bg-oliveHover disabled:cursor-not-allowed disabled:opacity-50"
       >
         <Check className="h-4 w-4" />
         <span>Готово до бою</span>
@@ -182,7 +182,7 @@ export function PlacementPanel({
         />
       </div>
 
-      <div className="flex w-full max-w-[350px] shrink-0 flex-col gap-2 rounded-2xl border border-borderWarm bg-surface/95 p-2.5 shadow-[0_8px_20px_-12px_rgba(58,44,32,0.22)] sm:p-3.5">
+      <div className="flex w-full max-w-[350px] shrink-0 flex-col gap-2 rounded-2xl border border-borderWarm bg-surface/95 p-2.5 shadow-[0_8px_20px_-12px_rgba(58,44,32,0.22)] dark:shadow-[0_8px_20px_-12px_rgba(0,0,0,0.6)] sm:p-3.5">
         <p className="text-center text-[11px] font-medium text-textMuted md:text-left">
           Торкніться клітинки, щоб поставити корабель, або корабля — щоб зняти його.
         </p>
