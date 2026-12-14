@@ -45,6 +45,10 @@ function pickRandomItems<T>(
   return pool.slice(0, limit);
 }
 
+function isPlainRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+
 export class RoomSession {
   public readonly code: string;
   public gameId: GameId;
@@ -498,7 +502,11 @@ export class RoomSession {
 
     let validatedConfig: unknown;
     if (payload.gameConfig !== undefined) {
-      const parsed = this.plugin.configSchema.safeParse(payload.gameConfig);
+      const mergedConfig =
+        isPlainRecord(this.gameConfig) && isPlainRecord(payload.gameConfig)
+          ? { ...this.gameConfig, ...payload.gameConfig }
+          : payload.gameConfig;
+      const parsed = this.plugin.configSchema.safeParse(mergedConfig);
       if (!parsed.success) {
         const msg = parsed.error.issues[0]?.message ?? 'Некоректні налаштування гри';
         return errorResult('INVALID_GAME_CONFIG', msg);
