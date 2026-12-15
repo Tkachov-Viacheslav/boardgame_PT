@@ -12,7 +12,7 @@ import {
   formatTurnTimerLabel,
   getRoomModeBadgesUk,
 } from '@/lib/gameCatalog';
-import { resolveActiveServerUrl } from '@/lib/socketClient';
+import { resolveActiveServerUrl } from '@/lib/serverUrl';
 
 function PublicRoomCard({ room }: { room: PublicRoomSummary }): JSX.Element {
   const game = CATALOG_GAMES[room.gameId];

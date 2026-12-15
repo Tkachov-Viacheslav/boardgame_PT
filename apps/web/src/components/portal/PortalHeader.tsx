@@ -8,6 +8,7 @@ import { AuthHeaderButton } from '@/components/auth/AuthHeaderButton';
 import { ImageQualityControl } from '@/components/shared/ImageQualityControl';
 import { ThemeControl } from '@/components/shared/ThemeControl';
 import { AdaptiveImage } from '@/components/ui/AdaptiveImage';
+import { resolveCodeRoute } from '@/lib/serverUrl';
 
 function HeaderQualityPopover(): JSX.Element {
   const [isOpen, setIsOpen] = useState<boolean>(false);
@@ -63,15 +64,16 @@ export function PortalHeader(): JSX.Element {
   const [rawCode, setRawCode] = useState<string>('');
   const [codeError, setCodeError] = useState<string | null>(null);
 
-  const handleJoinSubmit = (event: FormEvent<HTMLFormElement>): void => {
+  const handleJoinSubmit = async (event: FormEvent<HTMLFormElement>): Promise<void> => {
     event.preventDefault();
     const parsed = RoomCodeSchema.safeParse(rawCode);
     if (!parsed.success) {
-      setCodeError('Введіть 6-значний код кімнати');
+      setCodeError('Введіть 6-значний код кімнати або турніру');
       return;
     }
     setCodeError(null);
-    router.push(`/room/${parsed.data}`);
+    const dest = await resolveCodeRoute(parsed.data);
+    router.push(dest === 'tournament' ? `/tournament/${parsed.data}` : `/room/${parsed.data}`);
   };
 
   return (

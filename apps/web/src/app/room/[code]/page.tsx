@@ -1,7 +1,7 @@
 'use client';
 
 import dynamic from 'next/dynamic';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { AlertCircle, Loader2, LogIn, UserX } from 'lucide-react';
@@ -109,6 +109,16 @@ export default function RoomPage(): JSX.Element {
 
   const room = useRoomSocket(rawCode);
   const { isMuted, toggleMute } = useSoundSettings();
+  const prevRoomStatusRef = useRef<string | null>(null);
+  const currentRoomStatus = room.roomState?.status ?? null;
+  const justFinishedFromPlaying =
+    currentRoomStatus === 'finished' && prevRoomStatusRef.current === 'playing';
+
+  useEffect(() => {
+    if (currentRoomStatus) {
+      prevRoomStatusRef.current = currentRoomStatus;
+    }
+  }, [currentRoomStatus]);
 
   const handleLeaveRoom = (): void => {
     void room.leaveRoom().finally(() => {
@@ -189,41 +199,48 @@ export default function RoomPage(): JSX.Element {
             onSendReaction={(emoji) => void room.sendReaction(emoji)}
           />
 
-          <HostDrawer
-            isOpen={drawerOpen}
-            roomState={room.roomState}
-            onClose={() => setDrawerOpen(false)}
-            onTogglePause={() => void room.togglePause()}
-            onForceSkip={() => void room.forceSkip()}
-            onRestartGame={() => {
-              void room.restartGame();
-              setDrawerOpen(false);
-            }}
-            onSetRole={(id, role) => void room.setParticipantRole(id, role)}
-            onTransferHost={(id) => void room.transferHost(id)}
-            onKickParticipant={(id) => void room.kickParticipant(id)}
-            onToggleNextGameQueue={() => void room.toggleNextGameQueue()}
-            onDraftNextPlayers={() => void room.draftNextPlayers()}
-            onOfferDraw={() => void room.offerDraw()}
-            onRespondDraw={(accept) => void room.respondDraw(accept)}
-            onResign={() => void room.resignGame()}
-            onCopied={(msg) => room.pushToast(msg, 'success')}
-          />
+          {drawerOpen && (
+            <HostDrawer
+              isOpen
+              roomState={room.roomState}
+              onClose={() => setDrawerOpen(false)}
+              onTogglePause={() => void room.togglePause()}
+              onForceSkip={() => void room.forceSkip()}
+              onRestartGame={() => {
+                void room.restartGame();
+                setDrawerOpen(false);
+              }}
+              onSetRole={(id, role) => void room.setParticipantRole(id, role)}
+              onTransferHost={(id) => void room.transferHost(id)}
+              onKickParticipant={(id) => void room.kickParticipant(id)}
+              onToggleNextGameQueue={() => void room.toggleNextGameQueue()}
+              onDraftNextPlayers={() => void room.draftNextPlayers()}
+              onOfferDraw={() => void room.offerDraw()}
+              onRespondDraw={(accept) => void room.respondDraw(accept)}
+              onResign={() => void room.resignGame()}
+              onCopied={(msg) => room.pushToast(msg, 'success')}
+            />
+          )}
 
-          <GameResultModal
-            roomState={room.roomState}
-            onRestartGame={() => void room.restartGame()}
-            onRematchGame={() => void room.rematchGame()}
-            onRespondRematch={(accept) => void room.respondRematch(accept)}
-            onToggleNextGameQueue={() => void room.toggleNextGameQueue()}
-          />
+          {room.roomState.status === 'finished' && room.roomState.result && (
+            <GameResultModal
+              roomState={room.roomState}
+              delayRevealOnMount={justFinishedFromPlaying}
+              onRestartGame={() => void room.restartGame()}
+              onRematchGame={() => void room.rematchGame()}
+              onRespondRematch={(accept) => void room.respondRematch(accept)}
+              onToggleNextGameQueue={() => void room.toggleNextGameQueue()}
+            />
+          )}
         </main>
       )}
 
-      <GameRulesModal
-        gameId={rulesOpen && room.roomState ? room.roomState.gameId : null}
-        onClose={() => setRulesOpen(false)}
-      />
+      {rulesOpen && room.roomState && (
+        <GameRulesModal
+          gameId={room.roomState.gameId}
+          onClose={() => setRulesOpen(false)}
+        />
+      )}
     </div>
   );
 }

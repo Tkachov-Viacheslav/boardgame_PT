@@ -6,7 +6,7 @@ import { ArrowRight, DoorOpen, X } from 'lucide-react';
 import type { GameId, RoomStatus } from '@boardgame/shared';
 import { CATALOG_GAMES } from '@/lib/gameCatalog';
 import { clearStoredLastRoomCode, getStoredLastRoomCode } from '@/lib/session';
-import { resolveActiveServerUrl } from '@/lib/socketClient';
+import { resolveActiveServerUrl } from '@/lib/serverUrl';
 
 interface ActiveRoomSummary {
   code: string;

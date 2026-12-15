@@ -8,6 +8,40 @@ import {
   type RoomStateView,
   type TurnTimerOption,
 } from './types';
+import {
+  TournamentCreatePayloadSchema,
+  TournamentHostForfeitMatchPayloadSchema,
+  TournamentJoinPayloadSchema,
+  TournamentKickParticipantPayloadSchema,
+  TournamentLeavePayloadSchema,
+  TournamentMovePayloadSchema,
+  TournamentOfferDrawPayloadSchema,
+  TournamentResignPayloadSchema,
+  TournamentRespondDrawPayloadSchema,
+  TournamentRestartPayloadSchema,
+  TournamentSetRolePayloadSchema,
+  TournamentStartPayloadSchema,
+  TournamentUpdateNicknamePayloadSchema,
+  TournamentUpdateSettingsPayloadSchema,
+  TournamentWatchMatchPayloadSchema,
+  type TournamentCreatePayload,
+  type TournamentHostForfeitMatchPayload,
+  type TournamentJoinPayload,
+  type TournamentKickParticipantPayload,
+  type TournamentLeavePayload,
+  type TournamentMovePayload,
+  type TournamentOfferDrawPayload,
+  type TournamentResignPayload,
+  type TournamentRespondDrawPayload,
+  type TournamentRestartPayload,
+  type TournamentSessionAckData,
+  type TournamentSetRolePayload,
+  type TournamentStartPayload,
+  type TournamentUpdateNicknamePayload,
+  type TournamentUpdateSettingsPayload,
+  type TournamentWatchMatchPayload,
+} from './tournament/protocol';
+import type { TournamentStateView } from './tournament/types';
 
 export const NicknameSchema = z
   .string({ required_error: 'Введіть нікнейм', invalid_type_error: 'Нікнейм має бути рядком' })
@@ -298,6 +332,42 @@ export interface ClientToServerEvents {
     payload: HostDraftNextPlayersPayload,
     ack: AckCallback,
   ) => void;
+  'tournament:create': (
+    payload: TournamentCreatePayload,
+    ack: AckCallback<TournamentSessionAckData>,
+  ) => void;
+  'tournament:join': (
+    payload: TournamentJoinPayload,
+    ack: AckCallback<TournamentSessionAckData>,
+  ) => void;
+  'tournament:leave': (payload: TournamentLeavePayload, ack: AckCallback) => void;
+  'tournament:start': (payload: TournamentStartPayload, ack: AckCallback) => void;
+  'tournament:restart': (payload: TournamentRestartPayload, ack: AckCallback) => void;
+  'tournament:updateSettings': (
+    payload: TournamentUpdateSettingsPayload,
+    ack: AckCallback,
+  ) => void;
+  'tournament:setRole': (payload: TournamentSetRolePayload, ack: AckCallback) => void;
+  'tournament:kickParticipant': (
+    payload: TournamentKickParticipantPayload,
+    ack: AckCallback,
+  ) => void;
+  'tournament:updateNickname': (
+    payload: TournamentUpdateNicknamePayload,
+    ack: AckCallback,
+  ) => void;
+  'tournament:watchMatch': (payload: TournamentWatchMatchPayload, ack: AckCallback) => void;
+  'tournament:move': (payload: TournamentMovePayload, ack: AckCallback) => void;
+  'tournament:resign': (payload: TournamentResignPayload, ack: AckCallback) => void;
+  'tournament:offerDraw': (payload: TournamentOfferDrawPayload, ack: AckCallback) => void;
+  'tournament:respondDraw': (
+    payload: TournamentRespondDrawPayload,
+    ack: AckCallback,
+  ) => void;
+  'tournament:hostForfeitMatch': (
+    payload: TournamentHostForfeitMatchPayload,
+    ack: AckCallback,
+  ) => void;
 }
 
 export interface ServerToClientEvents {
@@ -306,6 +376,10 @@ export interface ServerToClientEvents {
   'room:notice': (event: RoomNoticeEvent) => void;
   'room:error': (event: RoomErrorEvent) => void;
   'room:kicked': (event: RoomKickedEvent) => void;
+  'tournament:state': (state: TournamentStateView) => void;
+  'tournament:notice': (event: RoomNoticeEvent) => void;
+  'tournament:error': (event: RoomErrorEvent) => void;
+  'tournament:kicked': (event: RoomKickedEvent) => void;
 }
 
 export const CLIENT_EVENT_SCHEMAS = {
@@ -331,4 +405,19 @@ export const CLIENT_EVENT_SCHEMAS = {
   'room:selectTeam': RoomSelectTeamPayloadSchema,
   'room:toggleNextGameQueue': RoomToggleNextGameQueuePayloadSchema,
   'host:draftNextPlayers': HostDraftNextPlayersPayloadSchema,
+  'tournament:create': TournamentCreatePayloadSchema,
+  'tournament:join': TournamentJoinPayloadSchema,
+  'tournament:leave': TournamentLeavePayloadSchema,
+  'tournament:start': TournamentStartPayloadSchema,
+  'tournament:restart': TournamentRestartPayloadSchema,
+  'tournament:updateSettings': TournamentUpdateSettingsPayloadSchema,
+  'tournament:setRole': TournamentSetRolePayloadSchema,
+  'tournament:kickParticipant': TournamentKickParticipantPayloadSchema,
+  'tournament:updateNickname': TournamentUpdateNicknamePayloadSchema,
+  'tournament:watchMatch': TournamentWatchMatchPayloadSchema,
+  'tournament:move': TournamentMovePayloadSchema,
+  'tournament:resign': TournamentResignPayloadSchema,
+  'tournament:offerDraw': TournamentOfferDrawPayloadSchema,
+  'tournament:respondDraw': TournamentRespondDrawPayloadSchema,
+  'tournament:hostForfeitMatch': TournamentHostForfeitMatchPayloadSchema,
 } as const;

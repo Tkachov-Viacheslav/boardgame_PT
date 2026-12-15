@@ -4,6 +4,7 @@ import { Server as SocketIOServer } from 'socket.io';
 import {
   GAME_IDS,
   RoomCodeSchema,
+  TournamentCodeSchema,
   listGameMetas,
   setInvestigationDeckProvider,
   setSmishnoDeckProvider,
@@ -15,15 +16,19 @@ import { RoomManager, type RoomManagerOptions } from './room-manager';
 import { loadSmishnoDeckFromDisk } from './smishno-deck';
 import { registerSocketHandlers } from './socket-handlers';
 import { createSupabaseBackendService } from './supabase-service';
+import { TournamentManager } from './tournament-manager';
 
 export interface ServerOptions extends RoomManagerOptions {
   corsOrigin?: string | boolean;
+  tournamentDisconnectForfeitMs?: number;
+  tournamentNextGameDelayMs?: number;
 }
 
 export interface ServerBundle {
   fastify: FastifyInstance;
   io: SocketIOServer<ClientToServerEvents, ServerToClientEvents>;
   roomManager: RoomManager;
+  tournamentManager: TournamentManager;
 }
 
 export function parseCorsOrigin(rawOrigin?: string | boolean): boolean | string | string[] {
@@ -35,8 +40,12 @@ export function parseCorsOrigin(rawOrigin?: string | boolean): boolean | string 
   }
 
   const trimmed = rawOrigin.trim();
-  if (trimmed.length === 0 || trimmed === '*') {
+  const normalized = trimmed.toLowerCase();
+  if (trimmed.length === 0 || trimmed === '*' || normalized === 'true') {
     return true;
+  }
+  if (normalized === 'false') {
+    return false;
   }
 
   const origins = trimmed
@@ -79,9 +88,17 @@ export async function createServer(
     supabaseService,
   });
 
+  const tournamentManager = new TournamentManager({
+    emptyTtlMs: options.emptyRoomTtlMs,
+    hostTransferDelayMs: options.hostTransferDelayMs,
+    disconnectForfeitMs: options.tournamentDisconnectForfeitMs,
+    nextGameDelayMs: options.tournamentNextGameDelayMs,
+  });
+
   fastify.get('/health', async () => ({
     status: 'ok',
     activeRooms: roomManager.getActiveRoomCount(),
+    activeTournaments: tournamentManager.getActiveCount(),
     revision: process.env.K_REVISION ?? 'local',
     protocolGames: GAME_IDS,
     registeredGames: listGameMetas().map((game) => game.id),
@@ -103,21 +120,33 @@ export async function createServer(
     return roomManager.getRoomStatus(parsed.data);
   });
 
+  fastify.get<{ Params: { code: string } }>('/tournaments/:code/status', async (request, reply) => {
+    const parsed = TournamentCodeSchema.safeParse(request.params.code);
+    if (!parsed.success) {
+      return reply.code(400).send({
+        exists: false,
+        errorUk: parsed.error.issues[0]?.message ?? 'Некоректний код турніру',
+      });
+    }
+    return tournamentManager.getTournamentStatus(parsed.data);
+  });
+
   const io = new SocketIOServer<ClientToServerEvents, ServerToClientEvents>(fastify.server, {
     cors: { origin: corsOrigin },
     maxHttpBufferSize: 256 * 1024,
   });
 
-  registerSocketHandlers(io, roomManager, supabaseService);
+  registerSocketHandlers(io, roomManager, supabaseService, tournamentManager);
 
   fastify.addHook('preClose', async () => {
     io.disconnectSockets(true);
     roomManager.dispose();
+    tournamentManager.dispose();
   });
 
   fastify.addHook('onClose', async () => {
     await io.close();
   });
 
-  return { fastify, io, roomManager };
+  return { fastify, io, roomManager, tournamentManager };
 }

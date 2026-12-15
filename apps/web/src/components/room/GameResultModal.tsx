@@ -345,6 +345,7 @@ export interface GameResultModalProps {
   onRematchGame?: () => void;
   onRespondRematch?: (accept: boolean) => void;
   onToggleNextGameQueue: () => void;
+  delayRevealOnMount?: boolean;
 }
 
 export function GameResultModal({
@@ -353,12 +354,15 @@ export function GameResultModal({
   onRematchGame,
   onRespondRematch,
   onToggleNextGameQueue,
+  delayRevealOnMount = false,
 }: GameResultModalProps): JSX.Element | null {
   const [inspectingTable, setInspectingTable] = useState<boolean>(false);
   const [isRevealReady, setIsRevealReady] = useState<boolean>(
-    () => roomState.status === 'finished',
+    () => roomState.status === 'finished' && !delayRevealOnMount,
   );
-  const prevStatusRef = useRef<RoomStateView['status']>(roomState.status);
+  const prevStatusRef = useRef<RoomStateView['status']>(
+    delayRevealOnMount ? 'playing' : roomState.status,
+  );
 
   useEffect(() => {
     const prevStatus = prevStatusRef.current;

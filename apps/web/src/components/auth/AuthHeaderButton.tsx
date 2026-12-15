@@ -51,7 +51,9 @@ export function AuthHeaderButton(): JSX.Element {
           </span>
         </button>
 
-        <ProfileModal isOpen={profileOpen} onClose={() => setProfileOpen(false)} />
+        {profileOpen && (
+          <ProfileModal isOpen onClose={() => setProfileOpen(false)} />
+        )}
       </>
     );
   }
