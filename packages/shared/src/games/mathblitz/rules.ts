@@ -99,6 +99,9 @@ export function getMathBlitzTimerDurationMs(
   if (config.mode === 'sprint') {
     return config.sprintDurationSec * 1000;
   }
+  if (config.mode === 'endless') {
+    return 0;
+  }
   // У режимі раундів використовуємо таймер кімнати, або 25 с за замовчуванням у мультиплеєрі
   if (defaultTurnTimerSec > 0) {
     return defaultTurnTimerSec * 1000;
@@ -113,7 +116,7 @@ export function shouldPreserveMathBlitzTimer(
   if (nextState.result !== null) {
     return false;
   }
-  if (nextState.config.mode === 'sprint') {
+  if (nextState.config.mode !== 'rounds') {
     return true;
   }
   return previousState.currentRoundIndex === nextState.currentRoundIndex;
@@ -138,7 +141,9 @@ export function computeMathBlitzResult(state: MathBlitzState, reasonUk: string):
     const soloReason =
       state.config.mode === 'sprint'
         ? `Спринт завершено: ${solo.score} очок (${solo.solvedCount} розв’язано)`
-        : `Соло завершено: ${solo.solvedCount} із ${state.config.totalRounds} прикладів`;
+        : state.config.mode === 'endless'
+          ? `Вільна гра: ${solo.solvedCount} розв’язано, ${solo.score} очок`
+          : `Соло завершено: ${solo.solvedCount} із ${state.config.totalRounds} прикладів`;
     return {
       status: 'win',
       winnerId: solo.id,
@@ -191,7 +196,7 @@ export function validateMathBlitzMove(
   }
 
   if (move.type === 'skip') {
-    const canSkip = state.config.mode === 'sprint' || state.activePlayerIds.length <= 1;
+    const canSkip = state.config.mode !== 'rounds' || state.activePlayerIds.length <= 1;
     if (!canSkip) {
       return { valid: false, reasonUk: 'Пропуск доступний у спринті або в соло-режимі' };
     }
@@ -484,6 +489,20 @@ export function handleMathBlitzPlayerRemoved(
   };
 
   if (nextActive.length === 0) {
+    if (state.config.mode === 'endless' && state.playerOrder.length === 1) {
+      const solo = state.players[playerId];
+      return {
+        nextState: {
+          ...updated,
+          result: {
+            status: 'win',
+            winnerId: playerId,
+            reasonUk: `Вільна гра: ${solo?.solvedCount ?? 0} розв’язано, ${solo?.score ?? 0} очок`,
+          },
+        },
+        noticeUk: `${removedName} залишив гру — сесію завершено`,
+      };
+    }
     return {
       nextState: {
         ...updated,

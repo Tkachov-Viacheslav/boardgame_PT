@@ -201,9 +201,9 @@ export const CATALOG_GAMES: Record<GameId, CatalogGameItem> = {
     minPlayers: 1,
     maxPlayers: 8,
     summaryUk:
-      'Арифметика на швидкість без ШІ: раунди «Хто перший» або спринт на час із комбо-множником. Підтримує соло та турніри 1 на 1.',
+      'Арифметика на швидкість без ШІ: раунди «Хто перший», спринт на час або вільна гра без ліміту. Підтримує соло та турніри 1 на 1.',
     rulesHighlightsUk: [
-      'Два режими: «Хто перший» (10/15/20 раундів) або «Спринт на час» (45/60/90 с)',
+      'Три режими: «Хто перший» (10/15/20 раундів), «Спринт на час» (45/60/90 с) або «Без ліміту»',
       'Чотири рівні складності: Легкий, Середній, Складний та Прогресивний',
       'Ручний ввід із клавіатури або екранного нумпаду — жодних підказок',
     ],
@@ -348,7 +348,10 @@ export function getRoomModeBadgesUk(gameId: GameId, gameConfig: unknown): string
         ? (gameConfig as Record<string, unknown>)
         : {};
     const isSprint = cfg.mode === 'sprint';
-    if (isSprint) {
+    const isEndless = cfg.mode === 'endless';
+    if (isEndless) {
+      badges.push('Без ліміту');
+    } else if (isSprint) {
       const sec = typeof cfg.sprintDurationSec === 'number' ? cfg.sprintDurationSec : 60;
       badges.push(`Спринт ${sec} с`);
     } else {
