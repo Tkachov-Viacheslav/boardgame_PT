@@ -157,6 +157,7 @@ describe('investigation plugin', () => {
 
   it('parses multi-paragraph .txt decks, sanitizes config for clients, and clears custom cards after match', () => {
     const rawTxt = [
+      '# Інструкція: рядки з # ігноруються',
       'Назва: Падіння з гори',
       'Питання: Перший абзац історії.',
       '',

@@ -112,6 +112,9 @@ export function parseInvestigationDeckText(raw: string): InvestigationCustomCard
     let activeField: TextFieldKey | null = null;
 
     for (const line of block.split('\n')) {
+      if (line.trimStart().startsWith('#')) {
+        continue;
+      }
       const match = FIELD_PREFIX_RE.exec(line);
       if (match) {
         activeField = mapFieldLabel(match[1]!);
