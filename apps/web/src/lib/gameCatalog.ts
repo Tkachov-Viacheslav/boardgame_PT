@@ -19,9 +19,9 @@ export const GAME_ICON_SRC: Record<GameId, string> = {
   domino: '/games/domino.webp',
   memory: '/games/memory.webp',
   backgammon: '/games/backgammon.webp',
-  roulette: '/games/roulette.webp',
+  roulette: '/games/roulette.webp?v=2',
   smishno: '/games/smishno.png',
-  investigation: '/games/investigation.jpg',
+  investigation: '/games/investigation.jpg?v=2',
 };
 
 export const CATALOG_GAMES: Record<GameId, CatalogGameItem> = {
@@ -118,9 +118,9 @@ export const CATALOG_GAMES: Record<GameId, CatalogGameItem> = {
     summaryUk:
       'Тепла гра на пам’ять із піксельними совами: відкривайте пари карток і збирайте найбільше збігів.',
     rulesHighlightsUk: [
-      'Поле з парними картками милих піксельних сов',
-      'Знайдена пара приносить бал і дає право на додатковий хід',
-      'Перемагає гравець із найбільшою кількістю зібраних пар',
+      'Три розміри поля: 4×4 (8 пар), 4×5 (10 пар) та 6×6 (18 пар сов)',
+      'Знайдена пара приносить бали і дає додатковий хід, а комбо-серія множить очки до ×3',
+      'Перемагає гравець із найбільшою кількістю балів',
     ],
   },
   backgammon: {
@@ -279,6 +279,16 @@ export function getRoomModeBadgesUk(gameId: GameId, gameConfig: unknown): string
         badges.push(`${cfg.blackCardLimit} чорних`);
       }
     }
+  } else if (gameId === 'memory') {
+    const cfg =
+      gameConfig !== null && typeof gameConfig === 'object'
+        ? (gameConfig as Record<string, unknown>)
+        : {};
+    const size = cfg.boardSize === '4x5' ? '4×5' : cfg.boardSize === '6x6' ? '6×6' : '4×4';
+    badges.push(size);
+    if (readConfigBool(gameConfig, 'comboBonus', true)) {
+      badges.push('Комбо');
+    }
   } else if (gameId === 'investigation') {
     const cfg =
       gameConfig !== null && typeof gameConfig === 'object'
@@ -289,6 +299,12 @@ export function getRoomModeBadgesUk(gameId: GameId, gameConfig: unknown): string
     const caseTimerSec = typeof cfg.caseTimerSec === 'number' ? cfg.caseTimerSec : 0;
     if (caseTimerSec > 0) {
       badges.push(`${Math.round(caseTimerSec / 60)} хв/справа`);
+    }
+    const customCount = typeof cfg.customCardsCount === 'number' ? cfg.customCardsCount : 0;
+    if (customCount > 0) {
+      badges.push(
+        cfg.deckMode === 'mixed' ? `Базова + ${customCount} своїх` : `Свої (${customCount})`,
+      );
     }
   }
   return badges;

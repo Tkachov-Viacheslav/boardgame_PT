@@ -7,10 +7,15 @@ import {
   applyInvestigationMove,
   applyInvestigationTimeoutOrSkip,
   createInitialInvestigationState,
+  formatInvestigationDeckText,
   getInvestigationTimerDurationMs,
   getInvestigationView,
   handleInvestigationPlayerRemoved,
+  investigationPlugin,
   parseInvestigationDeckJson,
+  parseInvestigationDeckText,
+  parseInvestigationImport,
+  resolveInvestigationDeckForConfig,
   setInvestigationDeckProvider,
   shouldPreserveInvestigationTimer,
   validateInvestigationMove,
@@ -148,5 +153,41 @@ describe('investigation plugin', () => {
     );
     expect(parsed).toHaveLength(1);
     expect(parsed[0]!.id).toBe('card-1');
+  });
+
+  it('parses multi-paragraph .txt decks, sanitizes config for clients, and clears custom cards after match', () => {
+    const rawTxt = [
+      'Назва: Падіння з гори',
+      'Питання: Перший абзац історії.',
+      '',
+      'Другий абзац із питанням?',
+      'Відповідь: Він купив квиток в один бік.',
+      '---',
+      'Назва: Справа 2',
+      'Умова: Коротке питання',
+      'Розгадка: Коротка відповідь',
+    ].join('\n');
+
+    const parsedTxt = parseInvestigationDeckText(rawTxt);
+    expect(parsedTxt).toHaveLength(2);
+    expect(parsedTxt[0]!.question).toBe('Перший абзац історії.\n\nДругий абзац із питанням?');
+    expect(parseInvestigationImport(formatInvestigationDeckText(parsedTxt))).toEqual(parsedTxt);
+
+    const customCfg = InvestigationConfigSchema.parse({
+      deckMode: 'custom',
+      customCards: parsedTxt,
+    });
+    expect(resolveInvestigationDeckForConfig(customCfg)).toHaveLength(2);
+
+    const sanitized = investigationPlugin.sanitizeConfigForClient!(customCfg) as Record<
+      string,
+      unknown
+    >;
+    expect(sanitized.customCardsCount).toBe(2);
+    expect(sanitized.customCards).toBeUndefined();
+
+    const afterMatch = investigationPlugin.onMatchEndedConfig!(customCfg);
+    expect(afterMatch.customCards).toBeUndefined();
+    expect(afterMatch.deckMode).toBe('default');
   });
 });

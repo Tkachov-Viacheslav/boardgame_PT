@@ -22,6 +22,36 @@ function FiligreeDivider(): JSX.Element {
   );
 }
 
+function CardParagraphs({
+  text,
+  className,
+}: {
+  text: string;
+  className?: string;
+}): JSX.Element {
+  const paragraphs = text
+    .split(/\r?\n\s*\r?\n/)
+    .map((p) => p.trim())
+    .filter((p) => p.length > 0);
+  const isMultiParagraph = paragraphs.length > 1;
+
+  return (
+    <div
+      className={cn(
+        'mt-4 space-y-2.5 text-sm leading-relaxed sm:text-base sm:leading-relaxed',
+        isMultiParagraph ? 'text-left' : 'text-center',
+        className,
+      )}
+    >
+      {paragraphs.map((paragraph, idx) => (
+        <p key={idx} className="whitespace-pre-line">
+          {paragraph}
+        </p>
+      ))}
+    </div>
+  );
+}
+
 function RevealReasonBadge({ view }: { view: InvestigationView }): JSX.Element | null {
   if (view.phase !== 'revealed') return null;
 
@@ -131,13 +161,13 @@ export function InvestigationCaseCard({ view, timer }: InvestigationCaseCardProp
             animate={{ rotateY: !prefersReducedMotion && showBack ? 180 : 0 }}
             transition={{ duration: 0.72, ease: [0.22, 1, 0.36, 1] }}
             style={{ transformStyle: 'preserve-3d' }}
-            className="relative min-h-[240px] w-full sm:min-h-[268px]"
+            className="relative grid w-full"
           >
             {/* FRONT FACE: Case title & riddle */}
             <div
               style={{ backfaceVisibility: 'hidden' }}
               className={cn(
-                'flex min-h-[240px] w-full flex-col justify-between rounded-3xl border border-[#D9B878]/35 bg-gradient-to-br from-[#161B29] via-[#121622] to-[#0D1018] p-5 text-[#F5EFE2] shadow-[0_18px_42px_-16px_rgba(10,14,24,0.65)] selection:bg-[#D9B878]/35 selection:text-[#FFF9EC] sm:min-h-[268px] sm:p-7',
+                'col-start-1 row-start-1 flex min-h-[240px] w-full flex-col justify-between rounded-3xl border border-[#D9B878]/35 bg-gradient-to-br from-[#161B29] via-[#121622] to-[#0D1018] p-5 text-[#F5EFE2] shadow-[0_18px_42px_-16px_rgba(10,14,24,0.65)] selection:bg-[#D9B878]/35 selection:text-[#FFF9EC] sm:min-h-[268px] sm:p-7',
                 prefersReducedMotion && showBack && 'hidden',
               )}
             >
@@ -154,9 +184,7 @@ export function InvestigationCaseCard({ view, timer }: InvestigationCaseCardProp
                 <h2 className="text-center font-serif text-xl font-semibold tracking-wide text-[#FFF9EC] sm:text-2xl">
                   {view.card.title}
                 </h2>
-                <p className="mt-4 text-center text-sm leading-relaxed text-[#E7DFCE] sm:text-base sm:leading-relaxed">
-                  {view.card.question}
-                </p>
+                <CardParagraphs text={view.card.question} className="text-[#E7DFCE]" />
 
                 <FiligreeDivider />
               </div>
@@ -190,7 +218,7 @@ export function InvestigationCaseCard({ view, timer }: InvestigationCaseCardProp
                 transform: prefersReducedMotion ? 'none' : 'rotateY(180deg)',
               }}
               className={cn(
-                'absolute inset-0 flex min-h-[240px] w-full flex-col justify-between rounded-3xl border border-[#D9B878]/55 bg-gradient-to-br from-[#1F1A17] via-[#191513] to-[#120F0E] p-5 text-[#F5EFE2] shadow-[0_18px_42px_-16px_rgba(10,14,24,0.7)] selection:bg-[#D9B878]/35 selection:text-[#FFF9EC] sm:min-h-[268px] sm:p-7',
+                'col-start-1 row-start-1 flex min-h-[240px] w-full flex-col justify-between rounded-3xl border border-[#D9B878]/55 bg-gradient-to-br from-[#1F1A17] via-[#191513] to-[#120F0E] p-5 text-[#F5EFE2] shadow-[0_18px_42px_-16px_rgba(10,14,24,0.7)] selection:bg-[#D9B878]/35 selection:text-[#FFF9EC] sm:min-h-[268px] sm:p-7',
                 prefersReducedMotion && !showBack && 'hidden',
               )}
             >
@@ -207,14 +235,13 @@ export function InvestigationCaseCard({ view, timer }: InvestigationCaseCardProp
                 <h2 className="text-center font-serif text-xl font-semibold tracking-wide text-[#FFF9EC] sm:text-2xl">
                   {view.card.title}
                 </h2>
-                <motion.p
+                <motion.div
                   initial={false}
                   animate={{ opacity: showBack ? 1 : 0 }}
                   transition={{ duration: 0.4, delay: showBack ? 0.2 : 0 }}
-                  className="mt-4 text-center text-sm leading-relaxed text-[#F5E7C8] sm:text-base sm:leading-relaxed"
                 >
-                  {view.card.answer ?? ''}
-                </motion.p>
+                  <CardParagraphs text={view.card.answer ?? ''} className="text-[#F5E7C8]" />
+                </motion.div>
 
                 <FiligreeDivider />
               </div>

@@ -170,6 +170,8 @@ export interface GamePlugin<
   readonly configSchema: ValidationSchema<TConfig>;
   readonly moveSchema: ValidationSchema<TMove>;
   getMinPlayers?(config: TConfig): number;
+  sanitizeConfigForClient?(config: TConfig): unknown;
+  onMatchEndedConfig?(config: TConfig): TConfig;
   createInitialState(players: PlayerInfo[], config: TConfig, rng?: RngFn): TState;
   getTransitionDelayMs?(previousState: TState, nextState: TState): number;
   getTimerDurationMs?(

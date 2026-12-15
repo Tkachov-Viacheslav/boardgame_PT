@@ -17,7 +17,6 @@ import {
   VolumeX,
 } from 'lucide-react';
 import type { RoomStateView } from '@boardgame/shared';
-import { ThemeToggleButton } from '@/components/shared/ThemeToggleButton';
 import { cn } from '@/lib/cn';
 import { copyTextToClipboard } from '@/lib/clipboard';
 import { CATALOG_GAMES, getRoomModeBadgesUk } from '@/lib/gameCatalog';
@@ -301,8 +300,6 @@ export function RoomTopBar({
           )}
           <span className="hidden lg:inline">{isMuted ? 'Без звуку' : 'Звук'}</span>
         </button>
-
-        <ThemeToggleButton size="sm" />
 
         <button
           type="button"

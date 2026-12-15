@@ -7,6 +7,19 @@ export type InvestigationTargetScore = (typeof INVESTIGATION_TARGET_SCORE_OPTION
 export const INVESTIGATION_CASE_TIMER_OPTIONS = [0, 180, 300, 600] as const;
 export type InvestigationCaseTimerSec = (typeof INVESTIGATION_CASE_TIMER_OPTIONS)[number];
 
+export const INVESTIGATION_DECK_MODES = ['default', 'custom', 'mixed'] as const;
+export type InvestigationDeckMode = (typeof INVESTIGATION_DECK_MODES)[number];
+
+export const INVESTIGATION_MAX_CUSTOM_CARDS = 60;
+
+export const InvestigationCustomCardSchema = z.object({
+  title: z.string().trim().min(1, 'Вкажіть назву справи').max(120, 'Назва занадто довга'),
+  question: z.string().trim().min(1, 'Вкажіть умову справи').max(2000, 'Умова занадто довга'),
+  answer: z.string().trim().min(1, 'Вкажіть розгадку справи').max(2000, 'Розгадка занадто довга'),
+});
+
+export type InvestigationCustomCardInput = z.infer<typeof InvestigationCustomCardSchema>;
+
 export const INVESTIGATION_VERDICTS = ['yes', 'no', 'irrelevant', 'hot'] as const;
 export type InvestigationVerdict = (typeof INVESTIGATION_VERDICTS)[number];
 
@@ -24,6 +37,9 @@ export const InvestigationConfigSchema = z
     caseTimerSec: z
       .union([z.literal(0), z.literal(180), z.literal(300), z.literal(600)])
       .default(0),
+    deckMode: z.enum(INVESTIGATION_DECK_MODES).default('default'),
+    customCards: z.array(InvestigationCustomCardSchema).max(INVESTIGATION_MAX_CUSTOM_CARDS).optional(),
+    customCardsCount: z.number().int().min(0).max(INVESTIGATION_MAX_CUSTOM_CARDS).optional(),
   })
   .default({});
 

@@ -6,7 +6,7 @@ import type {
   RngFn,
   TurnTimerOption,
 } from '../../types';
-import { getInvestigationDeck, shuffleInvestigationCards } from './deck';
+import { resolveInvestigationDeckForConfig, shuffleInvestigationCards } from './deck';
 import {
   INVESTIGATION_SOLVE_POINTS,
   INVESTIGATION_YES_POINTS,
@@ -84,7 +84,7 @@ export function createInitialInvestigationState(
   config: InvestigationConfig,
   rng: RngFn = Math.random,
 ): InvestigationState {
-  const deck = shuffleInvestigationCards(getInvestigationDeck(), rng);
+  const deck = shuffleInvestigationCards(resolveInvestigationDeckForConfig(config), rng);
   const [firstCard, ...restQueue] = deck;
   const playerMap: Record<string, InvestigationPlayerState> = {};
   const playerOrder: string[] = [];

@@ -18,6 +18,7 @@ import {
   type GameId,
   type InvestigationCaseTimerSec,
   type InvestigationTargetScore,
+  type MemoryBoardSize,
   type SmishnoEndMode,
   type SmishnoMode,
   type TurnTimerOption,
@@ -55,6 +56,8 @@ interface ModeOptionsState {
   smishnoBlackLimit: number;
   investigationTargetScore: InvestigationTargetScore;
   investigationCaseTimerSec: InvestigationCaseTimerSec;
+  memoryBoardSize: MemoryBoardSize;
+  memoryComboBonus: boolean;
 }
 
 const DEFAULT_MODE_OPTIONS: ModeOptionsState = {
@@ -78,6 +81,8 @@ const DEFAULT_MODE_OPTIONS: ModeOptionsState = {
   smishnoBlackLimit: 15,
   investigationTargetScore: 30,
   investigationCaseTimerSec: 0,
+  memoryBoardSize: '4x4',
+  memoryComboBonus: true,
 };
 
 function ModeChip({
@@ -321,6 +326,45 @@ function GameModeSelectors({
   if (gameId === 'smishno') {
     return <SmishnoModeSelectors opts={opts} onPatch={onPatch} />;
   }
+  if (gameId === 'memory') {
+    return (
+      <div className="space-y-3">
+        <div>
+          <span className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-textMuted">
+            <SlidersHorizontal className="h-3.5 w-3.5" />
+            Розмір поля
+          </span>
+          <div className="mt-2 grid grid-cols-3 gap-2">
+            <ModeChip
+              active={opts.memoryBoardSize === '4x4'}
+              tone="terracotta"
+              label="4×4 (8 пар)"
+              onClick={() => onPatch({ memoryBoardSize: '4x4' })}
+            />
+            <ModeChip
+              active={opts.memoryBoardSize === '4x5'}
+              tone="terracotta"
+              label="4×5 (10 пар)"
+              onClick={() => onPatch({ memoryBoardSize: '4x5' })}
+            />
+            <ModeChip
+              active={opts.memoryBoardSize === '6x6'}
+              tone="terracotta"
+              label="6×6 (18 пар)"
+              onClick={() => onPatch({ memoryBoardSize: '6x6' })}
+            />
+          </div>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <ModeChip
+            active={opts.memoryComboBonus}
+            label="Комбо-бонус (до ×3)"
+            onClick={() => onPatch({ memoryComboBonus: !opts.memoryComboBonus })}
+          />
+        </div>
+      </div>
+    );
+  }
   if (gameId === 'investigation') {
     return (
       <div className="space-y-3">
@@ -394,6 +438,12 @@ function buildGameConfig(gameId: GameId, o: ModeOptionsState): Record<string, un
     };
   }
   if (gameId === 'roulette') return { rounds: o.rouletteRounds };
+  if (gameId === 'memory') {
+    return {
+      boardSize: o.memoryBoardSize,
+      comboBonus: o.memoryComboBonus,
+    };
+  }
   if (gameId === 'investigation') {
     return {
       targetScore: o.investigationTargetScore,

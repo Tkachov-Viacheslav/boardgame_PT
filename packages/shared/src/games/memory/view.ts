@@ -1,10 +1,9 @@
 import type { ParticipantRole } from '../../types';
-import {
-  MEMORY_TOTAL_PAIRS,
-  type MemoryCardView,
-  type MemoryPlayerView,
-  type MemoryState,
-  type MemoryView,
+import type {
+  MemoryCardView,
+  MemoryPlayerView,
+  MemoryState,
+  MemoryView,
 } from './types';
 import { getFlippableIndices } from './rules';
 
@@ -33,6 +32,9 @@ export function getMemoryView(
     avatarSeed: player.avatarSeed,
     seatIndex: player.seatIndex,
     score: player.score,
+    pairsFound: player.pairsFound,
+    streak: player.streak,
+    bestStreak: player.bestStreak,
     isActiveTurn: state.result === null && state.activePlayerId === player.id,
     isRemoved: player.isRemoved,
   }));
@@ -46,11 +48,13 @@ export function getMemoryView(
     !viewerPlayer.isRemoved;
 
   return {
+    boardSize: state.config.boardSize,
+    comboBonus: state.config.comboBonus,
     cards,
     players,
     activePlayerId: state.activePlayerId,
     matchedPairs: state.matchedPairs,
-    totalPairs: MEMORY_TOTAL_PAIRS,
+    totalPairs: state.totalPairs,
     lastMismatch: state.lastMismatch,
     lastMatch: state.lastMatch,
     canFlipIndices: canFlip ? getFlippableIndices(state) : [],

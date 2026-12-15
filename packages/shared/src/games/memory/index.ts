@@ -8,6 +8,8 @@ import type {
   RngFn,
 } from '../../types';
 import {
+  DEFAULT_MEMORY_CONFIG,
+  MEMORY_BOARD_LAYOUTS,
   MemoryConfigSchema,
   MemoryMoveSchema,
   type MemoryConfig,
@@ -35,12 +37,15 @@ export const MEMORY_META: GameMeta = {
 
 export function createInitialMemoryState(
   players: PlayerInfo[],
-  _config: MemoryConfig = {},
+  rawConfig: Partial<MemoryConfig> = DEFAULT_MEMORY_CONFIG,
   rng: RngFn = Math.random,
 ): MemoryState {
   if (players.length < MEMORY_META.minPlayers || players.length > MEMORY_META.maxPlayers) {
     throw new Error('Для гри в Меморі із совами потрібно від 2 до 4 гравців');
   }
+
+  const config = MemoryConfigSchema.parse(rawConfig);
+  const layout = MEMORY_BOARD_LAYOUTS[config.boardSize];
 
   const playerStates: MemoryPlayerState[] = players.map((player, seatIndex) => ({
     id: player.id,
@@ -48,11 +53,16 @@ export function createInitialMemoryState(
     avatarSeed: player.avatarSeed,
     seatIndex,
     score: 0,
+    pairsFound: 0,
+    streak: 0,
+    bestStreak: 0,
     isRemoved: false,
   }));
 
   return {
-    cards: createShuffledMemoryDeck(rng),
+    config,
+    totalPairs: layout.totalPairs,
+    cards: createShuffledMemoryDeck(config.boardSize, rng),
     players: playerStates,
     activePlayerId: playerStates[0].id,
     currentFlips: [],

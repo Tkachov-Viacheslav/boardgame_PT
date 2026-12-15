@@ -93,6 +93,10 @@ export class RoomMatch {
     this.rematchOffer = null;
   }
 
+  public setGameConfig(nextConfig: unknown): void {
+    this.gameConfig = nextConfig;
+  }
+
   public updateSettings(params: {
     plugin?: GamePlugin;
     turnTimerSec?: TurnTimerOption;

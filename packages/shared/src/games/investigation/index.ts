@@ -36,6 +36,22 @@ export const investigationPlugin: GamePlugin<
   meta: INVESTIGATION_META,
   configSchema: InvestigationConfigSchema,
   moveSchema: InvestigationMoveSchema,
+  sanitizeConfigForClient(config: InvestigationConfig) {
+    const customCardsCount = config.customCards?.length ?? 0;
+    return {
+      targetScore: config.targetScore,
+      caseTimerSec: config.caseTimerSec,
+      deckMode: customCardsCount > 0 ? config.deckMode : 'default',
+      customCardsCount,
+    };
+  },
+  onMatchEndedConfig(config: InvestigationConfig): InvestigationConfig {
+    return {
+      targetScore: config.targetScore,
+      caseTimerSec: config.caseTimerSec,
+      deckMode: 'default',
+    };
+  },
   createInitialState(players: PlayerInfo[], config: InvestigationConfig, rng) {
     return createInitialInvestigationState(players, config, rng);
   },

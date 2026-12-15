@@ -157,7 +157,7 @@ export class RoomSession {
       gameId: this.gameId,
       status: this.match.getStatus(),
       turnTimerSec: this.turnTimerSec,
-      gameConfig: this.gameConfig,
+      gameConfig: this.getClientGameConfig(),
       isPublic: this.isPublic,
       isPaused: this.match.getIsPaused(),
       hostId,
@@ -312,7 +312,10 @@ export class RoomSession {
       this.roster.compactSeats();
     }
     const res = this.match.restart(this.roster.getPlayerInfos());
-    if (res.ok) this.broadcastState();
+    if (res.ok) {
+      this.clearEphemeralGameConfig();
+      this.broadcastState();
+    }
     return res;
   }
 
@@ -387,7 +390,7 @@ export class RoomSession {
       playerCount,
       maxPlayers,
       turnTimerSec: this.turnTimerSec,
-      gameConfig: this.gameConfig,
+      gameConfig: this.getClientGameConfig(),
     };
   }
 
@@ -667,7 +670,21 @@ export class RoomSession {
     this.roster.dispose();
   }
 
+  private getClientGameConfig(): unknown {
+    return this.plugin.sanitizeConfigForClient
+      ? this.plugin.sanitizeConfigForClient(this.gameConfig)
+      : this.gameConfig;
+  }
+
+  private clearEphemeralGameConfig(): void {
+    if (!this.plugin.onMatchEndedConfig) return;
+    const nextConfig = this.plugin.onMatchEndedConfig(this.gameConfig);
+    this.gameConfig = nextConfig;
+    this.match.setGameConfig(nextConfig);
+  }
+
   private recordMatchResult(result: GameResult): void {
+    this.clearEphemeralGameConfig();
     if (result.status === 'win' && result.winnerId) {
       this.roster.incrementWins(result.winnerId);
     }

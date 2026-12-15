@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { PlayerInfo } from '../../types';
 import {
+  DEFAULT_MEMORY_CONFIG,
+  MEMORY_BOARD_LAYOUTS,
   MEMORY_CARD_COUNT,
   MEMORY_META,
   MEMORY_OWL_NAMES_UK,
@@ -39,13 +41,13 @@ function findMismatchPair(state: MemoryState): [number, number] {
 describe('memoryPlugin — setup & shuffle', () => {
   it('exposes valid meta, owl catalog, and rejects invalid player counts', () => {
     expect(MEMORY_META.id).toBe('memory');
-    expect(MEMORY_OWL_NAMES_UK).toHaveLength(MEMORY_TOTAL_PAIRS);
-    expect(() => memoryPlugin.createInitialState(makePlayers(1), {})).toThrow();
-    expect(() => memoryPlugin.createInitialState(makePlayers(5), {})).toThrow();
+    expect(MEMORY_OWL_NAMES_UK).toHaveLength(MEMORY_BOARD_LAYOUTS['6x6'].totalPairs);
+    expect(() => memoryPlugin.createInitialState(makePlayers(1), DEFAULT_MEMORY_CONFIG)).toThrow();
+    expect(() => memoryPlugin.createInitialState(makePlayers(5), DEFAULT_MEMORY_CONFIG)).toThrow();
   });
 
   it('creates 16 shuffled cards with exactly 2 copies of each owlId 0..7', () => {
-    const state = memoryPlugin.createInitialState(makePlayers(2), {}, createSeededRng(7));
+    const state = memoryPlugin.createInitialState(makePlayers(2), DEFAULT_MEMORY_CONFIG, createSeededRng(7));
     expect(state.cards).toHaveLength(MEMORY_CARD_COUNT);
     const counts = new Map<number, number>();
     for (const card of state.cards) {
@@ -57,11 +59,29 @@ describe('memoryPlugin — setup & shuffle', () => {
       expect(counts.get(owlId)).toBe(2);
     }
   });
+
+  it('supports 4x5 (20 cards) and 6x6 (36 cards) board layouts', () => {
+    const state4x5 = memoryPlugin.createInitialState(
+      makePlayers(2),
+      { boardSize: '4x5', comboBonus: true },
+      createSeededRng(101),
+    );
+    expect(state4x5.cards).toHaveLength(20);
+    expect(state4x5.totalPairs).toBe(10);
+
+    const state6x6 = memoryPlugin.createInitialState(
+      makePlayers(2),
+      { boardSize: '6x6', comboBonus: false },
+      createSeededRng(102),
+    );
+    expect(state6x6.cards).toHaveLength(36);
+    expect(state6x6.totalPairs).toBe(18);
+  });
 });
 
 describe('memoryPlugin — turns, matches & mismatches', () => {
   it('keeps turn and increments score on match, and rejects duplicate/matched flips', () => {
-    let state = memoryPlugin.createInitialState(makePlayers(2), {}, createSeededRng(11));
+    let state = memoryPlugin.createInitialState(makePlayers(2), DEFAULT_MEMORY_CONFIG, createSeededRng(11));
     const [a, b] = findPairIndices(state, 0);
 
     state = memoryPlugin.applyMove(state, 'p1', { type: 'flip', index: a });
@@ -75,12 +95,45 @@ describe('memoryPlugin — turns, matches & mismatches', () => {
     expect(state.currentFlips).toEqual([]);
     expect(state.matchedPairs).toBe(1);
     expect(state.players[0].score).toBe(1);
-    expect(state.lastMatch).toEqual({ playerId: 'p1', owlId: 0, indices: [a, b] });
+    expect(state.players[0].pairsFound).toBe(1);
+    expect(state.players[0].streak).toBe(1);
+    expect(state.lastMatch).toEqual({
+      playerId: 'p1',
+      owlId: 0,
+      indices: [a, b],
+      pointsEarned: 1,
+      streak: 1,
+    });
     expect(memoryPlugin.validateMove(state, 'p1', { type: 'flip', index: a }).valid).toBe(false);
   });
 
+  it('awards combo bonus points (+1, +2, +3 capped) and resets streak on mismatch', () => {
+    let state = memoryPlugin.createInitialState(
+      makePlayers(2),
+      { boardSize: '4x4', comboBonus: true },
+      createSeededRng(15),
+    );
+    for (let owlId = 0; owlId < 4; owlId += 1) {
+      const [a, b] = findPairIndices(state, owlId);
+      state = memoryPlugin.applyMove(state, 'p1', { type: 'flip', index: a });
+      state = memoryPlugin.applyMove(state, 'p1', { type: 'flip', index: b });
+    }
+    // 1 + 2 + 3 + 3 = 9 points for 4 consecutive matches
+    expect(state.players[0].score).toBe(9);
+    expect(state.players[0].pairsFound).toBe(4);
+    expect(state.players[0].streak).toBe(4);
+    expect(state.players[0].bestStreak).toBe(4);
+    expect(state.lastMatch?.pointsEarned).toBe(3);
+
+    const [m1, m2] = findMismatchPair(state);
+    state = memoryPlugin.applyMove(state, 'p1', { type: 'flip', index: m1 });
+    state = memoryPlugin.applyMove(state, 'p1', { type: 'flip', index: m2 });
+    expect(state.players[0].streak).toBe(0);
+    expect(state.players[0].bestStreak).toBe(4);
+  });
+
   it('records lastMismatch with turnSeq and switches turn on mismatch', () => {
-    let state = memoryPlugin.createInitialState(makePlayers(3), {}, createSeededRng(19));
+    let state = memoryPlugin.createInitialState(makePlayers(3), DEFAULT_MEMORY_CONFIG, createSeededRng(19));
     const [a, b] = findMismatchPair(state);
 
     state = memoryPlugin.applyMove(state, 'p1', { type: 'flip', index: a });
@@ -105,7 +158,7 @@ describe('memoryPlugin — turns, matches & mismatches', () => {
 
 describe('memoryPlugin — finish win & draw', () => {
   it('declares winner with highest score when all 8 pairs are matched', () => {
-    let state = memoryPlugin.createInitialState(makePlayers(2), {}, createSeededRng(23));
+    let state = memoryPlugin.createInitialState(makePlayers(2), DEFAULT_MEMORY_CONFIG, createSeededRng(23));
     for (let owlId = 0; owlId < MEMORY_TOTAL_PAIRS; owlId += 1) {
       const [a, b] = findPairIndices(state, owlId);
       state = memoryPlugin.applyMove(state, 'p1', { type: 'flip', index: a });
@@ -117,7 +170,7 @@ describe('memoryPlugin — finish win & draw', () => {
   });
 
   it('declares draw when top players tie for first place (4-4)', () => {
-    let state = memoryPlugin.createInitialState(makePlayers(2), {}, createSeededRng(29));
+    let state = memoryPlugin.createInitialState(makePlayers(2), DEFAULT_MEMORY_CONFIG, createSeededRng(29));
     for (let owlId = 0; owlId < 4; owlId += 1) {
       const [a, b] = findPairIndices(state, owlId);
       state = memoryPlugin.applyMove(state, 'p1', { type: 'flip', index: a });
@@ -139,7 +192,7 @@ describe('memoryPlugin — finish win & draw', () => {
 
 describe('memoryPlugin — timeout bot & player removal', () => {
   it('completes a full turn on timeout from 0 flips and from 1 flip', () => {
-    const initial = memoryPlugin.createInitialState(makePlayers(2), {}, createSeededRng(31));
+    const initial = memoryPlugin.createInitialState(makePlayers(2), DEFAULT_MEMORY_CONFIG, createSeededRng(31));
     const fromZero = memoryPlugin.applyTimeoutOrSkip(initial, 'p1');
     expect(fromZero.nextState.currentFlips).toEqual([]);
     expect(fromZero.nextState.turnSeq).toBe(1);
@@ -151,7 +204,7 @@ describe('memoryPlugin — timeout bot & player removal', () => {
   });
 
   it('handles player removal by advancing turn in 3p and technical win in 2p', () => {
-    let state3 = memoryPlugin.createInitialState(makePlayers(3), {}, createSeededRng(37));
+    let state3 = memoryPlugin.createInitialState(makePlayers(3), DEFAULT_MEMORY_CONFIG, createSeededRng(37));
     state3 = memoryPlugin.applyMove(state3, 'p1', { type: 'flip', index: 0 });
     const removedActive = memoryPlugin.handlePlayerRemoved(state3, 'p1');
     expect(removedActive.nextState.players[0].isRemoved).toBe(true);
@@ -159,7 +212,7 @@ describe('memoryPlugin — timeout bot & player removal', () => {
     expect(removedActive.nextState.activePlayerId).toBe('p2');
     expect(removedActive.nextState.result).toBeNull();
 
-    const state2 = memoryPlugin.createInitialState(makePlayers(2), {}, createSeededRng(41));
+    const state2 = memoryPlugin.createInitialState(makePlayers(2), DEFAULT_MEMORY_CONFIG, createSeededRng(41));
     const techWin = memoryPlugin.handlePlayerRemoved(state2, 'p1');
     expect(techWin.nextState.result).toMatchObject({ status: 'win', winnerId: 'p2' });
     expect(memoryPlugin.getTimerTargetPlayerId(techWin.nextState)).toBeNull();
@@ -168,7 +221,7 @@ describe('memoryPlugin — timeout bot & player removal', () => {
 
 describe('memoryPlugin — strict getView privacy', () => {
   it('never leaks owlId of unflipped unmatched cards and scopes canFlipIndices', () => {
-    let state = memoryPlugin.createInitialState(makePlayers(2), {}, createSeededRng(53));
+    let state = memoryPlugin.createInitialState(makePlayers(2), DEFAULT_MEMORY_CONFIG, createSeededRng(53));
     const [m1, m2] = findMismatchPair(state);
     state = memoryPlugin.applyMove(state, 'p1', { type: 'flip', index: m1 });
 

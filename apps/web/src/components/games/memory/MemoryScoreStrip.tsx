@@ -10,6 +10,7 @@ import { cn } from '@/lib/cn';
 
 export interface MemoryScoreStripProps {
   players: readonly MemoryPlayerView[];
+  comboBonus: boolean;
   selfPlayerId: string;
   participantsById: Record<string, ParticipantView>;
   activeReactions: Record<string, RoomReactionEvent>;
@@ -17,6 +18,7 @@ export interface MemoryScoreStripProps {
 
 interface PlayerScoreCardProps {
   player: MemoryPlayerView;
+  comboBonus: boolean;
   isSelf: boolean;
   participant?: ParticipantView;
   compact: boolean;
@@ -24,6 +26,7 @@ interface PlayerScoreCardProps {
 
 function PlayerScoreCard({
   player,
+  comboBonus,
   isSelf,
   participant,
   compact,
@@ -54,7 +57,7 @@ function PlayerScoreCard({
         </div>
         <div className="mt-0.5 flex items-center gap-1">
           <span
-            aria-label={`Знайдено пар: ${player.score}`}
+            aria-label={comboBonus ? `Бали: ${player.score}` : `Знайдено пар: ${player.score}`}
             className={cn(
               'inline-flex items-center rounded-full px-1.5 py-0.5 text-[10px] font-bold leading-none',
               isActive
@@ -62,8 +65,16 @@ function PlayerScoreCard({
                 : 'bg-olive/15 text-[#3A4D35] dark:bg-olive/25 dark:text-[#B9D8AF]',
             )}
           >
-            Пари: {player.score}
+            {comboBonus ? `Бали: ${player.score}` : `Пари: ${player.score}`}
           </span>
+          {player.streak >= 2 && !player.isRemoved && (
+            <span
+              title={`Серія збігів: ${player.streak}`}
+              className="inline-flex items-center rounded-full bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-extrabold leading-none text-amber-800 dark:bg-amber-400/20 dark:text-amber-200"
+            >
+              ×{player.streak}
+            </span>
+          )}
           {player.isRemoved && (
             <span className="rounded-full bg-borderWarm px-1.5 py-0.5 text-[9px] font-bold leading-none text-textMuted">
               Вибув
@@ -77,6 +88,7 @@ function PlayerScoreCard({
 
 export function MemoryScoreStrip({
   players,
+  comboBonus,
   selfPlayerId,
   participantsById,
 }: MemoryScoreStripProps): JSX.Element {
@@ -92,6 +104,7 @@ export function MemoryScoreStrip({
           <PlayerScoreCard
             key={player.id}
             player={player}
+            comboBonus={comboBonus}
             isSelf={player.id === selfPlayerId}
             participant={participantsById[player.id]}
             compact={compact}

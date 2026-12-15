@@ -7,7 +7,6 @@ import { RoomCodeSchema } from '@boardgame/shared';
 import { AuthHeaderButton } from '@/components/auth/AuthHeaderButton';
 import { ImageQualityControl } from '@/components/shared/ImageQualityControl';
 import { ThemeControl } from '@/components/shared/ThemeControl';
-import { ThemeToggleButton } from '@/components/shared/ThemeToggleButton';
 import { AdaptiveImage } from '@/components/ui/AdaptiveImage';
 
 function HeaderQualityPopover(): JSX.Element {
@@ -76,7 +75,7 @@ export function PortalHeader(): JSX.Element {
   };
 
   return (
-    <header className="border-b border-borderWarm bg-[#FAF6EE]/90 backdrop-blur-sm dark:bg-[#1E1915]/95">
+    <header className="relative z-40 border-b border-borderWarm bg-[#FAF6EE]/90 backdrop-blur-sm dark:bg-[#1E1915]/95">
       <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-8">
         <div className="flex items-center gap-3">
           <AdaptiveImage
@@ -129,7 +128,6 @@ export function PortalHeader(): JSX.Element {
           </form>
 
           <AuthHeaderButton />
-          <ThemeToggleButton size="md" />
           <HeaderQualityPopover />
         </div>
       </div>

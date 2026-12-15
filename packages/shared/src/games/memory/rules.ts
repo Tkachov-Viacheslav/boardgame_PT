@@ -1,16 +1,21 @@
 import type { GameResult, MoveValidation, RngFn } from '../../types';
 import {
-  MEMORY_CARD_COUNT,
-  MEMORY_TOTAL_PAIRS,
+  MEMORY_BOARD_LAYOUTS,
+  MEMORY_MAX_COMBO_POINTS,
+  type MemoryBoardSize,
   type MemoryCard,
   type MemoryMove,
   type MemoryPlayerState,
   type MemoryState,
 } from './types';
 
-export function createShuffledMemoryDeck(rng: RngFn = Math.random): MemoryCard[] {
+export function createShuffledMemoryDeck(
+  boardSize: MemoryBoardSize = '4x4',
+  rng: RngFn = Math.random,
+): MemoryCard[] {
+  const { totalPairs } = MEMORY_BOARD_LAYOUTS[boardSize];
   const owlIds: number[] = [];
-  for (let owlId = 0; owlId < MEMORY_TOTAL_PAIRS; owlId += 1) {
+  for (let owlId = 0; owlId < totalPairs; owlId += 1) {
     owlIds.push(owlId, owlId);
   }
 
@@ -80,7 +85,7 @@ export function validateMemoryMove(
   if (state.currentFlips.length >= 2) {
     return { valid: false, reasonUk: 'Обидві картки вже відкрито' };
   }
-  if (move.index < 0 || move.index >= MEMORY_CARD_COUNT) {
+  if (move.index < 0 || move.index >= state.cards.length) {
     return { valid: false, reasonUk: 'Некоректний індекс картки' };
   }
   const card = state.cards[move.index];
@@ -93,27 +98,34 @@ export function validateMemoryMove(
   return { valid: true };
 }
 
-function buildFinalResult(players: readonly MemoryPlayerState[]): GameResult {
+function buildFinalResult(
+  players: readonly MemoryPlayerState[],
+  comboBonus: boolean,
+): GameResult {
   const contenders = players.filter((player) => !player.isRemoved);
   const pool = contenders.length > 0 ? contenders : players;
   const maxScore = Math.max(...pool.map((player) => player.score));
   const leaders = pool.filter((player) => player.score === maxScore);
+  const unitUk = comboBonus ? 'балів' : 'пар';
 
   if (leaders.length > 1) {
     return {
       status: 'draw',
-      reasonUk: `Нічия! Кілька гравців набрали по ${maxScore} пар`,
+      reasonUk: `Нічия! Кілька гравців набрали по ${maxScore} ${unitUk}`,
     };
   }
 
   const winner = leaders[0];
   const loserId = pool.length === 2 ? pool.find((p) => p.id !== winner.id)?.id : undefined;
+  const reasonUk = comboBonus
+    ? `Переміг ${winner.nickname} — ${winner.score} балів (${winner.pairsFound} пар)`
+    : `Переміг ${winner.nickname}, зібравши ${winner.score} пар сов`;
 
   return {
     status: 'win',
     winnerId: winner.id,
     ...(loserId ? { loserId } : {}),
-    reasonUk: `Переміг ${winner.nickname}, зібравши ${winner.score} пар сов`,
+    reasonUk,
   };
 }
 
@@ -129,12 +141,32 @@ function resolveMatch(
       ? { ...card, matchedBy: playerId }
       : card,
   );
-  const nextPlayers = state.players.map((player) =>
-    player.id === playerId ? { ...player, score: player.score + 1 } : player,
-  );
+
+  let earnedPoints = 1;
+  let achievedStreak = 1;
+
+  const nextPlayers = state.players.map((player) => {
+    if (player.id !== playerId) {
+      return player;
+    }
+    const nextStreak = player.streak + 1;
+    const points = state.config.comboBonus
+      ? Math.min(nextStreak, MEMORY_MAX_COMBO_POINTS)
+      : 1;
+    earnedPoints = points;
+    achievedStreak = nextStreak;
+    return {
+      ...player,
+      score: player.score + points,
+      pairsFound: player.pairsFound + 1,
+      streak: nextStreak,
+      bestStreak: Math.max(player.bestStreak, nextStreak),
+    };
+  });
+
   const nextMatchedPairs = state.matchedPairs + 1;
-  const isFinished = nextMatchedPairs >= MEMORY_TOTAL_PAIRS;
-  const result = isFinished ? buildFinalResult(nextPlayers) : null;
+  const isFinished = nextMatchedPairs >= state.totalPairs;
+  const result = isFinished ? buildFinalResult(nextPlayers, state.config.comboBonus) : null;
 
   return {
     ...state,
@@ -149,6 +181,8 @@ function resolveMatch(
       playerId,
       owlId,
       indices: [firstIdx, secondIdx],
+      pointsEarned: earnedPoints,
+      streak: achievedStreak,
     },
     result,
   };
@@ -162,9 +196,13 @@ function resolveMismatch(
 ): MemoryState {
   const nextTurnSeq = state.turnSeq + 1;
   const nextActivePlayerId = findNextActivePlayerId(state.players, playerId);
+  const nextPlayers = state.players.map((player) =>
+    player.id === playerId && player.streak > 0 ? { ...player, streak: 0 } : player,
+  );
 
   return {
     ...state,
+    players: nextPlayers,
     activePlayerId: nextActivePlayerId,
     currentFlips: [],
     turnSeq: nextTurnSeq,
