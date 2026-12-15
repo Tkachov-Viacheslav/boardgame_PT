@@ -153,4 +153,58 @@ describe('backgammon plugin', () => {
     expect(removed.nextState.result?.winnerId).toBe('p2');
     expect(backgammonPlugin.getResult(removed.nextState)?.winnerId).toBe('p2');
   });
+
+  it('handles bot scoring for bearing off, bar re-entry, blot hitting, wrong player timeout, and spectator view', () => {
+    const points = createEmptyBoard();
+    points[21] = { owner: 'black', count: 1 };
+    points[18] = { owner: 'white', count: 1 };
+    points[10] = { owner: 'white', count: 13 };
+    points[0] = { owner: 'black', count: 14 };
+
+    const state: BackgammonState = {
+      ...createInitialBackgammonState(PLAYERS, { variant: 'short' }, () => 0.2),
+      points,
+      bar: { white: 1, black: 0 },
+      phase: 'move',
+      dice: [3, 6],
+      remainingDice: [3, 6],
+    };
+
+    // Wrong player timeout is a no-op
+    expect(applyBackgammonTimeoutOrSkip(state, 'p2').nextState).toBe(state);
+
+    // Spectator view has null myColor and cannot roll
+    const specView = getBackgammonView(state, 'spec', 'spectator');
+    expect(specView.myColor).toBeNull();
+    expect(specView.canRoll).toBe(false);
+
+    // Bot prefers bar re-entry + hitting opponent blot
+    const botOutcome = applyBackgammonTimeoutOrSkip(state, 'p1');
+    expect(botOutcome.nextState.bar.white).toBe(0);
+    expect(botOutcome.nextState.bar.black).toBe(1);
+
+    // Finished state timeout is a no-op
+    const ended = handleBackgammonPlayerRemoved(state, 'p1').nextState;
+    expect(applyBackgammonTimeoutOrSkip(ended, 'p2').nextState).toBe(ended);
+  });
+
+  it('auto-skips turn in short backgammon when all bar entry points are blocked', () => {
+    const points = createEmptyBoard();
+    for (let p = 18; p <= 23; p += 1) {
+      points[p] = { owner: 'black', count: 2 };
+    }
+    points[0] = { owner: 'black', count: 3 };
+    points[10] = { owner: 'white', count: 14 };
+
+    const state: BackgammonState = {
+      ...createInitialBackgammonState(PLAYERS, { variant: 'short' }, () => 0.2),
+      points,
+      bar: { white: 1, black: 0 },
+      phase: 'roll',
+    };
+
+    const rolled = applyBackgammonMove(state, 'p1', { type: 'roll' });
+    expect(rolled.turnColor).toBe('black');
+    expect(rolled.phase).toBe('roll');
+  });
 });

@@ -91,7 +91,7 @@ describe('chessPlugin', () => {
       maxPlayers: 2,
     });
 
-    const state = chessPlugin.createInitialState(PLAYERS, {});
+    const state = chessPlugin.createInitialState(PLAYERS, { variant: 'classic' });
     expect(state.turnColor).toBe('white');
     expect(state.board[0]?.[0]).toEqual({ color: 'black', type: 'rook' });
     expect(state.board[0]?.[4]).toEqual({ color: 'black', type: 'king' });
@@ -167,7 +167,7 @@ describe('chessPlugin', () => {
   });
 
   it('detects Fool’s mate and Scholar’s mate checkmates', () => {
-    const foolsState = playSequence(chessPlugin.createInitialState(PLAYERS, {}), [
+    const foolsState = playSequence(chessPlugin.createInitialState(PLAYERS, { variant: 'classic' }), [
       ['f2', 'f3'],
       ['e7', 'e5'],
       ['g2', 'g4'],
@@ -181,7 +181,7 @@ describe('chessPlugin', () => {
     });
     expect(chessPlugin.getView(foolsState, WHITE_PLAYER.id, 'player').inCheckColor).toBe('white');
 
-    const scholarsState = playSequence(chessPlugin.createInitialState(PLAYERS, {}), [
+    const scholarsState = playSequence(chessPlugin.createInitialState(PLAYERS, { variant: 'classic' }), [
       ['e2', 'e4'],
       ['e7', 'e5'],
       ['d1', 'h5'],
@@ -260,7 +260,7 @@ describe('chessPlugin', () => {
   });
 
   it('handles en passant capture and rejects illegal horizontal-pin en passant', () => {
-    const start = chessPlugin.createInitialState(PLAYERS, {});
+    const start = chessPlugin.createInitialState(PLAYERS, { variant: 'classic' });
     const beforeEp = playSequence(start, [
       ['e2', 'e4'],
       ['a7', 'a6'],
@@ -371,7 +371,7 @@ describe('chessPlugin', () => {
       reasonUk: 'Нічия за правилом 50 ходів',
     });
 
-    const threefold = playSequence(chessPlugin.createInitialState(PLAYERS, {}), [
+    const threefold = playSequence(chessPlugin.createInitialState(PLAYERS, { variant: 'classic' }), [
       ['g1', 'f3'],
       ['g8', 'f6'],
       ['f3', 'g1'],
@@ -419,7 +419,7 @@ describe('chessPlugin', () => {
   });
 
   it('awards technical victory when a player is removed', () => {
-    const state = chessPlugin.createInitialState(PLAYERS, {});
+    const state = chessPlugin.createInitialState(PLAYERS, { variant: 'classic' });
     const outcome = chessPlugin.handlePlayerRemoved(state, WHITE_PLAYER.id);
     expect(outcome.noticeUk).toBe('Технічна перемога: суперник залишив партію');
     expect(chessPlugin.getResult(outcome.nextState)).toEqual({

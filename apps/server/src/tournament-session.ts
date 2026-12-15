@@ -1,6 +1,4 @@
-import { randomUUID } from 'node:crypto';
 import {
-  TOURNAMENT_MAX_PLAYERS,
   TOURNAMENT_MIN_PLAYERS,
   completeBracketMatch,
   createSingleEliminationBracket,
@@ -12,19 +10,17 @@ import {
   type GamePlugin,
   type NoticeSeverity,
   type ParticipantRole,
+  type ReactionEmoji,
   type TournamentBestOf,
   type TournamentBracket,
   type TournamentGameId,
-  type TournamentMatchView,
-  type TournamentParticipantView,
-  type TournamentRoundView,
   type TournamentSessionAckData,
   type TournamentStateView,
   type TournamentStatus,
   type TournamentUpdateSettingsPayload,
   type TurnTimerOption,
 } from '@boardgame/shared';
-import { normalizeSessionToken } from './room-participants';
+import { ReactionPlugin } from './reaction-plugin';
 import {
   DEFAULT_HOST_TRANSFER_DELAY_MS,
   RoomDomainError,
@@ -33,27 +29,25 @@ import {
   type ParticipantSocket,
   type RoomActionResult,
 } from './room-types';
+import type { MatchStatEntry, TournamentTrophyEntry } from './supabase-service';
 import {
   DEFAULT_DISCONNECT_FORFEIT_MS,
   DEFAULT_NEXT_GAME_DELAY_MS,
+  DEFAULT_SERIES_COMPLETE_DELAY_MS,
   TournamentMatchRunner,
   type TournamentMatchOutcome,
-  type TournamentMatchPlayerMeta,
 } from './tournament-match';
+import {
+  TournamentParticipants,
+  type TournamentParticipantRecord,
+} from './tournament-participants';
+import {
+  buildTournamentMatchStatEntries,
+  buildTournamentStateView,
+  normalizeTournamentGameConfig,
+} from './tournament-session-view';
 
-export interface TournamentParticipantRecord {
-  readonly id: string;
-  readonly sessionToken: string;
-  userId: string | null;
-  nickname: string;
-  readonly avatarSeed: string;
-  avatarUrl: string | null;
-  role: ParticipantRole;
-  eliminated: boolean;
-  seed: number | null;
-  watchingMatchId: string | null;
-  readonly sockets: Set<ParticipantSocket>;
-}
+export type { TournamentParticipantRecord };
 
 export interface TournamentSessionOptions {
   code: string;
@@ -70,6 +64,9 @@ export interface TournamentSessionOptions {
   hostTransferDelayMs?: number;
   disconnectForfeitMs?: number;
   nextGameDelayMs?: number;
+  seriesCompleteDelayMs?: number;
+  onPersistMatchStats?: (entries: MatchStatEntry[]) => void;
+  onPersistTournamentTrophy?: (entry: TournamentTrophyEntry) => void;
 }
 
 export interface TournamentJoinParams {
@@ -85,22 +82,6 @@ export type TournamentJoinResult =
   | ({ ok: true } & TournamentSessionAckData)
   | { ok: false; code?: string; errorUk: string };
 
-function isPlainRecord(value: unknown): value is Record<string, unknown> {
-  return value !== null && typeof value === 'object' && !Array.isArray(value);
-}
-
-function normalizeTournamentGameConfig(gameId: TournamentGameId, rawConfig: unknown): unknown {
-  if (gameId !== 'durak') {
-    return rawConfig ?? {};
-  }
-  const base = isPlainRecord(rawConfig) ? { ...rawConfig } : {};
-  return {
-    ...base,
-    teamMode: false,
-    neighborsOnly: false,
-  };
-}
-
 export class TournamentSession {
   public readonly code: string;
   public gameId: TournamentGameId;
@@ -110,14 +91,15 @@ export class TournamentSession {
 
   private plugin: GamePlugin;
   private status: TournamentStatus = 'lobby';
-  private hostId: string;
   private bracket: TournamentBracket | null = null;
-  private readonly participants = new Map<string, TournamentParticipantRecord>();
+  private readonly roster: TournamentParticipants;
   private readonly activeMatches = new Map<string, TournamentMatchRunner>();
-  private readonly hostTransferDelayMs: number;
   private readonly disconnectForfeitMs: number;
   private readonly nextGameDelayMs: number;
-  private hostTransferTimer: ReturnType<typeof setTimeout> | null = null;
+  private readonly seriesCompleteDelayMs: number;
+  private readonly reactions = new ReactionPlugin({ eventName: 'tournament:reaction' });
+  private readonly onPersistMatchStats?: (entries: MatchStatEntry[]) => void;
+  private readonly onPersistTournamentTrophy?: (entry: TournamentTrophyEntry) => void;
 
   public constructor(options: TournamentSessionOptions) {
     const plugin = getGamePlugin(options.gameId);
@@ -141,28 +123,24 @@ export class TournamentSession {
     this.bestOf = options.bestOf;
     this.turnTimerSec = options.turnTimerSec;
     this.gameConfig = parsedConfig.data;
-    this.hostTransferDelayMs = options.hostTransferDelayMs ?? DEFAULT_HOST_TRANSFER_DELAY_MS;
     this.disconnectForfeitMs = options.disconnectForfeitMs ?? DEFAULT_DISCONNECT_FORFEIT_MS;
     this.nextGameDelayMs = options.nextGameDelayMs ?? DEFAULT_NEXT_GAME_DELAY_MS;
+    this.seriesCompleteDelayMs =
+      options.seriesCompleteDelayMs ?? DEFAULT_SERIES_COMPLETE_DELAY_MS;
+    this.onPersistMatchStats = options.onPersistMatchStats;
+    this.onPersistTournamentTrophy = options.onPersistTournamentTrophy;
 
-    const hostId = randomUUID();
-    const hostToken = normalizeSessionToken(options.hostSessionToken) ?? randomUUID();
-    const host: TournamentParticipantRecord = {
-      id: hostId,
-      sessionToken: hostToken,
-      userId: options.hostUserId ?? null,
-      nickname: options.hostNickname.trim(),
-      avatarSeed: hostId.slice(0, 8),
-      avatarUrl: options.hostAvatarUrl ?? null,
-      role: options.hostRole,
-      eliminated: false,
-      seed: null,
-      watchingMatchId: null,
-      sockets: new Set([options.hostSocket]),
-    };
-
-    this.participants.set(host.id, host);
-    this.hostId = host.id;
+    this.roster = new TournamentParticipants({
+      code: this.code,
+      hostNickname: options.hostNickname,
+      hostRole: options.hostRole,
+      hostSocket: options.hostSocket,
+      hostSessionToken: options.hostSessionToken,
+      hostUserId: options.hostUserId,
+      hostAvatarUrl: options.hostAvatarUrl,
+      hostTransferDelayMs: options.hostTransferDelayMs ?? DEFAULT_HOST_TRANSFER_DELAY_MS,
+      onHostAutoTransferred: () => this.broadcastState(),
+    });
   }
 
   public getStatus(): TournamentStatus {
@@ -170,26 +148,19 @@ export class TournamentSession {
   }
 
   public getHostId(): string {
-    return this.hostId;
+    return this.roster.getHostId();
   }
 
   public getConnectedCount(): number {
-    let count = 0;
-    for (const participant of this.participants.values()) {
-      if (participant.sockets.size > 0) {
-        count += 1;
-      }
-    }
-    return count;
+    return this.roster.getConnectedCount();
   }
 
   public matchesParticipantToken(playerId: string, sessionToken?: string): boolean {
-    const normalized = normalizeSessionToken(sessionToken);
-    return normalized !== null && this.participants.get(playerId)?.sessionToken === normalized;
+    return this.roster.matchesToken(playerId, sessionToken);
   }
 
   public getHostSessionAck(): TournamentSessionAckData {
-    const host = this.participants.get(this.hostId);
+    const host = this.roster.get(this.roster.getHostId());
     if (!host) {
       throw new RoomDomainError('HOST_NOT_FOUND', 'Організатора турніру не знайдено');
     }
@@ -202,85 +173,39 @@ export class TournamentSession {
   }
 
   public join(params: TournamentJoinParams): TournamentJoinResult {
-    const token = normalizeSessionToken(params.sessionToken);
-    const existing = token ? this.findByToken(token) : undefined;
-    if (existing) {
-      existing.sockets.add(params.socket);
-      if (params.userId !== undefined) existing.userId = params.userId;
-      if (params.avatarUrl !== undefined) existing.avatarUrl = params.avatarUrl;
-      if (existing.id === this.hostId) {
-        this.clearHostTransferTimer();
-      }
-      this.syncMatchConnectionsForPlayer(existing.id);
-      this.broadcastState();
-      return {
-        ok: true,
-        code: this.code,
-        playerId: existing.id,
-        sessionToken: existing.sessionToken,
-        state: this.getStateForParticipant(existing.id),
-      };
+    const outcome = this.roster.joinOrReconnect({
+      ...params,
+      tournamentStatus: this.status,
+    });
+    if (!outcome.ok) {
+      return outcome;
     }
-
-    const nickname = params.nickname?.trim();
-    if (!nickname) {
-      return errorResult('NICKNAME_REQUIRED', 'Введіть нікнейм для входу в турнір');
+    if (outcome.reconnected) {
+      this.syncMatchConnectionsForPlayer(outcome.participant.id);
     }
-
-    const activePlayerCount = this.getPlayers().length;
-    const canJoinAsPlayer =
-      this.status === 'lobby' &&
-      params.preferredRole !== 'spectator' &&
-      activePlayerCount < TOURNAMENT_MAX_PLAYERS;
-
-    const id = randomUUID();
-    const record: TournamentParticipantRecord = {
-      id,
-      sessionToken: token ?? randomUUID(),
-      userId: params.userId ?? null,
-      nickname,
-      avatarSeed: id.slice(0, 8),
-      avatarUrl: params.avatarUrl ?? null,
-      role: canJoinAsPlayer ? 'player' : 'spectator',
-      eliminated: false,
-      seed: null,
-      watchingMatchId: null,
-      sockets: new Set([params.socket]),
-    };
-
-    this.participants.set(record.id, record);
-    this.emitNotice('info', `${record.nickname} приєднався до турніру`);
     this.broadcastState();
-
     return {
       ok: true,
       code: this.code,
-      playerId: record.id,
-      sessionToken: record.sessionToken,
-      state: this.getStateForParticipant(record.id),
+      playerId: outcome.participant.id,
+      sessionToken: outcome.participant.sessionToken,
+      state: this.getStateForParticipant(outcome.participant.id),
     };
   }
 
   public disconnectSocket(socketId: string): void {
-    for (const participant of this.participants.values()) {
-      for (const sock of participant.sockets) {
-        if (sock.id === socketId) {
-          participant.sockets.delete(sock);
-          if (participant.sockets.size === 0) {
-            if (participant.id === this.hostId) {
-              this.scheduleHostTransfer();
-            }
-            this.syncMatchConnectionsForPlayer(participant.id);
-          }
-          this.broadcastState();
-          return;
-        }
-      }
+    const disconnected = this.roster.disconnectSocket(socketId);
+    if (!disconnected) {
+      return;
     }
+    if (disconnected.wentOffline) {
+      this.syncMatchConnectionsForPlayer(disconnected.participantId);
+    }
+    this.broadcastState();
   }
 
   public leaveParticipant(playerId: string): ParticipantSocket[] {
-    const participant = this.participants.get(playerId);
+    const participant = this.roster.get(playerId);
     if (!participant) {
       return [];
     }
@@ -291,14 +216,14 @@ export class TournamentSession {
       participant.eliminated = true;
       this.forfeitPlayerActiveMatch(playerId, `${participant.nickname} покинув турнір`);
     } else if (this.status === 'lobby') {
-      this.participants.delete(playerId);
+      this.roster.delete(playerId);
     }
 
-    if (playerId === this.hostId) {
-      this.transferHostToNextConnected();
+    if (playerId === this.roster.getHostId()) {
+      this.roster.transferHostToNextConnected();
     }
 
-    this.emitNotice('info', `${participant.nickname} вийшов із турніру`);
+    this.roster.emitNotice('info', `${participant.nickname} вийшов із турніру`);
     this.broadcastState();
     return detached;
   }
@@ -307,7 +232,7 @@ export class TournamentSession {
     actorId: string,
     payload: TournamentUpdateSettingsPayload,
   ): RoomActionResult {
-    if (actorId !== this.hostId) {
+    if (actorId !== this.roster.getHostId()) {
       return errorResult('FORBIDDEN', 'Лише організатор може змінювати налаштування турніру');
     }
     if (this.status !== 'lobby') {
@@ -346,7 +271,7 @@ export class TournamentSession {
       this.turnTimerSec = payload.turnTimerSec;
     }
 
-    this.emitNotice('info', 'Налаштування турніру оновлено');
+    this.roster.emitNotice('info', 'Налаштування турніру оновлено');
     this.broadcastState();
     return okResult();
   }
@@ -356,102 +281,41 @@ export class TournamentSession {
     targetPlayerId: string,
     role: ParticipantRole,
   ): RoomActionResult {
-    if (this.status !== 'lobby') {
-      return errorResult('INVALID_STATE', 'Ролі можна змінювати лише у лобі турніру');
+    const { result, changed } = this.roster.setRole(actorId, targetPlayerId, role, this.status);
+    if (result.ok && changed) {
+      this.broadcastState();
     }
-    if (actorId !== this.hostId && actorId !== targetPlayerId) {
-      return errorResult('FORBIDDEN', 'Лише організатор може змінювати ролі інших учасників');
-    }
-
-    const target = this.participants.get(targetPlayerId);
-    if (!target) {
-      return errorResult('PARTICIPANT_NOT_FOUND', 'Учасника не знайдено');
-    }
-    if (target.role === role) {
-      return okResult();
-    }
-
-    if (role === 'player' && this.getPlayers().length >= TOURNAMENT_MAX_PLAYERS) {
-      return errorResult(
-        'MAX_PLAYERS_REACHED',
-        `У турнірі може бути щонайбільше ${TOURNAMENT_MAX_PLAYERS} учасників`,
-      );
-    }
-
-    target.role = role;
-    this.broadcastState();
-    return okResult();
+    return result;
   }
 
   public kickParticipant(
     actorId: string,
     targetPlayerId: string,
   ): { result: RoomActionResult; detachedSockets: ParticipantSocket[] } {
-    if (actorId !== this.hostId) {
-      return {
-        result: errorResult('FORBIDDEN', 'Лише організатор може виключати учасників'),
-        detachedSockets: [],
-      };
+    const outcome = this.roster.kick(actorId, targetPlayerId, this.status);
+    if (outcome.result.ok) {
+      this.broadcastState();
     }
-    if (targetPlayerId === actorId) {
-      return {
-        result: errorResult('INVALID_TARGET', 'Неможливо виключити самого себе'),
-        detachedSockets: [],
-      };
-    }
-    if (this.status !== 'lobby') {
-      return {
-        result: errorResult('INVALID_STATE', 'Виключати учасників можна лише до старту турніру'),
-        detachedSockets: [],
-      };
-    }
-
-    const target = this.participants.get(targetPlayerId);
-    if (!target) {
-      return {
-        result: errorResult('PARTICIPANT_NOT_FOUND', 'Учасника не знайдено'),
-        detachedSockets: [],
-      };
-    }
-
-    const detachedSockets = Array.from(target.sockets);
-    for (const sock of detachedSockets) {
-      sock.emit('tournament:kicked', {
-        code: this.code,
-        reasonUk: 'Організатор виключив вас із турніру',
-      });
-    }
-    target.sockets.clear();
-    this.participants.delete(targetPlayerId);
-
-    this.emitNotice('warning', `${target.nickname} виключено з турніру`);
-    this.broadcastState();
-    return { result: okResult(), detachedSockets };
+    return outcome;
   }
 
   public updateNickname(actorId: string, nickname: string): RoomActionResult {
-    const participant = this.participants.get(actorId);
-    if (!participant) {
-      return errorResult('PARTICIPANT_NOT_FOUND', 'Учасника не знайдено');
+    const result = this.roster.updateNickname(actorId, nickname);
+    if (result.ok) {
+      this.broadcastState();
     }
-    const trimmed = nickname.trim();
-    if (!trimmed) {
-      return errorResult('INVALID_NICKNAME', 'Введіть нікнейм');
-    }
-    participant.nickname = trimmed;
-    this.broadcastState();
-    return okResult();
+    return result;
   }
 
   public start(actorId: string): RoomActionResult {
-    if (actorId !== this.hostId) {
+    if (actorId !== this.roster.getHostId()) {
       return errorResult('FORBIDDEN', 'Лише організатор може запустити турнір');
     }
     if (this.status !== 'lobby') {
       return errorResult('INVALID_STATE', 'Турнір уже розпочато або завершено');
     }
 
-    const players = this.getPlayers();
+    const players = this.roster.getPlayers();
     if (players.length < TOURNAMENT_MIN_PLAYERS) {
       return errorResult(
         'NOT_ENOUGH_PLAYERS',
@@ -460,28 +324,22 @@ export class TournamentSession {
     }
 
     const seededIds = shufflePlayerIds(players.map((p) => p.id));
-    for (const p of this.participants.values()) {
-      p.eliminated = false;
-      p.seed = null;
-      p.watchingMatchId = null;
-    }
+    this.roster.resetForLobby(false);
     seededIds.forEach((id, idx) => {
-      const record = this.participants.get(id);
-      if (record) {
-        record.seed = idx + 1;
-      }
+      const record = this.roster.get(id);
+      if (record) record.seed = idx + 1;
     });
 
     this.bracket = createSingleEliminationBracket(seededIds);
     this.status = 'running';
-    this.emitNotice('info', 'Турнір розпочато! Усі пари 1-го раунду стартують одночасно');
+    this.roster.emitNotice('info', 'Турнір розпочато! Усі пари 1-го раунду стартують одночасно');
     this.startReadyMatches();
     this.broadcastState();
     return okResult();
   }
 
   public restart(actorId: string): RoomActionResult {
-    if (actorId !== this.hostId) {
+    if (actorId !== this.roster.getHostId()) {
       return errorResult('FORBIDDEN', 'Лише організатор може повернути турнір у лобі');
     }
     if (this.status === 'lobby') {
@@ -491,25 +349,15 @@ export class TournamentSession {
     this.disposeActiveMatches();
     this.bracket = null;
     this.status = 'lobby';
-    for (const participant of this.participants.values()) {
-      participant.eliminated = false;
-      participant.seed = null;
-      participant.watchingMatchId = null;
-    }
-    // Видаляємо відключених гравців, які вийшли під час попереднього турніру
-    for (const [id, p] of this.participants.entries()) {
-      if (p.sockets.size === 0 && id !== this.hostId) {
-        this.participants.delete(id);
-      }
-    }
+    this.roster.resetForLobby(true);
 
-    this.emitNotice('info', 'Турнір повернуто до лобі. Можна змінити склад і стартувати знову');
+    this.roster.emitNotice('info', 'Турнір повернуто до лобі. Можна змінити склад і стартувати знову');
     this.broadcastState();
     return okResult();
   }
 
   public watchMatch(actorId: string, matchId: string | null): RoomActionResult {
-    const participant = this.participants.get(actorId);
+    const participant = this.roster.get(actorId);
     if (!participant) {
       return errorResult('PARTICIPANT_NOT_FOUND', 'Учасника не знайдено');
     }
@@ -518,6 +366,13 @@ export class TournamentSession {
       participant.watchingMatchId = null;
       this.broadcastState();
       return okResult();
+    }
+
+    if (this.findActiveMatchByPlayer(actorId)) {
+      return errorResult(
+        'ALREADY_IN_MATCH',
+        'Не можна переглядати інші столи під час власного матчу',
+      );
     }
 
     if (!this.activeMatches.has(matchId)) {
@@ -530,35 +385,42 @@ export class TournamentSession {
   }
 
   public applyMove(actorId: string, move: unknown): RoomActionResult {
-    const runner = this.findActiveMatchByPlayer(actorId);
-    if (!runner) {
-      return errorResult('NO_ACTIVE_MATCH', 'У вас зараз немає активного матчу');
-    }
-    return runner.applyMove(actorId, move);
+    return this.runOnActiveMatch(actorId, (runner) => runner.applyMove(actorId, move));
   }
 
   public resign(actorId: string): RoomActionResult {
-    const runner = this.findActiveMatchByPlayer(actorId);
-    if (!runner) {
-      return errorResult('NO_ACTIVE_MATCH', 'У вас зараз немає активного матчу');
-    }
-    return runner.resign(actorId);
+    return this.runOnActiveMatch(actorId, (runner) => runner.resign(actorId));
   }
 
   public offerDraw(actorId: string): RoomActionResult {
-    const runner = this.findActiveMatchByPlayer(actorId);
-    if (!runner) {
-      return errorResult('NO_ACTIVE_MATCH', 'У вас зараз немає активного матчу');
-    }
-    return runner.offerDraw(actorId);
+    return this.runOnActiveMatch(actorId, (runner) => runner.offerDraw(actorId));
   }
 
   public respondDraw(actorId: string, accept: boolean): RoomActionResult {
-    const runner = this.findActiveMatchByPlayer(actorId);
-    if (!runner) {
-      return errorResult('NO_ACTIVE_MATCH', 'У вас зараз немає активного матчу');
+    return this.runOnActiveMatch(actorId, (runner) => runner.respondDraw(actorId, accept));
+  }
+
+  public sendReaction(actorId: string, emoji: ReactionEmoji): RoomActionResult {
+    const sender = this.roster.get(actorId);
+    if (!sender) {
+      return errorResult('PARTICIPANT_NOT_FOUND', 'Учасника не знайдено');
     }
-    return runner.respondDraw(actorId, accept);
+    const ownMatch = this.findActiveMatchByPlayer(actorId);
+    const scopedMatchId = ownMatch?.matchId ?? sender.watchingMatchId;
+    const recipients: ParticipantSocket[] = [];
+    for (const p of this.roster.values()) {
+      if (scopedMatchId) {
+        const runner = this.activeMatches.get(scopedMatchId);
+        const isInSameMatch =
+          runner !== undefined &&
+          (p.id === runner.playerAId ||
+            p.id === runner.playerBId ||
+            p.watchingMatchId === scopedMatchId);
+        if (!isInSameMatch) continue;
+      }
+      for (const socket of p.sockets) recipients.push(socket);
+    }
+    return this.reactions.send(sender, emoji, recipients);
   }
 
   public hostForfeitMatch(
@@ -566,7 +428,7 @@ export class TournamentSession {
     matchId: string,
     winnerId: string,
   ): RoomActionResult {
-    if (actorId !== this.hostId) {
+    if (actorId !== this.roster.getHostId()) {
       return errorResult('FORBIDDEN', 'Лише організатор може призначити технічну перемогу');
     }
     if (!this.bracket || this.status !== 'running') {
@@ -587,7 +449,7 @@ export class TournamentSession {
       this.activeMatches.delete(matchId);
     }
 
-    const winnerName = this.participants.get(winnerId)?.nickname ?? 'Гравець';
+    const winnerName = this.roster.get(winnerId)?.nickname ?? 'Гравець';
     this.finalizeMatch(matchId, {
       winnerId,
       winReasonUk: `Технічна перемога за рішенням організатора (${winnerName})`,
@@ -597,94 +459,31 @@ export class TournamentSession {
   }
 
   public getStateForParticipant(participantId: string): TournamentStateView {
-    const participant = this.participants.get(participantId);
+    const participant = this.roster.get(participantId);
     if (!participant) {
       throw new RoomDomainError('PARTICIPANT_NOT_FOUND', 'Учасника не знайдено в турнірі');
     }
 
-    const ownActiveMatch = this.findActiveMatchByPlayer(participant.id);
-    const viewedRunner = ownActiveMatch
-      ? ownActiveMatch
-      : participant.watchingMatchId
-        ? this.activeMatches.get(participant.watchingMatchId) ?? null
-        : null;
-
-    const rounds: TournamentRoundView[] = this.bracket
-      ? this.bracket.rounds.map((round) => ({
-          roundIndex: round.roundIndex,
-          titleUk: round.titleUk,
-          matches: round.matches.map((match): TournamentMatchView => {
-            const runner = this.activeMatches.get(match.id);
-            return {
-              id: match.id,
-              roundIndex: match.roundIndex,
-              matchIndex: match.matchIndex,
-              playerAId: match.playerAId,
-              playerBId: match.playerBId,
-              scoreA: runner ? runner.getScoreA() : match.scoreA,
-              scoreB: runner ? runner.getScoreB() : match.scoreB,
-              gameNumber: runner ? runner.getGameNumber() : match.gameNumber,
-              status: match.status,
-              winnerId: match.winnerId,
-              winReasonUk: match.winReasonUk,
-              isBye: match.isBye,
-              isForfeit: match.isForfeit,
-              disconnectDeadlineMs: runner ? runner.getDisconnectDeadlineMs() : null,
-              disconnectedPlayerId: runner ? runner.getDisconnectedPlayerId() : null,
-              spectatorCount: this.countSpectatorsForMatch(match.id),
-            };
-          }),
-        }))
-      : [];
-
-    const participantViews: TournamentParticipantView[] = Array.from(
-      this.participants.values(),
-    ).map((p) => ({
-      id: p.id,
-      nickname: p.nickname,
-      avatarSeed: p.avatarSeed,
-      avatarUrl: p.avatarUrl,
-      role: p.role,
-      isHost: p.id === this.hostId,
-      isConnected: p.sockets.size > 0,
-      eliminated: p.eliminated,
-      seed: p.seed,
-    }));
-
-    return {
+    return buildTournamentStateView({
       code: this.code,
       gameId: this.gameId,
       status: this.status,
       bestOf: this.bestOf,
       turnTimerSec: this.turnTimerSec,
-      gameConfig: this.plugin.sanitizeConfigForClient
-        ? this.plugin.sanitizeConfigForClient(this.gameConfig)
-        : this.gameConfig,
-      hostId: this.hostId,
-      championId: this.bracket?.championId ?? null,
-      me: {
-        id: participant.id,
-        role: participant.role,
-        isHost: participant.id === this.hostId,
-        activeMatchId: ownActiveMatch?.matchId ?? null,
-        watchingMatchId: ownActiveMatch ? null : (viewedRunner?.matchId ?? null),
-      },
-      participants: participantViews,
-      rounds,
-      activeMatchRoom: viewedRunner
-        ? viewedRunner.buildRoomStateView(
-            participant.id,
-            participant.id === this.hostId,
-            this.hostId,
-          )
-        : null,
-      activeMatchId: viewedRunner?.matchId ?? null,
-      serverNowMs: Date.now(),
-    };
+      gameConfig: this.gameConfig,
+      plugin: this.plugin,
+      hostId: this.roster.getHostId(),
+      bracket: this.bracket,
+      participants: this.roster.entriesMap(),
+      activeMatches: this.activeMatches,
+      participant,
+      ownActiveMatch: this.findActiveMatchByPlayer(participant.id),
+      countSpectatorsForMatch: (matchId) => this.roster.countSpectatorsForMatch(matchId),
+    });
   }
 
   public broadcastState(): void {
-    for (const participant of this.participants.values()) {
+    for (const participant of this.roster.values()) {
       if (participant.sockets.size === 0) continue;
       const personalState = this.getStateForParticipant(participant.id);
       for (const sock of participant.sockets) {
@@ -694,21 +493,23 @@ export class TournamentSession {
   }
 
   public dispose(): void {
-    this.clearHostTransferTimer();
+    this.roster.dispose();
     this.disposeActiveMatches();
   }
 
-  private getPlayers(): TournamentParticipantRecord[] {
-    return Array.from(this.participants.values()).filter((p) => p.role === 'player');
-  }
-
-  private findByToken(token: string): TournamentParticipantRecord | undefined {
-    for (const p of this.participants.values()) {
-      if (p.sessionToken === token) {
-        return p;
-      }
+  private runOnActiveMatch(
+    actorId: string,
+    action: (runner: TournamentMatchRunner) => RoomActionResult,
+  ): RoomActionResult {
+    const runner = this.findActiveMatchByPlayer(actorId);
+    if (!runner) {
+      return errorResult('NO_ACTIVE_MATCH', 'У вас зараз немає активного матчу');
     }
-    return undefined;
+    const result = action(runner);
+    if (result.ok) {
+      this.broadcastState();
+    }
+    return result;
   }
 
   private findActiveMatchByPlayer(playerId: string): TournamentMatchRunner | null {
@@ -718,36 +519,6 @@ export class TournamentSession {
       }
     }
     return null;
-  }
-
-  private countSpectatorsForMatch(matchId: string): number {
-    let count = 0;
-    for (const p of this.participants.values()) {
-      if (p.sockets.size > 0 && p.watchingMatchId === matchId) {
-        count += 1;
-      }
-    }
-    return count;
-  }
-
-  private getPlayerMeta(playerId: string): TournamentMatchPlayerMeta {
-    const p = this.participants.get(playerId);
-    if (!p) {
-      return {
-        id: playerId,
-        nickname: 'Гравець',
-        avatarSeed: playerId.slice(0, 8),
-        avatarUrl: null,
-        isConnected: false,
-      };
-    }
-    return {
-      id: p.id,
-      nickname: p.nickname,
-      avatarSeed: p.avatarSeed,
-      avatarUrl: p.avatarUrl,
-      isConnected: p.sockets.size > 0,
-    };
   }
 
   private startReadyMatches(): void {
@@ -760,8 +531,8 @@ export class TournamentSession {
       progressed = false;
       const ready = getReadyPendingMatches(this.bracket);
       for (const match of ready) {
-        const playerA = this.participants.get(match.playerAId!);
-        const playerB = this.participants.get(match.playerBId!);
+        const playerA = this.roster.get(match.playerAId!);
+        const playerB = this.roster.get(match.playerBId!);
         const aLeft = !playerA || playerA.eliminated;
         const bLeft = !playerB || playerB.eliminated;
 
@@ -791,7 +562,8 @@ export class TournamentSession {
           playerBId: match.playerBId!,
           disconnectForfeitMs: this.disconnectForfeitMs,
           nextGameDelayMs: this.nextGameDelayMs,
-          getPlayerMeta: (id) => this.getPlayerMeta(id),
+          seriesCompleteDelayMs: this.seriesCompleteDelayMs,
+          getPlayerMeta: (id) => this.roster.getPlayerMeta(id),
           onEmitNotice: (type, messageUk) => this.emitNoticeToMatch(match.id, type, messageUk),
           onStateChanged: () => this.broadcastState(),
           onSeriesCompleted: (outcome) => this.finalizeMatch(match.id, outcome),
@@ -822,27 +594,23 @@ export class TournamentSession {
     }
 
     if (match) {
+      this.persistTournamentMatchStats(match.playerAId, match.playerBId, outcome);
       if (outcome.winnerId === null) {
-        if (match.playerAId) this.markEliminated(match.playerAId);
-        if (match.playerBId) this.markEliminated(match.playerBId);
+        if (match.playerAId) this.roster.markEliminated(match.playerAId);
+        if (match.playerBId) this.roster.markEliminated(match.playerBId);
       } else {
         const loserId =
           outcome.winnerId === match.playerAId ? match.playerBId : match.playerAId;
-        if (loserId) this.markEliminated(loserId);
+        if (loserId) this.roster.markEliminated(loserId);
       }
     }
 
-    for (const p of this.participants.values()) {
-      if (p.watchingMatchId === matchId) {
-        p.watchingMatchId = null;
-      }
-    }
-
+    this.roster.clearWatchingMatch(matchId);
     completeBracketMatch(this.bracket, matchId, outcome);
 
     if (outcome.winnerId) {
-      const winnerName = this.participants.get(outcome.winnerId)?.nickname ?? 'Гравець';
-      this.emitNotice('info', `${winnerName} перемагає в матчі та проходить далі!`);
+      const winnerName = this.roster.get(outcome.winnerId)?.nickname ?? 'Гравець';
+      this.roster.emitNotice('info', `${winnerName} перемагає в матчі та проходить далі!`);
     }
 
     if (this.bracket.isFinished) {
@@ -858,10 +626,45 @@ export class TournamentSession {
     this.disposeActiveMatches();
     const championId = this.bracket?.championId;
     if (championId) {
-      const name = this.participants.get(championId)?.nickname ?? 'Гравець';
-      this.emitNotice('info', `🏆 ${name} стає чемпіоном турніру!`);
+      const champion = this.roster.get(championId);
+      const name = champion?.nickname ?? 'Гравець';
+      this.roster.emitNotice('info', `🏆 ${name} стає чемпіоном турніру!`);
+      if (champion?.userId && this.onPersistTournamentTrophy) {
+        const seededCount = Array.from(this.roster.values()).filter(
+          (p) => p.seed !== null,
+        ).length;
+        if (seededCount >= TOURNAMENT_MIN_PLAYERS) {
+          this.onPersistTournamentTrophy({
+            userId: champion.userId,
+            gameId: this.gameId,
+            tournamentCode: this.code,
+            playersCount: seededCount,
+            bestOf: this.bestOf,
+          });
+        }
+      }
     } else {
-      this.emitNotice('warning', 'Турнір завершено без переможця');
+      this.roster.emitNotice('warning', 'Турнір завершено без переможця');
+    }
+  }
+
+  private persistTournamentMatchStats(
+    playerAId: string | null,
+    playerBId: string | null,
+    outcome: TournamentMatchOutcome,
+  ): void {
+    if (!this.onPersistMatchStats || !playerAId || !playerBId) {
+      return;
+    }
+    const entries = buildTournamentMatchStatEntries({
+      code: this.code,
+      gameId: this.gameId,
+      playerA: this.roster.get(playerAId),
+      playerB: this.roster.get(playerBId),
+      outcome,
+    });
+    if (entries.length > 0) {
+      this.onPersistMatchStats(entries);
     }
   }
 
@@ -882,71 +685,21 @@ export class TournamentSession {
     });
   }
 
-  private markEliminated(playerId: string): void {
-    const p = this.participants.get(playerId);
-    if (p) {
-      p.eliminated = true;
-    }
-  }
-
   private syncMatchConnectionsForPlayer(playerId: string): void {
-    const runner = this.findActiveMatchByPlayer(playerId);
-    runner?.syncConnections();
-  }
-
-  private emitNotice(type: NoticeSeverity, messageUk: string): void {
-    const event = { type, messageUk, timestampMs: Date.now() };
-    for (const p of this.participants.values()) {
-      for (const sock of p.sockets) {
-        sock.emit('tournament:notice', event);
-      }
-    }
+    this.findActiveMatchByPlayer(playerId)?.syncConnections();
   }
 
   private emitNoticeToMatch(matchId: string, type: NoticeSeverity, messageUk: string): void {
     const runner = this.activeMatches.get(matchId);
     if (!runner) return;
     const event = { type, messageUk, timestampMs: Date.now() };
-    for (const p of this.participants.values()) {
+    for (const p of this.roster.values()) {
       const isRelevant =
         p.id === runner.playerAId ||
         p.id === runner.playerBId ||
         p.watchingMatchId === matchId;
       if (!isRelevant) continue;
-      for (const sock of p.sockets) {
-        sock.emit('tournament:notice', event);
-      }
-    }
-  }
-
-  private scheduleHostTransfer(): void {
-    this.clearHostTransferTimer();
-    this.hostTransferTimer = setTimeout(() => {
-      this.hostTransferTimer = null;
-      const host = this.participants.get(this.hostId);
-      if (host && host.sockets.size > 0) {
-        return;
-      }
-      this.transferHostToNextConnected();
-      this.broadcastState();
-    }, this.hostTransferDelayMs);
-  }
-
-  private clearHostTransferTimer(): void {
-    if (this.hostTransferTimer !== null) {
-      clearTimeout(this.hostTransferTimer);
-      this.hostTransferTimer = null;
-    }
-  }
-
-  private transferHostToNextConnected(): void {
-    this.clearHostTransferTimer();
-    for (const p of this.participants.values()) {
-      if (p.id !== this.hostId && p.sockets.size > 0) {
-        this.hostId = p.id;
-        this.emitNotice('info', `${p.nickname} став новим організатором турніру`);
-        return;
-      }
+      for (const sock of p.sockets) sock.emit('tournament:notice', event);
     }
   }
 

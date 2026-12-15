@@ -1,12 +1,18 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { TournamentStateView } from '@boardgame/shared';
 import { TournamentManager } from '../tournament-manager';
 import type { ParticipantSocket } from '../room-types';
+import type {
+  MatchStatEntry,
+  SupabaseBackendService,
+  TournamentTrophyEntry,
+} from '../supabase-service';
 
 class FakeSocket implements ParticipantSocket {
   public readonly id: string;
   public latestState: TournamentStateView | null = null;
   public notices: string[] = [];
+  public reactions: Array<{ playerId: string; emoji: string }> = [];
 
   public constructor(id: string) {
     this.id = id;
@@ -18,6 +24,9 @@ class FakeSocket implements ParticipantSocket {
     } else if (event === 'tournament:notice') {
       const payload = args[0] as { messageUk: string };
       this.notices.push(payload.messageUk);
+    } else if (event === 'tournament:reaction') {
+      const payload = args[0] as { playerId: string; emoji: string };
+      this.reactions.push(payload);
     }
     return true;
   }
@@ -27,6 +36,7 @@ describe('TournamentManager', () => {
   it('runs a 3-player tournament with a spectator host to a champion', () => {
     const manager = new TournamentManager({
       nextGameDelayMs: 10,
+      seriesCompleteDelayMs: 0,
       disconnectForfeitMs: 500,
     });
 
@@ -168,7 +178,10 @@ describe('TournamentManager', () => {
   });
 
   it('supports Bo3 series requiring 2 wins', async () => {
-    const manager = new TournamentManager({ nextGameDelayMs: 15 });
+    const manager = new TournamentManager({
+      nextGameDelayMs: 15,
+      seriesCompleteDelayMs: 0,
+    });
     const s1 = new FakeSocket('s1');
     const s2 = new FakeSocket('s2');
 
@@ -196,6 +209,231 @@ describe('TournamentManager', () => {
     expect(manager.resign(s2.id).ok).toBe(true);
     expect(s1.latestState?.status).toBe('finished');
     expect(s1.latestState?.championId).toBe(created.playerId);
+
+    manager.dispose();
+  });
+
+  it('switches spectator between active tables and persists tournament stats and trophy', () => {
+    const recordedMatches: MatchStatEntry[][] = [];
+    const recordedTrophies: TournamentTrophyEntry[] = [];
+    const mockSupabase: SupabaseBackendService = {
+      isEnabled: () => true,
+      verifyAuthToken: vi.fn().mockResolvedValue(null),
+      recordMatchStats: vi.fn(async (entries) => {
+        recordedMatches.push([...entries]);
+      }),
+      recordTournamentTrophy: vi.fn(async (entry) => {
+        recordedTrophies.push(entry);
+      }),
+    };
+
+    const manager = new TournamentManager({
+      nextGameDelayMs: 10,
+      seriesCompleteDelayMs: 0,
+      supabaseService: mockSupabase,
+    });
+    const s1 = new FakeSocket('s1');
+    const s2 = new FakeSocket('s2');
+    const s3 = new FakeSocket('s3');
+    const s4 = new FakeSocket('s4');
+    const spec = new FakeSocket('spec');
+
+    const created = manager.createTournament(
+      s1,
+      {
+        nickname: 'Олена',
+        gameId: 'tictactoe',
+        bestOf: 1,
+        turnTimerSec: 0,
+        hostRole: 'player',
+      },
+      { userId: 'uid-1', avatarUrl: null },
+    );
+    if (!created.ok) throw new Error('Expected create ok');
+
+    manager.joinTournament(
+      s2,
+      { code: created.code, nickname: 'Тарас' },
+      { userId: 'uid-2', avatarUrl: null },
+    );
+    manager.joinTournament(
+      s3,
+      { code: created.code, nickname: 'Іван' },
+      { userId: 'uid-3', avatarUrl: null },
+    );
+    manager.joinTournament(
+      s4,
+      { code: created.code, nickname: 'Марія' },
+      { userId: 'uid-4', avatarUrl: null },
+    );
+    manager.joinTournament(spec, {
+      code: created.code,
+      nickname: 'Глядач',
+      preferredRole: 'spectator',
+    });
+
+    expect(manager.startTournament(s1.id)).toEqual({ ok: true });
+
+    const round0 = spec.latestState?.rounds[0]?.matches ?? [];
+    expect(round0).toHaveLength(2);
+    const matchA = round0[0]!;
+    const matchB = round0[1]!;
+
+    // Активний гравець не може перемикатися на перегляд іншого столу
+    const playerWatchRes = manager.watchMatch(s1.id, { matchId: matchB.id });
+    expect(playerWatchRes.ok).toBe(false);
+
+    // Глядач перемикається між 1-м і 2-м столом напряму
+    expect(manager.watchMatch(spec.id, { matchId: matchA.id })).toEqual({ ok: true });
+    expect(spec.latestState?.me.watchingMatchId).toBe(matchA.id);
+    expect(spec.latestState?.activeMatchId).toBe(matchA.id);
+
+    expect(manager.watchMatch(spec.id, { matchId: matchB.id })).toEqual({ ok: true });
+    expect(spec.latestState?.me.watchingMatchId).toBe(matchB.id);
+    expect(spec.latestState?.activeMatchId).toBe(matchB.id);
+    expect(spec.latestState?.rounds[0]?.matches[0]?.spectatorCount).toBe(0);
+    expect(spec.latestState?.rounds[0]?.matches[1]?.spectatorCount).toBe(1);
+
+    // Завершуємо обидва півфінали й фінал
+    const allSockets = [s1, s2, s3, s4];
+    const resignLoser = (match: { playerAId: string | null; playerBId: string | null }) => {
+      const loserSock = allSockets.find(
+        (sock) => sock.latestState?.me.id === match.playerBId,
+      );
+      expect(loserSock).toBeDefined();
+      expect(manager.resign(loserSock!.id).ok).toBe(true);
+    };
+
+    resignLoser(matchA);
+    resignLoser(matchB);
+
+    const finalMatch = spec.latestState?.rounds[1]?.matches[0];
+    expect(finalMatch?.status).toBe('playing');
+    resignLoser(finalMatch!);
+
+    expect(spec.latestState?.status).toBe('finished');
+    expect(recordedMatches).toHaveLength(3);
+    expect(recordedMatches[0]?.every((e) => e.source === 'tournament')).toBe(true);
+    expect(recordedTrophies).toHaveLength(1);
+    expect(recordedTrophies[0]).toMatchObject({
+      gameId: 'tictactoe',
+      tournamentCode: created.code,
+      playersCount: 4,
+      bestOf: 1,
+    });
+
+    manager.dispose();
+  });
+
+  it('broadcasts updated game state to both players after each tournament move', () => {
+    const manager = new TournamentManager();
+    const s1 = new FakeSocket('s1');
+    const s2 = new FakeSocket('s2');
+
+    const created = manager.createTournament(s1, {
+      nickname: 'Ы',
+      gameId: 'durak',
+      bestOf: 1,
+      turnTimerSec: 60,
+      hostRole: 'player',
+    });
+    expect(created.ok).toBe(true);
+    if (!created.ok) return;
+
+    manager.joinTournament(s2, { code: created.code, nickname: 'Амбуш' });
+    expect(manager.startTournament(s1.id)).toEqual({ ok: true });
+
+    const s1View = s1.latestState?.activeMatchRoom?.gameView as {
+      phase: string;
+      attackerId: string;
+      legalActions: { playableCardIds: string[] };
+    };
+    const attackerSock = s1View.attackerId === s1.latestState?.me.id ? s1 : s2;
+    const defenderSock = attackerSock === s1 ? s2 : s1;
+    const attackerView = attackerSock.latestState?.activeMatchRoom?.gameView as {
+      legalActions: { playableCardIds: string[] };
+    };
+    const firstCardId = attackerView.legalActions.playableCardIds[0]!;
+
+    expect(
+      manager.applyMove(attackerSock.id, { move: { type: 'attack', cardId: firstCardId } }),
+    ).toEqual({ ok: true });
+
+    const defenderViewAfterAttack = defenderSock.latestState?.activeMatchRoom?.gameView as {
+      phase: string;
+      tablePairs: unknown[];
+    };
+    expect(defenderViewAfterAttack.phase).toBe('defending');
+    expect(defenderViewAfterAttack.tablePairs).toHaveLength(1);
+
+    expect(manager.applyMove(defenderSock.id, { move: { type: 'take' } })).toEqual({ ok: true });
+
+    const defenderViewAfterTake = defenderSock.latestState?.activeMatchRoom?.gameView as {
+      phase: string;
+    };
+    expect(defenderViewAfterTake.phase).not.toBe('defending');
+
+    manager.dispose();
+  });
+
+  it('delays transition to the next table so players can see match result', async () => {
+    const manager = new TournamentManager({
+      nextGameDelayMs: 30,
+      seriesCompleteDelayMs: 40,
+    });
+    const s1 = new FakeSocket('s1');
+    const s2 = new FakeSocket('s2');
+
+    const created = manager.createTournament(s1, {
+      nickname: 'Аліса',
+      gameId: 'tictactoe',
+      bestOf: 1,
+      turnTimerSec: 0,
+      hostRole: 'player',
+    });
+    if (!created.ok) return;
+
+    manager.joinTournament(s2, { code: created.code, nickname: 'Богдан' });
+    manager.startTournament(s1.id);
+
+    expect(manager.resign(s2.id)).toEqual({ ok: true });
+    // Одразу після завершення стіл показує результат, а турнір ще не перемикнувся
+    expect(s1.latestState?.status).toBe('running');
+    expect(s1.latestState?.activeMatchRoom?.status).toBe('finished');
+    expect(s1.latestState?.activeMatchRoom?.result?.winnerId).toBe(created.playerId);
+
+    await new Promise((resolve) => setTimeout(resolve, 70));
+    expect(s1.latestState?.status).toBe('finished');
+    expect(s1.latestState?.championId).toBe(created.playerId);
+
+    manager.dispose();
+  });
+
+  it('delivers tournament reactions via shared ReactionPlugin with rate limit', () => {
+    const manager = new TournamentManager();
+    const s1 = new FakeSocket('s1');
+    const s2 = new FakeSocket('s2');
+
+    const created = manager.createTournament(s1, {
+      nickname: 'Аліса',
+      gameId: 'tictactoe',
+      bestOf: 1,
+      turnTimerSec: 0,
+      hostRole: 'player',
+    });
+    if (!created.ok) return;
+
+    manager.joinTournament(s2, { code: created.code, nickname: 'Богдан' });
+    manager.startTournament(s1.id);
+
+    expect(manager.sendReaction(s1.id, { emoji: '🔥' })).toEqual({ ok: true });
+    expect(s1.reactions).toHaveLength(1);
+    expect(s2.reactions).toHaveLength(1);
+    expect(s2.reactions[0]?.emoji).toBe('🔥');
+
+    // Повторна реакція одразу ж блокується кулдауном плагіна
+    const second = manager.sendReaction(s1.id, { emoji: '👏' });
+    expect(second.ok).toBe(false);
 
     manager.dispose();
   });

@@ -8,23 +8,20 @@ import {
   TOURNAMENT_BEST_OF_OPTIONS,
   TOURNAMENT_GAME_IDS,
   TURN_TIMER_OPTIONS,
-  type BackgammonVariant,
-  type ChessVariant,
-  type DurakDeckSize,
-  type MemoryBoardSize,
   type ParticipantRole,
-  type TicTacToeVariant,
   type TournamentBestOf,
   type TournamentGameId,
   type TurnTimerOption,
 } from '@boardgame/shared';
 import { useAuth } from '@/components/auth/AuthProvider';
 import { ProfileNicknameField } from '@/components/auth/ProfileNicknameField';
+import { GameModeChips, OptionChip } from '@/components/shared/game-config';
 import { AdaptiveImage } from '@/components/ui/AdaptiveImage';
 import { cn } from '@/lib/cn';
 import {
   CATALOG_GAMES,
   GAME_ICON_SRC,
+  formatTournamentBestOfUk,
   formatTurnTimerLabel,
 } from '@/lib/gameCatalog';
 import { getStoredNickname } from '@/lib/session';
@@ -34,84 +31,6 @@ export interface CreateTournamentModalProps {
   isOpen: boolean;
   initialGameId?: TournamentGameId;
   onClose: () => void;
-}
-
-interface TournamentModeState {
-  giveaway: boolean;
-  chessVariant: ChessVariant;
-  backgammonVariant: BackgammonVariant;
-  tictactoeVariant: TicTacToeVariant;
-  deckSize: DurakDeckSize;
-  transferable: boolean;
-  stacking: boolean;
-  memoryBoardSize: MemoryBoardSize;
-}
-
-const DEFAULT_MODES: TournamentModeState = {
-  giveaway: false,
-  chessVariant: 'classic',
-  backgammonVariant: 'short',
-  tictactoeVariant: 'classic',
-  deckSize: 36,
-  transferable: false,
-  stacking: true,
-  memoryBoardSize: '4x4',
-};
-
-function buildGameConfig(gameId: TournamentGameId, modes: TournamentModeState): unknown {
-  switch (gameId) {
-    case 'checkers':
-      return { giveaway: modes.giveaway };
-    case 'chess':
-      return { variant: modes.chessVariant };
-    case 'backgammon':
-      return { variant: modes.backgammonVariant };
-    case 'tictactoe':
-      return { variant: modes.tictactoeVariant };
-    case 'durak':
-      return {
-        deckSize: modes.deckSize,
-        transferable: modes.transferable,
-        teamMode: false,
-        neighborsOnly: false,
-        jokers: false,
-      };
-    case 'uno':
-      return { stacking: modes.stacking };
-    case 'memory':
-      return { boardSize: modes.memoryBoardSize, comboScoring: true };
-    default:
-      return {};
-  }
-}
-
-function ChipButton({
-  active,
-  label,
-  tone = 'olive',
-  onClick,
-}: {
-  active: boolean;
-  label: string;
-  tone?: 'olive' | 'terracotta';
-  onClick: () => void;
-}): JSX.Element {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={cn(
-        'rounded-xl border px-3 py-1.5 text-xs font-semibold transition sm:text-sm',
-        active
-          ? tone === 'olive'
-            ? 'border-olive bg-olive text-onAccent shadow-sm'
-            : 'border-terracotta bg-terracotta text-onAccent shadow-sm'
-          : 'border-borderWarm bg-canvas/70 text-textPrimary hover:bg-table/70',
-      )}
-    >
-      {label}
-    </button>
-  );
 }
 
 export function CreateTournamentModal({
@@ -125,7 +44,7 @@ export function CreateTournamentModal({
   const [bestOf, setBestOf] = useState<TournamentBestOf>(1);
   const [turnTimerSec, setTurnTimerSec] = useState<TurnTimerOption>(60);
   const [hostRole, setHostRole] = useState<ParticipantRole>('player');
-  const [modes, setModes] = useState<TournamentModeState>(DEFAULT_MODES);
+  const [gameConfig, setGameConfig] = useState<Record<string, unknown>>({});
   const [nickname, setNickname] = useState<string>('');
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [errorUk, setErrorUk] = useState<string | null>(null);
@@ -134,6 +53,7 @@ export function CreateTournamentModal({
     if (!isOpen) return;
     if (initialGameId) {
       setGameId(initialGameId);
+      setGameConfig({});
     }
     const stored = profile?.displayName ?? getStoredNickname();
     if (stored) {
@@ -157,6 +77,12 @@ export function CreateTournamentModal({
     return null;
   }
 
+  const handleSelectGame = (nextId: TournamentGameId): void => {
+    if (nextId === gameId) return;
+    setGameId(nextId);
+    setGameConfig({});
+  };
+
   const handleSubmit = async (e: FormEvent<HTMLFormElement>): Promise<void> => {
     e.preventDefault();
     const parsedName = NicknameSchema.safeParse(nickname);
@@ -173,7 +99,7 @@ export function CreateTournamentModal({
       bestOf,
       turnTimerSec,
       hostRole,
-      gameConfig: buildGameConfig(gameId, modes),
+      gameConfig,
     });
     if (!res.ok) {
       setIsSubmitting(false);
@@ -230,7 +156,7 @@ export function CreateTournamentModal({
                   <button
                     key={id}
                     type="button"
-                    onClick={() => setGameId(id)}
+                    onClick={() => handleSelectGame(id)}
                     className={cn(
                       'flex items-center gap-2 rounded-2xl border p-2 text-left transition',
                       active
@@ -255,10 +181,11 @@ export function CreateTournamentModal({
             </div>
           </div>
 
-          <TournamentGameVariantPicker
+          <GameModeChips
             gameId={gameId}
-            modes={modes}
-            onChange={setModes}
+            gameConfig={gameConfig}
+            tournamentMode
+            onPatchConfig={(patch) => setGameConfig((prev) => ({ ...prev, ...patch }))}
           />
 
           <div className="grid gap-4 sm:grid-cols-2">
@@ -269,10 +196,10 @@ export function CreateTournamentModal({
               </label>
               <div className="flex flex-wrap gap-2">
                 {TOURNAMENT_BEST_OF_OPTIONS.map((bo) => (
-                  <ChipButton
+                  <OptionChip
                     key={bo}
                     active={bestOf === bo}
-                    label={bo === 1 ? 'Bo1 (1 перемога)' : bo === 3 ? 'Bo3 (до 2)' : 'Bo5 (до 3)'}
+                    label={formatTournamentBestOfUk(bo)}
                     tone="terracotta"
                     onClick={() => setBestOf(bo)}
                   />
@@ -287,7 +214,7 @@ export function CreateTournamentModal({
               </label>
               <div className="flex flex-wrap gap-2">
                 {TURN_TIMER_OPTIONS.map((sec) => (
-                  <ChipButton
+                  <OptionChip
                     key={sec}
                     active={turnTimerSec === sec}
                     label={formatTurnTimerLabel(sec)}
@@ -376,146 +303,4 @@ export function CreateTournamentModal({
       </div>
     </div>
   );
-}
-
-function TournamentGameVariantPicker({
-  gameId,
-  modes,
-  onChange,
-}: {
-  gameId: TournamentGameId;
-  modes: TournamentModeState;
-  onChange: (next: TournamentModeState) => void;
-}): JSX.Element | null {
-  if (gameId === 'checkers') {
-    return (
-      <div>
-        <label className="mb-2 block text-xs font-semibold uppercase tracking-wider text-textMuted">
-          Режим шашок
-        </label>
-        <div className="flex gap-2">
-          <ChipButton
-            active={!modes.giveaway}
-            label="Класичні"
-            onClick={() => onChange({ ...modes, giveaway: false })}
-          />
-          <ChipButton
-            active={modes.giveaway}
-            label="Піддавки"
-            onClick={() => onChange({ ...modes, giveaway: true })}
-          />
-        </div>
-      </div>
-    );
-  }
-  if (gameId === 'chess') {
-    return (
-      <div>
-        <label className="mb-2 block text-xs font-semibold uppercase tracking-wider text-textMuted">
-          Варіант шахів
-        </label>
-        <div className="flex gap-2">
-          <ChipButton
-            active={modes.chessVariant === 'classic'}
-            label="Класичні 8×8"
-            onClick={() => onChange({ ...modes, chessVariant: 'classic' })}
-          />
-          <ChipButton
-            active={modes.chessVariant === 'owl'}
-            label="Совині 16×16"
-            onClick={() => onChange({ ...modes, chessVariant: 'owl' })}
-          />
-        </div>
-      </div>
-    );
-  }
-  if (gameId === 'backgammon') {
-    return (
-      <div>
-        <label className="mb-2 block text-xs font-semibold uppercase tracking-wider text-textMuted">
-          Варіант нардів
-        </label>
-        <div className="flex gap-2">
-          <ChipButton
-            active={modes.backgammonVariant === 'short'}
-            label="Короткі"
-            onClick={() => onChange({ ...modes, backgammonVariant: 'short' })}
-          />
-          <ChipButton
-            active={modes.backgammonVariant === 'long'}
-            label="Довгі"
-            onClick={() => onChange({ ...modes, backgammonVariant: 'long' })}
-          />
-        </div>
-      </div>
-    );
-  }
-  if (gameId === 'tictactoe') {
-    return (
-      <div>
-        <label className="mb-2 block text-xs font-semibold uppercase tracking-wider text-textMuted">
-          Поле
-        </label>
-        <div className="flex gap-2">
-          <ChipButton
-            active={modes.tictactoeVariant === 'classic'}
-            label="Класичні 3×3"
-            onClick={() => onChange({ ...modes, tictactoeVariant: 'classic' })}
-          />
-          <ChipButton
-            active={modes.tictactoeVariant === 'gomoku'}
-            label="5 в ряд (15×15)"
-            onClick={() => onChange({ ...modes, tictactoeVariant: 'gomoku' })}
-          />
-        </div>
-      </div>
-    );
-  }
-  if (gameId === 'durak') {
-    return (
-      <div>
-        <label className="mb-2 block text-xs font-semibold uppercase tracking-wider text-textMuted">
-          Налаштування дурня (1 на 1)
-        </label>
-        <div className="flex flex-wrap gap-2">
-          <ChipButton
-            active={modes.deckSize === 36}
-            label="36 карт"
-            onClick={() => onChange({ ...modes, deckSize: 36 })}
-          />
-          <ChipButton
-            active={modes.deckSize === 52}
-            label="52 карти"
-            onClick={() => onChange({ ...modes, deckSize: 52 })}
-          />
-          <ChipButton
-            active={modes.transferable}
-            label="Перевідний"
-            tone="terracotta"
-            onClick={() => onChange({ ...modes, transferable: !modes.transferable })}
-          />
-        </div>
-      </div>
-    );
-  }
-  if (gameId === 'memory') {
-    return (
-      <div>
-        <label className="mb-2 block text-xs font-semibold uppercase tracking-wider text-textMuted">
-          Розмір поля Меморі
-        </label>
-        <div className="flex gap-2">
-          {(['4x4', '4x5', '6x6'] as const).map((size) => (
-            <ChipButton
-              key={size}
-              active={modes.memoryBoardSize === size}
-              label={size}
-              onClick={() => onChange({ ...modes, memoryBoardSize: size })}
-            />
-          ))}
-        </div>
-      </div>
-    );
-  }
-  return null;
 }

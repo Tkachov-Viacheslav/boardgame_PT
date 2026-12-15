@@ -8,6 +8,7 @@
     "build": "tsup src/index.ts --format esm --sourcemap --clean",
     "start": "node dist/index.js",
     "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
@@ -20,6 +21,7 @@
   },
   "devDependencies": {
     "@types/node": "^22.10.0",
+    "@vitest/coverage-v8": "2.1.9",
     "socket.io-client": "^4.8.1",
     "tsup": "^8.3.5",
     "tsx": "^4.19.2",

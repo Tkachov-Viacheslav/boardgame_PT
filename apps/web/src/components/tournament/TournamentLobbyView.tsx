@@ -3,12 +3,12 @@
 import { useState, type FormEvent } from 'react';
 import {
   Check,
-  Clock,
   Copy,
   Crown,
   Eye,
   Info,
   Link2,
+  Loader2,
   Pencil,
   Play,
   Trophy,
@@ -18,10 +18,7 @@ import {
 } from 'lucide-react';
 import {
   NicknameSchema,
-  TOURNAMENT_BEST_OF_OPTIONS,
-  TOURNAMENT_GAME_IDS,
   TOURNAMENT_MIN_PLAYERS,
-  TURN_TIMER_OPTIONS,
   nextPowerOfTwo,
   type AckResponse,
   type ParticipantRole,
@@ -31,13 +28,14 @@ import {
 import { AvatarBadge } from '@/components/ui/AvatarBadge';
 import { cn } from '@/lib/cn';
 import { copyTextToClipboard } from '@/lib/clipboard';
-import { CATALOG_GAMES, formatTurnTimerLabel } from '@/lib/gameCatalog';
+import { CATALOG_GAMES, getRoomModeBadgesUk } from '@/lib/gameCatalog';
+import { TournamentSettingsPanel } from './TournamentSettingsPanel';
 
 export interface TournamentLobbyViewProps {
   state: TournamentStateView;
-  onStart: () => void;
-  onSetRole: (targetPlayerId: string, role: ParticipantRole) => void;
-  onKick: (targetPlayerId: string) => void;
+  onStart: () => Promise<AckResponse> | void;
+  onSetRole: (targetPlayerId: string, role: ParticipantRole) => Promise<AckResponse> | void;
+  onKick: (targetPlayerId: string) => Promise<AckResponse> | void;
   onUpdateNickname: (nickname: string) => Promise<AckResponse>;
   onUpdateSettings: (payload: TournamentUpdateSettingsPayload) => Promise<AckResponse>;
   onCopied: (messageUk: string) => void;
@@ -58,10 +56,25 @@ export function TournamentLobbyView({
 
   const [editingNick, setEditingNick] = useState<boolean>(false);
   const [nickDraft, setNickDraft] = useState<string>(me?.nickname ?? '');
+  const [pendingAction, setPendingAction] = useState<'start' | 'role' | null>(null);
 
+  const modeBadges = getRoomModeBadgesUk(state.gameId, state.gameConfig);
   const bracketSize = players.length >= 2 ? nextPowerOfTwo(players.length) : 2;
   const byeCount = players.length >= 2 ? bracketSize - players.length : 0;
   const canStart = state.me.isHost && players.length >= TOURNAMENT_MIN_PLAYERS;
+
+  const runAction = async (
+    action: 'start' | 'role',
+    fn: () => Promise<AckResponse> | void,
+  ): Promise<void> => {
+    if (pendingAction !== null) return;
+    setPendingAction(action);
+    try {
+      await fn();
+    } finally {
+      setPendingAction(null);
+    }
+  };
 
   const handleCopyInvite = async (): Promise<void> => {
     const url =
@@ -88,9 +101,19 @@ export function TournamentLobbyView({
         <div className="rounded-3xl border border-borderWarm bg-surface p-5 shadow-sm sm:p-6">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
-              <div className="inline-flex items-center gap-1.5 rounded-full bg-terracotta/12 px-3 py-1 text-xs font-semibold text-terracotta">
-                <Trophy className="h-3.5 w-3.5" />
-                Лобі турніру · {CATALOG_GAMES[state.gameId].titleUk}
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="inline-flex items-center gap-1.5 rounded-full bg-terracotta/12 px-3 py-1 text-xs font-semibold text-terracotta">
+                  <Trophy className="h-3.5 w-3.5" />
+                  Лобі турніру · {CATALOG_GAMES[state.gameId].titleUk}
+                </div>
+                {modeBadges.map((badge) => (
+                  <span
+                    key={badge}
+                    className="rounded-lg border border-olive/35 bg-felt px-2.5 py-0.5 text-xs font-semibold text-olive"
+                  >
+                    {badge}
+                  </span>
+                ))}
               </div>
               <h1 className="mt-2 font-serif text-2xl font-semibold text-textPrimary sm:text-3xl">
                 Очікування учасників
@@ -104,7 +127,7 @@ export function TournamentLobbyView({
               <button
                 type="button"
                 onClick={() => void handleCopyInvite()}
-                className="inline-flex items-center gap-2 rounded-xl border border-borderWarm bg-canvas px-4 py-2.5 text-sm font-semibold text-textPrimary transition hover:bg-table"
+                className="inline-flex items-center gap-2 rounded-xl border border-borderWarm bg-canvas px-4 py-2.5 text-sm font-semibold text-textPrimary transition hover:bg-table active:scale-95"
               >
                 <Link2 className="h-4 w-4 text-terracotta" />
                 <span>Код: {state.code}</span>
@@ -114,12 +137,22 @@ export function TournamentLobbyView({
               {state.me.isHost && (
                 <button
                   type="button"
-                  onClick={onStart}
-                  disabled={!canStart}
-                  className="inline-flex items-center gap-2 rounded-xl bg-olive px-5 py-2.5 text-sm font-semibold text-onAccent transition hover:bg-oliveHover disabled:cursor-not-allowed disabled:opacity-50"
+                  onClick={() => void runAction('start', onStart)}
+                  disabled={!canStart || pendingAction !== null}
+                  aria-busy={pendingAction === 'start'}
+                  className="inline-flex items-center gap-2 rounded-xl bg-olive px-5 py-2.5 text-sm font-semibold text-onAccent transition hover:bg-oliveHover active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
                 >
-                  <Play className="h-4 w-4" />
-                  Почати турнір
+                  {pendingAction === 'start' ? (
+                    <>
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                      Запускаємо…
+                    </>
+                  ) : (
+                    <>
+                      <Play className="h-4 w-4" />
+                      Почати турнір
+                    </>
+                  )}
                 </button>
               )}
             </div>
@@ -132,9 +165,10 @@ export function TournamentLobbyView({
               </span>
               <button
                 type="button"
-                onClick={() => onSetRole(state.me.id, 'player')}
+                disabled={pendingAction !== null}
+                onClick={() => void runAction('role', () => onSetRole(state.me.id, 'player'))}
                 className={cn(
-                  'inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition',
+                  'inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition active:scale-95 disabled:opacity-60',
                   state.me.role === 'player'
                     ? 'border-olive bg-olive text-onAccent'
                     : 'border-borderWarm bg-canvas text-textPrimary hover:bg-table',
@@ -145,9 +179,10 @@ export function TournamentLobbyView({
               </button>
               <button
                 type="button"
-                onClick={() => onSetRole(state.me.id, 'spectator')}
+                disabled={pendingAction !== null}
+                onClick={() => void runAction('role', () => onSetRole(state.me.id, 'spectator'))}
                 className={cn(
-                  'inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition',
+                  'inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition active:scale-95 disabled:opacity-60',
                   state.me.role === 'spectator'
                     ? 'border-terracotta bg-terracotta text-onAccent'
                     : 'border-borderWarm bg-canvas text-textPrimary hover:bg-table',
@@ -198,7 +233,7 @@ export function TournamentLobbyView({
                 <strong>{bracketSize}</strong>.{' '}
                 <strong>{byeCount}</strong>{' '}
                 {byeCount === 1 ? 'випадковий гравець отримає' : 'випадкові гравці отримають'}{' '}
-                автоматичний прохід (BYE) у 2-й раунд, після чого сітка буде ідеально парною.
+                автоматичний прохід у 2-й раунд, після чого сітка буде ідеально парною.
               </p>
             </div>
           )}
@@ -318,82 +353,13 @@ export function TournamentLobbyView({
             </div>
 
             {state.me.isHost && (
-              <div className="rounded-3xl border border-borderWarm bg-surface p-5 shadow-sm">
-                <h2 className="mb-3 font-serif text-lg font-semibold text-textPrimary">
-                  Налаштування турніру
-                </h2>
-                <div className="space-y-3">
-                  <div>
-                    <label className="mb-1.5 block text-xs font-semibold text-textMuted">
-                      Гра
-                    </label>
-                    <select
-                      value={state.gameId}
-                      onChange={(e) =>
-                        void onUpdateSettings({
-                          gameId: e.target.value as TournamentStateView['gameId'],
-                        })
-                      }
-                      className="h-10 w-full rounded-xl border border-borderWarm bg-canvas px-3 text-sm font-medium text-textPrimary focus:border-terracotta"
-                    >
-                      {TOURNAMENT_GAME_IDS.map((id) => (
-                        <option key={id} value={id}>
-                          {CATALOG_GAMES[id].titleUk}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <div className="flex flex-wrap gap-3">
-                    <div>
-                      <div className="mb-1.5 text-xs font-semibold text-textMuted">
-                        Формат серії
-                      </div>
-                      <div className="flex gap-1.5">
-                        {TOURNAMENT_BEST_OF_OPTIONS.map((bo) => (
-                          <button
-                            key={bo}
-                            type="button"
-                            onClick={() => void onUpdateSettings({ bestOf: bo })}
-                            className={cn(
-                              'rounded-lg border px-2.5 py-1 text-xs font-semibold transition',
-                              state.bestOf === bo
-                                ? 'border-terracotta bg-terracotta text-onAccent'
-                                : 'border-borderWarm bg-canvas text-textPrimary hover:bg-table',
-                            )}
-                          >
-                            Bo{bo}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-
-                    <div>
-                      <div className="mb-1.5 flex items-center gap-1 text-xs font-semibold text-textMuted">
-                        <Clock className="h-3 w-3" />
-                        Таймер
-                      </div>
-                      <div className="flex gap-1.5">
-                        {TURN_TIMER_OPTIONS.map((sec) => (
-                          <button
-                            key={sec}
-                            type="button"
-                            onClick={() => void onUpdateSettings({ turnTimerSec: sec })}
-                            className={cn(
-                              'rounded-lg border px-2.5 py-1 text-xs font-semibold transition',
-                              state.turnTimerSec === sec
-                                ? 'border-olive bg-olive text-onAccent'
-                                : 'border-borderWarm bg-canvas text-textPrimary hover:bg-table',
-                            )}
-                          >
-                            {formatTurnTimerLabel(sec)}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
+              <TournamentSettingsPanel
+                gameId={state.gameId}
+                bestOf={state.bestOf}
+                turnTimerSec={state.turnTimerSec}
+                gameConfig={state.gameConfig}
+                onUpdateSettings={onUpdateSettings}
+              />
             )}
           </div>
         </div>

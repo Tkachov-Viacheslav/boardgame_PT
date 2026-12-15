@@ -12,8 +12,8 @@ import {
 } from './index';
 
 const PLAYERS: PlayerInfo[] = [
-  { id: 'p1', nickname: 'Олена', seatIndex: 0 },
-  { id: 'p2', nickname: 'Тарас', seatIndex: 1 },
+  { id: 'p1', nickname: 'Олена', avatarSeed: 'seed-1' },
+  { id: 'p2', nickname: 'Тарас', avatarSeed: 'seed-2' },
 ];
 
 describe('tictactoe plugin', () => {
@@ -104,5 +104,35 @@ describe('tictactoe plugin', () => {
     const ended = handleTicTacToePlayerRemoved(state, 'p1');
     expect(ended.nextState.result?.winnerId).toBe('p2');
     expect(tictactoePlugin.getResult(ended.nextState)?.winnerId).toBe('p2');
+  });
+
+  it('covers bot center, neighbor, immediate win, timeout edge cases, and timer target', () => {
+    let state = createInitialTicTacToeState(PLAYERS, { variant: 'classic' });
+    expect(tictactoePlugin.getTimerTargetPlayerId(state)).toBe('p1');
+
+    // Empty board -> center
+    expect(chooseTicTacToeBotMove(state)).toEqual({ type: 'place', row: 1, col: 1 });
+
+    // Center occupied -> neighbor cell
+    state = applyTicTacToeMove(state, 'p1', { type: 'place', row: 1, col: 1 });
+    const neighborMove = chooseTicTacToeBotMove(state);
+    expect(neighborMove).not.toBeNull();
+    expect(neighborMove).not.toEqual({ type: 'place', row: 1, col: 1 });
+
+    // Wrong player timeout is a no-op
+    const wrongSkip = applyTicTacToeTimeoutOrSkip(state, 'p1');
+    expect(wrongSkip.nextState).toBe(state);
+
+    // Setup immediate win for X
+    state = applyTicTacToeMove(state, 'p2', { type: 'place', row: 0, col: 1 });
+    state = applyTicTacToeMove(state, 'p1', { type: 'place', row: 0, col: 0 });
+    state = applyTicTacToeMove(state, 'p2', { type: 'place', row: 0, col: 2 });
+    expect(chooseTicTacToeBotMove(state)).toEqual({ type: 'place', row: 2, col: 2 });
+
+    // Win the game -> bot returns null and timer target is null
+    state = applyTicTacToeMove(state, 'p1', { type: 'place', row: 2, col: 2 });
+    expect(chooseTicTacToeBotMove(state)).toBeNull();
+    expect(tictactoePlugin.getTimerTargetPlayerId(state)).toBeNull();
+    expect(applyTicTacToeTimeoutOrSkip(state, 'p2').nextState).toBe(state);
   });
 });

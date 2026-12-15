@@ -191,4 +191,32 @@ describe('investigation plugin', () => {
     expect(afterMatch.customCards).toBeUndefined();
     expect(afterMatch.deckMode).toBe('default');
   });
+
+  it('covers timer target, timeout in revealed/finished phases, give_up, and last-player removal', () => {
+    setInvestigationDeckProvider(() => SAMPLE_DECK);
+    const cfg = InvestigationConfigSchema.parse({ targetScore: 30 });
+    let state = createInitialInvestigationState(PLAYERS, cfg, () => 0);
+
+    expect(investigationPlugin.getTimerTargetPlayerId(state)).toBe('p1');
+
+    // give_up reveals answer and rotates leader
+    state = applyInvestigationMove(state, 'p1', { type: 'give_up' });
+    expect(state.phase).toBe('revealed');
+    expect(state.revealReason).toBe('gave_up');
+    expect(investigationPlugin.getTimerTargetPlayerId(state)).toBe(state.nextLeaderId);
+
+    // Timeout in revealed phase advances to next case
+    const nextCaseOutcome = applyInvestigationTimeoutOrSkip(state, state.nextLeaderId!);
+    state = nextCaseOutcome.nextState;
+    expect(state.phase).toBe('investigating');
+    expect(state.caseNumber).toBe(2);
+
+    // Removing players until 1 remains ends the match
+    const afterFirstLeave = handleInvestigationPlayerRemoved(state, 'p3').nextState;
+    expect(afterFirstLeave.result).toBeNull();
+    const afterSecondLeave = handleInvestigationPlayerRemoved(afterFirstLeave, 'p2').nextState;
+    expect(afterSecondLeave.result).not.toBeNull();
+    expect(investigationPlugin.getTimerTargetPlayerId(afterSecondLeave)).toBeNull();
+    expect(applyInvestigationTimeoutOrSkip(afterSecondLeave, 'p1').nextState).toBe(afterSecondLeave);
+  });
 });

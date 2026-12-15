@@ -310,8 +310,8 @@ describe('smishno classic flow', () => {
 
 describe('smishno fortune mode', () => {
   it('supports solo play, 3-step card drawing, next turn and finishing', () => {
-    expect(smishnoPlugin.getMinPlayers?.({ mode: 'fortune' })).toBe(1);
-    expect(smishnoPlugin.getMinPlayers?.({ mode: 'classic' })).toBe(3);
+    expect(smishnoPlugin.getMinPlayers?.(smishnoPlugin.configSchema.parse({ mode: 'fortune' }))).toBe(1);
+    expect(smishnoPlugin.getMinPlayers?.(smishnoPlugin.configSchema.parse({ mode: 'classic' }))).toBe(3);
 
     const solo = makePlayers(1);
     let state = createInitialSmishnoState(solo, { mode: 'fortune' }, () => 0.5, makeTestDeck(2, 10));

@@ -13,6 +13,8 @@ import {
   RoomReactionPayloadSchema,
   RoomSelectTeamPayloadSchema,
   TURN_TIMER_OPTIONS,
+  TournamentCreatePayloadSchema,
+  TournamentJoinPayloadSchema,
   getGamePlugin,
   listGameMetas,
   registerGamePlugin,
@@ -197,5 +199,69 @@ describe('Typed AckResponse and GamePlugin registry', () => {
     expect(requireGamePlugin('checkers').meta.id).toBe('checkers');
     expect(listGameMetas()).toHaveLength(1);
     expect(() => requireGamePlugin('durak')).toThrow(/durak/);
+  });
+});
+
+describe('Tournament protocol schemas', () => {
+  it('validates tournament:create, tournament:join, and rejects non-tournament games', () => {
+    const created = TournamentCreatePayloadSchema.parse({
+      nickname: '  Організатор  ',
+      gameId: 'chess',
+      bestOf: 3,
+      turnTimerSec: 60,
+    });
+    expect(created.nickname).toBe('Організатор');
+    expect(created.bestOf).toBe(3);
+    expect(created.hostRole).toBe('player');
+
+    expect(
+      TournamentCreatePayloadSchema.safeParse({
+        nickname: 'Гравець',
+        gameId: 'roulette',
+        bestOf: 1,
+        turnTimerSec: 0,
+      }).success,
+    ).toBe(false);
+
+    expect(
+      TournamentCreatePayloadSchema.safeParse({
+        nickname: 'Гравець',
+        gameId: 'chess',
+        bestOf: 7,
+        turnTimerSec: 0,
+      }).success,
+    ).toBe(false);
+
+    const joined = TournamentJoinPayloadSchema.parse({
+      code: ' ab12cd ',
+      nickname: 'Учасник',
+      preferredRole: 'spectator',
+    });
+    expect(joined.code).toBe('AB12CD');
+    expect(joined.preferredRole).toBe('spectator');
+    expect(TournamentJoinPayloadSchema.safeParse({ code: '123' }).success).toBe(false);
+  });
+
+  it('validates tournament action and match event schemas', () => {
+    expect(CLIENT_EVENT_SCHEMAS['tournament:leave'].parse(undefined)).toEqual({});
+    expect(CLIENT_EVENT_SCHEMAS['tournament:start'].parse({})).toEqual({});
+    expect(CLIENT_EVENT_SCHEMAS['tournament:restart'].parse(undefined)).toEqual({});
+    expect(
+      CLIENT_EVENT_SCHEMAS['tournament:watchMatch'].parse({ matchId: 'r0-m0' }),
+    ).toEqual({ matchId: 'r0-m0' });
+    expect(
+      CLIENT_EVENT_SCHEMAS['tournament:watchMatch'].parse({ matchId: null }),
+    ).toEqual({ matchId: null });
+    expect(
+      CLIENT_EVENT_SCHEMAS['tournament:move'].safeParse({ move: { from: 0, to: 1 } })
+        .success,
+    ).toBe(true);
+    expect(CLIENT_EVENT_SCHEMAS['tournament:move'].safeParse({}).success).toBe(false);
+    expect(
+      CLIENT_EVENT_SCHEMAS['tournament:hostForfeitMatch'].safeParse({
+        matchId: 'r0-m0',
+        winnerId: 'p1',
+      }).success,
+    ).toBe(true);
   });
 });

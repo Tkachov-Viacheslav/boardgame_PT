@@ -330,3 +330,9 @@ export function getRoomModeBadgesUk(gameId: GameId, gameConfig: unknown): string
   }
   return badges;
 }
+
+export function formatTournamentBestOfUk(bestOf: number): string {
+  const winsNeeded = Math.ceil(bestOf / 2);
+  if (winsNeeded <= 1) return 'До 1 перемоги';
+  return `До ${winsNeeded} перемог`;
+}

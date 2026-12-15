@@ -1,5 +1,6 @@
 import { randomInt } from 'node:crypto';
 import type {
+  RoomReactionPayload,
   TournamentCreateParsed,
   TournamentHostForfeitMatchPayload,
   TournamentJoinPayload,
@@ -12,7 +13,7 @@ import type {
   TournamentUpdateSettingsPayload,
   TournamentWatchMatchPayload,
 } from '@boardgame/shared';
-import type { VerifiedAuthUser } from './supabase-service';
+import type { SupabaseBackendService, VerifiedAuthUser } from './supabase-service';
 import {
   DEFAULT_EMPTY_ROOM_TTL_MS,
   DEFAULT_HOST_TRANSFER_DELAY_MS,
@@ -41,7 +42,9 @@ export interface TournamentManagerOptions {
   hostTransferDelayMs?: number;
   disconnectForfeitMs?: number;
   nextGameDelayMs?: number;
+  seriesCompleteDelayMs?: number;
   maxTournaments?: number;
+  supabaseService?: SupabaseBackendService;
 }
 
 export class TournamentManager {
@@ -52,14 +55,18 @@ export class TournamentManager {
   private readonly hostTransferDelayMs: number;
   private readonly disconnectForfeitMs?: number;
   private readonly nextGameDelayMs?: number;
+  private readonly seriesCompleteDelayMs?: number;
   private readonly maxTournaments: number;
+  private readonly supabaseService?: SupabaseBackendService;
 
   public constructor(options: TournamentManagerOptions = {}) {
     this.emptyTtlMs = options.emptyTtlMs ?? DEFAULT_EMPTY_ROOM_TTL_MS;
     this.hostTransferDelayMs = options.hostTransferDelayMs ?? DEFAULT_HOST_TRANSFER_DELAY_MS;
     this.disconnectForfeitMs = options.disconnectForfeitMs;
     this.nextGameDelayMs = options.nextGameDelayMs;
+    this.seriesCompleteDelayMs = options.seriesCompleteDelayMs;
     this.maxTournaments = options.maxTournaments ?? DEFAULT_MAX_TOURNAMENTS;
+    this.supabaseService = options.supabaseService;
   }
 
   public getActiveCount(): number {
@@ -116,6 +123,17 @@ export class TournamentManager {
         hostTransferDelayMs: this.hostTransferDelayMs,
         disconnectForfeitMs: this.disconnectForfeitMs,
         nextGameDelayMs: this.nextGameDelayMs,
+        seriesCompleteDelayMs: this.seriesCompleteDelayMs,
+        onPersistMatchStats: this.supabaseService
+          ? (entries) => {
+              void this.supabaseService?.recordMatchStats(entries);
+            }
+          : undefined,
+        onPersistTournamentTrophy: this.supabaseService?.recordTournamentTrophy
+          ? (entry) => {
+              void this.supabaseService?.recordTournamentTrophy?.(entry);
+            }
+          : undefined,
       });
 
       this.tournaments.set(code, session);
@@ -288,6 +306,13 @@ export class TournamentManager {
     return this.withBound(socketId, (s, id) =>
       s.hostForfeitMatch(id, payload.matchId, payload.winnerId),
     );
+  }
+
+  public sendReaction(
+    socketId: string,
+    payload: RoomReactionPayload,
+  ): RoomActionResult {
+    return this.withBound(socketId, (s, id) => s.sendReaction(id, payload.emoji));
   }
 
   public dispose(): void {

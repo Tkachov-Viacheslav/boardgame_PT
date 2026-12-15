@@ -5,12 +5,15 @@ import {
   TournamentCodeSchema,
   type AckResponse,
   type ParticipantRole,
+  type ReactionEmoji,
   type RoomErrorEvent,
   type RoomKickedEvent,
   type RoomNoticeEvent,
+  type RoomReactionEvent,
   type TournamentStateView,
   type TournamentUpdateSettingsPayload,
 } from '@boardgame/shared';
+import { useStickerChannel } from '@/components/stickers';
 import {
   getStoredSessionToken,
   setStoredNickname,
@@ -46,6 +49,8 @@ export interface UseTournamentSocketResult {
   fatalErrorUk: string | null;
   kickedReasonUk: string | null;
   toasts: TournamentToast[];
+  activeReactions: Record<string, RoomReactionEvent>;
+  reactionFeed: RoomReactionEvent[];
   dismissToast: (id: string) => void;
   pushToast: (messageUk: string, tone?: TournamentToast['tone']) => void;
   submitJoin: (nickname: string, preferredRole?: ParticipantRole) => Promise<void>;
@@ -63,6 +68,7 @@ export interface UseTournamentSocketResult {
   offerDraw: () => Promise<AckResponse>;
   respondDraw: (accept: boolean) => Promise<AckResponse>;
   hostForfeitMatch: (matchId: string, winnerId: string) => Promise<AckResponse>;
+  sendReaction: (emoji: ReactionEmoji) => Promise<AckResponse>;
 }
 
 export function useTournamentSocket(rawCode: string): UseTournamentSocketResult {
@@ -79,6 +85,7 @@ export function useTournamentSocket(rawCode: string): UseTournamentSocketResult 
   );
   const [kickedReasonUk, setKickedReasonUk] = useState<string | null>(null);
   const [toasts, setToasts] = useState<TournamentToast[]>([]);
+  const { activeReactions, reactionFeed, recordReaction } = useStickerChannel();
 
   const socketRef = useRef<TypedRoomSocket | null>(null);
   const hasJoinedRef = useRef<boolean>(false);
@@ -203,9 +210,15 @@ export function useTournamentSocket(rawCode: string): UseTournamentSocketResult 
         setState(null);
       };
 
+      const onReaction = (event: RoomReactionEvent): void => {
+        if (disposed) return;
+        recordReaction(event);
+      };
+
       socket.on('connect', onConnect);
       socket.on('disconnect', onDisconnect);
       socket.on('tournament:state', onState);
+      socket.on('tournament:reaction', onReaction);
       socket.on('tournament:notice', onNotice);
       socket.on('tournament:error', onError);
       socket.on('tournament:kicked', onKicked);
@@ -220,6 +233,7 @@ export function useTournamentSocket(rawCode: string): UseTournamentSocketResult 
         socket.off('connect', onConnect);
         socket.off('disconnect', onDisconnect);
         socket.off('tournament:state', onState);
+        socket.off('tournament:reaction', onReaction);
         socket.off('tournament:notice', onNotice);
         socket.off('tournament:error', onError);
         socket.off('tournament:kicked', onKicked);
@@ -245,7 +259,7 @@ export function useTournamentSocket(rawCode: string): UseTournamentSocketResult 
       unsubReplace?.();
       disconnectRoomSocket();
     };
-  }, [attemptJoin, code, parsedCode.success, pushToast]);
+  }, [attemptJoin, code, parsedCode.success, pushToast, recordReaction]);
 
   const emitAction = useCallback(
     async (
@@ -370,6 +384,12 @@ export function useTournamentSocket(rawCode: string): UseTournamentSocketResult 
     [emitAction],
   );
 
+  const sendReaction = useCallback(
+    (emoji: ReactionEmoji) =>
+      emitAction((s, ack) => s.emit('tournament:reaction', { emoji }, ack)),
+    [emitAction],
+  );
+
   return {
     code,
     state,
@@ -380,6 +400,8 @@ export function useTournamentSocket(rawCode: string): UseTournamentSocketResult 
     fatalErrorUk,
     kickedReasonUk,
     toasts,
+    activeReactions,
+    reactionFeed,
     dismissToast,
     pushToast,
     submitJoin,
@@ -397,5 +419,6 @@ export function useTournamentSocket(rawCode: string): UseTournamentSocketResult 
     offerDraw,
     respondDraw,
     hostForfeitMatch,
+    sendReaction,
   };
 }

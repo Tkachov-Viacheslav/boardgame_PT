@@ -261,12 +261,12 @@ function resolvePendingMatchIfSingleSlot(
     match.status = 'bye';
     match.isBye = true;
     match.winnerId = match.playerAId;
-    match.winReasonUk = 'Автоматичний прохід (BYE)';
+    match.winReasonUk = 'Автоматичний прохід';
   } else if (!hasA && hasB) {
     match.status = 'bye';
     match.isBye = true;
     match.winnerId = match.playerBId;
-    match.winReasonUk = 'Автоматичний прохід (BYE)';
+    match.winReasonUk = 'Автоматичний прохід';
   } else if (!hasA && !hasB) {
     match.status = 'cancelled';
     match.winnerId = null;

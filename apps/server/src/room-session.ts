@@ -1,4 +1,3 @@
-import { randomInt } from 'node:crypto';
 import {
   getGamePlugin,
   type GameId,
@@ -14,6 +13,13 @@ import {
 } from '@boardgame/shared';
 import { RoomMatch } from './room-match';
 import { ParticipantRoster, normalizeSessionToken } from './room-participants';
+import {
+  buildRoomMatchStatEntries,
+  fillFreeSeatsFromQueue,
+  isDurakTeamModeConfig,
+  rotateFullSeatsFromQueue,
+  trimSeatedPlayersToMax,
+} from './room-session-helpers';
 import type { MatchStatEntry } from './supabase-service';
 import {
   DEFAULT_HOST_TRANSFER_DELAY_MS,
@@ -28,22 +34,6 @@ import {
   type RoomJoinResult,
   type RoomSessionOptions,
 } from './room-types';
-
-function pickRandomItems<T>(
-  items: readonly T[],
-  count: number,
-  rng?: () => number,
-): T[] {
-  const pool = [...items];
-  const limit = Math.min(count, pool.length);
-  for (let i = pool.length - 1; i > 0; i -= 1) {
-    const j = rng ? Math.floor(rng() * (i + 1)) : randomInt(i + 1);
-    const tmp = pool[i]!;
-    pool[i] = pool[j]!;
-    pool[j] = tmp;
-  }
-  return pool.slice(0, limit);
-}
 
 function isPlainRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -619,8 +609,8 @@ export class RoomSession {
 
     const selected =
       freeSlots > 0
-        ? this.fillFreeSeatsFromQueue(queued, seated.length, freeSlots, isTeamMode, rng)
-        : this.rotateFullSeatsFromQueue(queued, seated, maxSeats, isTeamMode, rng);
+        ? fillFreeSeatsFromQueue(this.roster, queued, seated.length, freeSlots, isTeamMode, rng)
+        : rotateFullSeatsFromQueue(this.roster, queued, seated, maxSeats, isTeamMode, rng);
 
     if (isTeamMode) {
       this.roster.syncTeamSeats();
@@ -695,18 +685,12 @@ export class RoomSession {
     if (!this.onPersistMatchStats) {
       return;
     }
-    const seated = this.roster.getSeatedPlayers();
-    const entries: MatchStatEntry[] = [];
-    for (const player of seated) {
-      if (!player.userId) continue;
-      const outcome: MatchStatEntry['outcome'] =
-        result.status === 'draw'
-          ? 'draw'
-          : result.winnerId === player.id
-            ? 'win'
-            : 'loss';
-      entries.push({ userId: player.userId, gameId: this.gameId, outcome });
-    }
+    const entries = buildRoomMatchStatEntries({
+      code: this.code,
+      gameId: this.gameId,
+      seated: this.roster.getSeatedPlayers(),
+      result,
+    });
     if (entries.length > 0) {
       this.onPersistMatchStats(entries);
     }
@@ -729,7 +713,7 @@ export class RoomSession {
     }
 
     const wasTeamMode = this.isDurakTeamMode();
-    const demotedCount = this.trimSeatedPlayersToMax(nextPlugin.meta.maxPlayers);
+    const demotedCount = trimSeatedPlayersToMax(this.roster, nextPlugin.meta.maxPlayers);
     const noticeUk =
       demotedCount > 0
         ? `Гру змінено на «${nextPlugin.meta.titleUk}» (зайвих гравців переведено у глядачі)`
@@ -755,90 +739,17 @@ export class RoomSession {
   }
 
   private isDurakTeamMode(): boolean {
-    return (
-      this.gameId === 'durak' &&
-      this.gameConfig !== null &&
-      typeof this.gameConfig === 'object' &&
-      Boolean((this.gameConfig as Record<string, unknown>).teamMode)
-    );
+    return isDurakTeamModeConfig(this.gameId, this.gameConfig);
   }
 
   private syncTeamModeAfterSettingsChange(wasTeamMode: boolean): void {
     const nowTeamMode = this.isDurakTeamMode();
     if (nowTeamMode && !wasTeamMode) {
-      this.trimSeatedPlayersToMax(4);
+      trimSeatedPlayersToMax(this.roster, 4);
       this.roster.assignInitialTeams();
     } else if (!nowTeamMode && wasTeamMode) {
       this.roster.clearTeams();
     }
-  }
-
-  private fillFreeSeatsFromQueue(
-    queued: readonly ParticipantRecord[],
-    seatedCount: number,
-    freeSlots: number,
-    isTeamMode: boolean,
-    rng?: () => number,
-  ): ParticipantRecord[] {
-    const selected = pickRandomItems(queued, Math.min(freeSlots, queued.length), rng);
-    selected.forEach((candidate, idx) => {
-      candidate.role = 'player';
-      candidate.wantsNextGame = false;
-      candidate.seatIndex = seatedCount + idx;
-      candidate.teamIndex = isTeamMode ? this.roster.pickSmallerTeam() : null;
-    });
-    return selected;
-  }
-
-  private rotateFullSeatsFromQueue(
-    queued: readonly ParticipantRecord[],
-    seated: readonly ParticipantRecord[],
-    maxSeats: number,
-    isTeamMode: boolean,
-    rng?: () => number,
-  ): ParticipantRecord[] {
-    const swapCount = Math.min(maxSeats, queued.length);
-    const selected = pickRandomItems(queued, swapCount, rng);
-    const toDemote = pickRandomItems(seated, swapCount, rng);
-
-    for (const outgoing of toDemote) {
-      outgoing.role = 'spectator';
-      outgoing.seatIndex = null;
-      outgoing.teamIndex = null;
-      outgoing.wantsNextGame = false;
-    }
-    for (const incoming of selected) {
-      incoming.role = 'player';
-      incoming.wantsNextGame = false;
-      incoming.seatIndex = null;
-      incoming.teamIndex = isTeamMode ? this.roster.pickSmallerTeam() : null;
-    }
-    return selected;
-  }
-
-  private trimSeatedPlayersToMax(maxPlayers: number): number {
-    const seated = this.roster.getSeatedPlayers();
-    if (seated.length <= maxPlayers) return 0;
-
-    const hostId = this.roster.getHostId();
-    const kept = new Set<string>();
-    const hostPlayer = seated.find((p) => p.id === hostId);
-    if (hostPlayer && kept.size < maxPlayers) kept.add(hostPlayer.id);
-    for (const player of seated) {
-      if (kept.size >= maxPlayers) break;
-      kept.add(player.id);
-    }
-    let demoted = 0;
-    for (const player of seated) {
-      if (!kept.has(player.id)) {
-        player.role = 'spectator';
-        player.seatIndex = null;
-        player.wantsNextGame = false;
-        demoted += 1;
-      }
-    }
-    this.roster.compactSeats();
-    return demoted;
   }
 
   private promoteToPlayer(target: ParticipantRecord): RoomActionResult {

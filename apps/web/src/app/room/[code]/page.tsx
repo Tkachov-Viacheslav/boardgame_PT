@@ -12,7 +12,7 @@ import { RoomTopBar } from '@/components/room/RoomTopBar';
 import { RoomBanners } from '@/components/room/RoomBanners';
 import { JoinRoomModal } from '@/components/room/JoinRoomModal';
 import { RoomLobbyView } from '@/components/room/RoomLobbyView';
-import { ReactionBar } from '@/components/room/ReactionBar';
+import { StickerPlugin } from '@/components/stickers';
 
 const HostDrawer = dynamic(
   () => import('@/components/room/HostDrawer').then((m) => m.HostDrawer),
@@ -174,13 +174,13 @@ export default function RoomPage(): JSX.Element {
           {room.roomState.status === 'lobby' ? (
             <RoomLobbyView
               roomState={room.roomState}
-              onStartGame={() => void room.startGame()}
-              onSwitchOwnRole={(role) => void room.switchOwnLobbyRole(role)}
-              onSelectTeam={(teamIndex) => void room.selectTeam(teamIndex)}
-              onToggleNextGameQueue={() => void room.toggleNextGameQueue()}
-              onDraftNextPlayers={() => void room.draftNextPlayers()}
+              onStartGame={room.startGame}
+              onSwitchOwnRole={room.switchOwnLobbyRole}
+              onSelectTeam={room.selectTeam}
+              onToggleNextGameQueue={room.toggleNextGameQueue}
+              onDraftNextPlayers={room.draftNextPlayers}
               onUpdateNickname={room.updateNickname}
-              onKickParticipant={(id) => void room.kickParticipant(id)}
+              onKickParticipant={room.kickParticipant}
               onOpenRules={() => setRulesOpen(true)}
               onUpdateSettings={room.updateSettings}
               onCopied={(msg) => room.pushToast(msg, 'success')}
@@ -194,7 +194,7 @@ export default function RoomPage(): JSX.Element {
             />
           )}
 
-          <ReactionBar
+          <StickerPlugin
             reactionFeed={room.reactionFeed}
             onSendReaction={(emoji) => void room.sendReaction(emoji)}
           />

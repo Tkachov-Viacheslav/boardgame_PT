@@ -14,12 +14,37 @@ import {
 } from '@/lib/gameCatalog';
 import { resolveActiveServerUrl } from '@/lib/serverUrl';
 
+function PublicRoomSkeleton(): JSX.Element {
+  return (
+    <div
+      aria-hidden="true"
+      className="flex animate-pulse items-center justify-between gap-3 rounded-2xl border border-borderWarm bg-surface px-4 py-3 shadow-sm"
+    >
+      <div className="flex min-w-0 flex-1 items-center gap-3">
+        <div className="h-10 w-10 shrink-0 rounded-xl bg-table" />
+        <div className="min-w-0 flex-1 space-y-2">
+          <div className="flex items-center gap-2">
+            <div className="h-3.5 w-24 rounded-md bg-table" />
+            <div className="h-3.5 w-14 rounded-md bg-felt/80" />
+          </div>
+          <div className="flex items-center gap-3">
+            <div className="h-3 w-20 rounded-md bg-table/80" />
+            <div className="h-3 w-10 rounded-md bg-table/80" />
+            <div className="h-3 w-12 rounded-md bg-table/80" />
+          </div>
+        </div>
+      </div>
+      <div className="h-8 w-20 shrink-0 rounded-xl bg-table" />
+    </div>
+  );
+}
+
 function PublicRoomCard({ room }: { room: PublicRoomSummary }): JSX.Element {
   const game = CATALOG_GAMES[room.gameId];
   const badges = getRoomModeBadgesUk(room.gameId, room.gameConfig);
 
   return (
-    <div className="flex items-center justify-between gap-3 rounded-2xl border border-borderWarm bg-surface px-4 py-3 shadow-sm transition hover:border-[#C7B69B] dark:hover:border-textMuted/45">
+    <div className="flex items-center justify-between gap-3 rounded-2xl border border-borderWarm bg-surface px-4 py-3 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-textMuted/45 hover:shadow-md">
       <div className="flex min-w-0 items-center gap-3">
         <AdaptiveImage
           src={GAME_ICON_SRC[room.gameId]}
@@ -94,7 +119,7 @@ export function PublicRoomsSection(): JSX.Element {
   }, [loadRooms]);
 
   return (
-    <section className="mt-12 w-full max-w-4xl">
+    <section className="mt-12 w-full max-w-5xl">
       <div className="mb-3.5 flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <Globe className="h-4 w-4 text-olive" />
@@ -119,8 +144,13 @@ export function PublicRoomsSection(): JSX.Element {
       </div>
 
       {loading ? (
-        <div className="rounded-2xl border border-borderWarm bg-surface/70 px-4 py-6 text-center text-sm text-textMuted">
-          Шукаємо відкриті лобі…
+        <div
+          aria-busy="true"
+          aria-label="Завантаження відкритих кімнат"
+          className="grid grid-cols-1 gap-3 md:grid-cols-2"
+        >
+          <PublicRoomSkeleton />
+          <PublicRoomSkeleton />
         </div>
       ) : failed ? (
         <div className="rounded-2xl border border-borderWarm bg-surface/70 px-4 py-6 text-center text-sm text-textMuted">

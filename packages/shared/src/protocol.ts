@@ -368,6 +368,7 @@ export interface ClientToServerEvents {
     payload: TournamentHostForfeitMatchPayload,
     ack: AckCallback,
   ) => void;
+  'tournament:reaction': (payload: RoomReactionPayload, ack: AckCallback) => void;
 }
 
 export interface ServerToClientEvents {
@@ -377,6 +378,7 @@ export interface ServerToClientEvents {
   'room:error': (event: RoomErrorEvent) => void;
   'room:kicked': (event: RoomKickedEvent) => void;
   'tournament:state': (state: TournamentStateView) => void;
+  'tournament:reaction': (event: RoomReactionEvent) => void;
   'tournament:notice': (event: RoomNoticeEvent) => void;
   'tournament:error': (event: RoomErrorEvent) => void;
   'tournament:kicked': (event: RoomKickedEvent) => void;
@@ -420,4 +422,5 @@ export const CLIENT_EVENT_SCHEMAS = {
   'tournament:offerDraw': TournamentOfferDrawPayloadSchema,
   'tournament:respondDraw': TournamentRespondDrawPayloadSchema,
   'tournament:hostForfeitMatch': TournamentHostForfeitMatchPayloadSchema,
+  'tournament:reaction': RoomReactionPayloadSchema,
 } as const;

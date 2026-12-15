@@ -165,7 +165,15 @@ describe('Host kick & Supabase stats persistence', () => {
 
     expect(recorded).toHaveLength(1);
     expect(recorded[0]).toEqual([
-      { userId: 'user-host-uuid', gameId: 'checkers', outcome: 'win' },
+      {
+        userId: 'user-host-uuid',
+        gameId: 'checkers',
+        outcome: 'win',
+        source: 'room',
+        roomCode: created.code,
+        opponents: ['GuestPlayer'],
+        reasonUk: 'GuestPlayer здався',
+      },
     ]);
 
     manager.dispose();

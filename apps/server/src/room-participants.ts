@@ -5,8 +5,8 @@ import type {
   ParticipantView,
   PlayerInfo,
   ReactionEmoji,
-  RoomReactionEvent,
 } from '@boardgame/shared';
+import { ReactionPlugin } from './reaction-plugin';
 import {
   errorResult,
   okResult,
@@ -37,7 +37,7 @@ export function normalizeSessionToken(rawToken?: string): string | null {
 export class ParticipantRoster {
   private readonly participants = new Map<string, ParticipantRecord>();
   private readonly hostTransferDelayMs: number;
-  private readonly reactionCooldownMs: number;
+  private readonly reactions: ReactionPlugin;
   private readonly onAutoHostTransferred: () => void;
   private hostId: string;
   private hostTimer: ReturnType<typeof setTimeout> | null = null;
@@ -45,7 +45,10 @@ export class ParticipantRoster {
 
   public constructor(options: ParticipantRosterOptions) {
     this.hostTransferDelayMs = options.hostTransferDelayMs;
-    this.reactionCooldownMs = options.reactionCooldownMs;
+    this.reactions = new ReactionPlugin({
+      eventName: 'room:reaction',
+      cooldownMs: options.reactionCooldownMs,
+    });
     this.onAutoHostTransferred = options.onAutoHostTransferred;
     const host = this.buildRecord({
       nickname: options.hostNickname,
@@ -241,26 +244,11 @@ export class ParticipantRoster {
     const sender = this.participants.get(playerId);
     if (!sender) return errorResult('PARTICIPANT_NOT_FOUND', 'Учасника не знайдено');
 
-    const nowMs = Date.now();
-    if (
-      sender.lastReactionAtMs !== null &&
-      nowMs - sender.lastReactionAtMs < this.reactionCooldownMs
-    ) {
-      return errorResult('RATE_LIMITED', 'Зачекайте 2 секунди перед наступною реакцією');
-    }
-
-    sender.lastReactionAtMs = nowMs;
-    const event: RoomReactionEvent = {
-      id: randomUUID(),
-      playerId: sender.id,
-      nickname: sender.nickname,
-      emoji,
-      timestampMs: nowMs,
-    };
+    const recipients: ParticipantSocket[] = [];
     for (const item of this.participants.values()) {
-      for (const socket of item.sockets) socket.emit('room:reaction', event);
+      for (const socket of item.sockets) recipients.push(socket);
     }
-    return okResult();
+    return this.reactions.send(sender, emoji, recipients);
   }
 
   public emitNotice(type: NoticeSeverity, messageUk: string): void {

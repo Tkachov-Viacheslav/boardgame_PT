@@ -1,0 +1,152 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { GAME_IDS, REACTION_EMOJIS } from '@boardgame/shared';
+import { cn } from '@/lib/cn';
+import {
+  CATALOG_GAME_ORDER,
+  CATALOG_GAMES,
+  GAME_ICON_SRC,
+  formatTournamentBestOfUk,
+  formatTurnTimerLabel,
+  getDurakDeckSize,
+  getEffectiveMinPlayers,
+  getRoomModeBadgesUk,
+  isTransferableDurakConfig,
+  isUnoStackingEnabled,
+} from '@/lib/gameCatalog';
+import { GAME_RULES } from '@/lib/gameRules';
+import {
+  STICKER_PACKS,
+  getReactionSticker,
+  getStickerPackMeta,
+  getStoredStickerPack,
+  setStoredStickerPack,
+} from '@/lib/reactionStickers';
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+describe('cn', () => {
+  it('merges conditional and conflicting tailwind classes', () => {
+    expect(cn('px-2 py-1', false && 'hidden', 'px-4')).toBe('py-1 px-4');
+  });
+});
+
+describe('gameCatalog & gameRules', () => {
+  it('includes all registered GAME_IDS in catalog, icons, order, and rules', () => {
+    expect(CATALOG_GAME_ORDER).toHaveLength(GAME_IDS.length);
+    for (const id of GAME_IDS) {
+      expect(CATALOG_GAMES[id]).toBeDefined();
+      expect(GAME_ICON_SRC[id]).toBeTruthy();
+      expect(GAME_RULES[id]).toBeDefined();
+      expect(GAME_RULES[id].goalUk.length).toBeGreaterThan(0);
+      expect(GAME_RULES[id].basicsUk.length).toBeGreaterThan(0);
+    }
+  });
+
+  it('formats timers, tournament bestOf, and effective min players', () => {
+    expect(formatTurnTimerLabel(0)).toBe('Без ліміту');
+    expect(formatTurnTimerLabel(60)).toBe('60 с');
+    expect(formatTournamentBestOfUk(1)).toBe('До 1 перемоги');
+    expect(formatTournamentBestOfUk(3)).toBe('До 2 перемог');
+    expect(formatTournamentBestOfUk(5)).toBe('До 3 перемог');
+
+    expect(getEffectiveMinPlayers('smishno', { mode: 'fortune' })).toBe(1);
+    expect(getEffectiveMinPlayers('smishno', { mode: 'classic' })).toBe(3);
+    expect(getEffectiveMinPlayers('chess', {})).toBe(2);
+
+    expect(isTransferableDurakConfig('durak', { transferable: true })).toBe(true);
+    expect(isTransferableDurakConfig('chess', { transferable: true })).toBe(false);
+    expect(getDurakDeckSize('durak', { deckSize: 52 })).toBe(52);
+    expect(getDurakDeckSize('durak', null)).toBe(36);
+    expect(getDurakDeckSize('uno', { deckSize: 52 })).toBe(36);
+    expect(isUnoStackingEnabled('uno', {})).toBe(true);
+    expect(isUnoStackingEnabled('uno', { stacking: false })).toBe(false);
+  });
+
+  it('generates Ukrainian mode badges for every configurable game', () => {
+    expect(getRoomModeBadgesUk('checkers', { giveaway: true })).toEqual(['Піддавки']);
+    expect(getRoomModeBadgesUk('checkers', { giveaway: false })).toEqual([]);
+    expect(
+      getRoomModeBadgesUk('durak', {
+        transferable: true,
+        deckSize: 52,
+        teamMode: true,
+        neighborsOnly: true,
+        jokers: true,
+      }),
+    ).toEqual(['Перевідний', '52 карти', '2 на 2', 'Тільки сусіди', '2 Джокери']);
+    expect(
+      getRoomModeBadgesUk('uno', {
+        stacking: true,
+        sevenZero: true,
+        drawUntilPlayable: true,
+        jumpIn: true,
+      }),
+    ).toEqual(['+2/+4 стек', '7–0', 'До придатної', 'Jump-In']);
+    expect(getRoomModeBadgesUk('chess', { variant: 'owl' })).toEqual(['Совині 16×16']);
+    expect(getRoomModeBadgesUk('chess', { variant: 'classic' })).toEqual([]);
+    expect(getRoomModeBadgesUk('backgammon', { variant: 'long' })).toEqual(['Довгі']);
+    expect(getRoomModeBadgesUk('backgammon', {})).toEqual(['Короткі']);
+    expect(getRoomModeBadgesUk('smishno', { mode: 'fortune' })).toEqual(['Гадання']);
+    expect(
+      getRoomModeBadgesUk('smishno', { mode: 'classic', endMode: 'target_score', targetScore: 21 }),
+    ).toEqual(['Класична', 'До 21 перемоги']);
+    expect(
+      getRoomModeBadgesUk('smishno', { mode: 'classic', endMode: 'target_score', targetScore: 11 }),
+    ).toEqual(['Класична', 'До 11 перемог']);
+    expect(
+      getRoomModeBadgesUk('smishno', { mode: 'classic', endMode: 'black_limit', blackCardLimit: 10 }),
+    ).toEqual(['Класична', '10 чорних']);
+    expect(getRoomModeBadgesUk('memory', { boardSize: '6x6', comboBonus: true })).toEqual([
+      '6×6',
+      'Комбо',
+    ]);
+    expect(getRoomModeBadgesUk('memory', { boardSize: '4x5', comboBonus: false })).toEqual(['4×5']);
+    expect(getRoomModeBadgesUk('memory', null)).toEqual(['4×4', 'Комбо']);
+    expect(
+      getRoomModeBadgesUk('investigation', {
+        targetScore: 15,
+        caseTimerSec: 300,
+        customCardsCount: 4,
+        deckMode: 'mixed',
+      }),
+    ).toEqual(['До 15 б.', '5 хв/справа', 'Базова + 4 своїх']);
+    expect(
+      getRoomModeBadgesUk('investigation', {
+        targetScore: 0,
+        customCardsCount: 2,
+        deckMode: 'custom',
+      }),
+    ).toEqual(['Вільна гра', 'Свої (2)']);
+    expect(getRoomModeBadgesUk('tictactoe', { variant: 'gomoku' })).toEqual(['5 в ряд (15×15)']);
+    expect(getRoomModeBadgesUk('tictactoe', {})).toEqual(['Класичні 3×3']);
+  });
+});
+
+describe('reactionStickers', () => {
+  it('maps every REACTION_EMOJI and handles pack storage safely', () => {
+    for (const emoji of REACTION_EMOJIS) {
+      const info = getReactionSticker(emoji);
+      expect(info.emoji).toBe(emoji);
+      expect(info.src).toBeTruthy();
+    }
+    expect(getStickerPackMeta('beaver').id).toBe('beaver');
+    expect(STICKER_PACKS.length).toBe(4);
+
+    // SSR fallback when window is undefined
+    expect(getStoredStickerPack()).toBe('owls');
+    setStoredStickerPack('horse');
+
+    // Browser localStorage persistence
+    const store = new Map<string, string>();
+    vi.stubGlobal('window', {
+      localStorage: {
+        getItem: (k: string) => store.get(k) ?? null,
+        setItem: (k: string, v: string) => store.set(k, v),
+      },
+    });
+    setStoredStickerPack('royal-owl');
+    expect(getStoredStickerPack()).toBe('royal-owl');
+  });
+});

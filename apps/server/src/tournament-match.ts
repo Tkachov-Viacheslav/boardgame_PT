@@ -14,7 +14,8 @@ import { RoomMatch } from './room-match';
 import type { RoomActionResult } from './room-types';
 
 export const DEFAULT_DISCONNECT_FORFEIT_MS = 60_000;
-export const DEFAULT_NEXT_GAME_DELAY_MS = 3_500;
+export const DEFAULT_NEXT_GAME_DELAY_MS = 5_000;
+export const DEFAULT_SERIES_COMPLETE_DELAY_MS = 5_000;
 
 export interface TournamentMatchPlayerMeta extends PlayerInfo {
   avatarUrl: string | null;
@@ -39,6 +40,7 @@ export interface TournamentMatchRunnerOptions {
   playerBId: string;
   disconnectForfeitMs?: number;
   nextGameDelayMs?: number;
+  seriesCompleteDelayMs?: number;
   getPlayerMeta: (playerId: string) => TournamentMatchPlayerMeta;
   onEmitNotice: (type: NoticeSeverity, messageUk: string) => void;
   onStateChanged: () => void;
@@ -59,6 +61,7 @@ export class TournamentMatchRunner {
   private readonly gameConfig: unknown;
   private readonly disconnectForfeitMs: number;
   private readonly nextGameDelayMs: number;
+  private readonly seriesCompleteDelayMs: number;
   private readonly getPlayerMeta: (playerId: string) => TournamentMatchPlayerMeta;
   private readonly onEmitNotice: (type: NoticeSeverity, messageUk: string) => void;
   private readonly onStateChanged: () => void;
@@ -70,6 +73,7 @@ export class TournamentMatchRunner {
   private gameNumber = 1;
   private completed = false;
   private nextGameTimer: ReturnType<typeof setTimeout> | null = null;
+  private seriesCompleteTimer: ReturnType<typeof setTimeout> | null = null;
   private disconnectTimer: ReturnType<typeof setTimeout> | null = null;
   private disconnectDeadlineMs: number | null = null;
   private disconnectedPlayerId: string | null = null;
@@ -87,6 +91,8 @@ export class TournamentMatchRunner {
     this.playerBId = options.playerBId;
     this.disconnectForfeitMs = options.disconnectForfeitMs ?? DEFAULT_DISCONNECT_FORFEIT_MS;
     this.nextGameDelayMs = options.nextGameDelayMs ?? DEFAULT_NEXT_GAME_DELAY_MS;
+    this.seriesCompleteDelayMs =
+      options.seriesCompleteDelayMs ?? DEFAULT_SERIES_COMPLETE_DELAY_MS;
     this.getPlayerMeta = options.getPlayerMeta;
     this.onEmitNotice = options.onEmitNotice;
     this.onStateChanged = options.onStateChanged;
@@ -252,6 +258,7 @@ export class TournamentMatchRunner {
   public dispose(): void {
     this.completed = true;
     this.clearNextGameTimer();
+    this.clearSeriesCompleteTimer();
     this.clearDisconnectTimer();
     this.roomMatch.dispose();
   }
@@ -300,14 +307,25 @@ export class TournamentMatchRunner {
 
     if (this.scoreA >= this.winsNeeded || this.scoreB >= this.winsNeeded) {
       const winnerId = this.scoreA >= this.winsNeeded ? this.playerAId : this.playerBId;
-      this.finishSeries({
+      const outcome: TournamentMatchOutcome = {
         winnerId,
         winReasonUk:
           this.bestOf > 1
             ? `Перемога в серії (${this.scoreA}:${this.scoreB})`
             : result.reasonUk,
         isForfeit: false,
-      });
+      };
+      if (this.seriesCompleteDelayMs > 0) {
+        const winnerMeta = this.getPlayerMeta(winnerId);
+        this.onEmitNotice(
+          'info',
+          `${winnerMeta.nickname} перемагає в матчі! Перехід далі за мить…`,
+        );
+        this.onStateChanged();
+        this.scheduleSeriesComplete(outcome);
+      } else {
+        this.finishSeries(outcome);
+      }
       return;
     }
 
@@ -372,12 +390,21 @@ export class TournamentMatchRunner {
     });
   }
 
+  private scheduleSeriesComplete(outcome: TournamentMatchOutcome): void {
+    this.clearSeriesCompleteTimer();
+    this.seriesCompleteTimer = setTimeout(() => {
+      this.seriesCompleteTimer = null;
+      this.finishSeries(outcome);
+    }, this.seriesCompleteDelayMs);
+  }
+
   private finishSeries(outcome: TournamentMatchOutcome): void {
     if (this.completed) {
       return;
     }
     this.completed = true;
     this.clearNextGameTimer();
+    this.clearSeriesCompleteTimer();
     this.clearDisconnectTimer();
     this.roomMatch.dispose();
     this.onSeriesCompleted(outcome);
@@ -387,6 +414,13 @@ export class TournamentMatchRunner {
     if (this.nextGameTimer !== null) {
       clearTimeout(this.nextGameTimer);
       this.nextGameTimer = null;
+    }
+  }
+
+  private clearSeriesCompleteTimer(): void {
+    if (this.seriesCompleteTimer !== null) {
+      clearTimeout(this.seriesCompleteTimer);
+      this.seriesCompleteTimer = null;
     }
   }
 

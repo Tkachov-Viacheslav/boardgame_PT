@@ -65,4 +65,48 @@ test.describe('Critical multiplayer room flow', () => {
       await contextB.close();
     }
   });
+
+  test('third participant joining an active 2-player match enters as spectator', async ({
+    browser,
+  }) => {
+    const contextA = await browser.newContext();
+    const contextB = await browser.newContext();
+    const contextSpec = await browser.newContext();
+    const pageA = await contextA.newPage();
+    const pageB = await contextB.newPage();
+    const pageSpec = await contextSpec.newPage();
+
+    try {
+      await pageA.goto('/');
+      await pageA.getByRole('button', { name: 'Шашки', exact: true }).first().click();
+      await pageA.getByRole('button', { name: 'ГРАТИ →' }).click();
+      await pageA.locator('#creator-nickname').fill('Олена');
+      await pageA.getByRole('button', { name: 'Створити та увійти' }).click();
+      await pageA.waitForURL(/\/room\/[A-Z0-9]{6}$/);
+      const roomUrl = pageA.url();
+
+      await pageB.goto(roomUrl);
+      await pageB.locator('#join-nickname').fill('Тарас');
+      await pageB.getByRole('button', { name: 'Увійти до кімнати' }).click();
+
+      const startBtn = pageA.getByRole('button', { name: 'Почати партію' });
+      await expect(startBtn).toBeEnabled();
+      await startBtn.click();
+      await expect(startBtn).toBeHidden();
+
+      // Third user joins mid-match -> automatically enters as spectator
+      await pageSpec.goto(roomUrl);
+      await expect(pageSpec.locator('#join-nickname')).toBeVisible();
+      await pageSpec.locator('#join-nickname').fill('Спостерігач');
+      await pageSpec.getByRole('button', { name: 'Увійти до кімнати' }).click();
+
+      await expect(pageSpec.getByRole('heading', { name: 'Вхід до кімнати' })).toBeHidden();
+      await expect(pageSpec.getByText('Шашки')).toBeVisible();
+      await expect(pageSpec.getByRole('button', { name: 'Меню кімнати' })).toBeVisible();
+    } finally {
+      await contextA.close();
+      await contextB.close();
+      await contextSpec.close();
+    }
+  });
 });

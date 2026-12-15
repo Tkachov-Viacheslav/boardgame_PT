@@ -93,6 +93,7 @@ export async function createServer(
     hostTransferDelayMs: options.hostTransferDelayMs,
     disconnectForfeitMs: options.tournamentDisconnectForfeitMs,
     nextGameDelayMs: options.tournamentNextGameDelayMs,
+    supabaseService,
   });
 
   fastify.get('/health', async () => ({

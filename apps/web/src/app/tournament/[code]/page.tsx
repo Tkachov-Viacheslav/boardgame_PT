@@ -17,8 +17,10 @@ import {
 import { NicknameSchema, type ParticipantRole } from '@boardgame/shared';
 import { useAuth } from '@/components/auth/AuthProvider';
 import { ProfileNicknameField } from '@/components/auth/ProfileNicknameField';
+import { StickerPlugin } from '@/components/stickers';
 import { TournamentLobbyView } from '@/components/tournament/TournamentLobbyView';
 import { TournamentTopBar } from '@/components/tournament/TournamentTopBar';
+import { useRoomAudioCues } from '@/hooks/useRoomFeedback';
 import { useSoundSettings } from '@/hooks/useSoundSettings';
 import { useTournamentSocket } from '@/hooks/useTournamentSocket';
 import { cn } from '@/lib/cn';
@@ -168,6 +170,7 @@ export default function TournamentPage(): JSX.Element {
   const state = tournament.state;
   const activeMatchId = state?.activeMatchId ?? null;
   const activeMatchRoom = state?.activeMatchRoom ?? null;
+  useRoomAudioCues(activeMatchRoom);
   const activeMatchMeta =
     state && activeMatchId
       ? state.rounds
@@ -182,6 +185,7 @@ export default function TournamentPage(): JSX.Element {
       {state && (
         <TournamentTopBar
           state={state}
+          activeMatchRoom={activeMatchRoom}
           isMuted={isMuted}
           showBracketToggle={isPlayingOrWatchingMatch}
           isBracketOverlayOpen={bracketOverlayOpen}
@@ -286,9 +290,9 @@ export default function TournamentPage(): JSX.Element {
           {state.status === 'lobby' ? (
             <TournamentLobbyView
               state={state}
-              onStart={() => void tournament.startTournament()}
-              onSetRole={(id, role) => void tournament.setRole(id, role)}
-              onKick={(id) => void tournament.kickParticipant(id)}
+              onStart={tournament.startTournament}
+              onSetRole={tournament.setRole}
+              onKick={tournament.kickParticipant}
               onUpdateNickname={tournament.updateNickname}
               onUpdateSettings={tournament.updateSettings}
               onCopied={(msg) => tournament.pushToast(msg, 'success')}
@@ -299,12 +303,14 @@ export default function TournamentPage(): JSX.Element {
               match={activeMatchMeta.match}
               roundTitleUk={activeMatchMeta.roundTitleUk}
               roomState={activeMatchRoom}
+              activeReactions={tournament.activeReactions}
               isMuted={isMuted}
               onMove={tournament.sendMove}
               onResign={() => void tournament.resign()}
               onOfferDraw={() => void tournament.offerDraw()}
               onRespondDraw={(accept) => void tournament.respondDraw(accept)}
               onStopWatching={() => void tournament.watchMatch(null)}
+              onSwitchMatch={(matchId) => void tournament.watchMatch(matchId)}
             />
           ) : (
             <TournamentBracketView
@@ -320,6 +326,11 @@ export default function TournamentPage(): JSX.Element {
               onRestart={() => void tournament.restartTournament()}
             />
           )}
+
+          <StickerPlugin
+            reactionFeed={tournament.reactionFeed}
+            onSendReaction={(emoji) => void tournament.sendReaction(emoji)}
+          />
 
           {rulesOpen && (
             <GameRulesModal

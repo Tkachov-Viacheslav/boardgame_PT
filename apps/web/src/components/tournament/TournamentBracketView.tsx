@@ -71,7 +71,7 @@ function MatchPlayerRow({
           </>
         ) : (
           <span className="text-xs italic text-textMuted">
-            {isByeSlot ? 'BYE (автопрохід)' : 'Очікується переможець…'}
+            {isByeSlot ? 'Без суперника (автопрохід)' : 'Очікується переможець…'}
           </span>
         )}
       </div>
@@ -132,7 +132,7 @@ function BracketMatchCard({
           </span>
         )}
         {match.status === 'bye' && (
-          <span className="rounded-full bg-table px-2 py-0.5 text-textMuted">BYE</span>
+          <span className="rounded-full bg-table px-2 py-0.5 text-textMuted">Автопрохід</span>
         )}
         {match.status === 'finished' && (
           <span className="rounded-full bg-terracotta/12 px-2 py-0.5 text-terracotta">

@@ -11,7 +11,7 @@ import {
 } from '@/lib/gameCatalog';
 import { MobileSpotlightCarousel } from './MobileSpotlightCarousel';
 
-function QuickListRow({
+function GameGridCard({
   game,
   onSelectGame,
   onOpenRules,
@@ -21,43 +21,46 @@ function QuickListRow({
   onOpenRules: (gameId: GameId) => void;
 }): JSX.Element {
   return (
-    <div className="flex items-center justify-between gap-3 px-3 py-2.5 sm:px-4 sm:py-3">
-      <div className="flex min-w-0 items-center gap-3">
+    <div className="group flex flex-col justify-between gap-3 rounded-2xl border border-borderWarm bg-surface p-3.5 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-textMuted/45 hover:shadow-md sm:p-4">
+      <div className="flex items-start gap-3">
         <AdaptiveImage
           src={GAME_ICON_SRC[game.id]}
           alt={game.titleUk}
-          width={44}
-          height={44}
-          sizes="44px"
-          className="h-11 w-11 shrink-0 rounded-xl border border-borderWarm/70 bg-canvas object-contain p-0.5"
+          width={52}
+          height={52}
+          sizes="52px"
+          className="h-12 w-12 shrink-0 rounded-xl border border-borderWarm/70 bg-canvas object-contain p-1 transition duration-200 group-hover:scale-[1.03] sm:h-[52px] sm:w-[52px]"
         />
-        <div className="min-w-0">
-          <p className="truncate font-serif text-base font-medium text-textPrimary sm:text-lg">
-            {game.titleUk}
+        <div className="min-w-0 flex-1">
+          <div className="flex items-baseline justify-between gap-2">
+            <h3 className="truncate font-serif text-base font-semibold text-textPrimary sm:text-lg">
+              {game.titleUk}
+            </h3>
+            <span className="shrink-0 rounded-lg bg-canvas px-2 py-0.5 text-[11px] font-semibold text-textMuted">
+              {game.playersPillUk}
+            </span>
+          </div>
+          <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-textMuted">
+            {game.summaryUk}
           </p>
-          <span className="inline-block text-xs font-medium text-textMuted">
-            {game.playersPillUk}
-          </span>
         </div>
       </div>
 
-      <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+      <div className="flex items-center justify-end gap-2 border-t border-borderWarm/60 pt-2.5">
         <button
           type="button"
           onClick={() => onOpenRules(game.id)}
           aria-label={`Правила гри ${game.titleUk}`}
           title="Правила"
-          className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-borderWarm bg-canvas/80 text-textMuted transition hover:bg-table hover:text-textPrimary active:scale-95 sm:w-auto sm:gap-1.5 sm:px-3"
+          className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border border-borderWarm bg-canvas/80 px-3 text-xs font-semibold text-textPrimary transition hover:bg-table active:scale-95"
         >
-          <BookOpen className="h-4 w-4" />
-          <span className="hidden text-xs font-semibold text-textPrimary sm:inline">
-            Правила
-          </span>
+          <BookOpen className="h-3.5 w-3.5 text-textMuted" />
+          <span>Правила</span>
         </button>
         <button
           type="button"
           onClick={() => onSelectGame(game.id)}
-          className="rounded-xl bg-terracotta px-4 py-2 text-xs font-semibold text-onAccent shadow-sm transition hover:bg-terracottaHover active:scale-95 sm:px-5 sm:py-2.5 sm:text-sm"
+          className="inline-flex h-9 flex-1 items-center justify-center rounded-xl bg-terracotta px-4 text-xs font-semibold text-onAccent shadow-sm transition hover:bg-terracottaHover active:scale-95 sm:flex-none sm:px-5 sm:text-sm"
         >
           Грати
         </button>
@@ -78,22 +81,24 @@ export function CatalogCards({
   return (
     <section
       aria-label="Каталог настільних ігор"
-      className="mx-auto w-full max-w-2xl"
+      className="mx-auto w-full max-w-5xl"
     >
-      <MobileSpotlightCarousel
-        gameIds={CATALOG_GAME_ORDER}
-        gameIconSrc={GAME_ICON_SRC}
-        onSelectGame={onSelectGame}
-        onOpenRules={onOpenRules}
-      />
+      <div className="mx-auto max-w-2xl">
+        <MobileSpotlightCarousel
+          gameIds={CATALOG_GAME_ORDER}
+          gameIconSrc={GAME_ICON_SRC}
+          onSelectGame={onSelectGame}
+          onOpenRules={onOpenRules}
+        />
+      </div>
 
       <div
         id="mobile-all-games"
-        className="mt-4 divide-y divide-borderWarm/70 rounded-2xl border border-borderWarm bg-surface shadow-sm sm:mt-6"
+        className="mt-6 grid grid-cols-1 gap-3 sm:mt-8 sm:grid-cols-2 lg:grid-cols-3"
       >
         {CATALOG_GAME_ORDER.map((gameId) => (
-          <QuickListRow
-            key={`row-${gameId}`}
+          <GameGridCard
+            key={`card-${gameId}`}
             game={CATALOG_GAMES[gameId]}
             onSelectGame={onSelectGame}
             onOpenRules={onOpenRules}
