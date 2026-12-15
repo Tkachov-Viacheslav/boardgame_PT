@@ -1,5 +1,10 @@
 import type { GamePlugin, GameResult } from '../../types';
-import { applyDurakTimeoutOrSkip, pickLowestAttackCard } from './bot';
+import {
+  applyDurakTimeoutOrSkip,
+  chooseDurakBotTurn,
+  observeDurakStateForBot,
+  pickLowestAttackCard,
+} from './bot';
 import { getBoutLimit } from './bout';
 import {
   INITIAL_HAND_SIZE,
@@ -57,8 +62,11 @@ export const durakPlugin: GamePlugin<DurakConfig, DurakState, DurakMove, DurakVi
   meta: DURAK_META,
   configSchema: DurakConfigSchema,
   moveSchema: DurakMoveSchema,
+  supportsBots: true,
   createInitialState: createInitialDurakState,
   getTimerTargetPlayerId: getDurakTimerTargetPlayerId,
+  chooseBotMove: chooseDurakBotTurn,
+  observeStateForBot: observeDurakStateForBot,
   validateMove: validateDurakMove,
   applyMove: applyDurakMove,
   applyTimeoutOrSkip: applyDurakTimeoutOrSkip,

@@ -1,6 +1,7 @@
 import type {
   AckError,
   AckResponse,
+  BotDifficulty,
   GameId,
   ParticipantRole,
   RoomSessionAckData,
@@ -29,6 +30,8 @@ export interface ParticipantRecord {
   readonly avatarSeed: string;
   avatarUrl: string | null;
   role: ParticipantRole;
+  isBot: boolean;
+  botDifficulty: BotDifficulty | null;
   seatIndex: number | null;
   teamIndex: 0 | 1 | null;
   wantsNextGame: boolean;
@@ -50,6 +53,7 @@ export interface RoomSessionOptions {
   isPublic?: boolean;
   hostTransferDelayMs?: number;
   reactionCooldownMs?: number;
+  botMoveDelayMs?: number;
   onPersistMatchStats?: (entries: MatchStatEntry[]) => void;
 }
 

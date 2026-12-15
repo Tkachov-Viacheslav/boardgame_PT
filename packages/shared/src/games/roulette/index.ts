@@ -1,5 +1,5 @@
 import type { GameMeta, GamePlugin, PlayerInfo } from '../../types';
-import { applyRouletteTimeoutOrSkip } from './bot';
+import { applyRouletteTimeoutOrSkip, chooseRouletteBotTurn } from './bot';
 import {
   applyRouletteMove,
   createInitialRouletteState,
@@ -29,9 +29,11 @@ export const roulettePlugin: GamePlugin<RouletteConfig, RouletteState, RouletteM
   meta: ROULETTE_META,
   configSchema: RouletteConfigSchema,
   moveSchema: RouletteMoveSchema,
+  supportsBots: true,
   createInitialState(players: PlayerInfo[], config: RouletteConfig) {
     return createInitialRouletteState(players, config);
   },
+  chooseBotMove: chooseRouletteBotTurn,
   getTransitionDelayMs(previousState, nextState) {
     const previousRound = previousState.history[previousState.history.length - 1]?.round ?? 0;
     const nextRound = nextState.history[nextState.history.length - 1]?.round ?? 0;

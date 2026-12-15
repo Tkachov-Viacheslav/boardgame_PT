@@ -181,6 +181,8 @@ export default function RoomPage(): JSX.Element {
               onDraftNextPlayers={room.draftNextPlayers}
               onUpdateNickname={room.updateNickname}
               onKickParticipant={room.kickParticipant}
+              onAddBot={room.addBot}
+              onUpdateBot={room.updateBot}
               onOpenRules={() => setRulesOpen(true)}
               onUpdateSettings={room.updateSettings}
               onCopied={(msg) => room.pushToast(msg, 'success')}

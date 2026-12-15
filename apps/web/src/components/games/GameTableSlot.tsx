@@ -67,6 +67,9 @@ const InvestigationTable = loadTable(() =>
 const TicTacToeTable = loadTable(() =>
   import('./tictactoe').then((m) => m.TicTacToeTable),
 );
+const MathBlitzTable = loadTable(() =>
+  import('./mathblitz').then((m) => m.MathBlitzTable),
+);
 
 export function GameTableSlot(props: GameTableSlotProps): JSX.Element {
   switch (props.roomState.gameId) {
@@ -94,5 +97,7 @@ export function GameTableSlot(props: GameTableSlotProps): JSX.Element {
       return <InvestigationTable {...props} />;
     case 'tictactoe':
       return <TicTacToeTable {...props} />;
+    case 'mathblitz':
+      return <MathBlitzTable {...props} />;
   }
 }

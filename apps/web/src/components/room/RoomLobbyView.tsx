@@ -2,12 +2,14 @@
 
 import { useState } from 'react';
 import { ArrowLeftRight, BookOpen, Clock, Loader2, Play, UserPlus } from 'lucide-react';
-import type {
-  AckResponse,
-  GameId,
-  ParticipantRole,
-  RoomStateView,
-  TurnTimerOption,
+import {
+  isBotSupportedGame,
+  type AckResponse,
+  type BotDifficulty,
+  type GameId,
+  type ParticipantRole,
+  type RoomStateView,
+  type TurnTimerOption,
 } from '@boardgame/shared';
 import { InviteCodeStrip } from '@/components/shared/InviteCodeStrip';
 import {
@@ -16,6 +18,7 @@ import {
   getEffectiveMinPlayers,
   getRoomModeBadgesUk,
 } from '@/lib/gameCatalog';
+import { AddBotBar } from './AddBotBar';
 import { DurakTeamLobbyGrid } from './DurakTeamLobbyGrid';
 import { LobbySettingsPanel } from './LobbySettingsPanel';
 import { LobbySpectatorsSection } from './LobbySpectatorsSection';
@@ -30,6 +33,11 @@ export interface RoomLobbyViewProps {
   onDraftNextPlayers: () => Promise<AckResponse> | void;
   onUpdateNickname: (nickname: string) => Promise<AckResponse>;
   onKickParticipant: (targetPlayerId: string) => Promise<AckResponse> | void;
+  onAddBot: (difficulty: BotDifficulty, teamIndex?: 0 | 1) => Promise<AckResponse> | void;
+  onUpdateBot: (
+    targetPlayerId: string,
+    patch: { difficulty?: BotDifficulty; teamIndex?: 0 | 1 },
+  ) => Promise<AckResponse> | void;
   onOpenRules: () => void;
   onUpdateSettings: (payload: {
     gameId?: GameId;
@@ -49,6 +57,8 @@ export function RoomLobbyView({
   onDraftNextPlayers,
   onUpdateNickname,
   onKickParticipant,
+  onAddBot,
+  onUpdateBot,
   onOpenRules,
   onUpdateSettings,
   onCopied,
@@ -92,6 +102,8 @@ export function RoomLobbyView({
   );
   const nextRole: ParticipantRole = roomState.me.role === 'player' ? 'spectator' : 'player';
   const canJoinSeat = nextRole === 'spectator' || players.length < maxSeats;
+  const canAddBot =
+    roomState.me.isHost && isBotSupportedGame(roomState.gameId) && players.length < maxSeats;
 
   return (
     <div className="flex flex-1 min-h-0 flex-col items-center overflow-y-auto px-3 pb-16 pt-3 sm:p-6">
@@ -159,33 +171,49 @@ export function RoomLobbyView({
                   myRole={roomState.me.role}
                   isHost={roomState.me.isHost}
                   onSelectTeam={(teamIndex) => void onSelectTeam(teamIndex)}
+                  onAddBot={(difficulty, teamIndex) => void onAddBot(difficulty, teamIndex)}
+                  onUpdateBotDifficulty={(id, difficulty) =>
+                    void onUpdateBot(id, { difficulty })
+                  }
                   onUpdateNickname={onUpdateNickname}
                   onKickParticipant={(id) => void onKickParticipant(id)}
                 />
               ) : (
-                <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                  {players.map((player) => (
-                    <SeatedPlayerCard
-                      key={player.id}
-                      player={player}
-                      isMe={player.id === roomState.me.id}
-                      canKick={
-                        roomState.me.isHost && player.id !== roomState.me.id && !player.isHost
-                      }
-                      onUpdateNickname={onUpdateNickname}
-                      onKickParticipant={(id) => void onKickParticipant(id)}
+                <>
+                  <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                    {players.map((player) => (
+                      <SeatedPlayerCard
+                        key={player.id}
+                        player={player}
+                        isMe={player.id === roomState.me.id}
+                        canKick={
+                          roomState.me.isHost && player.id !== roomState.me.id && !player.isHost
+                        }
+                        canManageBot={roomState.me.isHost}
+                        onUpdateNickname={onUpdateNickname}
+                        onKickParticipant={(id) => void onKickParticipant(id)}
+                        onUpdateBotDifficulty={(id, difficulty) =>
+                          void onUpdateBot(id, { difficulty })
+                        }
+                      />
+                    ))}
+                    {Array.from({ length: openSlots }).map((_, idx) => (
+                      <div
+                        key={`empty-${idx}`}
+                        className="flex items-center gap-2.5 rounded-2xl border border-dashed border-borderWarm bg-canvas/50 px-3.5 py-3 text-xs font-medium text-textMuted"
+                      >
+                        <UserPlus className="h-4 w-4 shrink-0 opacity-70" />
+                        <span>Вільне місце — надішліть код другу або додайте бота</span>
+                      </div>
+                    ))}
+                  </div>
+                  {canAddBot && (
+                    <AddBotBar
+                      disabled={pendingAction !== null}
+                      onAddBot={(difficulty) => onAddBot(difficulty)}
                     />
-                  ))}
-                  {Array.from({ length: openSlots }).map((_, idx) => (
-                    <div
-                      key={`empty-${idx}`}
-                      className="flex items-center gap-2.5 rounded-2xl border border-dashed border-borderWarm bg-canvas/50 px-3.5 py-3 text-xs font-medium text-textMuted"
-                    >
-                      <UserPlus className="h-4 w-4 shrink-0 opacity-70" />
-                      <span>Вільне місце — надішліть код другу</span>
-                    </div>
-                  ))}
-                </div>
+                  )}
+                </>
               )}
             </div>
 

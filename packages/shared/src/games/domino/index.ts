@@ -7,7 +7,11 @@ import type {
   PlayerRemovedOutcome,
   RngFn,
 } from '../../types';
-import { applyDominoTimeoutOrSkip } from './bot';
+import {
+  applyDominoTimeoutOrSkip,
+  chooseDominoBotTurn,
+  observeDominoStateForBot,
+} from './bot';
 import {
   createFullDominoDeck,
   createSeededRng,
@@ -161,8 +165,11 @@ export const dominoPlugin: GamePlugin<DominoConfig, DominoState, DominoMove, Dom
   meta: DOMINO_META,
   configSchema: DominoConfigSchema,
   moveSchema: DominoMoveSchema,
+  supportsBots: true,
   createInitialState: createInitialDominoState,
   getTimerTargetPlayerId: getDominoTimerTargetPlayerId,
+  chooseBotMove: chooseDominoBotTurn,
+  observeStateForBot: observeDominoStateForBot,
   validateMove: validateMoveWithSchema,
   applyMove(state, playerId, move) {
     const validMove = DominoMoveSchema.parse(move);

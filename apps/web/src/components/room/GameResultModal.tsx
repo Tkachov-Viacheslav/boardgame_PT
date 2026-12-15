@@ -185,7 +185,9 @@ export function GameResultModal({
     : undefined;
   const isSpectator = roomState.me.role === 'spectator';
   const isPlayer = roomState.me.role === 'player';
-  const seatedCount = roomState.participants.filter((p) => p.role === 'player').length;
+  const humanSeatedCount = roomState.participants.filter(
+    (p) => p.role === 'player' && !p.isBot,
+  ).length;
   const rematchOffer = roomState.rematchOffer ?? null;
   const canOfferRematch = isPlayer && !rematchOffer && Boolean(onRematchGame);
   const canAcceptRematch =
@@ -228,7 +230,7 @@ export function GameResultModal({
             className="inline-flex items-center gap-1.5 rounded-xl bg-olive px-3.5 py-2 text-xs font-semibold text-onAccent transition hover:bg-oliveHover"
           >
             <RotateCcw className="h-3.5 w-3.5" />
-            {seatedCount <= 1 ? 'Реванш' : 'Запропонувати реванш'}
+            {humanSeatedCount <= 1 ? 'Реванш' : 'Запропонувати реванш'}
           </button>
         )}
         {roomState.me.isHost && (
@@ -350,7 +352,7 @@ export function GameResultModal({
                 className="inline-flex w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-olive py-3 text-sm font-semibold text-onAccent shadow-[0_4px_14px_rgba(86,112,79,0.28)] transition hover:bg-oliveHover"
               >
                 <RotateCcw className="h-4 w-4 shrink-0" />
-                {seatedCount <= 1 ? 'Реванш' : 'Запропонувати реванш'}
+                {humanSeatedCount <= 1 ? 'Реванш' : 'Запропонувати реванш'}
               </button>
             )}
 

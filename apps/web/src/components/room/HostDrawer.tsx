@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   ArrowLeftRight,
+  Bot,
   Check,
   Copy,
   Crown,
@@ -20,7 +21,12 @@ import {
   UserX,
   X,
 } from 'lucide-react';
-import type { ParticipantRole, ParticipantView, RoomStateView } from '@boardgame/shared';
+import {
+  BOT_DIFFICULTY_LABELS_UK,
+  type ParticipantRole,
+  type ParticipantView,
+  type RoomStateView,
+} from '@boardgame/shared';
 import { ImageQualityControl } from '@/components/shared/ImageQualityControl';
 import { ThemeControl } from '@/components/shared/ThemeControl';
 import { AvatarBadge } from '@/components/ui/AvatarBadge';
@@ -154,7 +160,7 @@ function ParticipantRow({
     participant.role === 'player' ? 'spectator' : 'player';
   const roleToggleDisabled = nextRole === 'player' && !canPromoteToPlayer;
   const canTransferHere =
-    canManage && !participant.isHost && participant.isConnected;
+    canManage && !participant.isHost && !participant.isBot && participant.isConnected;
   const canKickHere = canManage && !isMe && !participant.isHost;
 
   useEffect(() => {
@@ -166,13 +172,19 @@ function ParticipantRow({
   return (
     <div className="flex items-center justify-between gap-2 rounded-2xl border border-transparent bg-canvas/60 px-2.5 py-2 transition hover:border-borderWarm">
       <div className="flex min-w-0 items-center gap-2.5">
-        <AvatarBadge
-          nickname={participant.nickname}
-          avatarSeed={participant.avatarSeed}
-          avatarUrl={participant.avatarUrl}
-          isOnline={participant.isConnected}
-          size="sm"
-        />
+        {participant.isBot ? (
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-olive/35 bg-felt text-olive">
+            <Bot className="h-4 w-4" />
+          </div>
+        ) : (
+          <AvatarBadge
+            nickname={participant.nickname}
+            avatarSeed={participant.avatarSeed}
+            avatarUrl={participant.avatarUrl}
+            isOnline={participant.isConnected}
+            size="sm"
+          />
+        )}
         <div className="min-w-0">
           <div className="flex items-center gap-1.5">
             <span className="truncate text-sm font-semibold text-textPrimary">
@@ -181,6 +193,11 @@ function ParticipantRow({
             {isMe && (
               <span className="text-[10px] font-bold uppercase text-textMuted">
                 (ви)
+              </span>
+            )}
+            {participant.isBot && (
+              <span className="rounded-md bg-felt px-1.5 py-0.5 text-[10px] font-bold text-olive">
+                ШІ · {BOT_DIFFICULTY_LABELS_UK[participant.botDifficulty ?? 'medium']}
               </span>
             )}
             {participant.role === 'spectator' && participant.wantsNextGame && (
@@ -195,13 +212,13 @@ function ParticipantRow({
               participant.isConnected ? 'text-olive' : 'text-textMuted',
             )}
           >
-            {participant.isConnected ? 'В мережі' : 'Офлайн'}
+            {participant.isBot ? 'Бот активний' : participant.isConnected ? 'В мережі' : 'Офлайн'}
           </span>
         </div>
       </div>
 
       <div className="flex shrink-0 items-center gap-1">
-        {canManage && (
+        {canManage && !participant.isBot && (
           <button
             type="button"
             disabled={roleToggleDisabled}

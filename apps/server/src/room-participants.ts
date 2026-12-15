@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type {
+  BotDifficulty,
   NoticeSeverity,
   ParticipantRole,
   ParticipantView,
@@ -25,6 +26,12 @@ export interface ParticipantRosterOptions {
   reactionCooldownMs: number;
   onAutoHostTransferred: () => void;
 }
+
+const BOT_NAME_POOLS: Record<BotDifficulty, readonly string[]> = {
+  easy: ['Совеня-Новачок', 'Бот Пух', 'Бот Кльова', 'Бот Шустрик'],
+  medium: ['Сова-Тактик', 'Бот Хитрун', 'Бот Стратег', 'Бот Лука'],
+  hard: ['Гросмейстер Сова', 'Бот Оракул', 'Бот Маестро', 'Бот Гранд'],
+};
 
 export function normalizeSessionToken(rawToken?: string): string | null {
   if (typeof rawToken !== 'string') {
@@ -82,9 +89,61 @@ export class ParticipantRoster {
   public getConnectedCount(): number {
     let count = 0;
     for (const item of this.participants.values()) {
-      if (item.sockets.size > 0) count += 1;
+      if (!item.isBot && item.sockets.size > 0) count += 1;
     }
     return count;
+  }
+
+  public getSeatedBots(): ParticipantRecord[] {
+    return this.getSeatedPlayers().filter((p) => p.isBot);
+  }
+
+  public addBot(params: {
+    difficulty: BotDifficulty;
+    seatIndex: number;
+    teamIndex?: 0 | 1 | null;
+  }): ParticipantRecord {
+    const nickname = this.pickUniqueBotName(params.difficulty);
+    const record: ParticipantRecord = {
+      id: `bot-${randomUUID()}`,
+      sessionToken: `bot-token-${randomUUID()}`,
+      userId: null,
+      nickname,
+      avatarSeed: `bot-${params.difficulty}-${randomUUID().slice(0, 6)}`,
+      avatarUrl: null,
+      role: 'player',
+      isBot: true,
+      botDifficulty: params.difficulty,
+      seatIndex: params.seatIndex,
+      teamIndex: params.teamIndex ?? null,
+      wantsNextGame: false,
+      wins: 0,
+      sockets: new Set<ParticipantSocket>(),
+      lastReactionAtMs: null,
+    };
+    this.participants.set(record.id, record);
+    return record;
+  }
+
+  public updateBotDifficulty(targetId: string, difficulty: BotDifficulty): ParticipantRecord | null {
+    const record = this.participants.get(targetId);
+    if (!record || !record.isBot) return null;
+    if (record.botDifficulty !== difficulty) {
+      record.botDifficulty = difficulty;
+      record.nickname = this.pickUniqueBotName(difficulty, targetId);
+    }
+    return record;
+  }
+
+  public removeAllBots(): ParticipantRecord[] {
+    const removed: ParticipantRecord[] = [];
+    for (const [id, item] of Array.from(this.participants.entries())) {
+      if (item.isBot) {
+        this.participants.delete(id);
+        removed.push(item);
+      }
+    }
+    return removed;
   }
 
   public findByToken(rawToken?: string): ParticipantRecord | null {
@@ -158,7 +217,9 @@ export class ParticipantRoster {
 
     if (wasHost) {
       this.clearHostTimer();
-      const next = this.pickNextConnectedHost() ?? this.participants.values().next().value;
+      const next =
+        this.pickNextConnectedHost() ??
+        Array.from(this.participants.values()).find((p) => !p.isBot);
       if (next) {
         this.hostId = next.id;
         this.emitNotice('info', `Права хоста автоматично передано учаснику ${next.nickname}`);
@@ -170,6 +231,9 @@ export class ParticipantRoster {
   public transferHost(targetPlayerId: string): RoomActionResult {
     const target = this.participants.get(targetPlayerId);
     if (!target) return errorResult('PARTICIPANT_NOT_FOUND', 'Учасника не знайдено');
+    if (target.isBot) {
+      return errorResult('CANNOT_TRANSFER_TO_BOT', 'Не можна передати права хоста боту');
+    }
     if (target.sockets.size === 0) {
       return errorResult('TARGET_OFFLINE', 'Не можна передати права хоста відключеному учаснику');
     }
@@ -383,7 +447,8 @@ export class ParticipantRoster {
       avatarUrl: p.avatarUrl,
       role: p.role,
       isHost: p.id === this.hostId,
-      isConnected: p.sockets.size > 0,
+      isConnected: p.isBot || p.sockets.size > 0,
+      ...(p.isBot ? { isBot: true, botDifficulty: p.botDifficulty ?? 'medium' } : {}),
       seatIndex: p.role === 'player' ? p.seatIndex : null,
       teamIndex: p.role === 'player' ? p.teamIndex : null,
       wantsNextGame: p.role === 'spectator' && p.wantsNextGame,
@@ -417,6 +482,8 @@ export class ParticipantRoster {
       avatarSeed: randomUUID().slice(0, 8),
       avatarUrl: params.avatarUrl ?? null,
       role: params.role,
+      isBot: false,
+      botDifficulty: null,
       seatIndex: params.seatIndex,
       teamIndex: params.role === 'player' ? (params.teamIndex ?? null) : null,
       wantsNextGame: false,
@@ -453,11 +520,36 @@ export class ParticipantRoster {
     }, this.hostTransferDelayMs);
   }
 
+  private pickUniqueBotName(difficulty: BotDifficulty, excludeId?: string): string {
+    const used = new Set<string>();
+    for (const item of this.participants.values()) {
+      if (item.id !== excludeId) {
+        used.add(item.nickname);
+      }
+    }
+    const pool = BOT_NAME_POOLS[difficulty];
+    for (const name of pool) {
+      if (!used.has(name)) {
+        return name;
+      }
+    }
+    const base = pool[0]!;
+    let suffix = 2;
+    while (used.has(`${base} #${suffix}`)) {
+      suffix += 1;
+    }
+    return `${base} #${suffix}`;
+  }
+
   private pickNextConnectedHost(excludeId?: string): ParticipantRecord | null {
-    const player = this.getSeatedPlayers().find((p) => p.id !== excludeId && p.sockets.size > 0);
+    const player = this.getSeatedPlayers().find(
+      (p) => !p.isBot && p.id !== excludeId && p.sockets.size > 0,
+    );
     if (player) return player;
     for (const item of this.participants.values()) {
-      if (item.role === 'spectator' && item.id !== excludeId && item.sockets.size > 0) return item;
+      if (!item.isBot && item.role === 'spectator' && item.id !== excludeId && item.sockets.size > 0) {
+        return item;
+      }
     }
     return null;
   }

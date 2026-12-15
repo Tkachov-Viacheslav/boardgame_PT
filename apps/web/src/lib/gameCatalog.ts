@@ -20,9 +20,10 @@ export const GAME_ICON_SRC: Record<GameId, string> = {
   memory: '/games/memory.webp',
   backgammon: '/games/backgammon.webp',
   roulette: '/games/roulette.webp?v=2',
-  smishno: '/games/smishno.png',
-  investigation: '/games/investigation.jpg?v=2',
-  tictactoe: '/games/tictactoe.jpg',
+  smishno: '/games/smishno.webp',
+  investigation: '/games/investigation.webp',
+  tictactoe: '/games/tictactoe.webp',
+  mathblitz: '/games/mathblitz.webp',
 };
 
 export const CATALOG_GAMES: Record<GameId, CatalogGameItem> = {
@@ -193,6 +194,20 @@ export const CATALOG_GAMES: Record<GameId, CatalogGameItem> = {
       'Перемагає той, хто першим збере неперервну лінію по горизонталі, вертикалі чи діагоналі',
     ],
   },
+  mathblitz: {
+    id: 'mathblitz',
+    titleUk: 'Рахівниця',
+    playersPillUk: '1–8 гравців',
+    minPlayers: 1,
+    maxPlayers: 8,
+    summaryUk:
+      'Арифметика на швидкість без ШІ: раунди «Хто перший» або спринт на час із комбо-множником. Підтримує соло та турніри 1 на 1.',
+    rulesHighlightsUk: [
+      'Два режими: «Хто перший» (10/15/20 раундів) або «Спринт на час» (45/60/90 с)',
+      'Чотири рівні складності: Легкий, Середній, Складний та Прогресивний',
+      'Ручний ввід із клавіатури або екранного нумпаду — жодних підказок',
+    ],
+  },
 };
 
 function compareCatalogGames(a: CatalogGameItem, b: CatalogGameItem): number {
@@ -327,6 +342,28 @@ export function getRoomModeBadgesUk(gameId: GameId, gameConfig: unknown): string
       typeof gameConfig === 'object' &&
       (gameConfig as Record<string, unknown>).variant === 'gomoku';
     badges.push(isGomoku ? '5 в ряд (15×15)' : 'Класичні 3×3');
+  } else if (gameId === 'mathblitz') {
+    const cfg =
+      gameConfig !== null && typeof gameConfig === 'object'
+        ? (gameConfig as Record<string, unknown>)
+        : {};
+    const isSprint = cfg.mode === 'sprint';
+    if (isSprint) {
+      const sec = typeof cfg.sprintDurationSec === 'number' ? cfg.sprintDurationSec : 60;
+      badges.push(`Спринт ${sec} с`);
+    } else {
+      const rounds = typeof cfg.totalRounds === 'number' ? cfg.totalRounds : 10;
+      badges.push(`Хто перший · ${rounds} р.`);
+    }
+    const diffLabel =
+      cfg.difficulty === 'easy'
+        ? 'Легкий'
+        : cfg.difficulty === 'hard'
+          ? 'Складний'
+          : cfg.difficulty === 'progressive'
+            ? 'Прогресивний'
+            : 'Середній';
+    badges.push(diffLabel);
   }
   return badges;
 }

@@ -1,4 +1,5 @@
 import type {
+  BotDifficulty,
   DrawOfferView,
   GamePlugin,
   GameResult,
@@ -16,6 +17,8 @@ import { TurnTimer } from './turn-timer';
 export interface RoomMatchCallbacks {
   emitNotice: (type: NoticeSeverity, messageUk: string) => void;
   onStateChanged: () => void;
+  onGameStateTransition?: (previousState: unknown, nextState: unknown) => void;
+  onTransitionResumed?: () => void;
   onMatchFinished?: (result: GameResult) => void;
 }
 
@@ -63,6 +66,18 @@ export class RoomMatch {
 
   public getIsPaused(): boolean {
     return this.isPaused;
+  }
+
+  public getIsTransitionPaused(): boolean {
+    return this.isTransitionPaused;
+  }
+
+  public getGameState(): unknown {
+    return this.gameState;
+  }
+
+  public getPlugin(): GamePlugin {
+    return this.plugin;
   }
 
   public getResult(): GameResult | null {
@@ -198,6 +213,7 @@ export class RoomMatch {
     playerId: string,
     nickname: string,
     seatedCount: number,
+    autoAcceptIds: readonly string[] = [],
   ): { result: RoomActionResult; readyToStart: boolean } {
     if (this.status !== 'finished') {
       return {
@@ -224,13 +240,14 @@ export class RoomMatch {
         readyToStart: false,
       };
     }
-    if (seatedCount <= 1) {
+    const acceptedByIds = new Set<string>([playerId, ...autoAcceptIds]);
+    if (acceptedByIds.size >= seatedCount) {
       return { result: okResult(), readyToStart: true };
     }
     this.rematchOffer = {
       fromPlayerId: playerId,
       fromNickname: nickname,
-      acceptedByIds: new Set([playerId]),
+      acceptedByIds,
       requiredCount: seatedCount,
     };
     this.callbacks.emitNotice('info', `${nickname} пропонує реванш`);
@@ -287,6 +304,7 @@ export class RoomMatch {
     this.drawOffer = null;
     this.rematchOffer = null;
     this.result = null;
+    this.gameState = null;
     this.applyState(this.plugin.createInitialState(players, this.gameConfig));
     this.callbacks.emitNotice('info', 'Реванш! Починаємо нову партію');
     return okResult();
@@ -358,7 +376,12 @@ export class RoomMatch {
     return okResult();
   }
 
-  public offerDraw(playerId: string, nickname: string, seatedCount: number): RoomActionResult {
+  public offerDraw(
+    playerId: string,
+    nickname: string,
+    seatedCount: number,
+    seatedBots: ReadonlyArray<{ id: string; nickname: string; difficulty: BotDifficulty }> = [],
+  ): RoomActionResult {
     if (this.status !== 'playing' || this.gameState === null) {
       return errorResult('INVALID_STATE', 'Запропонувати нічию можна лише під час партії');
     }
@@ -368,10 +391,36 @@ export class RoomMatch {
     if (this.drawOffer) {
       return errorResult('DRAW_ALREADY_OFFERED', 'Пропозиція нічиєї вже активна');
     }
+
+    const acceptedByIds = new Set<string>([playerId]);
+    for (const bot of seatedBots) {
+      if (bot.id === playerId) continue;
+      const accepts = this.plugin.evaluateDrawOfferForBot
+        ? this.plugin.evaluateDrawOfferForBot(this.gameState, bot.id, bot.difficulty)
+        : bot.difficulty !== 'hard';
+      if (!accepts) {
+        this.callbacks.emitNotice('info', `${bot.nickname} відхилив пропозицію нічиєї`);
+        return okResult();
+      }
+      acceptedByIds.add(bot.id);
+    }
+
+    if (acceptedByIds.size >= seatedCount) {
+      const reasonUk = 'Нічия за взаємною згодою';
+      this.status = 'finished';
+      this.isPaused = false;
+      this.drawOffer = null;
+      this.turnTimer.stop();
+      this.result = { status: 'draw', reasonUk };
+      this.callbacks.onMatchFinished?.(this.result);
+      this.callbacks.emitNotice('info', reasonUk);
+      return okResult();
+    }
+
     this.drawOffer = {
       fromPlayerId: playerId,
       fromNickname: nickname,
-      acceptedByIds: new Set([playerId]),
+      acceptedByIds,
       requiredCount: seatedCount,
     };
     this.callbacks.emitNotice('info', `${nickname} пропонує нічию`);
@@ -460,20 +509,24 @@ export class RoomMatch {
     }
     const durationMs = this.resolveTimerDurationMs(nextState);
     if (this.status === 'playing' && durationMs > 0) {
-      if (preserveTimer) {
-        return;
-      }
-      const targetId = this.plugin.getTimerTargetPlayerId(nextState);
-      this.turnTimer.start(targetId, durationMs);
-      if (this.isPaused || transitionDelayMs > 0) {
-        this.turnTimer.pause();
+      if (!preserveTimer) {
+        const targetId = this.plugin.getTimerTargetPlayerId(nextState);
+        this.turnTimer.start(targetId, durationMs);
+        if (this.isPaused || transitionDelayMs > 0) {
+          this.turnTimer.pause();
+        }
       }
       this.isTransitionPaused = transitionDelayMs > 0;
       if (transitionDelayMs > 0) this.scheduleTransitionResume(transitionDelayMs);
+    } else if (transitionDelayMs > 0) {
+      this.turnTimer.stop();
+      this.isTransitionPaused = true;
+      this.scheduleTransitionResume(transitionDelayMs);
     } else {
       this.isTransitionPaused = false;
       this.turnTimer.stop();
     }
+    this.callbacks.onGameStateTransition?.(previousState, nextState);
   }
 
   private scheduleTransitionResume(delayMs: number): void {
@@ -481,6 +534,7 @@ export class RoomMatch {
       this.transitionTimeout = null;
       this.isTransitionPaused = false;
       if (this.status === 'playing' && !this.isPaused) this.turnTimer.resume();
+      this.callbacks.onTransitionResumed?.();
       this.callbacks.onStateChanged();
     }, delayMs);
   }

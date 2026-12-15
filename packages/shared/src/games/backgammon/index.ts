@@ -9,7 +9,11 @@ import {
   nextDiceRoll,
   toLongStep,
 } from './board';
-import { applyBackgammonTimeoutOrSkip } from './bot';
+import {
+  applyBackgammonTimeoutOrSkip,
+  chooseBackgammonBotTurn,
+  evaluateBackgammonDrawOffer,
+} from './bot';
 import { applySingleCheckerMove, getLegalBackgammonMoves } from './moves';
 import {
   applyBackgammonMove,
@@ -53,8 +57,11 @@ export const backgammonPlugin: GamePlugin<
   meta: BACKGAMMON_META,
   configSchema: BackgammonConfigSchema,
   moveSchema: BackgammonMoveSchema,
+  supportsBots: true,
   createInitialState: createInitialBackgammonState,
   getTimerTargetPlayerId: getBackgammonTimerTargetPlayerId,
+  chooseBotMove: chooseBackgammonBotTurn,
+  evaluateDrawOfferForBot: evaluateBackgammonDrawOffer,
   validateMove: validateBackgammonMove,
   applyMove: applyBackgammonMove,
   applyTimeoutOrSkip: applyBackgammonTimeoutOrSkip,

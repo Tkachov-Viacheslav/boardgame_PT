@@ -3,6 +3,7 @@
 import { useCallback } from 'react';
 import type {
   AckResponse,
+  BotDifficulty,
   GameId,
   ParticipantRole,
   ReactionEmoji,
@@ -54,6 +55,11 @@ export interface RoomActions {
   selectTeam: (teamIndex: 0 | 1) => Promise<AckResponse>;
   toggleNextGameQueue: () => Promise<AckResponse>;
   draftNextPlayers: () => Promise<AckResponse>;
+  addBot: (difficulty: BotDifficulty, teamIndex?: 0 | 1) => Promise<AckResponse>;
+  updateBot: (
+    targetPlayerId: string,
+    patch: { difficulty?: BotDifficulty; teamIndex?: 0 | 1 },
+  ) => Promise<AckResponse>;
 }
 
 interface UseRoomActionsParams {
@@ -269,6 +275,30 @@ export function useRoomActions({
     [emitWithAck, runAction],
   );
 
+  const addBot = useCallback(
+    (difficulty: BotDifficulty, teamIndex?: 0 | 1) =>
+      runAction(() =>
+        emitWithAck((socket, ack) =>
+          socket.emit(
+            'host:addBot',
+            teamIndex !== undefined ? { difficulty, teamIndex } : { difficulty },
+            ack,
+          ),
+        ),
+      ),
+    [emitWithAck, runAction],
+  );
+
+  const updateBot = useCallback(
+    (targetPlayerId: string, patch: { difficulty?: BotDifficulty; teamIndex?: 0 | 1 }) =>
+      runAction(() =>
+        emitWithAck((socket, ack) =>
+          socket.emit('host:updateBot', { targetPlayerId, ...patch }, ack),
+        ),
+      ),
+    [emitWithAck, runAction],
+  );
+
   const switchOwnLobbyRole = useCallback(
     async (nextRole: ParticipantRole): Promise<AckResponse> => {
       if (!roomState) {
@@ -322,5 +352,7 @@ export function useRoomActions({
     selectTeam,
     toggleNextGameQueue,
     draftNextPlayers,
+    addBot,
+    updateBot,
   };
 }

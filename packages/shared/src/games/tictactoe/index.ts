@@ -1,5 +1,9 @@
 import type { GameMeta, GamePlugin, PlayerInfo } from '../../types';
-import { applyTicTacToeTimeoutOrSkip, getTicTacToeTimerTargetPlayerId } from './bot';
+import {
+  applyTicTacToeTimeoutOrSkip,
+  chooseTicTacToeBotTurn,
+  getTicTacToeTimerTargetPlayerId,
+} from './bot';
 import {
   applyTicTacToeMove,
   createInitialTicTacToeState,
@@ -33,10 +37,12 @@ export const tictactoePlugin: GamePlugin<
   meta: TICTACTOE_META,
   configSchema: TicTacToeConfigSchema,
   moveSchema: TicTacToeMoveSchema,
+  supportsBots: true,
   createInitialState(players: PlayerInfo[], config: TicTacToeConfig) {
     return createInitialTicTacToeState(players, config);
   },
   getTimerTargetPlayerId: getTicTacToeTimerTargetPlayerId,
+  chooseBotMove: chooseTicTacToeBotTurn,
   validateMove: validateTicTacToeMove,
   applyMove: applyTicTacToeMove,
   applyTimeoutOrSkip: applyTicTacToeTimeoutOrSkip,

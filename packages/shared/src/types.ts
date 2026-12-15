@@ -1,3 +1,10 @@
+import type {
+  BotDecisionContext,
+  BotDifficulty,
+  BotMatchMemory,
+  BotTurnAction,
+} from './bot-types';
+
 export const GAME_IDS = [
   'checkers',
   'durak',
@@ -11,6 +18,7 @@ export const GAME_IDS = [
   'smishno',
   'investigation',
   'tictactoe',
+  'mathblitz',
 ] as const;
 export type GameId = (typeof GAME_IDS)[number];
 
@@ -96,6 +104,8 @@ export interface ParticipantView {
   role: ParticipantRole;
   isHost: boolean;
   isConnected: boolean;
+  isBot?: boolean;
+  botDifficulty?: BotDifficulty;
   seatIndex: number | null;
   teamIndex?: 0 | 1 | null;
   wantsNextGame?: boolean;
@@ -170,6 +180,7 @@ export interface GamePlugin<
   readonly meta: GameMeta;
   readonly configSchema: ValidationSchema<TConfig>;
   readonly moveSchema: ValidationSchema<TMove>;
+  readonly supportsBots?: boolean;
   getMinPlayers?(config: TConfig): number;
   sanitizeConfigForClient?(config: TConfig): unknown;
   onMatchEndedConfig?(config: TConfig): TConfig;
@@ -182,6 +193,19 @@ export interface GamePlugin<
   ): number;
   shouldPreserveTimer?(previousState: TState, nextState: TState): boolean;
   getTimerTargetPlayerId(state: TState): string | null;
+  getBotActionablePlayerIds?(state: TState): string[];
+  getBotActionKey?(state: TState, botId: string): string;
+  chooseBotMove?(context: BotDecisionContext<TState>): BotTurnAction<TMove> | null;
+  observeStateForBot?(
+    previousState: TState | null,
+    nextState: TState,
+    memory: BotMatchMemory,
+  ): void;
+  evaluateDrawOfferForBot?(
+    state: TState,
+    botId: string,
+    difficulty: BotDifficulty,
+  ): boolean;
   validateMove(state: TState, playerId: string, move: TMove): MoveValidation;
   applyMove(state: TState, playerId: string, move: TMove): TState;
   applyTimeoutOrSkip(state: TState, targetPlayerId: string): TimeoutOrSkipOutcome<TState>;

@@ -1,5 +1,8 @@
 import {
+  BOT_DIFFICULTY_LABELS_UK,
   getGamePlugin,
+  isBotSupportedGame,
+  type BotDifficulty,
   type GameId,
   type GamePlugin,
   type GameResult,
@@ -11,6 +14,7 @@ import {
   type RoomStatus,
   type TurnTimerOption,
 } from '@boardgame/shared';
+import { BotOrchestrator } from './bot-orchestrator';
 import { RoomMatch } from './room-match';
 import { ParticipantRoster, normalizeSessionToken } from './room-participants';
 import {
@@ -49,7 +53,10 @@ export class RoomSession {
   private plugin: GamePlugin;
   private readonly roster: ParticipantRoster;
   private readonly match: RoomMatch;
+  private readonly bots: BotOrchestrator;
   private readonly onPersistMatchStats?: (entries: MatchStatEntry[]) => void;
+  private matchStartParticipants: ParticipantRecord[] = [];
+  private suppressStatPersist = false;
 
   public constructor(options: RoomSessionOptions) {
     const plugin = getGamePlugin(options.gameId);
@@ -92,9 +99,34 @@ export class RoomSession {
       callbacks: {
         emitNotice: (type, messageUk) => this.roster.emitNotice(type, messageUk),
         onStateChanged: () => this.broadcastState(),
-        onMatchFinished: (result) => this.recordMatchResult(result),
+        onGameStateTransition: (prev, next) => this.bots.onStateChanged(prev, next),
+        onTransitionResumed: () => this.bots.sync(),
+        onMatchFinished: (result) => {
+          this.bots.clearAll();
+          this.recordMatchResult(result);
+        },
       },
     });
+
+    this.bots = new BotOrchestrator(
+      {
+        getPlugin: () => this.match.getPlugin(),
+        isPlaying: () => this.match.getStatus() === 'playing',
+        isPaused: () => this.match.getIsPaused(),
+        isTransitionActive: () => this.match.getIsTransitionPaused(),
+        getConnectedHumanCount: () => this.roster.getConnectedCount(),
+        getGameState: () => this.match.getGameState(),
+        getSeatedBots: () => this.roster.getSeatedBots(),
+        executeBotMove: (botId, move) => this.applyMove(botId, move),
+        onBotErrorFallback: () => {
+          const skipRes = this.match.forceSkip();
+          if (skipRes.ok) {
+            this.broadcastState();
+          }
+        },
+      },
+      options.botMoveDelayMs,
+    );
 
     if (this.isDurakTeamMode()) {
       this.roster.assignInitialTeams();
@@ -182,6 +214,7 @@ export class RoomSession {
         userId: params.userId,
         avatarUrl: params.avatarUrl,
       });
+      this.bots.sync();
       this.broadcastState();
       return {
         ok: true,
@@ -236,7 +269,12 @@ export class RoomSession {
 
   public disconnectSocket(socketId: string): string | null {
     const affectedId = this.roster.disconnectSocket(socketId);
-    if (affectedId !== null) this.broadcastState();
+    if (affectedId !== null) {
+      if (this.roster.getConnectedCount() === 0) {
+        this.bots.clearAll();
+      }
+      this.broadcastState();
+    }
     return affectedId;
   }
 
@@ -274,6 +312,8 @@ export class RoomSession {
     } else {
       this.roster.compactSeats();
     }
+    const seatedSnapshot = this.roster.getSeatedPlayers();
+    this.matchStartParticipants = seatedSnapshot;
     const res = this.match.start(this.roster.getPlayerInfos());
     if (res.ok) this.broadcastState();
     return res;
@@ -307,6 +347,7 @@ export class RoomSession {
     }
     const res = this.match.restart(this.roster.getPlayerInfos());
     if (res.ok) {
+      this.bots.resetMatchMemory();
       this.clearEphemeralGameConfig();
       this.broadcastState();
     }
@@ -330,10 +371,12 @@ export class RoomSession {
       }
     }
 
+    const botIds = this.roster.getSeatedBots().map((bot) => bot.id);
     const { result, readyToStart } = this.match.offerRematch(
       player.id,
       player.nickname,
       this.roster.getSeatedPlayers().length,
+      botIds,
     );
     if (!result.ok) return result;
     if (readyToStart) {
@@ -362,6 +405,7 @@ export class RoomSession {
 
   private executeRematch(): RoomActionResult {
     this.roster.rotateSeats();
+    this.matchStartParticipants = this.roster.getSeatedPlayers();
     const res = this.match.rematch(this.roster.getPlayerInfos());
     if (res.ok) this.broadcastState();
     return res;
@@ -393,7 +437,10 @@ export class RoomSession {
     if (hostErr) return hostErr;
 
     const res = this.match.togglePause();
-    if (res.ok) this.broadcastState();
+    if (res.ok) {
+      this.bots.sync();
+      this.broadcastState();
+    }
     return res;
   }
 
@@ -416,6 +463,12 @@ export class RoomSession {
 
     const target = this.roster.get(targetPlayerId);
     if (!target) return errorResult('PARTICIPANT_NOT_FOUND', 'Учасника не знайдено');
+    if (target.isBot) {
+      return errorResult(
+        'BOT_ROLE_LOCKED',
+        'Бота не можна перевести у глядачі — ви можете прибрати його зі столу',
+      );
+    }
     if (target.role === role) return okResult();
 
     return role === 'player' ? this.promoteToPlayer(target) : this.demoteToSpectator(target);
@@ -452,9 +505,18 @@ export class RoomSession {
       };
     }
 
-    const kickedNotice = `${record.nickname} виключено з кімнати хостом`;
+    const kickedNotice = record.isBot
+      ? `Бота ${record.nickname} прибрано зі столу`
+      : `${record.nickname} виключено з кімнати хостом`;
     if (this.match.getStatus() === 'playing' && record.role === 'player') {
-      this.match.removeActivePlayer(targetPlayerId, kickedNotice);
+      if (record.isBot) {
+        this.suppressStatPersist = true;
+      }
+      try {
+        this.match.removeActivePlayer(targetPlayerId, kickedNotice);
+      } finally {
+        this.suppressStatPersist = false;
+      }
     } else {
       if (record.role === 'player') {
         this.match.clearRematchOffer();
@@ -552,7 +614,17 @@ export class RoomSession {
     const player = this.requireSeatedPlayer(playerId);
     if ('error' in player) return player.error;
 
-    const res = this.match.offerDraw(player.id, player.nickname, this.roster.getSeatedPlayers().length);
+    const bots = this.roster.getSeatedBots().map((bot) => ({
+      id: bot.id,
+      nickname: bot.nickname,
+      difficulty: bot.botDifficulty ?? 'medium',
+    }));
+    const res = this.match.offerDraw(
+      player.id,
+      player.nickname,
+      this.roster.getSeatedPlayers().length,
+      bots,
+    );
     if (res.ok) this.broadcastState();
     return res;
   }
@@ -659,7 +731,101 @@ export class RoomSession {
     return okResult();
   }
 
+  public addBot(
+    callerId: string,
+    payload: { difficulty: BotDifficulty; teamIndex?: 0 | 1 },
+  ): RoomActionResult {
+    const hostErr = this.requireHost(callerId);
+    if (hostErr) return hostErr;
+    if (this.match.getStatus() !== 'lobby') {
+      return errorResult('INVALID_STATE', 'Бота можна додати лише у лобі');
+    }
+    if (!isBotSupportedGame(this.gameId) || !this.plugin.supportsBots) {
+      return errorResult(
+        'BOTS_NOT_SUPPORTED',
+        `У грі «${this.plugin.meta.titleUk}» боти недоступні`,
+      );
+    }
+
+    const isTeamMode = this.isDurakTeamMode();
+    const maxSeats = isTeamMode ? 4 : this.plugin.meta.maxPlayers;
+    const seated = this.roster.getSeatedPlayers();
+    if (seated.length >= maxSeats) {
+      return errorResult('ROOM_FULL', 'Усі місця для гравців уже зайняті');
+    }
+
+    let resolvedTeam: 0 | 1 | null = null;
+    if (isTeamMode) {
+      const counts = this.roster.getTeamCounts();
+      if (payload.teamIndex !== undefined) {
+        const count = payload.teamIndex === 0 ? counts.team0 : counts.team1;
+        if (count >= 2) {
+          return errorResult('TEAM_FULL', `Команда ${payload.teamIndex + 1} вже заповнена (2/2)`);
+        }
+        resolvedTeam = payload.teamIndex;
+      } else {
+        resolvedTeam = this.roster.pickSmallerTeam();
+      }
+    }
+
+    const bot = this.roster.addBot({
+      difficulty: payload.difficulty,
+      seatIndex: seated.length,
+      teamIndex: resolvedTeam,
+    });
+    if (isTeamMode) {
+      this.roster.syncTeamSeats();
+    } else {
+      this.roster.compactSeats();
+    }
+    this.roster.emitNotice(
+      'info',
+      `Додано бота ${bot.nickname} (${BOT_DIFFICULTY_LABELS_UK[payload.difficulty]})`,
+    );
+    this.broadcastState();
+    return okResult();
+  }
+
+  public updateBot(
+    callerId: string,
+    payload: { targetPlayerId: string; difficulty?: BotDifficulty; teamIndex?: 0 | 1 },
+  ): RoomActionResult {
+    const hostErr = this.requireHost(callerId);
+    if (hostErr) return hostErr;
+    if (this.match.getStatus() !== 'lobby') {
+      return errorResult('INVALID_STATE', 'Параметри бота можна змінювати лише у лобі');
+    }
+
+    const target = this.roster.get(payload.targetPlayerId);
+    if (!target || !target.isBot) {
+      return errorResult('BOT_NOT_FOUND', 'Бота не знайдено');
+    }
+
+    if (payload.teamIndex !== undefined) {
+      if (!this.isDurakTeamMode()) {
+        return errorResult('TEAM_MODE_DISABLED', 'Вибір команд доступний лише в режимі «2 на 2»');
+      }
+      if (target.teamIndex !== payload.teamIndex) {
+        const counts = this.roster.getTeamCounts();
+        const destCount = payload.teamIndex === 0 ? counts.team0 : counts.team1;
+        if (destCount >= 2) {
+          return errorResult('TEAM_FULL', `Команда ${payload.teamIndex + 1} вже заповнена (2/2)`);
+        }
+        target.teamIndex = payload.teamIndex;
+        this.roster.syncTeamSeats();
+      }
+    }
+
+    if (payload.difficulty !== undefined) {
+      this.roster.updateBotDifficulty(target.id, payload.difficulty);
+    }
+
+    this.broadcastState();
+    return okResult();
+  }
+
   public dispose(): void {
+    this.bots.dispose();
     this.match.dispose();
     this.roster.dispose();
   }
@@ -682,13 +848,17 @@ export class RoomSession {
     if (result.status === 'win' && result.winnerId) {
       this.roster.incrementWins(result.winnerId);
     }
-    if (!this.onPersistMatchStats) {
+    if (!this.onPersistMatchStats || this.suppressStatPersist) {
       return;
     }
+    const seatedForStats =
+      this.matchStartParticipants.length > 0
+        ? this.matchStartParticipants
+        : this.roster.getSeatedPlayers();
     const entries = buildRoomMatchStatEntries({
       code: this.code,
       gameId: this.gameId,
-      seated: this.roster.getSeatedPlayers(),
+      seated: seatedForStats,
       result,
     });
     if (entries.length > 0) {
@@ -713,11 +883,14 @@ export class RoomSession {
     }
 
     const wasTeamMode = this.isDurakTeamMode();
+    const removedBots = !isBotSupportedGame(nextGameId) ? this.roster.removeAllBots().length : 0;
     const demotedCount = trimSeatedPlayersToMax(this.roster, nextPlugin.meta.maxPlayers);
-    const noticeUk =
-      demotedCount > 0
-        ? `Гру змінено на «${nextPlugin.meta.titleUk}» (зайвих гравців переведено у глядачі)`
-        : `Гру змінено на «${nextPlugin.meta.titleUk}»`;
+    let noticeUk = `Гру змінено на «${nextPlugin.meta.titleUk}»`;
+    if (removedBots > 0) {
+      noticeUk += ' (ботів прибрано — ця гра лише для живих гравців)';
+    } else if (demotedCount > 0) {
+      noticeUk += ' (зайвих гравців переведено у глядачі)';
+    }
 
     const res = this.match.updateSettings({
       plugin: nextPlugin,

@@ -19,7 +19,11 @@ import {
 import { buildPlayerSummary, cloneBoard, createInitialBoard } from './board';
 import { getLegalResolvedMoves, toLegalMoves } from './moves';
 import { applyCheckersMove, validateCheckersMove } from './turn';
-import { applyCheckersTimeoutOrSkip } from './bot';
+import {
+  applyCheckersTimeoutOrSkip,
+  chooseCheckersBotTurn,
+  evaluateCheckersDrawOffer,
+} from './bot';
 
 export const CHECKERS_META: GameMeta = {
   id: 'checkers',
@@ -150,8 +154,11 @@ export const checkersPlugin: GamePlugin<
   meta: CHECKERS_META,
   configSchema: CheckersConfigSchema,
   moveSchema: CheckersMoveSchema,
+  supportsBots: true,
   createInitialState: createInitialCheckersState,
   getTimerTargetPlayerId: getCheckersTimerTargetPlayerId,
+  chooseBotMove: chooseCheckersBotTurn,
+  evaluateDrawOfferForBot: evaluateCheckersDrawOffer,
   validateMove: validateMoveWithSchema,
   applyMove(state, playerId, move) {
     const validMove = CheckersMoveSchema.parse(move);

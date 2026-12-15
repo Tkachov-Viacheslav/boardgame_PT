@@ -22,7 +22,11 @@ import {
   getOpponentId,
   validateBattleshipMove,
 } from './rules';
-import { applyBattleshipTimeoutOrSkip } from './bot';
+import {
+  applyBattleshipTimeoutOrSkip,
+  chooseBattleshipBotTurn,
+  getBattleshipBotActionablePlayerIds,
+} from './bot';
 import { getBattleshipView } from './view';
 
 export const BATTLESHIP_META: GameMeta = {
@@ -137,8 +141,18 @@ export const battleshipPlugin: GamePlugin<
   meta: BATTLESHIP_META,
   configSchema: BattleshipConfigSchema,
   moveSchema: BattleshipMoveSchema,
+  supportsBots: true,
   createInitialState: createInitialBattleshipState,
   getTimerTargetPlayerId: getBattleshipTimerTargetPlayerId,
+  getBotActionablePlayerIds: getBattleshipBotActionablePlayerIds,
+  getBotActionKey(state, botId) {
+    if (state.phase === 'placement') {
+      const b = state.boards[botId];
+      return `placement:${b?.ships.length ?? 0}:${b?.ready ? 1 : 0}`;
+    }
+    return `play:${state.activePlayerId ?? ''}:${state.lastShot?.row ?? -1}:${state.lastShot?.col ?? -1}`;
+  },
+  chooseBotMove: chooseBattleshipBotTurn,
   validateMove: validateMoveWithSchema,
   applyMove(state, playerId, move) {
     const validMove = BattleshipMoveSchema.parse(move);

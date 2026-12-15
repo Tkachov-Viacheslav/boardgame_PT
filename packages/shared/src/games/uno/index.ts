@@ -1,7 +1,10 @@
 import type { GamePlugin, GameResult } from '../../types';
 import {
   applyUnoTimeoutOrSkip,
+  chooseUnoBotTurn,
   chooseWildColor,
+  getUnoBotActionablePlayerIds,
+  observeUnoStateForBot,
   pickBestPlayableUnoCard,
 } from './bot';
 import {
@@ -55,8 +58,12 @@ export const unoPlugin: GamePlugin<UnoConfig, UnoState, UnoMove, UnoView> = {
   meta: UNO_META,
   configSchema: UnoConfigSchema,
   moveSchema: UnoMoveSchema,
+  supportsBots: true,
   createInitialState: createInitialUnoState,
   getTimerTargetPlayerId: getUnoTimerTargetPlayerId,
+  getBotActionablePlayerIds: getUnoBotActionablePlayerIds,
+  chooseBotMove: chooseUnoBotTurn,
+  observeStateForBot: observeUnoStateForBot,
   validateMove: validateUnoMove,
   applyMove: applyUnoMove,
   applyTimeoutOrSkip: applyUnoTimeoutOrSkip,

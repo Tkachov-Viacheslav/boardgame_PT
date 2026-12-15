@@ -15,7 +15,11 @@ import {
   createInitialBoard,
   createInitialCastlingRights,
 } from './board';
-import { applyChessTimeoutOrSkip } from './bot';
+import {
+  applyChessTimeoutOrSkip,
+  chooseChessBotTurn,
+  evaluateChessDrawOffer,
+} from './bot';
 import { getLegalMovesForState, toLegalMoveViews } from './moves';
 import { applyChessMove, buildPositionKey, validateChessMove } from './rules';
 import {
@@ -166,8 +170,11 @@ export const chessPlugin: GamePlugin<ChessConfig, ChessState, ChessMove, ChessVi
   meta: CHESS_META,
   configSchema: ChessConfigSchema,
   moveSchema: ChessMoveSchema,
+  supportsBots: true,
   createInitialState: createInitialChessState,
   getTimerTargetPlayerId: getChessTimerTargetPlayerId,
+  chooseBotMove: chooseChessBotTurn,
+  evaluateDrawOfferForBot: evaluateChessDrawOffer,
   validateMove: validateMoveWithSchema,
   applyMove(state, playerId, move) {
     const validMove = ChessMoveSchema.parse(move);

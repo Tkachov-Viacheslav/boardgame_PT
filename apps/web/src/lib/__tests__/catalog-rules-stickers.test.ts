@@ -39,6 +39,8 @@ describe('gameCatalog & gameRules', () => {
       expect(CATALOG_GAMES[id]).toBeDefined();
       expect(GAME_ICON_SRC[id]).toBeTruthy();
       expect(GAME_RULES[id]).toBeDefined();
+      expect(GAME_RULES[id].categoryUk.length).toBeGreaterThan(0);
+      expect(GAME_RULES[id].durationUk.length).toBeGreaterThan(0);
       expect(GAME_RULES[id].goalUk.length).toBeGreaterThan(0);
       expect(GAME_RULES[id].basicsUk.length).toBeGreaterThan(0);
     }

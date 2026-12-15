@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { BOT_DIFFICULTIES } from './bot-types';
 import {
   GAME_IDS,
   PARTICIPANT_ROLES,
@@ -74,6 +75,10 @@ export const TurnTimerOptionSchema = z.union(
 
 export const ParticipantRoleSchema = z.enum(PARTICIPANT_ROLES, {
   errorMap: () => ({ message: 'Некоректна роль учасника' }),
+});
+
+export const BotDifficultySchema = z.enum(BOT_DIFFICULTIES, {
+  errorMap: () => ({ message: 'Оберіть коректну складність бота' }),
 });
 
 export const ReactionEmojiSchema = z.enum(REACTION_EMOJIS, {
@@ -250,6 +255,30 @@ export type HostDraftNextPlayersPayload = z.input<
   typeof HostDraftNextPlayersPayloadSchema
 >;
 
+export const HostAddBotPayloadSchema = z.object({
+  difficulty: BotDifficultySchema.default('medium'),
+  teamIndex: z
+    .union([z.literal(0), z.literal(1)], {
+      errorMap: () => ({ message: 'Оберіть Команду 1 або Команду 2' }),
+    })
+    .optional(),
+});
+export type HostAddBotPayload = z.infer<typeof HostAddBotPayloadSchema>;
+
+export const HostUpdateBotPayloadSchema = z.object({
+  targetPlayerId: z
+    .string({ required_error: 'Не вказано бота' })
+    .trim()
+    .min(1, 'Не вказано бота'),
+  difficulty: BotDifficultySchema.optional(),
+  teamIndex: z
+    .union([z.literal(0), z.literal(1)], {
+      errorMap: () => ({ message: 'Оберіть Команду 1 або Команду 2' }),
+    })
+    .optional(),
+});
+export type HostUpdateBotPayload = z.infer<typeof HostUpdateBotPayloadSchema>;
+
 export type AckError = {
   ok: false;
   code?: string;
@@ -332,6 +361,8 @@ export interface ClientToServerEvents {
     payload: HostDraftNextPlayersPayload,
     ack: AckCallback,
   ) => void;
+  'host:addBot': (payload: HostAddBotPayload, ack: AckCallback) => void;
+  'host:updateBot': (payload: HostUpdateBotPayload, ack: AckCallback) => void;
   'tournament:create': (
     payload: TournamentCreatePayload,
     ack: AckCallback<TournamentSessionAckData>,
@@ -407,6 +438,8 @@ export const CLIENT_EVENT_SCHEMAS = {
   'room:selectTeam': RoomSelectTeamPayloadSchema,
   'room:toggleNextGameQueue': RoomToggleNextGameQueuePayloadSchema,
   'host:draftNextPlayers': HostDraftNextPlayersPayloadSchema,
+  'host:addBot': HostAddBotPayloadSchema,
+  'host:updateBot': HostUpdateBotPayloadSchema,
   'tournament:create': TournamentCreatePayloadSchema,
   'tournament:join': TournamentJoinPayloadSchema,
   'tournament:leave': TournamentLeavePayloadSchema,

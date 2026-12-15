@@ -210,6 +210,26 @@ export function registerSocketHandlers(
       ),
     );
 
+    socket.on(
+      'host:addBot',
+      bindValidatedEvent(
+        socket,
+        'host:addBot',
+        CLIENT_EVENT_SCHEMAS['host:addBot'],
+        (payload) => roomManager.addBot(socket.id, payload),
+      ),
+    );
+
+    socket.on(
+      'host:updateBot',
+      bindValidatedEvent(
+        socket,
+        'host:updateBot',
+        CLIENT_EVENT_SCHEMAS['host:updateBot'],
+        (payload) => roomManager.updateBot(socket.id, payload),
+      ),
+    );
+
     if (tournamentManager) {
       registerTournamentSocketEvents(socket, tournamentManager, supabaseService);
     }

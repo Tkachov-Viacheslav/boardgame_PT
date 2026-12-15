@@ -24,7 +24,11 @@ import {
   findNextActivePlayerId,
   validateMemoryMove,
 } from './rules';
-import { applyMemoryTimeoutOrSkip } from './bot';
+import {
+  applyMemoryTimeoutOrSkip,
+  chooseMemoryBotTurn,
+  observeMemoryStateForBot,
+} from './bot';
 import { getMemoryView } from './view';
 
 export const MEMORY_META: GameMeta = {
@@ -160,8 +164,11 @@ export const memoryPlugin: GamePlugin<MemoryConfig, MemoryState, MemoryMove, Mem
   meta: MEMORY_META,
   configSchema: MemoryConfigSchema,
   moveSchema: MemoryMoveSchema,
+  supportsBots: true,
   createInitialState: createInitialMemoryState,
   getTimerTargetPlayerId: getMemoryTimerTargetPlayerId,
+  chooseBotMove: chooseMemoryBotTurn,
+  observeStateForBot: observeMemoryStateForBot,
   validateMove: validateMoveWithSchema,
   applyMove(state, playerId, move) {
     const validMove = MemoryMoveSchema.parse(move);

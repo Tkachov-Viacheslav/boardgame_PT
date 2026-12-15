@@ -36,15 +36,27 @@ export function buildRoomMatchStatEntries(params: {
   result: GameResult;
 }): MatchStatEntry[] {
   const { code, gameId, seated, result } = params;
+  const bots = seated.filter((p) => p.isBot);
+  const hasBots = bots.length > 0;
+  const allBotsHard = hasBots && bots.every((b) => b.botDifficulty === 'hard');
+
+  if (hasBots && !allBotsHard) {
+    return [];
+  }
+
   const entries: MatchStatEntry[] = [];
   for (const player of seated) {
-    if (!player.userId) continue;
+    if (player.isBot || !player.userId) continue;
     const outcome: MatchStatEntry['outcome'] =
       result.status === 'draw'
         ? 'draw'
         : result.winnerId === player.id
           ? 'win'
           : 'loss';
+    // У матчах із ботами зараховуємо в профіль лише перемоги проти «Складного» бота
+    if (hasBots && outcome !== 'win') {
+      continue;
+    }
     const opponents = seated
       .filter((other) => other.id !== player.id)
       .map((other) => other.nickname)
@@ -93,6 +105,10 @@ export function rotateFullSeatsFromQueue(
   const toDemote = pickRandomItems(seated, swapCount, rng);
 
   for (const outgoing of toDemote) {
+    if (outgoing.isBot) {
+      roster.remove(outgoing.id);
+      continue;
+    }
     outgoing.role = 'spectator';
     outgoing.seatIndex = null;
     outgoing.teamIndex = null;
@@ -118,6 +134,11 @@ export function trimSeatedPlayersToMax(
   const kept = new Set<string>();
   const hostPlayer = seated.find((p) => p.id === hostId);
   if (hostPlayer && kept.size < maxPlayers) kept.add(hostPlayer.id);
+  // Пріоритет живим гравцям перед ботами
+  for (const player of seated) {
+    if (kept.size >= maxPlayers) break;
+    if (!player.isBot) kept.add(player.id);
+  }
   for (const player of seated) {
     if (kept.size >= maxPlayers) break;
     kept.add(player.id);
@@ -125,9 +146,13 @@ export function trimSeatedPlayersToMax(
   let demoted = 0;
   for (const player of seated) {
     if (!kept.has(player.id)) {
-      player.role = 'spectator';
-      player.seatIndex = null;
-      player.wantsNextGame = false;
+      if (player.isBot) {
+        roster.remove(player.id);
+      } else {
+        player.role = 'spectator';
+        player.seatIndex = null;
+        player.wantsNextGame = false;
+      }
       demoted += 1;
     }
   }

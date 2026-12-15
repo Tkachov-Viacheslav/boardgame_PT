@@ -1,3 +1,4 @@
+export * from './bot-types';
 export * from './types';
 export * from './protocol';
 export * from './tournament/types';
@@ -115,3 +116,4 @@ export * from './games/roulette';
 export * from './games/smishno';
 export * from './games/investigation';
 export * from './games/tictactoe';
+export * from './games/mathblitz';

@@ -1,109 +1,440 @@
-import type { TimeoutOrSkipOutcome } from '../../types';
-import { isKingInCheck, isSquareAttacked } from './attacks';
-import { getOpponentColor } from './board';
-import { applyMoveToBoard, getLegalMovesForState, hasAnyLegalMove } from './moves';
-import { applyResolvedChessMove, computeEnPassantTarget, updateCastlingRights } from './rules';
 import {
-  CHESS_PIECE_VALUES,
+  botNoise,
+  type BotDecisionContext,
+  type BotDifficulty,
+  type BotTurnAction,
+} from '../../bot-types';
+import type { RngFn, TimeoutOrSkipOutcome } from '../../types';
+import { isKingInCheck } from './attacks';
+import { getOpponentColor } from './board';
+import { evaluateChessBoard, sortChessMoves } from './bot-eval';
+import { pickOpeningBookMove, toChessMove } from './bot-opening';
+import {
+  ChessTranspositionTable,
+  TT_EXACT,
+  TT_LOWER,
+  TT_UPPER,
+  computeZobristHash,
+  encodeMoveCode,
+} from './bot-tt';
+import { applyMoveToBoard, getLegalMovesForColor, getLegalMovesForState } from './moves';
+import {
+  applyResolvedChessMove,
+  buildPositionKey,
+  computeEnPassantTarget,
+  updateCastlingRights,
+} from './rules';
+import {
+  REPETITION_DRAW_COUNT,
+  type CastlingRights,
+  type ChessBoard,
+  type ChessColor,
+  type ChessMove,
   type ChessPos,
   type ChessState,
+  type ChessVariant,
   type ResolvedChessMove,
 } from './types';
 
 const BOT_NOTICE_UK = 'Час вийшов або хід пропущено — зроблено автоматичний хід';
+const MATE_SCORE = 100_000;
+const MAX_KILLER_PLY = 16;
 
-function centerControlBonus(pos: ChessPos, boardSize: number): number {
-  const half = boardSize / 2;
-  const dist = Math.max(Math.abs(pos.row - (half - 0.5)), Math.abs(pos.col - (half - 0.5)));
-  if (dist <= 1) {
-    return 18;
-  }
-  const extendedLimit = boardSize > 8 ? 3.5 : 2;
-  return dist <= extendedLimit ? 10 : 0;
+interface SearchBudget {
+  readonly deadlineMs: number;
+  readonly tt: ChessTranspositionTable;
+  readonly killers1: Int32Array;
+  readonly killers2: Int32Array;
+  readonly basePositionCounts: Readonly<Record<string, number>>;
+  readonly pathPositionCounts: Map<string, number>;
+  allowAbort: boolean;
+  nodes: number;
+  aborted: boolean;
 }
 
-function developmentBonus(move: ResolvedChessMove, boardSize: number): number {
-  if (move.isCastle) {
-    return 14;
-  }
-  const homeRow = move.piece.color === 'white' ? boardSize - 1 : 0;
-  if (
-    move.from.row === homeRow &&
-    move.piece.type !== 'king' &&
-    move.piece.type !== 'queen'
-  ) {
-    return 12;
-  }
-  if (move.piece.type === 'pawn') {
-    return 6;
-  }
-  return 0;
+interface SearchNode {
+  readonly board: ChessBoard;
+  readonly turnColor: ChessColor;
+  readonly castlingRights: CastlingRights;
+  readonly enPassantTarget: ChessPos | null;
+  readonly variant: ChessVariant;
 }
 
-function scoreBotMove(state: ChessState, move: ResolvedChessMove): number {
-  const variant = state.variant ?? 'classic';
-  const boardSize = state.board.length;
+function checkBudget(budget: SearchBudget, isOwl = false): boolean {
+  budget.nodes += 1;
+  if (!budget.allowAbort) {
+    return false;
+  }
+  const mask = isOwl ? 7 : 31;
+  if ((budget.nodes & mask) === 0 && Date.now() >= budget.deadlineMs) {
+    budget.aborted = true;
+  }
+  return budget.aborted;
+}
+
+function stepNode(node: SearchNode, move: ResolvedChessMove): SearchNode {
   const promotion = move.requiresPromotion ? 'queen' : undefined;
-  const nextBoard = applyMoveToBoard(state.board, move, promotion);
-  const opponentColor = getOpponentColor(state.turnColor);
-  const givesCheck = isKingInCheck(nextBoard, opponentColor, variant);
-
-  if (givesCheck) {
-    const nextRights = updateCastlingRights(state.castlingRights, move, variant);
-    const nextEp = computeEnPassantTarget(move, variant);
-    if (!hasAnyLegalMove(nextBoard, opponentColor, nextRights, nextEp, variant)) {
-      return 100_000;
-    }
-  }
-
-  let score = 0;
-
-  if (move.captured) {
-    score += 10_000 + CHESS_PIECE_VALUES[move.captured] * 1_000;
-  }
-
-  if (move.requiresPromotion) {
-    score += 9_500;
-  }
-
-  if (givesCheck) {
-    score += 1_500;
-  }
-
-  const movedPieceValue = move.requiresPromotion
-    ? CHESS_PIECE_VALUES.queen
-    : CHESS_PIECE_VALUES[move.piece.type];
-  const landsOnAttacked = isSquareAttacked(nextBoard, move.to, opponentColor, variant);
-  if (landsOnAttacked) {
-    const netGain = (move.captured ? CHESS_PIECE_VALUES[move.captured] : 0) - movedPieceValue;
-    if (netGain < 0) {
-      score -= Math.abs(netGain) * 120 + (movedPieceValue >= 3 ? 250 : 40);
-    }
-  }
-
-  score += centerControlBonus(move.to, boardSize) + developmentBonus(move, boardSize);
-  return score;
+  return {
+    board: applyMoveToBoard(node.board, move, promotion),
+    turnColor: getOpponentColor(node.turnColor),
+    castlingRights: updateCastlingRights(node.castlingRights, move, node.variant),
+    enPassantTarget: computeEnPassantTarget(move, node.variant),
+    variant: node.variant,
+  };
 }
 
-export function chooseBestChessBotMove(state: ChessState): ResolvedChessMove | null {
+function getRepetitionCount(node: SearchNode, budget: SearchBudget): { key: string; count: number } {
+  const key = buildPositionKey(
+    node.board,
+    node.turnColor,
+    node.castlingRights,
+    node.enPassantTarget,
+    node.variant,
+  );
+  const count =
+    (budget.basePositionCounts[key] ?? 0) + (budget.pathPositionCounts.get(key) ?? 0);
+  return { key, count };
+}
+
+function quiescence(
+  node: SearchNode,
+  alpha: number,
+  beta: number,
+  qDepth: number,
+  budget: SearchBudget,
+): number {
+  if (checkBudget(budget, node.variant === 'owl')) {
+    return evaluateChessBoard(node.board, node.turnColor, node.variant);
+  }
+
+  const standPat = evaluateChessBoard(node.board, node.turnColor, node.variant);
+  if (standPat >= beta) {
+    return beta;
+  }
+  let bestAlpha = Math.max(alpha, standPat);
+  if (qDepth <= 0) {
+    return bestAlpha;
+  }
+
+  const allMoves = getLegalMovesForColor(
+    node.board,
+    node.turnColor,
+    node.castlingRights,
+    node.enPassantTarget,
+    node.variant,
+  );
+  const tactical = sortChessMoves(
+    allMoves.filter((m) => m.isCapture || m.requiresPromotion),
+    node.board.length,
+  ).slice(0, node.variant === 'owl' ? 5 : 6);
+
+  for (const move of tactical) {
+    const score = -quiescence(stepNode(node, move), -beta, -bestAlpha, qDepth - 1, budget);
+    if (budget.aborted) {
+      return bestAlpha;
+    }
+    if (score >= beta) {
+      return beta;
+    }
+    if (score > bestAlpha) {
+      bestAlpha = score;
+    }
+  }
+
+  return bestAlpha;
+}
+
+function negamax(
+  node: SearchNode,
+  depth: number,
+  ply: number,
+  alpha: number,
+  beta: number,
+  maxQDepth: number,
+  budget: SearchBudget,
+): number {
+  if (checkBudget(budget, node.variant === 'owl')) {
+    return evaluateChessBoard(node.board, node.turnColor, node.variant);
+  }
+
+  let repKey: string | null = null;
+  if (ply > 0 && node.variant === 'classic') {
+    const rep = getRepetitionCount(node, budget);
+    if (
+      rep.count + 1 >= REPETITION_DRAW_COUNT ||
+      (budget.pathPositionCounts.get(rep.key) ?? 0) >= 1
+    ) {
+      return 0;
+    }
+    repKey = rep.key;
+  }
+
+  const hash = computeZobristHash(
+    node.board,
+    node.turnColor,
+    node.castlingRights,
+    node.enPassantTarget,
+  );
+  const ttEntry = budget.tt.get(hash);
+  const origAlpha = alpha;
+  let bestAlpha = alpha;
+  let bestBeta = beta;
+  let ttMoveCode = 0;
+
+  if (ttEntry) {
+    ttMoveCode = ttEntry.moveCode;
+    if (ttEntry.depth >= depth) {
+      if (ttEntry.flag === TT_EXACT) return ttEntry.score;
+      if (ttEntry.flag === TT_LOWER) bestAlpha = Math.max(bestAlpha, ttEntry.score);
+      else if (ttEntry.flag === TT_UPPER) bestBeta = Math.min(bestBeta, ttEntry.score);
+      if (bestAlpha >= bestBeta) return ttEntry.score;
+    }
+  }
+
+  const legalMoves = getLegalMovesForColor(
+    node.board,
+    node.turnColor,
+    node.castlingRights,
+    node.enPassantTarget,
+    node.variant,
+  );
+
+  if (legalMoves.length === 0) {
+    return isKingInCheck(node.board, node.turnColor, node.variant)
+      ? -(MATE_SCORE - ply)
+      : 0;
+  }
+
+  if (depth <= 0) {
+    return maxQDepth > 0
+      ? quiescence(node, bestAlpha, bestBeta, maxQDepth, budget)
+      : evaluateChessBoard(node.board, node.turnColor, node.variant);
+  }
+
+  if (repKey !== null) {
+    budget.pathPositionCounts.set(repKey, (budget.pathPositionCounts.get(repKey) ?? 0) + 1);
+  }
+
+  const k1 = ply < MAX_KILLER_PLY ? budget.killers1[ply]! : 0;
+  const k2 = ply < MAX_KILLER_PLY ? budget.killers2[ply]! : 0;
+  const ordered = sortChessMoves(legalMoves, node.board.length, ttMoveCode, k1, k2);
+  const moveCap =
+    node.variant === 'owl'
+      ? ply === 0
+        ? 26
+        : 12
+      : ply >= 2
+        ? Math.min(ordered.length, 20)
+        : ordered.length;
+
+  let bestScore = -MATE_SCORE * 2;
+  let bestMoveCode = 0;
+
+  try {
+    for (let i = 0; i < Math.min(ordered.length, moveCap); i += 1) {
+      const move = ordered[i]!;
+      const score = -negamax(
+        stepNode(node, move),
+        depth - 1,
+        ply + 1,
+        -bestBeta,
+        -bestAlpha,
+        maxQDepth,
+        budget,
+      );
+      if (budget.aborted) {
+        return bestAlpha;
+      }
+      if (score > bestScore) {
+        bestScore = score;
+        bestMoveCode = encodeMoveCode(move.from, move.to);
+      }
+      if (score > bestAlpha) {
+        bestAlpha = score;
+      }
+      if (bestAlpha >= bestBeta) {
+        if (!move.isCapture && ply < MAX_KILLER_PLY) {
+          const code = encodeMoveCode(move.from, move.to);
+          if (budget.killers1[ply] !== code) {
+            budget.killers2[ply] = budget.killers1[ply]!;
+            budget.killers1[ply] = code;
+          }
+        }
+        break;
+      }
+    }
+  } finally {
+    if (repKey !== null) {
+      const prev = budget.pathPositionCounts.get(repKey) ?? 0;
+      if (prev <= 1) budget.pathPositionCounts.delete(repKey);
+      else budget.pathPositionCounts.set(repKey, prev - 1);
+    }
+  }
+
+  const flag =
+    bestScore <= origAlpha ? TT_UPPER : bestScore >= bestBeta ? TT_LOWER : TT_EXACT;
+  budget.tt.set(hash, depth, bestScore, flag, bestMoveCode);
+
+  return bestScore;
+}
+
+function getSearchParams(
+  difficulty: BotDifficulty,
+  variant: ChessVariant,
+): { maxDepth: number; qDepth: number; timeMs: number; noiseCp: number } {
+  if (variant === 'owl') {
+    if (difficulty === 'easy') return { maxDepth: 1, qDepth: 0, timeMs: 25, noiseCp: 220 };
+    if (difficulty === 'medium') return { maxDepth: 1, qDepth: 1, timeMs: 45, noiseCp: 55 };
+    return { maxDepth: 2, qDepth: 1, timeMs: 95, noiseCp: 0 };
+  }
+  if (difficulty === 'easy') return { maxDepth: 1, qDepth: 0, timeMs: 30, noiseCp: 240 };
+  if (difficulty === 'medium') return { maxDepth: 2, qDepth: 1, timeMs: 65, noiseCp: 55 };
+  return { maxDepth: 4, qDepth: 2, timeMs: 165, noiseCp: 0 };
+}
+
+export function chooseBestChessBotMove(
+  state: ChessState,
+  difficulty: BotDifficulty = 'medium',
+  rng: RngFn = Math.random,
+): ResolvedChessMove | null {
   const legalMoves = getLegalMovesForState(state);
   if (legalMoves.length === 0) {
     return null;
   }
+  if (legalMoves.length === 1) {
+    return legalMoves[0]!;
+  }
 
-  let bestMove = legalMoves[0]!;
-  let bestScore = scoreBotMove(state, bestMove);
+  const variant = state.variant ?? 'classic';
+  if (difficulty !== 'easy' && variant === 'classic') {
+    const bookMove = pickOpeningBookMove(state, legalMoves, rng);
+    if (bookMove) {
+      return bookMove;
+    }
+  }
 
-  for (let i = 1; i < legalMoves.length; i += 1) {
-    const candidate = legalMoves[i]!;
-    const score = scoreBotMove(state, candidate);
-    if (score > bestScore) {
-      bestScore = score;
-      bestMove = candidate;
+  const params = getSearchParams(difficulty, variant);
+  const ordered = sortChessMoves(legalMoves, state.board.length);
+  const rootNode: SearchNode = {
+    board: state.board,
+    turnColor: state.turnColor,
+    castlingRights: state.castlingRights,
+    enPassantTarget: state.enPassantTarget,
+    variant,
+  };
+
+  const budget: SearchBudget = {
+    deadlineMs: Date.now() + params.timeMs,
+    tt: new ChessTranspositionTable(),
+    killers1: new Int32Array(MAX_KILLER_PLY),
+    killers2: new Int32Array(MAX_KILLER_PLY),
+    basePositionCounts: state.positionCounts ?? {},
+    pathPositionCounts: new Map<string, number>(),
+    allowAbort: false,
+    nodes: 0,
+    aborted: false,
+  };
+
+  let bestMove = ordered[0]!;
+
+  for (let depth = 1; depth <= params.maxDepth; depth += 1) {
+    // Гарантуємо повне завершення depth = 1 (ніколи не повертаємо неперевірений хід)
+    budget.allowAbort = depth > 1;
+    const iterQDepth = depth === 1 ? Math.min(1, params.qDepth) : params.qDepth;
+    const scored: Array<{ move: ResolvedChessMove; score: number }> = [];
+    let alpha = -MATE_SCORE * 2;
+    const beta = MATE_SCORE * 2;
+    const rootCap = variant === 'owl' && depth > 1 ? Math.min(ordered.length, 24) : ordered.length;
+    const usePruning = params.noiseCp === 0;
+
+    for (let i = 0; i < rootCap; i += 1) {
+      const move = ordered[i]!;
+      const next = stepNode(rootNode, move);
+      const rawScore = -negamax(
+        next,
+        depth - 1,
+        1,
+        -beta,
+        usePruning ? -alpha : beta,
+        iterQDepth,
+        budget,
+      );
+      if (budget.aborted) {
+        break;
+      }
+      scored.push({ move, score: rawScore });
+      if (usePruning && rawScore > alpha) {
+        alpha = rawScore;
+      }
+    }
+
+    if (budget.aborted) {
+      break;
+    }
+
+    if (scored.length > 0) {
+      scored.sort((a, b) => b.score - a.score);
+      for (let i = 0; i < scored.length; i += 1) {
+        ordered[i] = scored[i]!.move;
+      }
+      if (params.noiseCp > 0 && scored[0]!.score < MATE_SCORE - 50) {
+        let noisyBest = scored[0]!.move;
+        let noisyBestVal = scored[0]!.score + botNoise(params.noiseCp, rng);
+        const topWindow = Math.min(scored.length, difficulty === 'easy' ? 7 : 3);
+        for (let i = 1; i < topWindow; i += 1) {
+          const item = scored[i]!;
+          const val = item.score + botNoise(params.noiseCp, rng);
+          if (val > noisyBestVal) {
+            noisyBestVal = val;
+            noisyBest = item.move;
+          }
+        }
+        bestMove = noisyBest;
+      } else {
+        bestMove = scored[0]!.move;
+      }
+      if (scored[0]!.score >= MATE_SCORE - 50) {
+        break;
+      }
     }
   }
 
   return bestMove;
+}
+
+export function chooseChessBotTurn(
+  context: BotDecisionContext<ChessState>,
+): BotTurnAction<ChessMove> | null {
+  const { state, botId, difficulty, rng } = context;
+  if (state.result !== null || state.players[state.turnColor].id !== botId) {
+    return null;
+  }
+  const best = chooseBestChessBotMove(state, difficulty, rng);
+  if (!best) {
+    return null;
+  }
+  return {
+    move: toChessMove(best),
+    delayMs: difficulty === 'easy' ? 650 : difficulty === 'medium' ? 800 : 900,
+  };
+}
+
+export function evaluateChessDrawOffer(
+  state: ChessState,
+  botId: string,
+  difficulty: BotDifficulty,
+): boolean {
+  const botColor: ChessColor | null =
+    state.players.white.id === botId
+      ? 'white'
+      : state.players.black.id === botId
+        ? 'black'
+        : null;
+  if (!botColor) return false;
+  const evalCp = evaluateChessBoard(state.board, botColor, state.variant ?? 'classic');
+  if (difficulty === 'easy') return evalCp <= 250;
+  if (difficulty === 'medium') return evalCp <= 80;
+  return evalCp <= -40;
 }
 
 export function applyChessTimeoutOrSkip(
@@ -118,7 +449,8 @@ export function applyChessTimeoutOrSkip(
     return { nextState: state, noticeUk: BOT_NOTICE_UK };
   }
 
-  const bestMove = chooseBestChessBotMove(state);
+  const timeoutDiff: BotDifficulty = state.variant === 'owl' ? 'easy' : 'medium';
+  const bestMove = chooseBestChessBotMove(state, timeoutDiff, () => 0.5);
   if (!bestMove) {
     return { nextState: state, noticeUk: BOT_NOTICE_UK };
   }

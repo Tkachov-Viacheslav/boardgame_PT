@@ -4,9 +4,11 @@ import type {
   GameMovePayload,
   GameRespondDrawPayload,
   GameRespondRematchPayload,
+  HostAddBotPayload,
   HostKickParticipantPayload,
   HostSetRolePayload,
   HostTransferHostPayload,
+  HostUpdateBotPayload,
   HostUpdateSettingsPayload,
   PublicRoomSummary,
   RoomCreatePayload,
@@ -365,6 +367,18 @@ export class RoomManager {
   public draftNextPlayers(socketId: string): RoomActionResult {
     return this.withBoundParticipant(socketId, (room, playerId) =>
       room.draftNextPlayers(playerId),
+    );
+  }
+
+  public addBot(socketId: string, payload: HostAddBotPayload): RoomActionResult {
+    return this.withBoundParticipant(socketId, (room, playerId) =>
+      room.addBot(playerId, payload),
+    );
+  }
+
+  public updateBot(socketId: string, payload: HostUpdateBotPayload): RoomActionResult {
+    return this.withBoundParticipant(socketId, (room, playerId) =>
+      room.updateBot(playerId, payload),
     );
   }
 

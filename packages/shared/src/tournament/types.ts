@@ -15,6 +15,7 @@ export const TOURNAMENT_GAME_IDS = [
   'uno',
   'domino',
   'memory',
+  'mathblitz',
 ] as const;
 
 export type TournamentGameId = (typeof TOURNAMENT_GAME_IDS)[number];

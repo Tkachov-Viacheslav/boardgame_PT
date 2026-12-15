@@ -5,9 +5,13 @@ import {
   DURAK_DECK_SIZES,
   INVESTIGATION_CASE_TIMER_OPTIONS,
   INVESTIGATION_TARGET_SCORE_OPTIONS,
+  MATHBLITZ_DIFFICULTIES,
+  MATHBLITZ_ROUND_OPTIONS,
+  MATHBLITZ_SPRINT_OPTIONS,
   SMISHNO_BLACK_LIMIT_OPTIONS,
   SMISHNO_TARGET_SCORE_OPTIONS,
   type GameId,
+  type MathBlitzDifficulty,
   type SmishnoEndMode,
 } from '@boardgame/shared';
 import { Clock, FilePlus2, X } from 'lucide-react';
@@ -272,6 +276,96 @@ function SmishnoModeChips({
   );
 }
 
+const MATHBLITZ_DIFFICULTY_LABELS: Record<MathBlitzDifficulty, string> = {
+  easy: 'Легкий',
+  medium: 'Середній',
+  hard: 'Складний',
+  progressive: 'Прогресивний',
+};
+
+function MathBlitzModeChips({
+  cfg,
+  onPatchConfig,
+}: {
+  cfg: Record<string, unknown>;
+  onPatchConfig: (nextConfig: Record<string, unknown>) => void;
+}): JSX.Element {
+  const mode = cfg.mode === 'sprint' ? 'sprint' : 'rounds';
+  const difficulty: MathBlitzDifficulty =
+    cfg.difficulty === 'easy' ||
+    cfg.difficulty === 'hard' ||
+    cfg.difficulty === 'progressive'
+      ? cfg.difficulty
+      : 'medium';
+  const totalRounds =
+    cfg.totalRounds === 15 || cfg.totalRounds === 20 ? cfg.totalRounds : 10;
+  const sprintDurationSec =
+    cfg.sprintDurationSec === 45 || cfg.sprintDurationSec === 90
+      ? cfg.sprintDurationSec
+      : 60;
+
+  return (
+    <div className="space-y-2">
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-xs font-semibold text-textMuted">Режим:</span>
+        <OptionChip
+          active={mode === 'rounds'}
+          tone="terracotta"
+          label="Хто перший (раунди)"
+          onClick={() => onPatchConfig({ mode: 'rounds' })}
+        />
+        <OptionChip
+          active={mode === 'sprint'}
+          label="Спринт на час"
+          onClick={() => onPatchConfig({ mode: 'sprint' })}
+        />
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-xs font-semibold text-textMuted">Складність:</span>
+        {MATHBLITZ_DIFFICULTIES.map((diff) => (
+          <OptionChip
+            key={diff}
+            active={difficulty === diff}
+            tone="terracotta"
+            label={MATHBLITZ_DIFFICULTY_LABELS[diff]}
+            onClick={() => onPatchConfig({ difficulty: diff })}
+          />
+        ))}
+      </div>
+
+      {mode === 'rounds' ? (
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-xs font-semibold text-textMuted">Раунди:</span>
+          {MATHBLITZ_ROUND_OPTIONS.map((count) => (
+            <OptionChip
+              key={count}
+              active={totalRounds === count}
+              label={`${count} раундів`}
+              onClick={() => onPatchConfig({ totalRounds: count })}
+            />
+          ))}
+        </div>
+      ) : (
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="inline-flex items-center gap-1 text-xs font-semibold text-textMuted">
+            <Clock className="h-3.5 w-3.5" />
+            Спринт:
+          </span>
+          {MATHBLITZ_SPRINT_OPTIONS.map((sec) => (
+            <OptionChip
+              key={sec}
+              active={sprintDurationSec === sec}
+              label={`${sec} с`}
+              onClick={() => onPatchConfig({ sprintDurationSec: sec })}
+            />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export interface GameModeChipsProps {
   gameId: GameId;
   gameConfig: unknown;
@@ -403,6 +497,10 @@ export function GameModeChips({
   if (gameId === 'roulette') {
     const rounds = typeof cfg.rounds === 'number' ? cfg.rounds : 10;
     return <RouletteRoundsControl rounds={rounds} onChange={(value) => onPatchConfig({ rounds: value })} />;
+  }
+
+  if (gameId === 'mathblitz') {
+    return <MathBlitzModeChips cfg={cfg} onPatchConfig={onPatchConfig} />;
   }
 
   return null;
