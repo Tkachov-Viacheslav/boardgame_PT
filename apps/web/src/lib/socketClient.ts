@@ -62,11 +62,11 @@ function applyResolvedServerUrl(url: string): void {
   }
 }
 
-export async function resolveActiveServerUrl(): Promise<string> {
+export async function resolveActiveServerUrl(force = false): Promise<string> {
   if (typeof window === 'undefined' || isLocalDevWithoutExplicitServer()) {
     return resolveServerUrl();
   }
-  if (activeServerUrl && Date.now() - activeServerFetchedAtMs < ACTIVE_SERVER_TTL_MS) {
+  if (!force && activeServerUrl && Date.now() - activeServerFetchedAtMs < ACTIVE_SERVER_TTL_MS) {
     return activeServerUrl;
   }
   if (activeServerPromise) {
@@ -100,12 +100,30 @@ export async function resolveActiveServerUrl(): Promise<string> {
 const SILENT_REFRESH_MS = 50 * 60 * 1000;
 const ACK_TIMEOUT_MS = 8_000;
 const UNMOUNT_DISCONNECT_DELAY_MS = 50;
+const FAILOVER_CONNECT_ERROR_THRESHOLD = 3;
+const INITIAL_CONNECT_ERROR_LIMIT = 2;
+
+type SocketReplacedListener = (nextSocket: TypedRoomSocket) => void;
+const socketReplacedListeners = new Set<SocketReplacedListener>();
 
 let sharedSocket: TypedRoomSocket | null = null;
 let refreshIntervalId: ReturnType<typeof setInterval> | null = null;
 let pendingDisconnectTimerId: ReturnType<typeof setTimeout> | null = null;
 let silentRefreshing = false;
 let latestBufferedState: RoomStateView | null = null;
+let consecutiveConnectErrors = 0;
+let failoverCheckInFlight = false;
+
+export function subscribeSocketReplaced(listener: SocketReplacedListener): () => void {
+  socketReplacedListeners.add(listener);
+  return () => {
+    socketReplacedListeners.delete(listener);
+  };
+}
+
+function notifySocketReplaced(nextSocket: TypedRoomSocket): void {
+  socketReplacedListeners.forEach((listener) => listener(nextSocket));
+}
 
 function stopRefreshInterval(): void {
   if (refreshIntervalId !== null) {
@@ -189,7 +207,33 @@ export function getRoomSocket(): TypedRoomSocket {
   });
 
   socket.on('connect', () => {
+    consecutiveConnectErrors = 0;
     startRefreshInterval(socket);
+  });
+
+  socket.on('connect_error', () => {
+    consecutiveConnectErrors += 1;
+    if (
+      consecutiveConnectErrors < FAILOVER_CONNECT_ERROR_THRESHOLD ||
+      failoverCheckInFlight ||
+      isLocalDevWithoutExplicitServer()
+    ) {
+      return;
+    }
+    failoverCheckInFlight = true;
+    const prevUrl = sharedSocketUrl;
+    void resolveActiveServerUrl(true)
+      .then((resolvedUrl) => {
+        if (resolvedUrl && prevUrl && resolvedUrl !== prevUrl && sharedSocket === socket) {
+          consecutiveConnectErrors = 0;
+          const nextSocket = getRoomSocket();
+          nextSocket.connect();
+          notifySocketReplaced(nextSocket);
+        }
+      })
+      .finally(() => {
+        failoverCheckInFlight = false;
+      });
   });
 
   socket.on('disconnect', () => {
@@ -223,11 +267,16 @@ export async function ensureSocketConnected(): Promise<TypedRoomSocket> {
       reject(new Error('Не вдалося з’єднатися з ігровим сервером'));
     }, ACK_TIMEOUT_MS);
 
+    let errorCount = 0;
     const onConnect = (): void => {
       cleanup();
       resolve(socket);
     };
     const onError = (): void => {
+      errorCount += 1;
+      if (errorCount < INITIAL_CONNECT_ERROR_LIMIT) {
+        return;
+      }
       cleanup();
       reject(new Error('Сервер наразі недоступний. Перевірте з’єднання'));
     };

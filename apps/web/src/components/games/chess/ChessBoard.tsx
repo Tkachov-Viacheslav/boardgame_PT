@@ -178,6 +178,7 @@ interface ChessSquareProps {
   isMovable: boolean;
   targetMove: ChessLegalMove | undefined;
   isLastMove: boolean;
+  isLastMoveTarget: boolean;
   isLastCapturedSpot: boolean;
   isCheckedKing: boolean;
   canInteract: boolean;
@@ -227,6 +228,7 @@ function ChessSquare(props: ChessSquareProps): JSX.Element {
             'relative z-10 flex items-center justify-center transition-transform duration-150',
             variant === 'owl' ? 'h-[92%] w-[92%]' : 'h-[86%] w-[86%]',
             isSelected && 'scale-110',
+            props.isLastMoveTarget && 'animate-piece-land',
           )}
         >
           <ChessPieceIcon
@@ -320,6 +322,7 @@ export function ChessBoard({
                     isMovable={movableKeys.has(key)}
                     targetMove={targetMoves.get(key)}
                     isLastMove={lastFromKey === key || lastToKey === key}
+                    isLastMoveTarget={lastToKey === key}
                     isLastCapturedSpot={lastCapKey === key}
                     isCheckedKing={checkedKingKey === key}
                     canInteract={canInteract}

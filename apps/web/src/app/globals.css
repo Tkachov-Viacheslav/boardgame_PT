@@ -210,7 +210,10 @@ html.dark *::-webkit-scrollbar-thumb:hover {
   .animate-dice-winner,
   html.dark .animate-dice-winner,
   .animate-memory-match,
-  .animate-memory-mismatch {
+  .animate-memory-mismatch,
+  .animate-piece-land,
+  .animate-shot-hit,
+  .animate-shot-miss {
     animation: none;
   }
   .memory-card-inner {
@@ -367,4 +370,57 @@ html.dark .animate-dice-winner {
 
 .animate-memory-mismatch {
   animation: memory-mismatch-shake 360ms ease-in-out both;
+}
+
+@keyframes piece-land {
+  0% {
+    transform: translateY(-10%) scale(1.12);
+    opacity: 0.85;
+  }
+  100% {
+    transform: translateY(0) scale(1);
+    opacity: 1;
+  }
+}
+
+.animate-piece-land {
+  animation: piece-land 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes shot-hit {
+  0% {
+    transform: scale(0.75);
+  }
+  35% {
+    transform: scale(1.14) rotate(-3deg);
+  }
+  65% {
+    transform: scale(0.96) rotate(2deg);
+  }
+  100% {
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+.animate-shot-hit {
+  animation: shot-hit 340ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes shot-miss {
+  0% {
+    transform: scale(0.7);
+    opacity: 0.4;
+  }
+  60% {
+    transform: scale(1.08);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+.animate-shot-miss {
+  animation: shot-miss 360ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }

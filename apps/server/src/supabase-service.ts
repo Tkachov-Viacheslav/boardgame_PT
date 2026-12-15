@@ -48,6 +48,27 @@ export function createSupabaseBackendService(env: NodeJS.ProcessEnv = process.en
       : null;
 
   const canWriteStats = Boolean(client && serviceRoleKey);
+  const AUTH_VERIFY_TIMEOUT_MS = 4_000;
+
+  function withTimeout<T>(promise: Promise<T>, timeoutMs: number): Promise<T> {
+    return new Promise<T>((resolve, reject) => {
+      const timer = setTimeout(() => {
+        reject(new Error(`Timeout after ${timeoutMs}ms`));
+      }, timeoutMs);
+      timer.unref?.();
+
+      promise.then(
+        (value) => {
+          clearTimeout(timer);
+          resolve(value);
+        },
+        (err: unknown) => {
+          clearTimeout(timer);
+          reject(err);
+        },
+      );
+    });
+  }
 
   return {
     isEnabled(): boolean {
@@ -63,7 +84,10 @@ export function createSupabaseBackendService(env: NodeJS.ProcessEnv = process.en
         return null;
       }
       try {
-        const { data, error } = await client.auth.getUser(trimmed);
+        const { data, error } = await withTimeout(
+          client.auth.getUser(trimmed),
+          AUTH_VERIFY_TIMEOUT_MS,
+        );
         if (error || !data.user) {
           return null;
         }

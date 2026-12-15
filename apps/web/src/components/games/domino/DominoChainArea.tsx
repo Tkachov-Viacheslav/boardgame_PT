@@ -56,7 +56,7 @@ function SideDropButton({
       animate={{ scale: 1, opacity: 1 }}
       whileHover={{ scale: 1.04 }}
       whileTap={{ scale: 0.96 }}
-      className="min-h-[34px] shrink-0 rounded-xl border border-[#FFFDF8]/80 bg-olive px-3 py-1 text-xs font-extrabold text-onAccent shadow-md transition hover:bg-oliveHover sm:px-3.5"
+      className="min-h-[34px] shrink-0 rounded-xl border border-[#FFFDF8]/80 bg-olive px-3 py-1 text-xs font-extrabold text-onAccent shadow-md transition hover:bg-oliveHover dark:border-borderWarm sm:px-3.5"
     >
       {label}
     </motion.button>
@@ -95,7 +95,7 @@ function SnakeEndCapBadge({
         style={{ left: cap.x, top: cap.y }}
         className={cn(
           posClass,
-          'inline-flex h-7 min-w-[28px] items-center justify-center rounded-lg border-2 border-[#FFFDF8] bg-olive px-1.5 text-xs font-extrabold text-onAccent shadow-[0_0_12px_rgba(86,112,79,0.65)] hover:bg-oliveHover',
+          'inline-flex h-7 min-w-[28px] items-center justify-center rounded-lg border-2 border-[#FFFDF8] bg-olive px-1.5 text-xs font-extrabold text-onAccent shadow-[0_0_12px_rgba(86,112,79,0.65)] hover:bg-oliveHover dark:border-borderWarm',
         )}
       >
         {value}

@@ -187,6 +187,8 @@ export function BattleshipGrid({
                         mode,
                       ),
                       isLastShot && 'ring-2 ring-terracotta ring-offset-1 ring-offset-table',
+                      isLastShot && (cell === 'hit' || cell === 'sunk') && 'animate-shot-hit',
+                      isLastShot && cell === 'miss' && 'animate-shot-miss',
                     )}
                   >
                     {isLastShot && (

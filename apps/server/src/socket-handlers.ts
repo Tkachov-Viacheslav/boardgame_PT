@@ -13,6 +13,25 @@ import type { SupabaseBackendService } from './supabase-service';
 type TypedServer = SocketIOServer<ClientToServerEvents, ServerToClientEvents>;
 type TypedSocket = Socket<ClientToServerEvents, ServerToClientEvents>;
 
+const SOCKET_RATE_LIMIT_MAX_EVENTS = 40;
+const SOCKET_RATE_LIMIT_WINDOW_MS = 10_000;
+
+class SocketRateLimiter {
+  private readonly timestamps: number[] = [];
+
+  public tryConsume(now = Date.now()): boolean {
+    const cutoff = now - SOCKET_RATE_LIMIT_WINDOW_MS;
+    while (this.timestamps.length > 0 && (this.timestamps[0] ?? 0) <= cutoff) {
+      this.timestamps.shift();
+    }
+    if (this.timestamps.length >= SOCKET_RATE_LIMIT_MAX_EVENTS) {
+      return false;
+    }
+    this.timestamps.push(now);
+    return true;
+  }
+}
+
 function isAckFunction<T>(value: unknown): value is AckCallback<T> {
   return typeof value === 'function';
 }
@@ -29,12 +48,24 @@ function getSubmittedGameId(eventName: string, payload: unknown): string | undef
   return typeof gameId === 'string' ? gameId.slice(0, 48) : undefined;
 }
 
+const socketRateLimiters = new WeakMap<TypedSocket, SocketRateLimiter>();
+
+function getRateLimiter(socket: TypedSocket): SocketRateLimiter {
+  let limiter = socketRateLimiters.get(socket);
+  if (!limiter) {
+    limiter = new SocketRateLimiter();
+    socketRateLimiters.set(socket, limiter);
+  }
+  return limiter;
+}
+
 function bindValidatedEvent<TInput, TResponse = Record<string, never>>(
   socket: TypedSocket,
   eventName: string,
   schema: ValidationSchema<TInput>,
   handler: (payload: TInput) => AckResponse<TResponse> | Promise<AckResponse<TResponse>>,
 ): (...args: unknown[]) => void {
+  const rateLimiter = getRateLimiter(socket);
   return (arg1?: unknown, arg2?: unknown): void => {
     const hasPayloadArg = !isAckFunction<TResponse>(arg1);
     const rawPayload = hasPayloadArg ? arg1 : undefined;
@@ -43,6 +74,20 @@ function bindValidatedEvent<TInput, TResponse = Record<string, never>>(
       : isAckFunction<TResponse>(arg2)
         ? arg2
         : undefined;
+
+    if (!rateLimiter.tryConsume()) {
+      const errorUk = 'Забагато дій підряд. Зачекайте секунду';
+      const errRes: AckResponse<TResponse> = {
+        ok: false,
+        code: 'RATE_LIMITED',
+        errorUk,
+      };
+      ack?.(errRes);
+      if (!ack) {
+        socket.emit('room:error', { code: 'RATE_LIMITED', errorUk });
+      }
+      return;
+    }
 
     const run = async (): Promise<void> => {
       try {
@@ -112,6 +157,9 @@ export function registerSocketHandlers(
           const authUser = payload.authToken
             ? await supabaseService?.verifyAuthToken(payload.authToken)
             : null;
+          if (!socket.connected) {
+            return { ok: false, code: 'SOCKET_DISCONNECTED', errorUk: 'Зʼєднання перервано' };
+          }
           return roomManager.createRoom(socket, payload, authUser);
         },
       ),
@@ -127,6 +175,9 @@ export function registerSocketHandlers(
           const authUser = payload.authToken
             ? await supabaseService?.verifyAuthToken(payload.authToken)
             : null;
+          if (!socket.connected) {
+            return { ok: false, code: 'SOCKET_DISCONNECTED', errorUk: 'Зʼєднання перервано' };
+          }
           return roomManager.joinRoom(socket, payload, authUser);
         },
       ),

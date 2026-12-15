@@ -33,10 +33,21 @@ export function resolveInvestigationDeckPath(): string | null {
   return null;
 }
 
+const deckCache = new Map<string, InvestigationCard[]>();
+
+export function clearInvestigationDeckCache(): void {
+  deckCache.clear();
+}
+
 export function loadInvestigationDeckFromDisk(customPath?: string): InvestigationCard[] {
   const filePath = customPath ?? resolveInvestigationDeckPath();
   if (!filePath) {
     return DEFAULT_INVESTIGATION_CARDS.map((card) => ({ ...card }));
+  }
+
+  const cached = deckCache.get(filePath);
+  if (cached) {
+    return cached.map((card) => ({ ...card }));
   }
 
   try {
@@ -48,7 +59,8 @@ export function loadInvestigationDeckFromDisk(customPath?: string): Investigatio
       );
       return DEFAULT_INVESTIGATION_CARDS.map((card) => ({ ...card }));
     }
-    return cards;
+    deckCache.set(filePath, cards);
+    return cards.map((card) => ({ ...card }));
   } catch (error) {
     console.warn(
       '[investigation-deck] Помилка читання cards.json, використано шаблонну колоду:',

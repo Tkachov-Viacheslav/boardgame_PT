@@ -297,7 +297,7 @@ function BearOffTray({
       </div>
 
       {canBearOffSelected && (
-        <span className="rounded-md bg-[#FFFDF8]/95 px-1 py-0.5 text-[8px] font-extrabold uppercase tracking-tight text-[#3A2C20] shadow-sm sm:text-[9px]">
+        <span className="rounded-md bg-[#FFFDF8]/95 px-1 py-0.5 text-[8px] font-extrabold uppercase tracking-tight text-[#3A2C20] shadow-sm dark:bg-surface/95 dark:text-textPrimary sm:text-[9px]">
           Вивести
         </span>
       )}

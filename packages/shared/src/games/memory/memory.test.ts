@@ -27,6 +27,10 @@ function createSeededRng(seed = 42): () => number {
   };
 }
 
+function getUniqueOwlIds(state: MemoryState): number[] {
+  return Array.from(new Set(state.cards.map((c) => c.owlId)));
+}
+
 function findPairIndices(state: MemoryState, owlId: number): [number, number] {
   const found = state.cards.filter((c) => c.owlId === owlId).map((c) => c.index);
   return [found[0], found[1]];
@@ -41,23 +45,30 @@ function findMismatchPair(state: MemoryState): [number, number] {
 describe('memoryPlugin — setup & shuffle', () => {
   it('exposes valid meta, owl catalog, and rejects invalid player counts', () => {
     expect(MEMORY_META.id).toBe('memory');
-    expect(MEMORY_OWL_NAMES_UK).toHaveLength(MEMORY_BOARD_LAYOUTS['6x6'].totalPairs);
+    expect(MEMORY_OWL_NAMES_UK.length).toBeGreaterThanOrEqual(MEMORY_BOARD_LAYOUTS['6x6'].totalPairs);
     expect(() => memoryPlugin.createInitialState(makePlayers(1), DEFAULT_MEMORY_CONFIG)).toThrow();
     expect(() => memoryPlugin.createInitialState(makePlayers(5), DEFAULT_MEMORY_CONFIG)).toThrow();
   });
 
-  it('creates 16 shuffled cards with exactly 2 copies of each owlId 0..7', () => {
+  it('creates 16 shuffled cards with 8 random unique owls from the full catalog', () => {
     const state = memoryPlugin.createInitialState(makePlayers(2), DEFAULT_MEMORY_CONFIG, createSeededRng(7));
     expect(state.cards).toHaveLength(MEMORY_CARD_COUNT);
     const counts = new Map<number, number>();
     for (const card of state.cards) {
       counts.set(card.owlId, (counts.get(card.owlId) ?? 0) + 1);
+      expect(card.owlId).toBeGreaterThanOrEqual(0);
+      expect(card.owlId).toBeLessThan(MEMORY_OWL_NAMES_UK.length);
       expect(card.matchedBy).toBeNull();
     }
     expect(counts.size).toBe(MEMORY_TOTAL_PAIRS);
-    for (let owlId = 0; owlId < MEMORY_TOTAL_PAIRS; owlId += 1) {
-      expect(counts.get(owlId)).toBe(2);
+    for (const count of counts.values()) {
+      expect(count).toBe(2);
     }
+
+    const other = memoryPlugin.createInitialState(makePlayers(2), DEFAULT_MEMORY_CONFIG, createSeededRng(99));
+    expect(getUniqueOwlIds(state).sort((a, b) => a - b)).not.toEqual(
+      getUniqueOwlIds(other).sort((a, b) => a - b),
+    );
   });
 
   it('supports 4x5 (20 cards) and 6x6 (36 cards) board layouts', () => {
@@ -82,7 +93,8 @@ describe('memoryPlugin — setup & shuffle', () => {
 describe('memoryPlugin — turns, matches & mismatches', () => {
   it('keeps turn and increments score on match, and rejects duplicate/matched flips', () => {
     let state = memoryPlugin.createInitialState(makePlayers(2), DEFAULT_MEMORY_CONFIG, createSeededRng(11));
-    const [a, b] = findPairIndices(state, 0);
+    const targetOwlId = getUniqueOwlIds(state)[0];
+    const [a, b] = findPairIndices(state, targetOwlId);
 
     state = memoryPlugin.applyMove(state, 'p1', { type: 'flip', index: a });
     expect(state.currentFlips).toEqual([a]);
@@ -99,7 +111,7 @@ describe('memoryPlugin — turns, matches & mismatches', () => {
     expect(state.players[0].streak).toBe(1);
     expect(state.lastMatch).toEqual({
       playerId: 'p1',
-      owlId: 0,
+      owlId: targetOwlId,
       indices: [a, b],
       pointsEarned: 1,
       streak: 1,
@@ -113,8 +125,9 @@ describe('memoryPlugin — turns, matches & mismatches', () => {
       { boardSize: '4x4', comboBonus: true },
       createSeededRng(15),
     );
-    for (let owlId = 0; owlId < 4; owlId += 1) {
-      const [a, b] = findPairIndices(state, owlId);
+    const owls = getUniqueOwlIds(state);
+    for (let i = 0; i < 4; i += 1) {
+      const [a, b] = findPairIndices(state, owls[i]);
       state = memoryPlugin.applyMove(state, 'p1', { type: 'flip', index: a });
       state = memoryPlugin.applyMove(state, 'p1', { type: 'flip', index: b });
     }
@@ -159,7 +172,7 @@ describe('memoryPlugin — turns, matches & mismatches', () => {
 describe('memoryPlugin — finish win & draw', () => {
   it('declares winner with highest score when all 8 pairs are matched', () => {
     let state = memoryPlugin.createInitialState(makePlayers(2), DEFAULT_MEMORY_CONFIG, createSeededRng(23));
-    for (let owlId = 0; owlId < MEMORY_TOTAL_PAIRS; owlId += 1) {
+    for (const owlId of getUniqueOwlIds(state)) {
       const [a, b] = findPairIndices(state, owlId);
       state = memoryPlugin.applyMove(state, 'p1', { type: 'flip', index: a });
       state = memoryPlugin.applyMove(state, 'p1', { type: 'flip', index: b });
@@ -171,8 +184,9 @@ describe('memoryPlugin — finish win & draw', () => {
 
   it('declares draw when top players tie for first place (4-4)', () => {
     let state = memoryPlugin.createInitialState(makePlayers(2), DEFAULT_MEMORY_CONFIG, createSeededRng(29));
-    for (let owlId = 0; owlId < 4; owlId += 1) {
-      const [a, b] = findPairIndices(state, owlId);
+    const owls = getUniqueOwlIds(state);
+    for (let i = 0; i < 4; i += 1) {
+      const [a, b] = findPairIndices(state, owls[i]);
       state = memoryPlugin.applyMove(state, 'p1', { type: 'flip', index: a });
       state = memoryPlugin.applyMove(state, 'p1', { type: 'flip', index: b });
     }
@@ -181,8 +195,8 @@ describe('memoryPlugin — finish win & draw', () => {
     state = memoryPlugin.applyMove(state, 'p1', { type: 'flip', index: m2 });
     expect(state.activePlayerId).toBe('p2');
 
-    for (let owlId = 4; owlId < MEMORY_TOTAL_PAIRS; owlId += 1) {
-      const [a, b] = findPairIndices(state, owlId);
+    for (let i = 4; i < MEMORY_TOTAL_PAIRS; i += 1) {
+      const [a, b] = findPairIndices(state, owls[i]);
       state = memoryPlugin.applyMove(state, 'p2', { type: 'flip', index: a });
       state = memoryPlugin.applyMove(state, 'p2', { type: 'flip', index: b });
     }

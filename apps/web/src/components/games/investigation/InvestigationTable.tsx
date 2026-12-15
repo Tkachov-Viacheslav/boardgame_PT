@@ -5,21 +5,52 @@ import { motion } from 'framer-motion';
 import { ArrowRight, Eye, Flag, Shuffle } from 'lucide-react';
 import type { InvestigationVerdict, InvestigationView } from '@boardgame/shared';
 import type { GameTableSlotProps } from '../GameTableSlot';
+import { playCardFlip, playWoodMove, playYourTurnChime } from '@/lib/sound';
 import { InvestigationCaseCard } from './InvestigationCaseCard';
 import { InvestigationClueBoard } from './InvestigationClueBoard';
 import { InvestigationScoreboard } from './InvestigationScoreboard';
 
 export function InvestigationTable({
   roomState,
+  isMuted,
   onMove,
 }: GameTableSlotProps): JSX.Element {
   const view = roomState.gameView as InvestigationView | null;
-  const lastPhaseRef = useRef<string | null>(null);
+  const lastAudioStateRef = useRef<{
+    phase: string;
+    cardId: string | null;
+    questionCount: number;
+    answeredCount: number;
+  } | null>(null);
 
   useEffect(() => {
     if (!view) return;
-    lastPhaseRef.current = view.phase;
-  }, [view]);
+    const cardId = view.card.id;
+    const questionCount = view.questions.length;
+    const answeredCount = view.questions.filter((q) => q.verdict !== null).length;
+    const prev = lastAudioStateRef.current;
+
+    if (prev && !isMuted) {
+      if (prev.cardId !== cardId) {
+        playCardFlip();
+      } else if (prev.phase !== 'revealed' && view.phase === 'revealed') {
+        if (view.solverId) {
+          playYourTurnChime();
+        } else {
+          playCardFlip();
+        }
+      } else if (questionCount > prev.questionCount || answeredCount > prev.answeredCount) {
+        playWoodMove();
+      }
+    }
+
+    lastAudioStateRef.current = {
+      phase: view.phase,
+      cardId,
+      questionCount,
+      answeredCount,
+    };
+  }, [isMuted, view]);
 
   if (!view) {
     return (

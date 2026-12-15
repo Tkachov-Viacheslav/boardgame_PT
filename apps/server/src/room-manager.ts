@@ -32,6 +32,8 @@ import {
 
 const ROOM_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const ROOM_CODE_LENGTH = 6;
+export const DEFAULT_MAX_ROOMS = 500;
+const MAX_PUBLIC_ROOMS_LIST = 50;
 
 export interface RoomStatusSummary {
   exists: boolean;
@@ -49,6 +51,7 @@ export interface RoomManagerOptions {
   emptyRoomTtlMs?: number;
   hostTransferDelayMs?: number;
   reactionCooldownMs?: number;
+  maxRooms?: number;
   supabaseService?: SupabaseBackendService;
 }
 
@@ -59,12 +62,14 @@ export class RoomManager {
   private readonly emptyRoomTtlMs: number;
   private readonly hostTransferDelayMs: number;
   private readonly reactionCooldownMs: number;
+  private readonly maxRooms: number;
   private readonly supabaseService?: SupabaseBackendService;
 
   public constructor(options: RoomManagerOptions = {}) {
     this.emptyRoomTtlMs = options.emptyRoomTtlMs ?? DEFAULT_EMPTY_ROOM_TTL_MS;
     this.hostTransferDelayMs = options.hostTransferDelayMs ?? DEFAULT_HOST_TRANSFER_DELAY_MS;
     this.reactionCooldownMs = options.reactionCooldownMs ?? DEFAULT_REACTION_COOLDOWN_MS;
+    this.maxRooms = options.maxRooms ?? DEFAULT_MAX_ROOMS;
     this.supabaseService = options.supabaseService;
   }
 
@@ -76,12 +81,15 @@ export class RoomManager {
     return this.rooms.get(code.toUpperCase());
   }
 
-  public listPublicRooms(): PublicRoomSummary[] {
+  public listPublicRooms(limit = MAX_PUBLIC_ROOMS_LIST): PublicRoomSummary[] {
     const result: PublicRoomSummary[] = [];
     for (const room of this.rooms.values()) {
       const summary = room.getPublicSummary();
       if (summary) {
         result.push(summary);
+        if (result.length >= limit) {
+          break;
+        }
       }
     }
     return result;
@@ -108,6 +116,13 @@ export class RoomManager {
     authUser?: VerifiedAuthUser | null,
   ): RoomJoinResult {
     this.detachSocketIfBound(socket.id);
+
+    if (this.rooms.size >= this.maxRooms) {
+      return errorResult(
+        'MAX_ROOMS_REACHED',
+        'Сервер перевантажений. Спробуйте створити кімнату трохи пізніше',
+      );
+    }
 
     try {
       const code = this.generateUniqueCode();

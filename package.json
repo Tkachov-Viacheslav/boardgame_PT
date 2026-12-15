@@ -6,8 +6,12 @@
   "scripts": {
     "build": "corepack pnpm --filter @boardgame/shared build && corepack pnpm --filter \"!@boardgame/shared\" -r build",
     "test": "corepack pnpm --filter @boardgame/shared build && corepack pnpm -r --if-present test",
+    "test:e2e": "corepack pnpm --filter @boardgame/shared build && corepack pnpm exec playwright test",
     "typecheck": "corepack pnpm --filter @boardgame/shared build && corepack pnpm -r --if-present typecheck",
     "dev:server": "corepack pnpm --filter @boardgame/shared build && corepack pnpm --filter @boardgame/server dev",
     "dev:web": "corepack pnpm --filter @boardgame/shared build && corepack pnpm --filter @boardgame/web dev"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.0"
   }
 }

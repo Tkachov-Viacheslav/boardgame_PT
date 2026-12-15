@@ -212,6 +212,30 @@ export function playRouletteResult(isWin: boolean): void {
   });
 }
 
+export function playDiceRoll(): void {
+  withActiveAudio((ctx, now) => {
+    const taps = [0, 0.055, 0.125];
+    taps.forEach((offset, idx) => {
+      const t = now + offset;
+      scheduleNoiseBurst(ctx, {
+        startTime: t,
+        duration: 0.032,
+        filterFreq: 1350 + idx * 240,
+        q: 2.1,
+        gain: 0.11 - idx * 0.015,
+      });
+      scheduleTone(ctx, {
+        type: 'triangle',
+        startFreq: 310 + idx * 45,
+        endFreq: 185,
+        startTime: t,
+        duration: 0.04,
+        gain: 0.09,
+      });
+    });
+  });
+}
+
 export function playGameEndFanfare(): void {
   withActiveAudio((ctx, now) => {
     const chord = [523.25, 659.25, 783.99, 1046.5];

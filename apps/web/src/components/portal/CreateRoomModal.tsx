@@ -21,6 +21,7 @@ import {
   type MemoryBoardSize,
   type SmishnoEndMode,
   type SmishnoMode,
+  type TicTacToeVariant,
   type TurnTimerOption,
 } from '@boardgame/shared';
 import { useAuth } from '@/components/auth/AuthProvider';
@@ -58,6 +59,7 @@ interface ModeOptionsState {
   investigationCaseTimerSec: InvestigationCaseTimerSec;
   memoryBoardSize: MemoryBoardSize;
   memoryComboBonus: boolean;
+  tictactoeVariant: TicTacToeVariant;
 }
 
 const DEFAULT_MODE_OPTIONS: ModeOptionsState = {
@@ -83,6 +85,7 @@ const DEFAULT_MODE_OPTIONS: ModeOptionsState = {
   investigationCaseTimerSec: 0,
   memoryBoardSize: '4x4',
   memoryComboBonus: true,
+  tictactoeVariant: 'classic',
 };
 
 function ModeChip({
@@ -405,6 +408,30 @@ function GameModeSelectors({
       </div>
     );
   }
+  if (gameId === 'tictactoe') {
+    return (
+      <div>
+        <span className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-textMuted">
+          <SlidersHorizontal className="h-3.5 w-3.5" />
+          Режим поля
+        </span>
+        <div className="mt-2 grid grid-cols-2 gap-2">
+          <ModeChip
+            active={opts.tictactoeVariant === 'classic'}
+            tone="terracotta"
+            label="Класичні 3×3"
+            onClick={() => onPatch({ tictactoeVariant: 'classic' })}
+          />
+          <ModeChip
+            active={opts.tictactoeVariant === 'gomoku'}
+            tone="olive"
+            label="5 в ряд (15×15)"
+            onClick={() => onPatch({ tictactoeVariant: 'gomoku' })}
+          />
+        </div>
+      </div>
+    );
+  }
   return null;
 }
 
@@ -412,6 +439,7 @@ function buildGameConfig(gameId: GameId, o: ModeOptionsState): Record<string, un
   if (gameId === 'checkers') return { giveaway: o.giveaway };
   if (gameId === 'chess') return { variant: o.chessVariant };
   if (gameId === 'backgammon') return { variant: o.backgammonVariant };
+  if (gameId === 'tictactoe') return { variant: o.tictactoeVariant };
   if (gameId === 'smishno') {
     return {
       mode: o.smishnoMode,

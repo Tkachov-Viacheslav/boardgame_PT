@@ -119,7 +119,7 @@ function BetCell({
     <button
       type="button"
       onClick={onClick}
-      className={`relative flex min-h-9 items-center justify-center border border-[#E6D8B7] text-[10px] font-bold text-white transition hover:brightness-125 active:scale-95 sm:min-h-11 sm:text-xs ${className} ${selected ? 'z-10 outline outline-2 outline-[#F2CF72] outline-offset-[-3px]' : ''}`}
+      className={`relative flex min-h-9 items-center justify-center border border-[#E6D8B7] text-[10px] font-bold text-white transition hover:brightness-125 active:scale-95 dark:border-[#6F654E] sm:min-h-11 sm:text-xs ${className} ${selected ? 'z-10 outline outline-2 outline-[#F2CF72] outline-offset-[-3px]' : ''}`}
     >
       {children}
     </button>
@@ -138,7 +138,7 @@ function RouletteBettingLayout({
   const select = (kind: RouletteBetKind, choice: string | number): (() => void) =>
     () => onSelect(kind, choice);
   return (
-    <div className={`overflow-x-auto rounded-xl border-2 border-[#D6E0CF] bg-[#173D2B] p-1.5 shadow-inner sm:p-2 ${disabled ? 'pointer-events-none opacity-75' : ''}`}>
+    <div className={`overflow-x-auto rounded-xl border-2 border-[#D6E0CF] bg-[#173D2B] p-1.5 shadow-inner dark:border-[#3D5C49] sm:p-2 ${disabled ? 'pointer-events-none opacity-75' : ''}`}>
       <div className="min-w-[390px] sm:min-w-[560px]">
         <div className="grid grid-cols-[30px_repeat(12,minmax(0,1fr))_34px]">
           <BetCell className="row-span-3 bg-[#56704F] text-base sm:text-lg" selected={draft?.kind === 'number' && draft.choice === 0} onClick={select('number', 0)}>0</BetCell>

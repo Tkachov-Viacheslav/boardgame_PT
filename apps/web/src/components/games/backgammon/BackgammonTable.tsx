@@ -1,13 +1,13 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type {
   AckResponse,
   BackgammonMove,
   BackgammonView,
 } from '@boardgame/shared';
 import type { GameTableSlotProps } from '@/components/games/GameTableSlot';
-import { playWoodMove } from '@/lib/sound';
+import { playDiceRoll, playWoodMove } from '@/lib/sound';
 import { BackgammonBoard } from './BackgammonBoard';
 import { BackgammonDiceBar } from './BackgammonDiceBar';
 import {
@@ -26,6 +26,15 @@ function BackgammonTableContent({
   const [selectedFrom, setSelectedFrom] = useState<number | 'bar' | null>(null);
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [errorUk, setErrorUk] = useState<string | null>(null);
+  const lastDiceSigRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    const sig = view.dice ? `${view.turnColor}:${view.dice.join(',')}` : null;
+    if (sig && lastDiceSigRef.current !== null && lastDiceSigRef.current !== sig && !isMuted) {
+      playDiceRoll();
+    }
+    lastDiceSigRef.current = sig;
+  }, [isMuted, view.dice, view.turnColor]);
 
   const isSpectator = roomState.me.role === 'spectator';
   const isDisabled =

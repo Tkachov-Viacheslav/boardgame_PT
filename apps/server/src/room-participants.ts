@@ -72,6 +72,10 @@ export class ParticipantRoster {
     return this.participants.values();
   }
 
+  public getTotalCount(): number {
+    return this.participants.size;
+  }
+
   public getConnectedCount(): number {
     let count = 0;
     for (const item of this.participants.values()) {

@@ -22,6 +22,7 @@ export const GAME_ICON_SRC: Record<GameId, string> = {
   roulette: '/games/roulette.webp?v=2',
   smishno: '/games/smishno.png',
   investigation: '/games/investigation.jpg?v=2',
+  tictactoe: '/games/tictactoe.jpg',
 };
 
 export const CATALOG_GAMES: Record<GameId, CatalogGameItem> = {
@@ -178,6 +179,20 @@ export const CATALOG_GAMES: Record<GameId, CatalogGameItem> = {
       'Той, хто розгадав справу, стає наступним ведучим (якщо ніхто — по колу)',
     ],
   },
+  tictactoe: {
+    id: 'tictactoe',
+    titleUk: 'Хрестики-нулики',
+    playersPillUk: '2 гравці',
+    minPlayers: 2,
+    maxPlayers: 2,
+    summaryUk:
+      'Класичні 3×3 або стратегічні «5 в ряд» (Гомоку) на великому полі 15×15.',
+    rulesHighlightsUk: [
+      'Два режими: Класичні 3×3 (3 в ряд) або 5 в ряд на полі 15×15',
+      'Хрестики ходять першими, гравці ставлять позначки по черзі у вільні клітинки',
+      'Перемагає той, хто першим збере неперервну лінію по горизонталі, вертикалі чи діагоналі',
+    ],
+  },
 };
 
 function compareCatalogGames(a: CatalogGameItem, b: CatalogGameItem): number {
@@ -306,6 +321,12 @@ export function getRoomModeBadgesUk(gameId: GameId, gameConfig: unknown): string
         cfg.deckMode === 'mixed' ? `Базова + ${customCount} своїх` : `Свої (${customCount})`,
       );
     }
+  } else if (gameId === 'tictactoe') {
+    const isGomoku =
+      gameConfig !== null &&
+      typeof gameConfig === 'object' &&
+      (gameConfig as Record<string, unknown>).variant === 'gomoku';
+    badges.push(isGomoku ? '5 в ряд (15×15)' : 'Класичні 3×3');
   }
   return badges;
 }

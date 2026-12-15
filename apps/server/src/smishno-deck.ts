@@ -35,10 +35,21 @@ export function resolveSmishnoDeckDir(): string | null {
   return null;
 }
 
+const deckCache = new Map<string, SmishnoDeck>();
+
+export function clearSmishnoDeckCache(): void {
+  deckCache.clear();
+}
+
 export function loadSmishnoDeckFromDisk(customDir?: string): SmishnoDeck {
   const dir = customDir ?? resolveSmishnoDeckDir();
   if (!dir) {
     return DEFAULT_SMISHNO_DECK;
+  }
+
+  const cached = deckCache.get(dir);
+  if (cached) {
+    return { black: [...cached.black], white: [...cached.white] };
   }
 
   try {
@@ -54,7 +65,9 @@ export function loadSmishnoDeckFromDisk(customDir?: string): SmishnoDeck {
       return DEFAULT_SMISHNO_DECK;
     }
 
-    return { black, white };
+    const loaded: SmishnoDeck = { black, white };
+    deckCache.set(dir, loaded);
+    return { black: [...loaded.black], white: [...loaded.white] };
   } catch (error) {
     console.warn('[smishno-deck] Помилка читання файлів колоди, використано резервну колоду:', error);
     return DEFAULT_SMISHNO_DECK;

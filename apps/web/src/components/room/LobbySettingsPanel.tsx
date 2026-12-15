@@ -320,6 +320,16 @@ function GameModeChips({
     );
   }
 
+  if (gameId === 'tictactoe') {
+    const isGomoku = cfg.variant === 'gomoku';
+    return (
+      <div className="flex flex-wrap gap-2">
+        <OptionChip active={!isGomoku} tone="terracotta" label="Класичні 3×3" onClick={() => onPatchConfig({ variant: 'classic' })} />
+        <OptionChip active={isGomoku} label="5 в ряд (15×15)" onClick={() => onPatchConfig({ variant: 'gomoku' })} />
+      </div>
+    );
+  }
+
   if (gameId === 'smishno') {
     return <SmishnoLobbyChips cfg={cfg} onPatchConfig={onPatchConfig} />;
   }

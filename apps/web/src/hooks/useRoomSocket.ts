@@ -29,6 +29,7 @@ import {
   joinRoomViaSocket,
   resolveActiveServerUrl,
   scheduleDisconnectRoomSocket,
+  subscribeSocketReplaced,
   type TypedRoomSocket,
 } from '@/lib/socketClient';
 import { useRoomActions, type RoomActions } from '@/hooks/useRoomActions';
@@ -220,7 +221,11 @@ export function useRoomSocket(rawCode: string): UseRoomSocketResult {
 
   useEffect(() => {
     cancelScheduledDisconnect();
+    const unsubFailover = subscribeSocketReplaced(() => {
+      setSocketBindEpoch((prev) => prev + 1);
+    });
     return () => {
+      unsubFailover();
       scheduleDisconnectRoomSocket();
     };
   }, []);
@@ -255,10 +260,14 @@ export function useRoomSocket(rawCode: string): UseRoomSocketResult {
     }
     setIsJoining(true);
     const token = getStoredSessionToken();
-    const res = await joinRoomViaSocket(socket, {
+    const joinPayload = {
       code,
       ...(token ? { sessionToken: token } : {}),
-    });
+    };
+    let res = await joinRoomViaSocket(socket, joinPayload);
+    if (!res.ok && res.code === 'TIMEOUT' && socket.connected) {
+      res = await joinRoomViaSocket(socket, joinPayload);
+    }
     clearSilentSocketRefresh();
     if (res.ok) {
       joinedSocketIdRef.current = socket.id ?? null;

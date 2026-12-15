@@ -24,6 +24,8 @@ export {
   type RoomSessionOptions,
 } from './room-types';
 
+const SHUTDOWN_FORCE_EXIT_MS = 10_000;
+
 function attachGracefulShutdown(bundle: ServerBundle): void {
   let isShuttingDown = false;
 
@@ -34,10 +36,18 @@ function attachGracefulShutdown(bundle: ServerBundle): void {
     isShuttingDown = true;
     process.stdout.write(`Отримано ${signal}. Завершення роботи сервера...\n`);
 
+    const forceTimer = setTimeout(() => {
+      process.stderr.write('Примусове завершення роботи сервера через таймаут зупинки.\n');
+      process.exit(1);
+    }, SHUTDOWN_FORCE_EXIT_MS);
+    forceTimer.unref?.();
+
     try {
       await bundle.fastify.close();
+      clearTimeout(forceTimer);
       process.exit(0);
     } catch (err: unknown) {
+      clearTimeout(forceTimer);
       const msg = err instanceof Error ? err.message : 'Невідома помилка зупинки';
       process.stderr.write(`Помилка під час зупинки сервера: ${msg}\n`);
       process.exit(1);
@@ -69,6 +79,23 @@ async function startFromCli(): Promise<void> {
     registeredGames: listGameMetas().map((game) => game.id),
   })}\n`);
   attachGracefulShutdown(bundle);
+  process.on('unhandledRejection', (reason: unknown) => {
+    const message = reason instanceof Error ? reason.message : String(reason);
+    process.stderr.write(`${JSON.stringify({
+      severity: 'ERROR',
+      message: 'Unhandled promise rejection',
+      errorMessage: message.slice(0, 400),
+    })}\n`);
+  });
+  process.on('uncaughtException', (err: Error) => {
+    process.stderr.write(`${JSON.stringify({
+      severity: 'CRITICAL',
+      message: 'Uncaught exception',
+      errorName: err.name,
+      errorMessage: err.message.slice(0, 400),
+    })}\n`);
+    process.exit(1);
+  });
 
   try {
     await bundle.fastify.listen({ port, host });

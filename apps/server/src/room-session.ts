@@ -207,6 +207,10 @@ export class RoomSession {
       return errorResult('NICKNAME_REQUIRED', 'Введіть нікнейм для входу в кімнату');
     }
 
+    if (this.roster.getTotalCount() >= 32) {
+      return errorResult('ROOM_FULL', 'У кімнаті досягнуто ліміту учасників');
+    }
+
     const seatedCount = this.roster.getSeatedPlayers().length;
     const isTeamMode = this.isDurakTeamMode();
     const maxSeats = isTeamMode ? 4 : this.plugin.meta.maxPlayers;

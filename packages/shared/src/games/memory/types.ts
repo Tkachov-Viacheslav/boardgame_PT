@@ -41,6 +41,8 @@ export const MEMORY_OWL_NAMES_UK = [
   'Сова-серфер',
   'Сова-пожежник',
   'Сова-лікар',
+  'Кришталева сова',
+  'Лавандова сова',
 ] as const;
 
 export type MemoryOwlNameUk = (typeof MEMORY_OWL_NAMES_UK)[number];

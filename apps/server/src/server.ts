@@ -3,6 +3,7 @@ import Fastify, { type FastifyInstance } from 'fastify';
 import { Server as SocketIOServer } from 'socket.io';
 import {
   GAME_IDS,
+  RoomCodeSchema,
   listGameMetas,
   setInvestigationDeckProvider,
   setSmishnoDeckProvider,
@@ -74,6 +75,7 @@ export async function createServer(
     emptyRoomTtlMs: options.emptyRoomTtlMs,
     hostTransferDelayMs: options.hostTransferDelayMs,
     reactionCooldownMs: options.reactionCooldownMs,
+    maxRooms: options.maxRooms,
     supabaseService,
   });
 
@@ -90,18 +92,30 @@ export async function createServer(
     rooms: roomManager.listPublicRooms(),
   }));
 
-  fastify.get<{ Params: { code: string } }>('/rooms/:code/status', async (request) => {
-    return roomManager.getRoomStatus(request.params.code);
+  fastify.get<{ Params: { code: string } }>('/rooms/:code/status', async (request, reply) => {
+    const parsed = RoomCodeSchema.safeParse(request.params.code);
+    if (!parsed.success) {
+      return reply.code(400).send({
+        exists: false,
+        errorUk: parsed.error.issues[0]?.message ?? 'Некоректний код кімнати',
+      });
+    }
+    return roomManager.getRoomStatus(parsed.data);
   });
 
   const io = new SocketIOServer<ClientToServerEvents, ServerToClientEvents>(fastify.server, {
     cors: { origin: corsOrigin },
+    maxHttpBufferSize: 256 * 1024,
   });
 
   registerSocketHandlers(io, roomManager, supabaseService);
 
-  fastify.addHook('onClose', async () => {
+  fastify.addHook('preClose', async () => {
+    io.disconnectSockets(true);
     roomManager.dispose();
+  });
+
+  fastify.addHook('onClose', async () => {
     await io.close();
   });
 

@@ -111,3 +111,4 @@ export {
 export * from './games/roulette';
 export * from './games/smishno';
 export * from './games/investigation';
+export * from './games/tictactoe';

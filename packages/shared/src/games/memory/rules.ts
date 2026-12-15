@@ -2,6 +2,7 @@ import type { GameResult, MoveValidation, RngFn } from '../../types';
 import {
   MEMORY_BOARD_LAYOUTS,
   MEMORY_MAX_COMBO_POINTS,
+  MEMORY_OWL_NAMES_UK,
   type MemoryBoardSize,
   type MemoryCard,
   type MemoryMove,
@@ -9,24 +10,31 @@ import {
   type MemoryState,
 } from './types';
 
+function shuffleNumbers(items: number[], rng: RngFn): number[] {
+  for (let i = items.length - 1; i > 0; i -= 1) {
+    const raw = rng();
+    const clamped = Number.isFinite(raw) ? Math.min(Math.max(raw, 0), 0.999999999) : 0;
+    const j = Math.floor(clamped * (i + 1));
+    const temp = items[i];
+    items[i] = items[j];
+    items[j] = temp;
+  }
+  return items;
+}
+
 export function createShuffledMemoryDeck(
   boardSize: MemoryBoardSize = '4x4',
   rng: RngFn = Math.random,
 ): MemoryCard[] {
   const { totalPairs } = MEMORY_BOARD_LAYOUTS[boardSize];
+  const allOwlIds = Array.from({ length: MEMORY_OWL_NAMES_UK.length }, (_, id) => id);
+  const selectedOwlIds = shuffleNumbers(allOwlIds, rng).slice(0, totalPairs);
+
   const owlIds: number[] = [];
-  for (let owlId = 0; owlId < totalPairs; owlId += 1) {
+  for (const owlId of selectedOwlIds) {
     owlIds.push(owlId, owlId);
   }
-
-  for (let i = owlIds.length - 1; i > 0; i -= 1) {
-    const raw = rng();
-    const clamped = Number.isFinite(raw) ? Math.min(Math.max(raw, 0), 0.999999999) : 0;
-    const j = Math.floor(clamped * (i + 1));
-    const temp = owlIds[i];
-    owlIds[i] = owlIds[j];
-    owlIds[j] = temp;
-  }
+  shuffleNumbers(owlIds, rng);
 
   return owlIds.map((owlId, index) => ({
     index,

@@ -9,6 +9,7 @@ import { investigationPlugin } from './investigation';
 import { memoryPlugin } from './memory';
 import { roulettePlugin } from './roulette';
 import { smishnoPlugin } from './smishno';
+import { tictactoePlugin } from './tictactoe';
 import { unoPlugin } from './uno';
 
 export const GAME_REGISTRY = new Map<GameId, GamePlugin>();
@@ -51,3 +52,4 @@ registerGamePlugin(backgammonPlugin);
 registerGamePlugin(roulettePlugin);
 registerGamePlugin(smishnoPlugin);
 registerGamePlugin(investigationPlugin);
+registerGamePlugin(tictactoePlugin);
