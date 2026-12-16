@@ -30,7 +30,7 @@ export function MathBlitzScoreboard({
           <Trophy className="h-3.5 w-3.5 text-terracotta" />
           Табло
         </span>
-        <span>{mode === 'rounds' ? 'Раунди' : 'Очки · Серія'}</span>
+        <span>{mode === 'sprint' ? 'Очки · Серія' : 'Раунди'}</span>
       </div>
 
       <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2 lg:grid-cols-1">

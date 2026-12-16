@@ -89,10 +89,6 @@ export function applyMathBlitzTimeoutOrSkip(
     return { nextState: state, noticeUk: 'Партія вже завершена' };
   }
 
-  if (state.config.mode === 'endless') {
-    return { nextState: state, noticeUk: 'У вільній грі таймера немає' };
-  }
-
   if (state.config.mode === 'sprint') {
     const result = computeMathBlitzResult(state, 'Час спринту вийшов');
     return {

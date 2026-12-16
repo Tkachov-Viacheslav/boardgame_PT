@@ -52,23 +52,19 @@ export function getMathBlitzView(
   }
 
   const isSolo = state.playerOrder.length <= 1;
-  const isEndless = state.config.mode === 'endless';
-  const currentRoundNumber = isEndless
-    ? (viewerPlayer?.problemIndex ?? Math.max(0, ...players.map((p) => p.problemIndex))) + 1
-    : Math.min(state.currentRoundIndex + 1, state.config.totalRounds);
   const canSkip =
     role === 'player' &&
     Boolean(viewerPlayer) &&
     activeSet.has(viewerId) &&
     state.result === null &&
-    (state.config.mode !== 'rounds' || state.activePlayerIds.length <= 1);
+    (state.config.mode === 'sprint' || state.activePlayerIds.length <= 1);
 
   return {
     mode: state.config.mode,
     difficulty: state.config.difficulty,
     totalRounds: state.config.totalRounds,
     sprintDurationSec: state.config.sprintDurationSec,
-    currentRoundNumber,
+    currentRoundNumber: Math.min(state.currentRoundIndex + 1, state.config.totalRounds),
     isSolo,
     players,
     myProblem,

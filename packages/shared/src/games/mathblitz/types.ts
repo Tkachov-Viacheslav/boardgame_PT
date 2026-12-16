@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import type { GameResult } from '../../types';
 
-export const MATHBLITZ_MODES = ['rounds', 'sprint', 'endless'] as const;
+export const MATHBLITZ_MODES = ['rounds', 'sprint'] as const;
 export type MathBlitzMode = (typeof MATHBLITZ_MODES)[number];
 
 export const MATHBLITZ_DIFFICULTIES = ['easy', 'medium', 'hard', 'progressive'] as const;
