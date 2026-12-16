@@ -69,8 +69,8 @@ export function validateRouletteMove(
   const player = state.players.find((entry) => entry.id === playerId);
   if (!player || player.isRemoved) return { valid: false, reasonUk: 'Гравець не бере участі в турнірі' };
   if (move.type === 'skip') return { valid: true };
-  if (!Number.isInteger(move.stake) || move.stake < 10 || move.stake > 1000) {
-    return { valid: false, reasonUk: 'Ставка має бути від 10 до 1 000 фішок' };
+  if (!Number.isSafeInteger(move.stake) || move.stake < 10) {
+    return { valid: false, reasonUk: 'Ставка має бути не меншою за 10 фішок' };
   }
   const choiceError = validateBetChoice(move);
   if (choiceError) return { valid: false, reasonUk: choiceError };

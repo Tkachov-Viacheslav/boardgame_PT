@@ -21,7 +21,7 @@ export const RouletteMoveSchema = z.discriminatedUnion('type', [
     type: z.literal('bet'),
     kind: z.enum(['number', 'color', 'parity', 'dozen', 'column']),
     choice: z.union([z.string(), z.number()]),
-    stake: z.number().int().min(10).max(1000),
+    stake: z.number().int().min(10).max(Number.MAX_SAFE_INTEGER),
   }),
   z.object({ type: z.literal('skip') }),
 ]);

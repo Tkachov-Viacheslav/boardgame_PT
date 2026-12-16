@@ -14,6 +14,7 @@ export interface GameTableSlotProps {
   onMove: (move: unknown) => Promise<AckResponse>;
   activeReactions: Record<string, RoomReactionEvent>;
   isMuted: boolean;
+  onRouletteSpinComplete?: () => void;
 }
 
 function GameTableLoading(): JSX.Element {

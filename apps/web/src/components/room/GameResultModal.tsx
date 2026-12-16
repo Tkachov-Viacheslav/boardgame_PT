@@ -164,8 +164,9 @@ export function GameResultModal({
 
     if (prevStatus === 'playing') {
       setIsRevealReady(false);
-      const delayMs =
-        roomState.gameId === 'durak' ? DURAK_RESULT_REVEAL_DELAY_MS : RESULT_REVEAL_DELAY_MS;
+      const delayMs = roomState.gameId === 'durak'
+        ? DURAK_RESULT_REVEAL_DELAY_MS
+        : RESULT_REVEAL_DELAY_MS;
       const timer = window.setTimeout(() => setIsRevealReady(true), delayMs);
       return () => window.clearTimeout(timer);
     }

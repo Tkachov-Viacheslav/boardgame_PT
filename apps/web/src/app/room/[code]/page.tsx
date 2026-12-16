@@ -1,7 +1,7 @@
 'use client';
 
 import dynamic from 'next/dynamic';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { AlertCircle, Loader2, LogIn, UserX } from 'lucide-react';
@@ -106,6 +106,7 @@ export default function RoomPage(): JSX.Element {
   const rawCode = typeof params?.code === 'string' ? params.code : '';
   const [drawerOpen, setDrawerOpen] = useState<boolean>(false);
   const [rulesOpen, setRulesOpen] = useState<boolean>(false);
+  const [rouletteSpinComplete, setRouletteSpinComplete] = useState<boolean>(false);
 
   const room = useRoomSocket(rawCode);
   const { isMuted, toggleMute } = useSoundSettings();
@@ -119,6 +120,14 @@ export default function RoomPage(): JSX.Element {
       prevRoomStatusRef.current = currentRoomStatus;
     }
   }, [currentRoomStatus]);
+
+  useEffect(() => {
+    if (currentRoomStatus !== 'finished') {
+      setRouletteSpinComplete(false);
+    }
+  }, [currentRoomStatus]);
+
+  const handleRouletteSpinComplete = useCallback(() => setRouletteSpinComplete(true), []);
 
   const handleLeaveRoom = (): void => {
     void room.leaveRoom().finally(() => {
@@ -193,6 +202,7 @@ export default function RoomPage(): JSX.Element {
               onMove={room.sendMove}
               activeReactions={room.activeReactions}
               isMuted={isMuted}
+              onRouletteSpinComplete={handleRouletteSpinComplete}
             />
           )}
 
@@ -224,10 +234,11 @@ export default function RoomPage(): JSX.Element {
             />
           )}
 
-          {room.roomState.status === 'finished' && room.roomState.result && (
+          {room.roomState.status === 'finished' && room.roomState.result &&
+            (room.roomState.gameId !== 'roulette' || rouletteSpinComplete) && (
             <GameResultModal
               roomState={room.roomState}
-              delayRevealOnMount={justFinishedFromPlaying}
+              delayRevealOnMount={justFinishedFromPlaying && room.roomState.gameId !== 'roulette'}
               onRestartGame={() => void room.restartGame()}
               onRematchGame={() => void room.rematchGame()}
               onRespondRematch={(accept) => void room.respondRematch(accept)}

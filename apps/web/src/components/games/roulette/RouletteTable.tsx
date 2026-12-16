@@ -1,9 +1,10 @@
 'use client';
 
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import type {
   AckResponse,
+  RouletteBet,
   RouletteBetKind,
   RouletteMove,
   RouletteView,
@@ -54,6 +55,15 @@ function makeWheelGradient(): string {
     return `${color} ${start}deg ${end}deg`;
   });
   return `conic-gradient(${segments.join(',')})`;
+}
+
+function getWheelTargetDegrees(currentDegrees: number, number: number): number {
+  const index = WHEEL_ORDER.indexOf(number);
+  const segmentCenter = ((index + 0.5) * 360) / WHEEL_ORDER.length;
+  const targetAngle = (360 - segmentCenter) % 360;
+  const currentAngle = ((currentDegrees % 360) + 360) % 360;
+  const alignment = (targetAngle - currentAngle + 360) % 360;
+  return currentDegrees + 5 * 360 + alignment;
 }
 
 function RouletteWheel({
@@ -220,12 +230,14 @@ function StakeAction({
   chips,
   disabled,
   draft,
+  lastBet,
   onMove,
 }: {
   canBet: boolean;
   chips: number;
   disabled: boolean;
   draft: BetDraft | null;
+  lastBet: RouletteBet | null;
   onMove: (move: RouletteMove) => Promise<AckResponse>;
 }): JSX.Element {
   const [stake, setStake] = useState(50);
@@ -258,6 +270,8 @@ function StakeAction({
       </div>
       <div className="mt-3 flex flex-wrap gap-2">
         <button type="button" disabled={locked || !draft || chips < 10} onClick={() => { if (draft) void submit({ type: 'bet', ...draft, stake: shownStake }); }} className="min-h-11 flex-1 rounded-xl bg-terracotta px-5 py-2.5 text-sm font-bold text-onAccent shadow transition hover:bg-terracottaHover disabled:cursor-not-allowed disabled:opacity-45">Поставити {draft ? `${shownStake} на ${getChoiceLabel(draft)}` : 'ставку'}</button>
+        <button type="button" disabled={locked || !draft || chips < 10} onClick={() => { if (draft) void submit({ type: 'bet', ...draft, stake: chips }); }} className="min-h-11 rounded-xl border border-terracotta/50 bg-canvas px-4 py-2 text-sm font-bold text-textPrimary transition hover:bg-table disabled:cursor-not-allowed disabled:opacity-45">All in</button>
+        <button type="button" disabled={locked || !lastBet || lastBet.stake > chips} onClick={() => { if (lastBet) void submit({ type: 'bet', kind: lastBet.kind, choice: lastBet.choice, stake: lastBet.stake }); }} className="min-h-11 rounded-xl border border-olive/50 bg-canvas px-4 py-2 text-sm font-bold text-textPrimary transition hover:bg-table disabled:cursor-not-allowed disabled:opacity-45">Let it ride</button>
         <button type="button" disabled={locked} onClick={() => void submit({ type: 'skip' })} className="min-h-11 rounded-xl border border-borderWarm bg-canvas/60 px-4 py-2 text-sm font-semibold text-textPrimary transition hover:bg-table disabled:cursor-not-allowed disabled:opacity-45">Пас</button>
       </div>
       {error && <p role="alert" className="mt-2 text-xs font-semibold text-terracotta">{error}</p>}
@@ -266,7 +280,7 @@ function StakeAction({
   );
 }
 
-export function RouletteTable({ roomState, onMove }: GameTableSlotProps): JSX.Element {
+export function RouletteTable({ roomState, onMove, onRouletteSpinComplete }: GameTableSlotProps): JSX.Element {
   const view = isRouletteView(roomState.gameView) ? roomState.gameView : null;
   const [draft, setDraft] = useState<BetDraft | null>(null);
   const [wheelDegrees, setWheelDegrees] = useState(0);
@@ -274,6 +288,7 @@ export function RouletteTable({ roomState, onMove }: GameTableSlotProps): JSX.El
   const [stickerSpinning, setStickerSpinning] = useState(false);
   const [isSpinning, setIsSpinning] = useState(false);
   const previousRound = useRef(0);
+  const spinAnimatingRef = useRef(false);
   const lastSpin = view?.history[view.history.length - 1] ?? null;
   const latestSpinRound = lastSpin?.round ?? 0;
   const latestSpinNumber = lastSpin?.number ?? null;
@@ -281,27 +296,41 @@ export function RouletteTable({ roomState, onMove }: GameTableSlotProps): JSX.El
   const latestSpinWon = ownSettledBet ? ownSettledBet.won : null;
   const displayedSpin = isSpinning ? view?.history[view.history.length - 2] ?? null : lastSpin;
   const self = view?.players.find((player) => player.id === roomState.me.id);
+  const displayedChips = isSpinning && ownSettledBet && self
+    ? self.chips - ownSettledBet.payout + ownSettledBet.stake
+    : self?.chips ?? 0;
   const activeName = view?.players.find((player) => player.id === view.activePlayerId)?.nickname;
   const isDisabled = roomState.isPaused || roomState.status !== 'playing' || Boolean(view?.result) || isSpinning;
 
   useLayoutEffect(() => {
     if (!latestSpinRound || latestSpinRound === previousRound.current) return;
     previousRound.current = latestSpinRound;
+    spinAnimatingRef.current = true;
     setIsSpinning(true);
     setStickerSpinning(true);
     setStickerDegrees((degrees) => degrees + 1080);
-    const wheelIndex = WHEEL_ORDER.indexOf(latestSpinNumber ?? 0);
-    setWheelDegrees((degrees) => degrees + 1800 - (wheelIndex + 0.5) * (360 / 37));
+    setWheelDegrees((degrees) => getWheelTargetDegrees(degrees, latestSpinNumber ?? 0));
     playRouletteSpin();
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const timer = window.setTimeout(() => {
       setIsSpinning(false);
+      spinAnimatingRef.current = false;
       setStickerDegrees(0);
       setStickerSpinning(false);
       if (latestSpinWon !== null) playRouletteResult(latestSpinWon);
     }, reducedMotion ? 0 : ROULETTE_SPIN_DURATION_MS);
     return () => window.clearTimeout(timer);
   }, [latestSpinNumber, latestSpinRound, latestSpinWon]);
+
+  useEffect(() => {
+    if (
+      roomState.status === 'finished' &&
+      latestSpinRound === previousRound.current &&
+      !spinAnimatingRef.current
+    ) {
+      onRouletteSpinComplete?.();
+    }
+  }, [isSpinning, latestSpinRound, onRouletteSpinComplete, roomState.status]);
 
   if (!view) return <div className="flex flex-1 items-center justify-center text-sm text-textMuted">Завантаження рулетки…</div>;
 
@@ -329,11 +358,11 @@ export function RouletteTable({ roomState, onMove }: GameTableSlotProps): JSX.El
           <main className="flex min-w-0 flex-col gap-3 rounded-2xl border border-borderWarm bg-[#1C5536] p-3 shadow-inner dark:border-[#3D5E46] sm:gap-4 sm:p-4">
             <div className="rounded-xl bg-[#17452F] px-3 py-2 text-center text-white">
               <div className="mb-2 flex justify-between gap-2 text-xs font-bold text-white/75 sm:hidden">
-                <span>Баланс: {(isSpinning && ownSettledBet && self ? self.chips - ownSettledBet.payout + ownSettledBet.stake : self?.chips ?? 0).toLocaleString('uk-UA')}</span>
+                <span>Баланс: {displayedChips.toLocaleString('uk-UA')}</span>
                 <span>{isSpinning ? 'Кулька крутиться…' : view.canBet ? 'Ваш хід' : activeName ? `Ставить ${activeName}` : 'Раунд завершено'}</span>
               </div>
               <div className="relative flex items-center justify-center">
-                <span className="absolute left-1 hidden text-left text-xs font-bold text-white/75 sm:block">Баланс<br />{(isSpinning && ownSettledBet && self ? self.chips - ownSettledBet.payout + ownSettledBet.stake : self?.chips ?? 0).toLocaleString('uk-UA')}</span>
+                <span className="absolute left-1 hidden text-left text-xs font-bold text-white/75 sm:block">Баланс<br />{displayedChips.toLocaleString('uk-UA')}</span>
                 <RouletteWheel degrees={wheelDegrees} stickerDegrees={stickerDegrees} stickerSpinning={stickerSpinning} />
                 <span className="absolute right-1 hidden max-w-28 text-right text-xs font-bold text-white/75 sm:block">{isSpinning ? 'Кулька крутиться…' : view.canBet ? 'Ваш хід' : activeName ? `Ставить ${activeName}` : 'Раунд завершено'}</span>
               </div>
@@ -343,7 +372,7 @@ export function RouletteTable({ roomState, onMove }: GameTableSlotProps): JSX.El
             </div>
             <RouletteBettingLayout draft={draft} disabled={!view.canBet || isDisabled} onSelect={selectBet} />
             {roomState.isPaused && <p className="rounded-lg border border-borderWarm bg-surface px-3 py-2 text-center text-sm font-semibold text-textMuted">Гру поставлено на паузу</p>}
-            <StakeAction canBet={view.canBet} chips={self?.chips ?? 0} disabled={isDisabled} draft={draft} onMove={sendMove} />
+            <StakeAction canBet={view.canBet} chips={displayedChips} disabled={isDisabled} draft={draft} lastBet={lastSpin?.bets.find((bet) => bet.playerId === roomState.me.id) ?? null} onMove={sendMove} />
           </main>
           <PlayerAndHistory view={view} isSpinning={isSpinning} />
         </div>

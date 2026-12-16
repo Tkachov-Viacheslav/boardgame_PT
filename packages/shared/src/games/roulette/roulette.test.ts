@@ -4,6 +4,7 @@ import {
   ROULETTE_ROUNDS,
   ROULETTE_STARTING_CHIPS,
   RouletteConfigSchema,
+  RouletteMoveSchema,
   roulettePlugin,
   type RouletteState,
 } from './index';
@@ -34,7 +35,8 @@ describe('roulettePlugin', () => {
     const state = roulettePlugin.createInitialState(players(), { rounds: ROULETTE_ROUNDS });
     expect(roulettePlugin.validateMove(state, 'p1', { type: 'bet', kind: 'number', choice: 37, stake: 10 }).valid).toBe(false);
     expect(roulettePlugin.validateMove(state, 'p1', { type: 'bet', kind: 'color', choice: 'green', stake: 10 }).valid).toBe(false);
-    expect(roulettePlugin.validateMove(state, 'p1', { type: 'bet', kind: 'number', choice: 4, stake: 1001 }).valid).toBe(false);
+    expect(RouletteMoveSchema.safeParse({ type: 'bet', kind: 'number', choice: 4, stake: 1001 }).success).toBe(true);
+    expect(roulettePlugin.validateMove({ ...state, players: state.players.map((player) => player.id === 'p1' ? { ...player, chips: 1500 } : player) }, 'p1', { type: 'bet', kind: 'number', choice: 4, stake: 1001 }).valid).toBe(true);
     expect(roulettePlugin.validateMove(state, 'p2', { type: 'skip' }).valid).toBe(false);
   });
 
