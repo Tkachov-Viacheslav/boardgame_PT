@@ -39,8 +39,8 @@ export function resolveProblemTier(
   if (difficulty !== 'progressive') {
     return difficulty;
   }
-  if (problemIndex < 4) return 'easy';
-  if (problemIndex < 10) return 'medium';
+  if (problemIndex < 6) return 'easy';
+  if (problemIndex < 16) return 'medium';
   return 'hard';
 }
 
@@ -49,12 +49,12 @@ function generateEasyCandidate(
 ): { expression: string; answer: number } {
   const isAdd = nextInt(0, 1) === 0;
   if (isAdd) {
-    const a = nextInt(2, 29);
-    const b = nextInt(2, 29);
+    const a = nextInt(10, 99);
+    const b = nextInt(10, 99);
     return { expression: `${a} + ${b}`, answer: a + b };
   }
-  const rawA = nextInt(5, 45);
-  const rawB = nextInt(2, 35);
+  const rawA = nextInt(25, 180);
+  const rawB = nextInt(10, 120);
   const a = Math.max(rawA, rawB);
   const b = Math.min(rawA, rawB);
   return { expression: `${a} − ${b}`, answer: a - b };
@@ -65,25 +65,25 @@ function generateMediumCandidate(
 ): { expression: string; answer: number } {
   const roll = nextInt(0, 3);
   if (roll === 0) {
-    const a = nextInt(14, 89);
-    const b = nextInt(12, 89);
+    const a = nextInt(80, 240);
+    const b = nextInt(40, 180);
     return { expression: `${a} + ${b}`, answer: a + b };
   }
   if (roll === 1) {
-    const rawA = nextInt(25, 120);
-    const rawB = nextInt(12, 85);
+    const rawA = nextInt(120, 360);
+    const rawB = nextInt(35, 220);
     const a = Math.max(rawA, rawB);
     const b = Math.min(rawA, rawB);
     return { expression: `${a} − ${b}`, answer: a - b };
   }
   if (roll === 2) {
-    const a = nextInt(3, 12);
-    const b = nextInt(3, 12);
+    const a = nextInt(6, 15);
+    const b = nextInt(6, 15);
     return { expression: `${a} × ${b}`, answer: a * b };
   }
   // Зворотна генерація ділення гарантує цілу відповідь без остачі
-  const divisor = nextInt(2, 12);
-  const answer = nextInt(2, 12);
+  const divisor = nextInt(3, 16);
+  const answer = nextInt(5, 20);
   const dividend = divisor * answer;
   return { expression: `${dividend} ÷ ${divisor}`, answer };
 }
@@ -91,17 +91,16 @@ function generateMediumCandidate(
 function generateHardCandidate(
   nextInt: (min: number, max: number) => number,
 ): { expression: string; answer: number } {
-  const roll = nextInt(0, 5);
+  const roll = nextInt(0, 6);
   if (roll === 0) {
-    // Двозначне × однозначне або підліткове
-    const a = nextInt(12, 29);
-    const b = nextInt(4, 12);
+    const a = nextInt(18, 49);
+    const b = nextInt(11, 24);
     return { expression: `${a} × ${b}`, answer: a * b };
   }
   if (roll === 1) {
     // Точне ділення більших чисел
-    const divisor = nextInt(4, 15);
-    const answer = nextInt(7, 24);
+    const divisor = nextInt(8, 24);
+    const answer = nextInt(12, 36);
     const dividend = divisor * answer;
     return { expression: `${dividend} ÷ ${divisor}`, answer };
   }

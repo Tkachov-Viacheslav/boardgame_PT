@@ -57,10 +57,10 @@ describe('mathblitz generator', () => {
 
   it('escalates tiers in progressive difficulty', () => {
     expect(resolveProblemTier('progressive', 0)).toBe('easy');
-    expect(resolveProblemTier('progressive', 3)).toBe('easy');
-    expect(resolveProblemTier('progressive', 4)).toBe('medium');
-    expect(resolveProblemTier('progressive', 9)).toBe('medium');
-    expect(resolveProblemTier('progressive', 10)).toBe('hard');
+    expect(resolveProblemTier('progressive', 5)).toBe('easy');
+    expect(resolveProblemTier('progressive', 6)).toBe('medium');
+    expect(resolveProblemTier('progressive', 15)).toBe('medium');
+    expect(resolveProblemTier('progressive', 16)).toBe('hard');
   });
 });
 
@@ -155,6 +155,32 @@ describe('mathblitz rounds mode', () => {
 });
 
 describe('mathblitz sprint mode & view security', () => {
+  it('supports an endless mode without rounds or timer', () => {
+    const config = MathBlitzConfigSchema.parse({
+      mode: 'endless',
+      difficulty: 'medium',
+    });
+    let state = createInitialMathBlitzState(SOLO_PLAYER, config, makeDeterministicRng(), 1000);
+    expect(getMathBlitzTimerDurationMs(config, state, 60)).toBe(0);
+
+    for (let i = 0; i < 12; i += 1) {
+      const problem = state.problems[i]!;
+      const prev = state;
+      state = applyMathBlitzMove(
+        state,
+        'p1',
+        { type: 'answer', problemIndex: i, value: problem.answer },
+        2000 + i * 500,
+      );
+      expect(state.result).toBeNull();
+      expect(shouldPreserveMathBlitzTimer(prev, state)).toBe(true);
+    }
+
+    expect(state.players.p1?.solvedCount).toBe(12);
+    expect(state.players.p1?.problemIndex).toBe(12);
+    expect(validateMathBlitzMove(state, 'p1', { type: 'skip', problemIndex: 12 }).valid).toBe(true);
+  });
+
   it('gives shared problem sequence, applies combo scoring, preserves timer, and ends on timeout', () => {
     const config = MathBlitzConfigSchema.parse({
       mode: 'sprint',

@@ -290,7 +290,8 @@ function MathBlitzModeChips({
   cfg: Record<string, unknown>;
   onPatchConfig: (nextConfig: Record<string, unknown>) => void;
 }): JSX.Element {
-  const mode = cfg.mode === 'sprint' ? 'sprint' : 'rounds';
+  const mode =
+    cfg.mode === 'sprint' || cfg.mode === 'endless' ? cfg.mode : 'rounds';
   const difficulty: MathBlitzDifficulty =
     cfg.difficulty === 'easy' ||
     cfg.difficulty === 'hard' ||
@@ -319,6 +320,11 @@ function MathBlitzModeChips({
           label="Спринт на час"
           onClick={() => onPatchConfig({ mode: 'sprint' })}
         />
+        <OptionChip
+          active={mode === 'endless'}
+          label="Безкінечно"
+          onClick={() => onPatchConfig({ mode: 'endless' })}
+        />
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
@@ -346,7 +352,7 @@ function MathBlitzModeChips({
             />
           ))}
         </div>
-      ) : (
+      ) : mode === 'sprint' ? (
         <div className="flex flex-wrap items-center gap-2">
           <span className="inline-flex items-center gap-1 text-xs font-semibold text-textMuted">
             <Clock className="h-3.5 w-3.5" />
@@ -361,7 +367,7 @@ function MathBlitzModeChips({
             />
           ))}
         </div>
-      )}
+      ) : null}
     </div>
   );
 }

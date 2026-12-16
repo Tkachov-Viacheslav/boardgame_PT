@@ -96,6 +96,12 @@ export function applyMathBlitzTimeoutOrSkip(
       noticeUk: 'Час спринту вийшов! Підраховуємо результати',
     };
   }
+  if (state.config.mode === 'endless') {
+    return {
+      nextState: state,
+      noticeUk: 'Безкінечний режим триває без обмеження часу',
+    };
+  }
 
   const problem = state.problems[state.currentRoundIndex];
   const nextState = advanceRoundOnTimeout(state);

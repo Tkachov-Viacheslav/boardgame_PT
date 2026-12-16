@@ -209,7 +209,9 @@ export function MathBlitzTable({
               <span className="rounded-lg bg-terracotta/12 px-2.5 py-1 text-xs font-bold text-terracotta">
                 {view.mode === 'sprint'
                   ? `Спринт ${view.sprintDurationSec} с`
-                  : `Раунд ${view.currentRoundNumber} / ${view.totalRounds}`}
+                  : view.mode === 'endless'
+                    ? 'Безкінечний режим'
+                    : `Раунд ${view.currentRoundNumber} / ${view.totalRounds}`}
               </span>
               {view.myProblem && (
                 <span
@@ -262,7 +264,7 @@ export function MathBlitzTable({
             {view.myProblem && !isFinished ? (
               <>
                 <span className="mb-2 text-xs font-semibold uppercase tracking-wider text-textMuted">
-                  {view.mode === 'sprint'
+                  {view.mode === 'sprint' || view.mode === 'endless'
                     ? `Приклад #${view.myProblem.index + 1}`
                     : 'Розв’яжіть першим'}
                 </span>

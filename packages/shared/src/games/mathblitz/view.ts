@@ -57,7 +57,9 @@ export function getMathBlitzView(
     Boolean(viewerPlayer) &&
     activeSet.has(viewerId) &&
     state.result === null &&
-    (state.config.mode === 'sprint' || state.activePlayerIds.length <= 1);
+    (state.config.mode === 'sprint' ||
+      state.config.mode === 'endless' ||
+      state.activePlayerIds.length <= 1);
 
   return {
     mode: state.config.mode,

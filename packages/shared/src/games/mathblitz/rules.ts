@@ -99,6 +99,9 @@ export function getMathBlitzTimerDurationMs(
   if (config.mode === 'sprint') {
     return config.sprintDurationSec * 1000;
   }
+  if (config.mode === 'endless') {
+    return 0;
+  }
   // У режимі раундів використовуємо таймер кімнати, або 25 с за замовчуванням у мультиплеєрі
   if (defaultTurnTimerSec > 0) {
     return defaultTurnTimerSec * 1000;
@@ -114,6 +117,9 @@ export function shouldPreserveMathBlitzTimer(
     return false;
   }
   if (nextState.config.mode === 'sprint') {
+    return true;
+  }
+  if (nextState.config.mode === 'endless') {
     return true;
   }
   return previousState.currentRoundIndex === nextState.currentRoundIndex;
@@ -135,6 +141,13 @@ export function computeMathBlitzResult(state: MathBlitzState, reasonUk: string):
 
   if (state.playerOrder.length <= 1) {
     const solo = ranked[0]!;
+    if (state.config.mode === 'endless') {
+      return {
+        status: 'win',
+        winnerId: solo.id,
+        reasonUk: `Безкінечний режим завершено: ${solo.score} очок (${solo.solvedCount} розв’язано)`,
+      };
+    }
     const soloReason =
       state.config.mode === 'sprint'
         ? `Спринт завершено: ${solo.score} очок (${solo.solvedCount} розв’язано)`
@@ -191,7 +204,10 @@ export function validateMathBlitzMove(
   }
 
   if (move.type === 'skip') {
-    const canSkip = state.config.mode === 'sprint' || state.activePlayerIds.length <= 1;
+    const canSkip =
+      state.config.mode === 'sprint' ||
+      state.config.mode === 'endless' ||
+      state.activePlayerIds.length <= 1;
     if (!canSkip) {
       return { valid: false, reasonUk: 'Пропуск доступний у спринті або в соло-режимі' };
     }
