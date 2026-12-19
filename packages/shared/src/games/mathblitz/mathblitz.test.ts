@@ -8,6 +8,7 @@ import {
   getMathBlitzTimerDurationMs,
   getMathBlitzView,
   handleMathBlitzPlayerRemoved,
+  MATHBLITZ_TOPICS,
   MathBlitzConfigSchema,
   mathBlitzPlugin,
   resolveProblemTier,
@@ -55,12 +56,43 @@ describe('mathblitz generator', () => {
     }
   });
 
-  it('escalates tiers in progressive difficulty', () => {
+  it('escalates tiers in progressive difficulty and endless hard', () => {
     expect(resolveProblemTier('progressive', 0)).toBe('easy');
     expect(resolveProblemTier('progressive', 5)).toBe('easy');
     expect(resolveProblemTier('progressive', 6)).toBe('medium');
     expect(resolveProblemTier('progressive', 15)).toBe('medium');
     expect(resolveProblemTier('progressive', 16)).toBe('hard');
+    expect(resolveProblemTier('progressive', 25)).toBe('hard');
+    expect(resolveProblemTier('progressive', 26)).toBe('expert');
+    expect(resolveProblemTier('hard', 20, 'endless')).toBe('expert');
+  });
+
+  it('generates valid integer answers across all topics including equations, sequences, percentages', () => {
+    for (const topic of MATHBLITZ_TOPICS) {
+      let seed = 777;
+      for (let i = 0; i < 30; i += 1) {
+        const { problem, nextRngSeed } = generateProblemAt({
+          seed,
+          index: i,
+          difficulty: 'progressive',
+          mode: 'endless',
+          topics: [topic],
+        });
+        expect(problem.topic).toBe(topic);
+        expect(Number.isInteger(problem.answer)).toBe(true);
+        expect(Number.isFinite(problem.answer)).toBe(true);
+        if (topic === 'comparison') {
+          expect(problem.inputKind).toBe('compare');
+          expect([-1, 0, 1]).toContain(problem.answer);
+        } else if (topic === 'trueFalse') {
+          expect(problem.inputKind).toBe('boolean');
+          expect([0, 1]).toContain(problem.answer);
+        } else {
+          expect(problem.inputKind).toBe('number');
+        }
+        seed = nextRngSeed;
+      }
+    }
   });
 });
 
@@ -236,5 +268,45 @@ describe('mathblitz sprint mode & view security', () => {
     expect(removed.nextState.result?.winnerId).toBe('p1');
     expect(mathBlitzPlugin.meta.minPlayers).toBe(1);
     expect(mathBlitzPlugin.meta.maxPlayers).toBe(8);
+  });
+
+  it('tracks mistakes for review without leaking active problem answer', () => {
+    const config = MathBlitzConfigSchema.parse({
+      mode: 'endless',
+      difficulty: 'medium',
+      topics: ['equations', 'percentages'],
+    });
+    let state = createInitialMathBlitzState(SOLO_PLAYER, config, makeDeterministicRng(), 1000);
+    const prob0 = state.problems[0]!;
+
+    // Помилка на активному прикладі -> у view поки приховано (античіт!)
+    state = applyMathBlitzMove(
+      state,
+      'p1',
+      { type: 'answer', problemIndex: 0, value: prob0.answer + 123 },
+      2000,
+    );
+    const viewDuring = getMathBlitzView(state, 'p1', 'player');
+    expect(viewDuring.myMistakes).toHaveLength(0);
+
+    // Після розв'язання прикладу #0 -> помилка з'являється в розборі
+    state = applyMathBlitzMove(
+      state,
+      'p1',
+      { type: 'answer', problemIndex: 0, value: prob0.answer },
+      2500,
+    );
+    const viewAfter = getMathBlitzView(state, 'p1', 'player');
+    expect(viewAfter.myMistakes).toHaveLength(1);
+    expect(viewAfter.myMistakes[0]?.correctAnswer).toBe(prob0.answer);
+    expect(viewAfter.myMistakes[0]?.userAnswer).toBe(prob0.answer + 123);
+
+    // Пропуск прикладу #1 одразу з'являється в розборі
+    const prob1 = state.problems[1]!;
+    state = applyMathBlitzMove(state, 'p1', { type: 'skip', problemIndex: 1 }, 3000);
+    const viewAfterSkip = getMathBlitzView(state, 'p1', 'player');
+    expect(viewAfterSkip.myMistakes).toHaveLength(2);
+    expect(viewAfterSkip.myMistakes[1]?.kind).toBe('skipped');
+    expect(viewAfterSkip.myMistakes[1]?.correctAnswer).toBe(prob1.answer);
   });
 });

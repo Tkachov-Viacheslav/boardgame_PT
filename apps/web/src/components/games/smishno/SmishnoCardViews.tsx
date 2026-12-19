@@ -157,7 +157,10 @@ export function WhiteCardView({
       <button
         type="button"
         disabled={!isInteractive}
-        onClick={onClick}
+        onClick={(event) => {
+          event.currentTarget.blur();
+          onClick?.();
+        }}
         className={cn(
           'group relative flex min-h-[132px] w-full flex-col items-center justify-center rounded-2xl border-2 border-[#D7C6AC] bg-[#EFE3CE] p-4 text-center shadow-sm transition dark:border-borderWarm dark:bg-table',
           isInteractive
@@ -179,19 +182,22 @@ export function WhiteCardView({
     <button
       type="button"
       disabled={!isInteractive}
-      onClick={onClick}
+      onClick={(event) => {
+        event.currentTarget.blur();
+        onClick?.();
+      }}
       className={cn(
         'relative flex min-h-[132px] w-full flex-col justify-between rounded-2xl border-2 bg-[#FFFDF8] p-3.5 text-left transition dark:bg-[#F5EFE2]',
         isWinner
           ? 'border-olive bg-[#F5F9F2] shadow-[0_10px_24px_-8px_rgba(86,112,79,0.45)] dark:bg-[#E7F0E2] dark:shadow-[0_10px_24px_-8px_rgba(0,0,0,0.55)]'
           : selected
             ? 'border-terracotta bg-[#FFF7F3] shadow-[0_10px_22px_-8px_rgba(196,93,62,0.4)] -translate-y-0.5 dark:bg-[#F7E9E2] dark:shadow-[0_10px_22px_-8px_rgba(0,0,0,0.55)]'
-            : focused
+            : focused && !dimmed
               ? 'border-terracotta/70 shadow-md animate-spotlight-next'
               : 'border-[#E2D6C1] shadow-sm dark:border-[#CBBBA0] dark:shadow-[0_6px_16px_rgba(0,0,0,0.38)]',
         isInteractive && !selected && 'cursor-pointer hover:-translate-y-0.5 hover:border-terracotta/70 hover:shadow-md',
         !isInteractive && 'cursor-default',
-        dimmed && 'opacity-45',
+        dimmed && 'opacity-45 saturate-50 bg-[#EFE8DA] dark:bg-[#D8CFC0]',
       )}
     >
       <div className="flex items-start justify-between gap-2">

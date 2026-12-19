@@ -8,10 +8,12 @@ import {
   MATHBLITZ_DIFFICULTIES,
   MATHBLITZ_ROUND_OPTIONS,
   MATHBLITZ_SPRINT_OPTIONS,
+  MATHBLITZ_TOPICS,
   SMISHNO_BLACK_LIMIT_OPTIONS,
   SMISHNO_TARGET_SCORE_OPTIONS,
   type GameId,
   type MathBlitzDifficulty,
+  type MathBlitzTopic,
   type SmishnoEndMode,
 } from '@boardgame/shared';
 import { Clock, FilePlus2, X } from 'lucide-react';
@@ -283,6 +285,24 @@ const MATHBLITZ_DIFFICULTY_LABELS: Record<MathBlitzDifficulty, string> = {
   progressive: 'Прогресивний',
 };
 
+const MATHBLITZ_TOPIC_LABELS: Record<MathBlitzTopic, string> = {
+  addSub: '+ / −',
+  mulDiv: '× / ÷',
+  brackets: 'Дужки',
+  powersRoots: 'x² / √',
+  equations: 'Рівняння ?',
+  sequences: 'Послідовності',
+  percentages: 'Відсотки %',
+  comparison: 'Порівняння (< = >)',
+  trueFalse: 'Правда / хиба',
+};
+
+function readMathBlitzTopics(value: unknown): MathBlitzTopic[] {
+  if (!Array.isArray(value)) return [];
+  const valid = new Set<string>(MATHBLITZ_TOPICS);
+  return value.filter((item): item is MathBlitzTopic => typeof item === 'string' && valid.has(item));
+}
+
 function MathBlitzModeChips({
   cfg,
   onPatchConfig,
@@ -304,6 +324,15 @@ function MathBlitzModeChips({
     cfg.sprintDurationSec === 45 || cfg.sprintDurationSec === 90
       ? cfg.sprintDurationSec
       : 60;
+  const selectedTopics = readMathBlitzTopics(cfg.topics);
+
+  const toggleTopic = (topic: MathBlitzTopic): void => {
+    const exists = selectedTopics.includes(topic);
+    const next = exists
+      ? selectedTopics.filter((item) => item !== topic)
+      : [...selectedTopics, topic];
+    onPatchConfig({ topics: next });
+  };
 
   return (
     <div className="space-y-2">
@@ -368,6 +397,24 @@ function MathBlitzModeChips({
           ))}
         </div>
       ) : null}
+
+      <div className="flex flex-wrap items-center gap-1.5">
+        <span className="text-xs font-semibold text-textMuted">Операції:</span>
+        <OptionChip
+          active={selectedTopics.length === 0}
+          tone="terracotta"
+          label="Авто"
+          onClick={() => onPatchConfig({ topics: [] })}
+        />
+        {MATHBLITZ_TOPICS.map((topic) => (
+          <OptionChip
+            key={topic}
+            active={selectedTopics.includes(topic)}
+            label={MATHBLITZ_TOPIC_LABELS[topic]}
+            onClick={() => toggleTopic(topic)}
+          />
+        ))}
+      </div>
     </div>
   );
 }

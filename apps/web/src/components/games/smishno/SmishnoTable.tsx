@@ -36,6 +36,9 @@ export function SmishnoTable({
   const prevTurnActiveRef = useRef(false);
   const prevPhaseRef = useRef<string | null>(null);
   const lastDicePhaseRef = useRef<string | null>(null);
+  const prevScrollKeyRef = useRef<{ roundNumber: number; phase: string; voteRound: number } | null>(
+    null,
+  );
   const stageScrollRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -62,7 +65,25 @@ export function SmishnoTable({
   useEffect(() => {
     setSelectedCardId(null);
     setSelectedVoteId(null);
-    if (stageScrollRef.current) {
+
+    const prev = prevScrollKeyRef.current;
+    const nextRound = view?.roundNumber ?? 0;
+    const nextPhase = view?.phase ?? '';
+    const nextVoteRound = view?.voteRound ?? 1;
+    prevScrollKeyRef.current = {
+      roundNumber: nextRound,
+      phase: nextPhase,
+      voteRound: nextVoteRound,
+    };
+
+    const isRevealToVoteSameRound =
+      prev !== null &&
+      prev.roundNumber === nextRound &&
+      prev.phase === 'revealing' &&
+      nextPhase === 'voting' &&
+      nextVoteRound === 1;
+
+    if (stageScrollRef.current && !isRevealToVoteSameRound) {
       stageScrollRef.current.scrollTop = 0;
     }
   }, [view?.roundNumber, view?.phase, view?.voteRound]);
@@ -160,7 +181,7 @@ export function SmishnoTable({
 
       <div
         ref={stageScrollRef}
-        className="flex-1 min-h-0 overflow-y-auto px-3 py-2.5 sm:px-5 sm:py-5"
+        className="flex-1 min-h-0 overflow-y-auto [overflow-anchor:none] px-3 py-2.5 sm:px-5 sm:py-5"
       >
         {view.mode === 'fortune' ? (
           <SmishnoFortuneStage
@@ -182,7 +203,9 @@ export function SmishnoTable({
             view={view}
             selectedVoteId={selectedVoteId}
             isBusy={isBusy}
-            onSelectVote={setSelectedVoteId}
+            onSelectVote={(entryId) =>
+              setSelectedVoteId((prev) => (prev === entryId ? null : entryId))
+            }
             onAction={(move) => void sendMove(move)}
           />
         )}
@@ -196,7 +219,9 @@ export function SmishnoTable({
           hasSubmitted={Boolean(view.mySubmittedCardId)}
           hostSkipped={hostSkipped}
           isBusy={isBusy}
-          onSelectCard={setSelectedCardId}
+          onSelectCard={(cardId) =>
+            setSelectedCardId((prev) => (prev === cardId ? null : cardId))
+          }
           onSubmitCard={(cardId) => void sendMove({ type: 'submit_white', cardId })}
         />
       )}

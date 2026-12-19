@@ -201,7 +201,7 @@ export const CATALOG_GAMES: Record<GameId, CatalogGameItem> = {
     minPlayers: 1,
     maxPlayers: 8,
     summaryUk:
-      'Арифметика на швидкість без ШІ: раунди «Хто перший», спринт на час або безкінечна гра. Підтримує соло та турніри 1 на 1.',
+      'Арифметика на швидкість: раунди «Хто перший», спринт на час або безкінечна гра. Підтримує соло та турніри 1 на 1.',
     rulesHighlightsUk: [
       'Два режими: «Хто перший» (10/15/20 раундів) або «Спринт на час» (45/60/90 с)',
       'Чотири рівні складності: Легкий, Середній, Складний та Прогресивний',
@@ -367,6 +367,9 @@ export function getRoomModeBadgesUk(gameId: GameId, gameConfig: unknown): string
             ? 'Прогресивний'
             : 'Середній';
     badges.push(diffLabel);
+    if (Array.isArray(cfg.topics) && cfg.topics.length > 0) {
+      badges.push(`Теми: ${cfg.topics.length}`);
+    }
   }
   return badges;
 }

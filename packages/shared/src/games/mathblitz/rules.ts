@@ -2,17 +2,30 @@ import type { GameResult, MoveValidation, PlayerInfo, RngFn, TurnTimerOption } f
 import { generateProblemAt } from './generator';
 import {
   MATHBLITZ_DEFAULT_ROUND_TIMER_MS,
+  MATHBLITZ_MAX_STORED_MISTAKES,
   MATHBLITZ_SPRINT_BASE_POINTS,
   MATHBLITZ_SPRINT_MAX_STREAK_BONUS,
   MATHBLITZ_SPRINT_STREAK_STEP,
   MATHBLITZ_WRONG_LOCKOUT_MS,
   type MathBlitzConfig,
+  type MathBlitzMistakeItem,
   type MathBlitzMove,
   type MathBlitzPlayerState,
   type MathBlitzProblem,
   type MathBlitzRoundSummary,
   type MathBlitzState,
 } from './types';
+
+function appendMistake(
+  mistakes: MathBlitzMistakeItem[],
+  item: MathBlitzMistakeItem,
+): MathBlitzMistakeItem[] {
+  const withoutSame = mistakes.filter((m) => m.problemIndex !== item.problemIndex);
+  const next = [...withoutSame, item];
+  return next.length > MATHBLITZ_MAX_STORED_MISTAKES
+    ? next.slice(next.length - MATHBLITZ_MAX_STORED_MISTAKES)
+    : next;
+}
 
 function createInitialSeed(rng?: RngFn): number {
   const source = rng ? rng() : Math.random();
@@ -34,6 +47,8 @@ export function ensureProblemAt(
       seed: rngSeed,
       index: problems.length,
       difficulty: state.config.difficulty,
+      mode: state.config.mode,
+      topics: state.config.topics,
       previousExpression: prevExpr,
     });
     problems.push(generated.problem);
@@ -53,6 +68,8 @@ export function createInitialMathBlitzState(
     seed: initialSeed,
     index: 0,
     difficulty: config.difficulty,
+    mode: config.mode,
+    topics: config.topics,
   });
 
   const playerOrder = players.map((p) => p.id);
@@ -71,6 +88,7 @@ export function createInitialMathBlitzState(
       problemIndex: 0,
       lockedUntilMs: 0,
       lastFeedback: null,
+      mistakes: [],
     };
   }
 
@@ -277,10 +295,19 @@ function applyRoundsMove(
       ...player,
       skippedCount: player.skippedCount + 1,
       streak: 0,
+      mistakes: appendMistake(player.mistakes, {
+        problemIndex: problem.index,
+        expression: problem.expression,
+        correctAnswer: problem.answer,
+        userAnswer: null,
+        kind: 'skipped',
+        inputKind: problem.inputKind,
+      }),
       lastFeedback: {
         kind: 'skipped',
         expression: problem.expression,
         correctAnswer: problem.answer,
+        inputKind: problem.inputKind,
         pointsDelta: 0,
         timestampMs: nowMs,
       },
@@ -290,6 +317,7 @@ function applyRoundsMove(
       roundNumber: state.currentRoundIndex + 1,
       expression: problem.expression,
       correctAnswer: problem.answer,
+      inputKind: problem.inputKind,
       winnerId: null,
       winnerNickname: null,
       reason: 'skipped',
@@ -308,6 +336,7 @@ function applyRoundsMove(
         kind: 'correct',
         expression: problem.expression,
         correctAnswer: problem.answer,
+        inputKind: problem.inputKind,
         pointsDelta: 1,
         timestampMs: nowMs,
       },
@@ -317,6 +346,7 @@ function applyRoundsMove(
       roundNumber: state.currentRoundIndex + 1,
       expression: problem.expression,
       correctAnswer: problem.answer,
+      inputKind: problem.inputKind,
       winnerId: player.id,
       winnerNickname: player.nickname,
       reason: 'solved',
@@ -329,9 +359,18 @@ function applyRoundsMove(
     wrongCount: player.wrongCount + 1,
     streak: 0,
     lockedUntilMs: applyLockout ? nowMs + MATHBLITZ_WRONG_LOCKOUT_MS : 0,
+    mistakes: appendMistake(player.mistakes, {
+      problemIndex: problem.index,
+      expression: problem.expression,
+      correctAnswer: problem.answer,
+      userAnswer: move.value,
+      kind: 'wrong',
+      inputKind: problem.inputKind,
+    }),
     lastFeedback: {
       kind: 'wrong',
       expression: problem.expression,
+      inputKind: problem.inputKind,
       pointsDelta: 0,
       timestampMs: nowMs,
     },
@@ -364,10 +403,19 @@ function applySprintMove(
       skippedCount: player.skippedCount + 1,
       streak: 0,
       problemIndex: player.problemIndex + 1,
+      mistakes: appendMistake(player.mistakes, {
+        problemIndex: problem.index,
+        expression: problem.expression,
+        correctAnswer: problem.answer,
+        userAnswer: null,
+        kind: 'skipped',
+        inputKind: problem.inputKind,
+      }),
       lastFeedback: {
         kind: 'skipped',
         expression: problem.expression,
         correctAnswer: problem.answer,
+        inputKind: problem.inputKind,
         pointsDelta: 0,
         timestampMs: nowMs,
       },
@@ -398,6 +446,7 @@ function applySprintMove(
         kind: 'correct',
         expression: problem.expression,
         correctAnswer: problem.answer,
+        inputKind: problem.inputKind,
         pointsDelta,
         timestampMs: nowMs,
       },
@@ -414,9 +463,18 @@ function applySprintMove(
     ...player,
     wrongCount: player.wrongCount + 1,
     streak: 0,
+    mistakes: appendMistake(player.mistakes, {
+      problemIndex: problem.index,
+      expression: problem.expression,
+      correctAnswer: problem.answer,
+      userAnswer: move.value,
+      kind: 'wrong',
+      inputKind: problem.inputKind,
+    }),
     lastFeedback: {
       kind: 'wrong',
       expression: problem.expression,
+      inputKind: problem.inputKind,
       pointsDelta: 0,
       timestampMs: nowMs,
     },
@@ -460,10 +518,19 @@ export function advanceRoundOnTimeout(
       nextPlayers[id] = {
         ...p,
         streak: 0,
+        mistakes: appendMistake(p.mistakes, {
+          problemIndex: problem.index,
+          expression: problem.expression,
+          correctAnswer: problem.answer,
+          userAnswer: null,
+          kind: 'timeout',
+          inputKind: problem.inputKind,
+        }),
         lastFeedback: {
           kind: 'timeout',
           expression: problem.expression,
           correctAnswer: problem.answer,
+          inputKind: problem.inputKind,
           pointsDelta: 0,
           timestampMs: nowMs,
         },
@@ -475,6 +542,7 @@ export function advanceRoundOnTimeout(
     roundNumber: state.currentRoundIndex + 1,
     expression: problem.expression,
     correctAnswer: problem.answer,
+    inputKind: problem.inputKind,
     winnerId: null,
     winnerNickname: null,
     reason: 'timeout',

@@ -163,51 +163,17 @@ export function SmishnoClassicStage({
                   const dimmed =
                     view.phase === 'voting' && (!entry.isCandidate || entry.isMine);
 
-                  if ((view.phase === 'round_result' || view.phase === 'finished') && view.lastRoundSummary) {
-    return (
-      <div className={`mx-auto flex w-full max-w-5xl flex-col gap-5 ${needsBottomPad}`}>
-        <SmishnoWinnerShowcase
-          summary={view.lastRoundSummary}
-          canNextRound={view.canNextRound}
-          isFinished={view.phase === 'finished'}
-          isBusy={isBusy}
-          onNextRound={() => onAction({ type: 'next_round' })}
-        />
+                  const isSelected =
+                    (view.phase === 'voting' && selectedVoteId === entry.entryId) ||
+                    view.myVotedEntryId === entry.entryId;
 
-        <div className="rounded-3xl border border-borderWarm bg-surface/80 p-3.5 sm:p-5">
-          <h4 className="text-xs font-bold uppercase tracking-wider text-textMuted">
-            Усі відповіді раунду
-          </h4>
-          <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
-            {view.tableEntries.map((entry) => (
-              <WhiteCardView
-                key={entry.entryId}
-                card={entry.card}
-                revealed={entry.revealed}
-                selected={view.myVotedEntryId === entry.entryId}
-                isMine={entry.isMine}
-                isWinner={entry.isWinner}
-                authorNickname={entry.authorNickname}
-                voteCount={entry.voteCount}
-                disabled
-              />
-            ))}
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  return (
+                  return (
                     <WhiteCardView
                       key={entry.entryId}
                       card={entry.card}
                       revealed={entry.revealed}
-                      focused={view.focusedEntryId === entry.entryId}
-                      selected={
-                        (view.phase === 'voting' && selectedVoteId === entry.entryId) ||
-                        view.myVotedEntryId === entry.entryId
-                      }
+                      focused={view.phase === 'revealing' && view.focusedEntryId === entry.entryId}
+                      selected={isSelected}
                       isMine={entry.isMine}
                       isWinner={entry.isWinner}
                       dimmed={dimmed}
@@ -220,7 +186,9 @@ export function SmishnoClassicStage({
                           : entry.isMine && view.phase === 'voting'
                             ? 'За свою голосувати не можна'
                             : canVoteThis
-                              ? 'Натисніть, щоб обрати'
+                              ? isSelected
+                                ? 'Обрано · натисніть, щоб скасувати'
+                                : 'Натисніть, щоб обрати'
                               : undefined
                       }
                       onClick={

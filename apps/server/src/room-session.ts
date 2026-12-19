@@ -181,6 +181,7 @@ export class RoomSession {
       turnTimerSec: this.turnTimerSec,
       gameConfig: this.getClientGameConfig(),
       isPublic: this.isPublic,
+      allowMidGameJoin: this.match.supportsMidGameJoin(),
       isPaused: this.match.getIsPaused(),
       hostId,
       me: {
@@ -662,6 +663,26 @@ export class RoomSession {
     return result;
   }
 
+  public joinActiveGame(playerId: string): RoomActionResult {
+    const participant = this.roster.get(playerId);
+    if (!participant) {
+      return errorResult('PARTICIPANT_NOT_FOUND', 'Учасника не знайдено');
+    }
+    if (participant.role === 'player') {
+      return okResult();
+    }
+    if (this.match.getStatus() !== 'playing') {
+      return errorResult('INVALID_STATE', 'Вступити в процесі можна лише під час активної партії');
+    }
+    if (!this.match.supportsMidGameJoin()) {
+      return errorResult(
+        'CANNOT_ADD_PLAYER_MID_GAME',
+        'У цій грі не можна приєднатися під час активної партії',
+      );
+    }
+    return this.promoteToPlayer(participant);
+  }
+
   public draftNextPlayers(callerId: string, rng?: () => number): RoomActionResult {
     const hostErr = this.requireHost(callerId);
     if (hostErr) return hostErr;
@@ -926,7 +947,8 @@ export class RoomSession {
   }
 
   private promoteToPlayer(target: ParticipantRecord): RoomActionResult {
-    if (this.match.getStatus() === 'playing') {
+    const isPlaying = this.match.getStatus() === 'playing';
+    if (isPlaying && !this.match.supportsMidGameJoin()) {
       return errorResult(
         'CANNOT_ADD_PLAYER_MID_GAME',
         'Не можна додати гравця під час активної партії',
@@ -936,6 +958,25 @@ export class RoomSession {
     const maxSeats = isTeamMode ? 4 : this.plugin.meta.maxPlayers;
     if (this.roster.getSeatedPlayers().length >= maxSeats) {
       return errorResult('ROOM_FULL', 'Усі місця для гравців уже зайняті');
+    }
+
+    if (isPlaying) {
+      const addRes = this.match.addActivePlayer(
+        { id: target.id, nickname: target.nickname, avatarSeed: target.avatarSeed },
+        `${target.nickname} вступив(ла) у гру`,
+      );
+      if (!addRes.ok) return addRes;
+
+      target.role = 'player';
+      target.wantsNextGame = false;
+      target.teamIndex = null;
+      target.seatIndex = this.roster.getSeatedPlayers().length;
+      this.roster.compactSeats();
+      if (!this.matchStartParticipants.some((p) => p.id === target.id)) {
+        this.matchStartParticipants = [...this.matchStartParticipants, target];
+      }
+      this.broadcastState();
+      return okResult();
     }
 
     target.role = 'player';

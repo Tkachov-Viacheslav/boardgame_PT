@@ -171,6 +171,11 @@ export interface PlayerRemovedOutcome<TState> {
   noticeUk?: string;
 }
 
+export interface PlayerAddedOutcome<TState> {
+  nextState: TState;
+  noticeUk?: string;
+}
+
 export interface GamePlugin<
   TConfig = unknown,
   TState = unknown,
@@ -210,6 +215,7 @@ export interface GamePlugin<
   applyMove(state: TState, playerId: string, move: TMove): TState;
   applyTimeoutOrSkip(state: TState, targetPlayerId: string): TimeoutOrSkipOutcome<TState>;
   handlePlayerRemoved(state: TState, playerId: string): PlayerRemovedOutcome<TState>;
+  handlePlayerAdded?(state: TState, player: PlayerInfo): PlayerAddedOutcome<TState>;
   getView(state: TState, viewerId: string, role: ParticipantRole): TView;
   getResult(state: TState): GameResult | null;
 }
@@ -251,6 +257,7 @@ export interface RoomStateView<TView = unknown> {
   turnTimerSec: TurnTimerOption;
   gameConfig: unknown;
   isPublic?: boolean;
+  allowMidGameJoin?: boolean;
   isPaused: boolean;
   hostId: string;
   me: RoomSelfView;

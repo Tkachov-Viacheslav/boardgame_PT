@@ -18,6 +18,7 @@ import {
   Share2,
   SkipForward,
   Undo2,
+  UserPlus,
   UserX,
   X,
 } from 'lucide-react';
@@ -45,6 +46,7 @@ export interface HostDrawerProps {
   onTransferHost: (targetPlayerId: string) => void;
   onKickParticipant: (targetPlayerId: string) => void;
   onToggleNextGameQueue: () => void;
+  onJoinActiveGame?: () => void;
   onDraftNextPlayers: () => void;
   onOfferDraw: () => void;
   onRespondDraw: (accept: boolean) => void;
@@ -301,6 +303,7 @@ export function HostDrawer({
   onTransferHost,
   onKickParticipant,
   onToggleNextGameQueue,
+  onJoinActiveGame,
   onDraftNextPlayers,
   onOfferDraw,
   onRespondDraw,
@@ -326,6 +329,14 @@ export function HostDrawer({
     (p) => p.wantsNextGame && p.isConnected,
   ).length;
   const isPlaying = roomState.status === 'playing';
+  const maxPlayers = CATALOG_GAMES[roomState.gameId].maxPlayers;
+  const hasFreeSeat = players.length < maxPlayers;
+  const canJoinMidGame = Boolean(
+    isPlaying && !isPlayer && roomState.allowMidGameJoin && hasFreeSeat && onJoinActiveGame,
+  );
+  const canPromoteInDrawer =
+    roomState.status === 'lobby' ||
+    (isPlaying && Boolean(roomState.allowMidGameJoin) && hasFreeSeat);
   const canRestart = roomState.status === 'playing' || roomState.status === 'finished';
   const drawOffer = roomState.drawOffer ?? null;
   const alreadyAcceptedDraw = Boolean(
@@ -375,6 +386,20 @@ export function HostDrawer({
                 gameTitle={CATALOG_GAMES[roomState.gameId].titleUk}
                 onCopied={onCopied}
               />
+
+              {canJoinMidGame && onJoinActiveGame && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onJoinActiveGame();
+                    onClose();
+                  }}
+                  className="flex w-full items-center justify-center gap-2 rounded-xl bg-olive py-2.5 text-sm font-semibold text-onAccent shadow-sm transition hover:bg-oliveHover"
+                >
+                  <UserPlus className="h-4 w-4" />
+                  Вступити в гру
+                </button>
+              )}
 
               {!isPlayer && (
                 <button
@@ -530,7 +555,7 @@ export function HostDrawer({
                       key={p.id}
                       participant={p}
                       canManage={isHost}
-                      canPromoteToPlayer={roomState.status === 'lobby'}
+                      canPromoteToPlayer={canPromoteInDrawer}
                       isMe={p.id === roomState.me.id}
                       onSetRole={onSetRole}
                       onTransferHost={onTransferHost}
@@ -568,7 +593,7 @@ export function HostDrawer({
                       key={p.id}
                       participant={p}
                       canManage={isHost}
-                      canPromoteToPlayer={roomState.status === 'lobby'}
+                      canPromoteToPlayer={canPromoteInDrawer}
                       isMe={p.id === roomState.me.id}
                       onSetRole={onSetRole}
                       onTransferHost={onTransferHost}

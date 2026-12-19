@@ -47,6 +47,8 @@ export function getMathBlitzView(
         index: problem.index,
         expression: problem.expression,
         tier: problem.tier,
+        topic: problem.topic,
+        inputKind: problem.inputKind,
       };
     }
   }
@@ -61,9 +63,18 @@ export function getMathBlitzView(
       state.config.mode === 'endless' ||
       state.activePlayerIds.length <= 1);
 
+  const activeProblemIndex = myProblem?.index ?? -1;
+  // Античіт: не показуємо правильну відповідь для поточного активного прикладу
+  const myMistakes = viewerPlayer
+    ? viewerPlayer.mistakes.filter(
+        (m) => state.result !== null || m.problemIndex !== activeProblemIndex,
+      )
+    : [];
+
   return {
     mode: state.config.mode,
     difficulty: state.config.difficulty,
+    topics: state.config.topics,
     totalRounds: state.config.totalRounds,
     sprintDurationSec: state.config.sprintDurationSec,
     currentRoundNumber: Math.min(state.currentRoundIndex + 1, state.config.totalRounds),
@@ -72,6 +83,7 @@ export function getMathBlitzView(
     myProblem,
     myLockedUntilMs: viewerPlayer?.lockedUntilMs ?? 0,
     myLastFeedback: viewerPlayer?.lastFeedback ?? null,
+    myMistakes,
     lastRoundSummary: state.lastRoundSummary,
     canSkip,
     serverNowMs: nowMs,

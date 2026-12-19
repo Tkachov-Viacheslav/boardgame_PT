@@ -65,6 +65,7 @@ export const mathBlitzPlugin: GamePlugin<
 };
 
 export * from './types';
+export * from './topics';
 export * from './generator';
 export * from './rules';
 export * from './bot';

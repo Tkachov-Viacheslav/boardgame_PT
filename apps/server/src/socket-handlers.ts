@@ -201,6 +201,16 @@ export function registerSocketHandlers(
     );
 
     socket.on(
+      'room:joinGame',
+      bindValidatedEvent(
+        socket,
+        'room:joinGame',
+        CLIENT_EVENT_SCHEMAS['room:joinGame'],
+        () => roomManager.joinGame(socket.id),
+      ),
+    );
+
+    socket.on(
       'host:draftNextPlayers',
       bindValidatedEvent(
         socket,

@@ -1,6 +1,7 @@
 import {
   durakPlugin,
   registerGamePlugin,
+  smishnoPlugin,
   type RoomNoticeEvent,
   type RoomReactionEvent,
   type RoomStateView,
@@ -637,5 +638,79 @@ describe('RoomSession & RoomManager', () => {
       room.dispose();
       registerMockPlugins();
     }
+  });
+
+  it('allows spectators to join smishno mid-game via joinActiveGame or host setRole, and rejects for unsupported games', () => {
+    registerGamePlugin(smishnoPlugin);
+    const s1 = createMockSocket('s1');
+    const s2 = createMockSocket('s2');
+    const s3 = createMockSocket('s3');
+    const s4 = createMockSocket('s4');
+    const s5 = createMockSocket('s5');
+
+    const room = new RoomSession({
+      code: 'SMJ100',
+      gameId: 'smishno',
+      turnTimerSec: 0,
+      hostNickname: 'Хост',
+      hostSocket: s1.socket,
+      gameConfig: { mode: 'classic' },
+    });
+
+    try {
+      const hostId = room.getHostId();
+      const j2 = room.join({ socket: s2.socket, nickname: 'Гравець2' });
+      const j3 = room.join({ socket: s3.socket, nickname: 'Гравець3' });
+      if (!j2.ok || !j3.ok) throw new Error('Join failed');
+
+      expect(room.getStateForParticipant(hostId).allowMidGameJoin).toBe(true);
+      expect(room.startGame(hostId)).toEqual({ ok: true });
+
+      const j4 = room.join({ socket: s4.socket, nickname: 'Новачок4' });
+      const j5 = room.join({ socket: s5.socket, nickname: 'Новачок5' });
+      if (!j4.ok || !j5.ok) throw new Error('Mid-game spectator join failed');
+      expect(j4.state?.me.role).toBe('spectator');
+      expect(j5.state?.me.role).toBe('spectator');
+
+      // Spectator self-joins active game
+      expect(room.joinActiveGame(j4.playerId)).toEqual({ ok: true });
+      const stateFor4 = room.getStateForParticipant(j4.playerId);
+      expect(stateFor4.me.role).toBe('player');
+      expect((stateFor4.gameView as { myHand: unknown[] }).myHand).toHaveLength(5);
+
+      // Host promotes another spectator mid-game
+      expect(room.setRole(hostId, j5.playerId, 'player')).toEqual({ ok: true });
+      const stateFor5 = room.getStateForParticipant(j5.playerId);
+      expect(stateFor5.me.role).toBe('player');
+      expect((stateFor5.gameView as { myHand: unknown[] }).myHand).toHaveLength(5);
+    } finally {
+      room.dispose();
+      registerMockPlugins();
+    }
+
+    // Unsupported game rejects mid-game join
+    const c1 = createMockSocket('c1');
+    const c2 = createMockSocket('c2');
+    const c3 = createMockSocket('c3');
+    const checkersRoom = new RoomSession({
+      code: 'CHK100',
+      gameId: 'checkers',
+      turnTimerSec: 0,
+      hostNickname: 'Хост',
+      hostSocket: c1.socket,
+    });
+    const cHostId = checkersRoom.getHostId();
+    const cj2 = checkersRoom.join({ socket: c2.socket, nickname: 'Гість2' });
+    if (!cj2.ok) throw new Error('Join failed');
+    expect(checkersRoom.startGame(cHostId)).toEqual({ ok: true });
+    const cj3 = checkersRoom.join({ socket: c3.socket, nickname: 'Глядач3' });
+    if (!cj3.ok) throw new Error('Join failed');
+    expect(checkersRoom.getStateForParticipant(cHostId).allowMidGameJoin).toBe(false);
+    expect(checkersRoom.joinActiveGame(cj3.playerId)).toEqual({
+      ok: false,
+      code: 'CANNOT_ADD_PLAYER_MID_GAME',
+      errorUk: 'У цій грі не можна приєднатися під час активної партії',
+    });
+    checkersRoom.dispose();
   });
 });

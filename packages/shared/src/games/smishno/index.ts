@@ -4,6 +4,7 @@ import {
   applySmishnoMove,
   createInitialSmishnoState,
   getSmishnoMinPlayers,
+  handleSmishnoPlayerAdded,
   handleSmishnoPlayerRemoved,
   validateSmishnoMove,
 } from './rules';
@@ -38,6 +39,7 @@ export const smishnoPlugin: GamePlugin<SmishnoConfig, SmishnoState, SmishnoMove,
   applyMove: applySmishnoMove,
   applyTimeoutOrSkip: applySmishnoTimeoutOrSkip,
   handlePlayerRemoved: handleSmishnoPlayerRemoved,
+  handlePlayerAdded: handleSmishnoPlayerAdded,
   getView: getSmishnoView,
   getResult(state) {
     return state.result;

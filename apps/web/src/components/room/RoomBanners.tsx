@@ -1,10 +1,11 @@
 'use client';
 
 import { AnimatePresence, motion } from 'framer-motion';
-import { Eye, Handshake, PauseCircle, Play, WifiOff, X } from 'lucide-react';
+import { Eye, Handshake, PauseCircle, Play, UserPlus, WifiOff, X } from 'lucide-react';
 import type { RoomStateView } from '@boardgame/shared';
 import type { RoomToastItem } from '@/hooks/useRoomFeedback';
 import { cn } from '@/lib/cn';
+import { CATALOG_GAMES } from '@/lib/gameCatalog';
 
 export interface RoomBannersProps {
   roomState: RoomStateView | null;
@@ -15,6 +16,7 @@ export interface RoomBannersProps {
   onDismissToast: (id: string) => void;
   onResumeGame: () => void;
   onRespondDraw?: (accept: boolean) => void;
+  onJoinActiveGame?: () => void;
 }
 
 const TOAST_STYLES: Record<RoomToastItem['variant'], string> = {
@@ -33,11 +35,24 @@ export function RoomBanners({
   onDismissToast,
   onResumeGame,
   onRespondDraw,
+  onJoinActiveGame,
 }: RoomBannersProps): JSX.Element {
   const showSpectatorRibbon =
     roomState !== null &&
     roomState.status !== 'lobby' &&
     roomState.me.role === 'spectator';
+  const seatedCount = roomState
+    ? roomState.participants.filter((p) => p.role === 'player').length
+    : 0;
+  const maxPlayers = roomState ? CATALOG_GAMES[roomState.gameId].maxPlayers : 0;
+  const canJoinInProgress = Boolean(
+    showSpectatorRibbon &&
+      roomState &&
+      roomState.status === 'playing' &&
+      roomState.allowMidGameJoin &&
+      seatedCount < maxPlayers &&
+      onJoinActiveGame,
+  );
   const incomingDrawOffer =
     roomState &&
     roomState.status === 'playing' &&
@@ -95,9 +110,21 @@ export function RoomBanners({
       )}
 
       {showSpectatorRibbon && (
-        <div className="flex shrink-0 items-center justify-center gap-1.5 border-b border-borderWarm bg-felt/60 px-3 py-1 text-xs font-medium text-textPrimary">
-          <Eye className="h-3.5 w-3.5 text-olive" />
-          <span>Режим глядача — ви спостерігаєте за партією</span>
+        <div className="flex shrink-0 flex-wrap items-center justify-center gap-2 border-b border-borderWarm bg-felt/60 px-3 py-1 text-xs font-medium text-textPrimary">
+          <span className="inline-flex items-center gap-1.5">
+            <Eye className="h-3.5 w-3.5 text-olive" />
+            <span>Режим глядача — ви спостерігаєте за партією</span>
+          </span>
+          {canJoinInProgress && onJoinActiveGame && (
+            <button
+              type="button"
+              onClick={onJoinActiveGame}
+              className="inline-flex items-center gap-1 rounded-lg bg-olive px-2.5 py-0.5 text-xs font-semibold text-onAccent shadow-sm transition hover:bg-oliveHover"
+            >
+              <UserPlus className="h-3 w-3" />
+              Вступити в гру
+            </button>
+          )}
         </div>
       )}
 

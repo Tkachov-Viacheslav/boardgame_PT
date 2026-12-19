@@ -160,6 +160,7 @@ export default function RoomPage(): JSX.Element {
         onDismissToast={room.dismissToast}
         onResumeGame={() => void room.togglePause()}
         onRespondDraw={(accept) => void room.respondDraw(accept)}
+        onJoinActiveGame={() => void room.joinActiveGame()}
       />
 
       {room.kickedReasonUk ? (
@@ -226,6 +227,7 @@ export default function RoomPage(): JSX.Element {
               onTransferHost={(id) => void room.transferHost(id)}
               onKickParticipant={(id) => void room.kickParticipant(id)}
               onToggleNextGameQueue={() => void room.toggleNextGameQueue()}
+              onJoinActiveGame={() => void room.joinActiveGame()}
               onDraftNextPlayers={() => void room.draftNextPlayers()}
               onOfferDraw={() => void room.offerDraw()}
               onRespondDraw={(accept) => void room.respondDraw(accept)}

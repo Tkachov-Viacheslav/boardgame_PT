@@ -250,6 +250,9 @@ export type RoomToggleNextGameQueuePayload = z.input<
   typeof RoomToggleNextGameQueuePayloadSchema
 >;
 
+export const RoomJoinGamePayloadSchema = EmptyEventObjectSchema;
+export type RoomJoinGamePayload = z.input<typeof RoomJoinGamePayloadSchema>;
+
 export const HostDraftNextPlayersPayloadSchema = EmptyEventObjectSchema;
 export type HostDraftNextPlayersPayload = z.input<
   typeof HostDraftNextPlayersPayloadSchema
@@ -357,6 +360,7 @@ export interface ClientToServerEvents {
     payload: RoomToggleNextGameQueuePayload,
     ack: AckCallback,
   ) => void;
+  'room:joinGame': (payload: RoomJoinGamePayload, ack: AckCallback) => void;
   'host:draftNextPlayers': (
     payload: HostDraftNextPlayersPayload,
     ack: AckCallback,
@@ -437,6 +441,7 @@ export const CLIENT_EVENT_SCHEMAS = {
   'room:updateNickname': RoomUpdateNicknamePayloadSchema,
   'room:selectTeam': RoomSelectTeamPayloadSchema,
   'room:toggleNextGameQueue': RoomToggleNextGameQueuePayloadSchema,
+  'room:joinGame': RoomJoinGamePayloadSchema,
   'host:draftNextPlayers': HostDraftNextPlayersPayloadSchema,
   'host:addBot': HostAddBotPayloadSchema,
   'host:updateBot': HostUpdateBotPayloadSchema,

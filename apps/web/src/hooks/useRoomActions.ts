@@ -54,6 +54,7 @@ export interface RoomActions {
   updateNickname: (nickname: string) => Promise<AckResponse>;
   selectTeam: (teamIndex: 0 | 1) => Promise<AckResponse>;
   toggleNextGameQueue: () => Promise<AckResponse>;
+  joinActiveGame: () => Promise<AckResponse>;
   draftNextPlayers: () => Promise<AckResponse>;
   addBot: (difficulty: BotDifficulty, teamIndex?: 0 | 1) => Promise<AckResponse>;
   updateBot: (
@@ -265,6 +266,16 @@ export function useRoomActions({
     [emitWithAck, runAction],
   );
 
+  const joinActiveGame = useCallback(
+    () =>
+      runAction(() =>
+        emitWithAck((socket, ack) =>
+          socket.emit('room:joinGame', {}, ack),
+        ),
+      ),
+    [emitWithAck, runAction],
+  );
+
   const draftNextPlayers = useCallback(
     () =>
       runAction(() =>
@@ -351,6 +362,7 @@ export function useRoomActions({
     updateNickname,
     selectTeam,
     toggleNextGameQueue,
+    joinActiveGame,
     draftNextPlayers,
     addBot,
     updateBot,

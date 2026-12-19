@@ -240,3 +240,73 @@ export function handleSmishnoPlayerRemoved(
       : `${leaving.nickname} залишив(ла) стіл`,
   };
 }
+
+function addClassicPlayerToPhase(state: SmishnoState, playerId: string): SmishnoState {
+  if (state.phase === 'dice_roll' && state.diceRound === 1) {
+    if (state.diceContenders.includes(playerId)) return state;
+    return {
+      ...state,
+      diceContenders: [...state.diceContenders, playerId],
+      diceRolls: { ...state.diceRolls, [playerId]: null },
+    };
+  }
+  if (state.phase === 'submitting') {
+    if (state.submittingPlayerIds.includes(playerId)) return state;
+    return {
+      ...state,
+      submittingPlayerIds: [...state.submittingPlayerIds, playerId],
+    };
+  }
+  return state;
+}
+
+export function handleSmishnoPlayerAdded(
+  state: SmishnoState,
+  player: PlayerInfo,
+): { nextState: SmishnoState; noticeUk: string } {
+  if (state.result !== null || state.phase === 'finished') {
+    return { nextState: state, noticeUk: 'Партію вже завершено' };
+  }
+
+  const existing = state.players.find((p) => p.id === player.id);
+  if (existing && !existing.removed) {
+    return { nextState: state, noticeUk: `${player.nickname} уже за столом` };
+  }
+
+  const nextPlayers: SmishnoPlayerState[] = existing
+    ? state.players.map((p) =>
+        p.id === player.id
+          ? { ...p, nickname: player.nickname, avatarSeed: player.avatarSeed, removed: false }
+          : p,
+      )
+    : [
+        ...state.players,
+        {
+          id: player.id,
+          nickname: player.nickname,
+          avatarSeed: player.avatarSeed,
+          hand: [],
+          score: 0,
+          wonBlackCards: [],
+          removed: false,
+        },
+      ];
+
+  const withPlayer: SmishnoState = { ...state, players: nextPlayers };
+
+  if (state.config.mode === 'fortune') {
+    return {
+      nextState: {
+        ...withPlayer,
+        fortunePlayerId: withPlayer.fortunePlayerId ?? player.id,
+      },
+      noticeUk: `${player.nickname} приєднався(лась) до гадання`,
+    };
+  }
+
+  const refilled = refillHandsToSize(withPlayer, SMISHNO_HAND_SIZE);
+  return {
+    nextState: addClassicPlayerToPhase(refilled, player.id),
+    noticeUk: `${player.nickname} вступив(ла) у гру`,
+  };
+}

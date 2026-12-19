@@ -6,7 +6,12 @@ import {
 } from '../../bot-types';
 import type { TimeoutOrSkipOutcome } from '../../types';
 import { advanceRoundOnTimeout, computeMathBlitzResult, ensureProblemAt } from './rules';
-import type { MathBlitzMove, MathBlitzState, MathBlitzTier } from './types';
+import {
+  formatMathBlitzAnswerUk,
+  type MathBlitzMove,
+  type MathBlitzState,
+  type MathBlitzTier,
+} from './types';
 
 export function getMathBlitzTimerTargetPlayerId(state: MathBlitzState): string | null {
   if (state.result !== null) {
@@ -27,7 +32,8 @@ function computeSolveDelayMs(
   tier: MathBlitzTier,
   rng: () => number,
 ): number {
-  const tierFactor = tier === 'easy' ? 0.85 : tier === 'medium' ? 1.05 : 1.35;
+  const tierFactor =
+    tier === 'easy' ? 0.85 : tier === 'medium' ? 1.05 : tier === 'hard' ? 1.35 : 1.5;
   const range =
     difficulty === 'easy'
       ? { min: 4_200, max: 7_800 }
@@ -63,9 +69,16 @@ export function chooseMathBlitzBotTurn(
 
   let value = problem.answer;
   if (!isCorrect) {
-    const deltaMagnitude = Math.max(1, Math.floor(safeRngUnit(rng) * 8) + 1);
-    const sign = safeRngUnit(rng) < 0.5 ? -1 : 1;
-    value = problem.answer + sign * deltaMagnitude;
+    if (problem.inputKind === 'boolean') {
+      value = problem.answer === 1 ? 0 : 1;
+    } else if (problem.inputKind === 'compare') {
+      const others = ([-1, 0, 1] as const).filter((v) => v !== problem.answer);
+      value = others[safeRngUnit(rng) < 0.5 ? 0 : 1] ?? 0;
+    } else {
+      const deltaMagnitude = Math.max(1, Math.floor(safeRngUnit(rng) * 8) + 1);
+      const sign = safeRngUnit(rng) < 0.5 ? -1 : 1;
+      value = problem.answer + sign * deltaMagnitude;
+    }
   }
 
   const lockoutRemain = Math.max(0, player.lockedUntilMs - Date.now());
@@ -105,7 +118,9 @@ export function applyMathBlitzTimeoutOrSkip(
 
   const problem = state.problems[state.currentRoundIndex];
   const nextState = advanceRoundOnTimeout(state);
-  const answerHint = problem ? ` (відповідь: ${problem.answer})` : '';
+  const answerHint = problem
+    ? ` (відповідь: ${formatMathBlitzAnswerUk(problem.answer, problem.inputKind)})`
+    : '';
   return {
     nextState,
     noticeUk: `Час на приклад вийшов${answerHint}`,

@@ -26,12 +26,48 @@ export interface ReactionBarProps {
   onSendReaction: (emoji: ReactionEmoji) => void;
 }
 
-function hashReactionId(id: string): number {
-  let hash = 0;
-  for (let i = 0; i < id.length; i += 1) {
-    hash = (hash * 31 + id.charCodeAt(i)) >>> 0;
+interface ReactionLane {
+  leftPct: number;
+  bottomPx: number;
+  swayDir: 1 | -1;
+}
+
+const REACTION_LANES: readonly ReactionLane[] = [
+  { leftPct: 20, bottomPx: 64, swayDir: 1 },
+  { leftPct: 80, bottomPx: 92, swayDir: -1 },
+  { leftPct: 50, bottomPx: 156, swayDir: 1 },
+  { leftPct: 30, bottomPx: 220, swayDir: -1 },
+  { leftPct: 70, bottomPx: 248, swayDir: 1 },
+];
+
+function assignReactionLanes(
+  feed: readonly RoomReactionEvent[],
+  laneById: Map<string, number>,
+  cursorRef: { current: number },
+): void {
+  const activeIds = new Set(feed.map((item) => item.id));
+  for (const id of Array.from(laneById.keys())) {
+    if (!activeIds.has(id)) {
+      laneById.delete(id);
+    }
   }
-  return hash;
+
+  const usedLanes = new Set(laneById.values());
+  for (const item of feed) {
+    if (laneById.has(item.id)) continue;
+
+    let chosen = cursorRef.current % REACTION_LANES.length;
+    for (let offset = 0; offset < REACTION_LANES.length; offset += 1) {
+      const candidate = (cursorRef.current + offset) % REACTION_LANES.length;
+      if (!usedLanes.has(candidate)) {
+        chosen = candidate;
+        break;
+      }
+    }
+    laneById.set(item.id, chosen);
+    usedLanes.add(chosen);
+    cursorRef.current = (chosen + 1) % REACTION_LANES.length;
+  }
 }
 
 function useDismissOnOutsideOrEscape(
@@ -67,6 +103,11 @@ function FloatingReactionLayer({
 }: {
   reactionFeed: RoomReactionEvent[];
 }): JSX.Element {
+  const laneByIdRef = useRef<Map<string, number>>(new Map());
+  const laneCursorRef = useRef<number>(0);
+
+  assignReactionLanes(reactionFeed, laneByIdRef.current, laneCursorRef);
+
   return (
     <div
       aria-live="polite"
@@ -75,9 +116,9 @@ function FloatingReactionLayer({
       <AnimatePresence>
         {reactionFeed.map((item) => {
           const sticker = getReactionSticker(item.emoji);
-          const hash = hashReactionId(item.id);
-          const leftPct = 16 + (hash % 63);
-          const sway = (hash % 2 === 0 ? 1 : -1) * (12 + (hash % 14));
+          const laneIndex = laneByIdRef.current.get(item.id) ?? 0;
+          const lane = REACTION_LANES[laneIndex] ?? REACTION_LANES[0]!;
+          const sway = lane.swayDir * 6;
 
           return (
             <motion.div
@@ -85,14 +126,14 @@ function FloatingReactionLayer({
               initial={{ opacity: 0, y: 0, x: 0, scale: 0.6 }}
               animate={{
                 opacity: [0, 1, 1, 0],
-                y: [0, -90, -185, -260],
-                x: [0, sway, -sway * 0.6, sway * 0.3],
-                scale: [0.6, 1.15, 1.05, 0.95],
+                y: [0, -75, -150, -210],
+                x: [0, sway, -sway * 0.5, sway * 0.25],
+                scale: [0.6, 1.12, 1.04, 0.95],
               }}
               exit={{ opacity: 0 }}
               transition={{ duration: 2.3, ease: [0.22, 1, 0.36, 1] }}
-              style={{ left: `${leftPct}%` }}
-              className="absolute bottom-16 flex -translate-x-1/2 flex-col items-center gap-1"
+              style={{ left: `${lane.leftPct}%`, bottom: `${lane.bottomPx}px` }}
+              className="absolute flex -translate-x-1/2 flex-col items-center gap-1"
             >
               <AdaptiveImage
                 src={sticker.src}

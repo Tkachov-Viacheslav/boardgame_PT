@@ -306,6 +306,86 @@ describe('smishno classic flow', () => {
     expect(state.result?.status).toBe('win');
     expect(state.result?.winnerId).toBe(target.authorId);
   });
+
+  it('clears focusedEntryId when all entries are revealed and voting starts', () => {
+    const players = makePlayers(3);
+    let state = rollUntilHostChosen(
+      createInitialSmishnoState(players, { mode: 'classic' }, () => 0.4, makeTestDeck(5, 25)),
+    );
+    state = smishnoPlugin.applyMove(state, state.hostPlayerId!, { type: 'draw_black' });
+    for (const pid of state.submittingPlayerIds) {
+      const cardId = state.players.find((p) => p.id === pid)!.hand[0]!.id;
+      state = smishnoPlugin.applyMove(state, pid, { type: 'submit_white', cardId });
+    }
+    for (const entry of state.tableEntries) {
+      state = smishnoPlugin.applyMove(state, state.hostPlayerId!, {
+        type: 'reveal_entry',
+        entryId: entry.entryId,
+      });
+    }
+    expect(state.phase).toBe('voting');
+    expect(state.focusedEntryId).toBeNull();
+  });
+
+  it('allows a new player to join mid-game during submitting and voting, and rejoin after removal', () => {
+    const players = makePlayers(3);
+    let state = rollUntilHostChosen(
+      createInitialSmishnoState(players, { mode: 'classic' }, () => 0.4, makeTestDeck(5, 35)),
+    );
+    state = smishnoPlugin.applyMove(state, state.hostPlayerId!, { type: 'draw_black' });
+    expect(state.phase).toBe('submitting');
+
+    // Join during submitting
+    const joined = smishnoPlugin.handlePlayerAdded!(state, {
+      id: 'p4',
+      nickname: 'Новачок 4',
+      avatarSeed: 's4',
+    });
+    state = joined.nextState;
+    const p4 = state.players.find((p) => p.id === 'p4')!;
+    expect(p4).toBeDefined();
+    expect(p4.hand).toHaveLength(5);
+    expect(state.submittingPlayerIds).toContain('p4');
+
+    // All 4 submit
+    for (const pid of state.submittingPlayerIds) {
+      const cardId = state.players.find((p) => p.id === pid)!.hand[0]!.id;
+      state = smishnoPlugin.applyMove(state, pid, { type: 'submit_white', cardId });
+    }
+    expect(state.phase).toBe('revealing');
+    expect(state.tableEntries).toHaveLength(4);
+
+    for (const entry of state.tableEntries) {
+      state = smishnoPlugin.applyMove(state, state.hostPlayerId!, {
+        type: 'reveal_entry',
+        entryId: entry.entryId,
+      });
+    }
+    expect(state.phase).toBe('voting');
+
+    // Join during voting
+    state = smishnoPlugin.handlePlayerAdded!(state, {
+      id: 'p5',
+      nickname: 'Новачок 5',
+      avatarSeed: 's5',
+    }).nextState;
+    const p5View = smishnoPlugin.getView(state, 'p5', 'player');
+    expect(p5View.myHand).toHaveLength(5);
+    expect(p5View.canCastVote).toBe(true);
+
+    // Remove p4 and then re-add p4
+    state = smishnoPlugin.handlePlayerRemoved(state, 'p4').nextState;
+    expect(state.players.find((p) => p.id === 'p4')?.removed).toBe(true);
+
+    state = smishnoPlugin.handlePlayerAdded!(state, {
+      id: 'p4',
+      nickname: 'Новачок 4',
+      avatarSeed: 's4',
+    }).nextState;
+    const restoredP4 = state.players.find((p) => p.id === 'p4')!;
+    expect(restoredP4.removed).toBe(false);
+    expect(restoredP4.hand).toHaveLength(5);
+  });
 });
 
 describe('smishno fortune mode', () => {

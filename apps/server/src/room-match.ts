@@ -80,6 +80,10 @@ export class RoomMatch {
     return this.plugin;
   }
 
+  public supportsMidGameJoin(): boolean {
+    return Boolean(this.plugin.handlePlayerAdded);
+  }
+
   public getResult(): GameResult | null {
     return this.result;
   }
@@ -349,6 +353,23 @@ export class RoomMatch {
     const outcome = this.plugin.handlePlayerRemoved(this.gameState, playerId);
     this.applyState(outcome.nextState);
     this.callbacks.emitNotice('warning', outcome.noticeUk ?? fallbackNoticeUk);
+  }
+
+  public addActivePlayer(player: PlayerInfo, fallbackNoticeUk: string): RoomActionResult {
+    if (this.status !== 'playing' || this.gameState === null) {
+      return errorResult('INVALID_STATE', 'Партія зараз не активна');
+    }
+    if (!this.plugin.handlePlayerAdded) {
+      return errorResult(
+        'CANNOT_ADD_PLAYER_MID_GAME',
+        'Не можна додати гравця під час активної партії',
+      );
+    }
+    this.drawOffer = null;
+    const outcome = this.plugin.handlePlayerAdded(this.gameState, player);
+    this.applyState(outcome.nextState);
+    this.callbacks.emitNotice('info', outcome.noticeUk ?? fallbackNoticeUk);
+    return okResult();
   }
 
   public resign(playerId: string, nickname: string, seatedPlayers: PlayerInfo[]): RoomActionResult {

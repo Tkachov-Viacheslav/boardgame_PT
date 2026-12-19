@@ -364,6 +364,12 @@ export class RoomManager {
     );
   }
 
+  public joinGame(socketId: string): RoomActionResult {
+    return this.withBoundParticipant(socketId, (room, playerId) =>
+      room.joinActiveGame(playerId),
+    );
+  }
+
   public draftNextPlayers(socketId: string): RoomActionResult {
     return this.withBoundParticipant(socketId, (room, playerId) =>
       room.draftNextPlayers(playerId),

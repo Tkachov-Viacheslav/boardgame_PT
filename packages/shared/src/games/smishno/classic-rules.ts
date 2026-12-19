@@ -212,7 +212,7 @@ function applyRevealEntry(state: SmishnoState, entryId: string): SmishnoState {
     ...state,
     phase: allRevealed ? 'voting' : 'revealing',
     tableEntries,
-    focusedEntryId: entryId,
+    focusedEntryId: allRevealed ? null : entryId,
     voteRound: allRevealed ? 1 : state.voteRound,
     votingCandidates: allRevealed ? tableEntries.map((e) => e.entryId) : state.votingCandidates,
     votes: allRevealed ? {} : state.votes,
