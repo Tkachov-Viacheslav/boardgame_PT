@@ -1,5 +1,6 @@
 'use client';
 
+import type { MouseEvent } from 'react';
 import { CornerDownLeft, Delete, SkipForward } from 'lucide-react';
 import { cn } from '@/lib/cn';
 
@@ -32,6 +33,9 @@ export function MathBlitzNumpad({
 }: MathBlitzNumpadProps): JSX.Element {
   const keyClass =
     'flex h-12 sm:h-13 items-center justify-center rounded-xl border border-borderWarm bg-surface text-lg font-bold tabular-nums text-textPrimary shadow-sm transition active:scale-95 hover:bg-table disabled:opacity-45 disabled:pointer-events-none select-none';
+  const preventFocus = (event: MouseEvent<HTMLButtonElement>): void => {
+    event.preventDefault();
+  };
 
   return (
     <div className="mx-auto w-full max-w-xs space-y-2">
@@ -40,7 +44,9 @@ export function MathBlitzNumpad({
           <button
             key={digit}
             type="button"
+            tabIndex={-1}
             disabled={disabled}
+            onMouseDown={preventFocus}
             onClick={() => onDigit(digit)}
             className={keyClass}
           >
@@ -50,7 +56,9 @@ export function MathBlitzNumpad({
 
         <button
           type="button"
+          tabIndex={-1}
           disabled={disabled}
+          onMouseDown={preventFocus}
           onClick={onToggleSign}
           aria-label="Змінити знак"
           className={cn(keyClass, 'text-base text-textMuted')}
@@ -59,7 +67,9 @@ export function MathBlitzNumpad({
         </button>
         <button
           type="button"
+          tabIndex={-1}
           disabled={disabled}
+          onMouseDown={preventFocus}
           onClick={() => onDigit('0')}
           className={keyClass}
         >
@@ -67,7 +77,9 @@ export function MathBlitzNumpad({
         </button>
         <button
           type="button"
+          tabIndex={-1}
           disabled={disabled}
+          onMouseDown={preventFocus}
           onClick={onBackspace}
           aria-label="Стерти"
           className={cn(keyClass, 'text-textMuted')}
@@ -80,7 +92,9 @@ export function MathBlitzNumpad({
         {canSkip && (
           <button
             type="button"
+            tabIndex={-1}
             disabled={disabled}
+            onMouseDown={preventFocus}
             onClick={onSkip}
             className="inline-flex h-12 shrink-0 items-center justify-center gap-1.5 rounded-xl border border-borderWarm bg-canvas px-3.5 text-sm font-semibold text-textMuted transition hover:bg-table hover:text-textPrimary disabled:opacity-45"
           >
@@ -90,7 +104,9 @@ export function MathBlitzNumpad({
         )}
         <button
           type="button"
+          tabIndex={-1}
           disabled={disabled || !canSubmit}
+          onMouseDown={preventFocus}
           onClick={onSubmit}
           className="inline-flex h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-terracotta px-4 text-sm font-bold text-onAccent shadow-sm transition hover:bg-terracottaHover active:scale-[0.98] disabled:opacity-45"
         >

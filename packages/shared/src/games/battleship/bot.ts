@@ -280,7 +280,7 @@ export function chooseBattleshipBotShot(
 
   if (activeHits.length > 0) {
     const lineTargets = collectLineTargets(activeHits, enemyBoard, blockedMask);
-    if (lineTargets.length > 0 && (difficulty === 'medium' || safeRngUnit(rng) < 0.7)) {
+    if (lineTargets.length > 0 && (difficulty === 'medium' || safeRngUnit(rng) < 0.35)) {
       return pickRandomBotItem(lineTargets, rng) ?? lineTargets[0]!;
     }
     const adjacentTargets = collectAdjacentTargets(
@@ -288,7 +288,7 @@ export function chooseBattleshipBotShot(
       enemyBoard,
       difficulty === 'medium' ? blockedMask : null,
     );
-    if (adjacentTargets.length > 0) {
+    if (adjacentTargets.length > 0 && (difficulty === 'medium' || safeRngUnit(rng) < 0.65)) {
       return pickRandomBotItem(adjacentTargets, rng) ?? adjacentTargets[0]!;
     }
   }

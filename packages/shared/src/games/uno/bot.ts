@@ -139,27 +139,49 @@ function scoreUnoCard(
     card.color === 'wild'
       ? 0
       : hand.filter((c) => c.id !== card.id && c.color === card.color).length;
+  const activeColorCount = hand.filter(
+    (c) => c.id !== card.id && c.color === state.activeColor,
+  ).length;
+  const isHard = difficulty === 'hard';
 
   let score = 0;
 
   if (state.pendingDrawCount > 0) {
-    // Відбиваємо штраф +2/+4 (краще +2 ніж +4)
     return card.value === 'draw2' ? 120 : card.value === 'wild4' ? 100 : 10;
   }
 
+  // На hard бережемо Wild/+4 як гарантований фінішер на останній хід (при 2 картах)
+  if (isHard && hand.length === 2 && isWildUnoCard(card)) {
+    const otherPlayable = hand.some(
+      (c) => c.id !== card.id && !isWildUnoCard(c) && canPlayUnoCard(state, c),
+    );
+    if (otherPlayable) {
+      return -80;
+    }
+  }
+
   if (card.value === 'wild4') {
-    score = nextIsDanger ? 95 : hand.length <= 2 ? 75 : -20;
+    score = nextIsDanger ? 110 : hand.length <= 2 ? 75 : -28;
   } else if (card.value === 'wild') {
-    score = hand.length <= 2 ? 70 : -12;
+    score = nextIsDanger && nextMissing && nextMissing.size > 0 ? 60 : hand.length <= 2 ? 70 : -22;
   } else if (card.value === 'draw2') {
-    score = nextIsDanger ? 105 : 42 + sameColorCount * 4;
+    score = nextIsDanger ? 125 : 46 + sameColorCount * 6;
   } else if (card.value === 'skip' || (card.value === 'reverse' && activePlayers.length === 2)) {
-    score = nextIsDanger ? 96 : 48 + sameColorCount * 4;
+    score = nextIsDanger ? 115 : 52 + sameColorCount * 6;
   } else if (card.value === 'reverse') {
-    score = nextIsDanger ? 78 : 34 + sameColorCount * 4;
+    score = nextIsDanger ? 84 : 36 + sameColorCount * 5;
   } else {
     const num = Number(card.value);
-    score = 22 + (Number.isFinite(num) ? num * 2 : 0) + sameColorCount * 6;
+    score = 20 + (Number.isFinite(num) ? num * 1.4 : 0) + sameColorCount * 9;
+  }
+
+  // Контроль зміни кольору на hard: переходимо в колір, якого в нас більше, уникаємо спалити єдиний колір
+  if (isHard && card.color !== 'wild') {
+    if (card.color !== state.activeColor) {
+      score += (sameColorCount - activeColorCount) * 8;
+    } else if (sameColorCount === 0 && activeColorCount === 0) {
+      score -= 8;
+    }
   }
 
   // Режим 7-0: уникаємо віддавати малу руку, але охоче міняємо велику!
@@ -181,7 +203,7 @@ function scoreUnoCard(
   }
 
   if (nextMissing && card.color !== 'wild' && nextMissing.has(card.color)) {
-    score += nextIsDanger ? 26 : 16;
+    score += nextCards <= 3 ? 36 : 20;
   }
 
   if (difficulty === 'medium') {
@@ -206,11 +228,10 @@ export function pickBestPlayableUnoCard(
     return playable[0]!;
   }
   if (difficulty === 'easy') {
-    const nonWild = playable.filter((c) => !isWildUnoCard(c));
-    return pickRandomBotItem(nonWild.length > 0 ? nonWild : playable, rng) ?? playable[0]!;
+    return pickRandomBotItem(playable, rng) ?? playable[0]!;
   }
 
-  const noiseAmp = difficulty === 'medium' ? 28 : 0;
+  const noiseAmp = difficulty === 'medium' ? 14 : 0;
   let best = playable[0]!;
   let bestScore = -Infinity;
   for (const card of playable) {

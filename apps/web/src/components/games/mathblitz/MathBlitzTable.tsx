@@ -32,26 +32,25 @@ export function MathBlitzTable({
   const view = roomState.gameView as MathBlitzView | null;
   const countdown = useTurnCountdown(roomState.timer, roomState.turnTimerSec);
 
-  const [inputValue, setInputValue] = useState<string>('');
+  const [draft, setDraft] = useState<{ problemKey: string; value: string }>({
+    problemKey: '',
+    value: '',
+  });
   const [submitting, setSubmitting] = useState<boolean>(false);
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
   const clockOffsetRef = useRef<number>(0);
   const lastFeedbackTsRef = useRef<number>(0);
-  const lastProblemIndexRef = useRef<number>(-1);
 
   useEffect(() => {
     if (!view) return;
     clockOffsetRef.current = Date.now() - view.serverNowMs;
   }, [view]);
 
-  // Очищаємо поле вводу, коли з'являється новий приклад
-  const currentProblemIndex = view?.myProblem?.index ?? -1;
-  useEffect(() => {
-    if (currentProblemIndex !== lastProblemIndexRef.current) {
-      lastProblemIndexRef.current = currentProblemIndex;
-      setInputValue('');
-    }
-  }, [currentProblemIndex]);
+  // Ключ поточного прикладу: при зміні прикладу поле вводу синхронно скидається в ''
+  const problemKey = view?.myProblem
+    ? `${view.myProblem.index}:${view.myProblem.expression}`
+    : '';
+  const inputValue = draft.problemKey === problemKey ? draft.value : '';
 
   // Звуковий фідбек на результат відповіді
   useEffect(() => {
@@ -89,26 +88,41 @@ export function MathBlitzTable({
   const controlsDisabled =
     !view || !view.myProblem || !isPlayer || isFinished || isPaused || submitting || isLocked;
 
-  const appendDigit = useCallback((digit: string) => {
-    setInputValue((prev) => {
-      if (prev.length >= MAX_INPUT_LEN) return prev;
-      if (prev === '0') return digit;
-      if (prev === '-0') return `-${digit}`;
-      return prev + digit;
-    });
-  }, []);
+  const appendDigit = useCallback(
+    (digit: string) => {
+      if (!problemKey) return;
+      setDraft((prev) => {
+        const base = prev.problemKey === problemKey ? prev.value : '';
+        if (base.length >= MAX_INPUT_LEN) return { problemKey, value: base };
+        if (base === '0') return { problemKey, value: digit };
+        if (base === '-0') return { problemKey, value: `-${digit}` };
+        return { problemKey, value: base + digit };
+      });
+    },
+    [problemKey],
+  );
 
   const toggleSign = useCallback(() => {
-    setInputValue((prev) => {
-      if (prev.startsWith('-')) return prev.slice(1);
-      if (prev.length >= MAX_INPUT_LEN) return prev;
-      return `-${prev}`;
+    if (!problemKey) return;
+    setDraft((prev) => {
+      const base = prev.problemKey === problemKey ? prev.value : '';
+      if (base.startsWith('-')) return { problemKey, value: base.slice(1) };
+      if (base.length >= MAX_INPUT_LEN) return { problemKey, value: base };
+      return { problemKey, value: `-${base}` };
     });
-  }, []);
+  }, [problemKey]);
 
   const handleBackspace = useCallback(() => {
-    setInputValue((prev) => prev.slice(0, -1));
-  }, []);
+    if (!problemKey) return;
+    setDraft((prev) => {
+      const base = prev.problemKey === problemKey ? prev.value : '';
+      return { problemKey, value: base.slice(0, -1) };
+    });
+  }, [problemKey]);
+
+  const clearInput = useCallback(() => {
+    setDraft({ problemKey, value: '' });
+  }, [problemKey]);
 
   const parsedNumber =
     inputValue.length > 0 && inputValue !== '-' ? Number.parseInt(inputValue, 10) : Number.NaN;
@@ -118,36 +132,45 @@ export function MathBlitzTable({
     if (!view?.myProblem || controlsDisabled || !Number.isInteger(parsedNumber)) {
       return;
     }
+    const submittedKey = problemKey;
+    const submittedIndex = view.myProblem.index;
     setSubmitting(true);
     try {
       const res = await onMove({
         type: 'answer',
-        problemIndex: view.myProblem.index,
+        problemIndex: submittedIndex,
         value: parsedNumber,
       });
       if (res.ok) {
-        setInputValue('');
+        // Очищаємо лише якщо це ще той самий приклад (не стираємо ввід для нового)
+        setDraft((prev) =>
+          prev.problemKey === submittedKey ? { problemKey: submittedKey, value: '' } : prev,
+        );
       }
     } finally {
       setSubmitting(false);
     }
-  }, [controlsDisabled, onMove, parsedNumber, view?.myProblem]);
+  }, [controlsDisabled, onMove, parsedNumber, problemKey, view?.myProblem]);
 
   const handleSkip = useCallback(async () => {
     if (!view?.myProblem || !view.canSkip || controlsDisabled) {
       return;
     }
+    const submittedKey = problemKey;
+    const submittedIndex = view.myProblem.index;
     setSubmitting(true);
     try {
       await onMove({
         type: 'skip',
-        problemIndex: view.myProblem.index,
+        problemIndex: submittedIndex,
       });
-      setInputValue('');
+      setDraft((prev) =>
+        prev.problemKey === submittedKey ? { problemKey: submittedKey, value: '' } : prev,
+      );
     } finally {
       setSubmitting(false);
     }
-  }, [controlsDisabled, onMove, view?.canSkip, view?.myProblem]);
+  }, [controlsDisabled, onMove, problemKey, view?.canSkip, view?.myProblem]);
 
   // Підтримка фізичної клавіатури на ПК
   useEffect(() => {
@@ -173,7 +196,7 @@ export function MathBlitzTable({
         handleBackspace();
       } else if (event.key === 'Escape' || event.key === 'Delete') {
         event.preventDefault();
-        setInputValue('');
+        clearInput();
       } else if (event.key === 'Enter') {
         event.preventDefault();
         void handleSubmit();
@@ -181,7 +204,7 @@ export function MathBlitzTable({
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [appendDigit, controlsDisabled, handleBackspace, handleSubmit, toggleSign]);
+  }, [appendDigit, clearInput, controlsDisabled, handleBackspace, handleSubmit, toggleSign]);
 
   if (!view) {
     return (

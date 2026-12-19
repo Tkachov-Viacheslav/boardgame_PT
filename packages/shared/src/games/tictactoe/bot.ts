@@ -286,99 +286,30 @@ function collectGomokuCandidates(
   return scored.slice(0, limit);
 }
 
-function evaluateGomokuBoardFast(
+function evaluateGomokuStaticAfterMove(
   board: readonly (readonly TicTacToeCell[])[],
   boardSize: number,
-  turnMark: TicTacToeMark,
+  nextToMove: TicTacToeMark,
 ): number {
-  const oppMark = getOpponentMark(turnMark);
-  let myScore = 0;
-  let oppScore = 0;
+  const prevMoved = getOpponentMark(nextToMove);
+  const nextTop = collectGomokuCandidates(board, boardSize, nextToMove, 2);
+  const prevTop = collectGomokuCandidates(board, boardSize, prevMoved, 2);
 
-  // Швидке сканування існуючих сегментів по 4 осях (у ~20x швидше за повний перебір кандидатів)
-  for (let r = 0; r < boardSize; r += 1) {
-    for (let c = 0; c < boardSize; c += 1) {
-      const cell = board[r]![c];
-      if (cell === null) continue;
-      for (const [dr, dc] of AXES) {
-        const pr = r - dr;
-        const pc = c - dc;
-        if (pr >= 0 && pr < boardSize && pc >= 0 && pc < boardSize && board[pr]![pc] === cell) {
-          continue; // Цей відрізок уже порахований з його початку
-        }
-        let run = 0;
-        let cr = r;
-        let cc = c;
-        while (cr >= 0 && cr < boardSize && cc >= 0 && cc < boardSize && board[cr]![cc] === cell) {
-          run += 1;
-          cr += dr;
-          cc += dc;
-        }
-        let openEnds = 0;
-        if (pr >= 0 && pr < boardSize && pc >= 0 && pc < boardSize && board[pr]![pc] === null) {
-          openEnds += 1;
-        }
-        if (cr >= 0 && cr < boardSize && cc >= 0 && cc < boardSize && board[cr]![cc] === null) {
-          openEnds += 1;
-        }
-        const val = scoreLinePattern(run, openEnds, false);
-        if (cell === turnMark) myScore += val;
-        else oppScore += val;
-      }
-    }
-  }
+  const nextBestAttack = nextTop[0]
+    ? evaluateCellForMark(board, boardSize, nextTop[0].cell.row, nextTop[0].cell.col, nextToMove)
+    : 0;
+  const prevBestAttack = prevTop[0]
+    ? evaluateCellForMark(board, boardSize, prevTop[0].cell.row, prevTop[0].cell.col, prevMoved)
+    : 0;
+  const nextSecond = nextTop[1]
+    ? evaluateCellForMark(board, boardSize, nextTop[1].cell.row, nextTop[1].cell.col, nextToMove)
+    : 0;
+  const prevSecond = prevTop[1]
+    ? evaluateCellForMark(board, boardSize, prevTop[1].cell.row, prevTop[1].cell.col, prevMoved)
+    : 0;
 
-  // Темп на боці turnMark: власні загрози цінніші, бо саме наш хід
-  return myScore * 1.15 - oppScore;
-}
-
-interface GomokuBudget {
-  readonly deadlineMs: number;
-  allowAbort: boolean;
-  nodes: number;
-  aborted: boolean;
-}
-
-function gomokuNegamax(
-  board: TicTacToeCell[][],
-  boardSize: number,
-  winLength: number,
-  turnMark: TicTacToeMark,
-  depth: number,
-  alpha: number,
-  beta: number,
-  budget: GomokuBudget,
-): number {
-  budget.nodes += 1;
-  if (budget.allowAbort && (budget.nodes & 15) === 0 && Date.now() >= budget.deadlineMs) {
-    budget.aborted = true;
-    return evaluateGomokuBoardFast(board, boardSize, turnMark);
-  }
-  if (depth <= 0) {
-    return evaluateGomokuBoardFast(board, boardSize, turnMark);
-  }
-
-  const candidates = collectGomokuCandidates(board, boardSize, turnMark, 7);
-  if (candidates.length === 0) return 0;
-
-  let bestAlpha = alpha;
-  const oppMark = getOpponentMark(turnMark);
-
-  for (const { cell } of candidates) {
-    board[cell.row]![cell.col] = turnMark;
-    const isWin =
-      findTicTacToeWinningLine(board, cell.row, cell.col, turnMark, winLength).length >= winLength;
-    const score = isWin
-      ? GOMOKU_WIN - (5 - depth) * 10
-      : -gomokuNegamax(board, boardSize, winLength, oppMark, depth - 1, -beta, -bestAlpha, budget);
-    board[cell.row]![cell.col] = null;
-
-    if (budget.aborted) return bestAlpha;
-    if (score >= beta) return beta;
-    if (score > bestAlpha) bestAlpha = score;
-  }
-
-  return bestAlpha;
+  // Хід за nextToMove: його негайна загроза цінніша (темп)
+  return nextBestAttack * 1.15 + nextSecond * 0.25 - (prevBestAttack * 0.95 + prevSecond * 0.25);
 }
 
 function chooseGomokuMove(
@@ -395,19 +326,19 @@ function chooseGomokuMove(
   if (myWin) return myWin;
 
   const oppWin = findImmediateWinCell(board, boardSize, winLength, oppMark);
-  if (oppWin && (difficulty !== 'easy' || safeRngUnit(rng) < 0.7)) {
+  if (oppWin && (difficulty !== 'easy' || safeRngUnit(rng) < 0.6)) {
     return oppWin;
   }
 
   if (difficulty === 'hard') {
-    const myVcf = findGomokuVcfMove(board, boardSize, winLength, myMark, 5, 40);
+    const myVcf = findGomokuVcfMove(board, boardSize, winLength, myMark, 5, 45);
     if (myVcf) {
       return myVcf;
     }
-    const oppVcf = findGomokuVcfMove(board, boardSize, winLength, oppMark, 4, 30);
+    const oppVcf = findGomokuVcfMove(board, boardSize, winLength, oppMark, 4, 35);
     if (oppVcf) {
       board[oppVcf.row]![oppVcf.col] = myMark;
-      const stillHasVcf = findGomokuVcfMove(board, boardSize, winLength, oppMark, 4, 20);
+      const stillHasVcf = findGomokuVcfMove(board, boardSize, winLength, oppMark, 4, 25);
       board[oppVcf.row]![oppVcf.col] = null;
       if (!stillHasVcf) {
         return oppVcf;
@@ -415,7 +346,7 @@ function chooseGomokuMove(
       const defenseCandidates = collectGomokuCandidates(board, boardSize, myMark, 10);
       for (const { cell } of defenseCandidates) {
         board[cell.row]![cell.col] = myMark;
-        const broken = findGomokuVcfMove(board, boardSize, winLength, oppMark, 3, 15) === null;
+        const broken = findGomokuVcfMove(board, boardSize, winLength, oppMark, 3, 18) === null;
         board[cell.row]![cell.col] = null;
         if (broken) {
           return cell;
@@ -429,85 +360,72 @@ function chooseGomokuMove(
     board,
     boardSize,
     myMark,
-    difficulty === 'hard' ? 10 : 7,
+    difficulty === 'hard' ? 10 : 8,
   );
   if (candidates.length === 0) return null;
   if (candidates.length === 1) return candidates[0]!.cell;
 
+  // Легкий: випадковий вибір серед локальних кандидатів (слабкий до вилок і трійок)
   if (difficulty === 'easy') {
-    const pool = candidates.slice(0, Math.min(5, candidates.length));
-    let best = pool[0]!.cell;
-    let bestVal = pool[0]!.heuristic + botNoise(4500, rng);
-    for (let i = 1; i < pool.length; i += 1) {
-      const val = pool[i]!.heuristic + botNoise(4500, rng);
+    const pool = candidates.slice(0, Math.min(8, candidates.length));
+    return pickRandomBotItem(pool, rng)?.cell ?? pool[0]!.cell;
+  }
+
+  // Середній: точна 1-ходова паттерн-оцінка (бачить 4-ки, відкриті 3-ки, прості вилки)
+  if (difficulty === 'medium') {
+    const top = candidates.slice(0, Math.min(3, candidates.length));
+    let best = top[0]!.cell;
+    let bestVal = top[0]!.heuristic + botNoise(300, rng);
+    for (let i = 1; i < top.length; i += 1) {
+      const val = top[i]!.heuristic + botNoise(300, rng);
       if (val > bestVal) {
         bestVal = val;
-        best = pool[i]!.cell;
+        best = top[i]!.cell;
       }
     }
     return best;
   }
 
-  const maxDepth = difficulty === 'hard' ? 3 : 2;
-  const noiseAmp = difficulty === 'hard' ? 0 : 450;
-  const budget: GomokuBudget = {
-    deadlineMs: Date.now() + (difficulty === 'hard' ? 120 : 50),
-    allowAbort: false,
-    nodes: 0,
-    aborted: false,
-  };
+  // Складний: 2-ply тактичний пошук із точною паттерн-оцінкою відповідей суперника
+  const deadlineMs = Date.now() + 110;
+  let bestCell = candidates[0]!.cell;
+  let bestScore = -Infinity;
 
-  let ordered = candidates.map((c) => c.cell);
-  let bestCell = ordered[0]!;
+  for (const { cell, heuristic } of candidates) {
+    board[cell.row]![cell.col] = myMark;
+    const oppReplies = collectGomokuCandidates(board, boardSize, oppMark, 5);
+    let worstForMe = Infinity;
 
-  for (let depth = 1; depth <= maxDepth; depth += 1) {
-    budget.allowAbort = depth > 1;
-    const scored: Array<{ cell: TicTacToeCoord; score: number }> = [];
-    let alpha = -GOMOKU_WIN * 2;
-    const beta = GOMOKU_WIN * 2;
-    const usePruning = noiseAmp === 0;
+    if (oppReplies.length === 0) {
+      worstForMe = heuristic;
+    } else {
+      for (const reply of oppReplies) {
+        board[reply.cell.row]![reply.cell.col] = oppMark;
+        const oppWon =
+          findTicTacToeWinningLine(board, reply.cell.row, reply.cell.col, oppMark, winLength)
+            .length >= winLength;
+        const score = oppWon
+          ? -GOMOKU_WIN
+          : evaluateGomokuStaticAfterMove(board, boardSize, myMark) + heuristic * 0.15;
+        board[reply.cell.row]![reply.cell.col] = null;
 
-    for (const cell of ordered) {
-      board[cell.row]![cell.col] = myMark;
-      const rawScore = -gomokuNegamax(
-        board,
-        boardSize,
-        winLength,
-        oppMark,
-        depth - 1,
-        -beta,
-        usePruning ? -alpha : beta,
-        budget,
-      );
-      board[cell.row]![cell.col] = null;
-
-      if (budget.aborted) break;
-      scored.push({ cell, score: rawScore });
-      if (usePruning && rawScore > alpha) {
-        alpha = rawScore;
+        if (score < worstForMe) {
+          worstForMe = score;
+        }
+        if (worstForMe <= bestScore) {
+          break;
+        }
       }
     }
 
-    if (budget.aborted) break;
+    board[cell.row]![cell.col] = null;
 
-    if (scored.length > 0) {
-      scored.sort((a, b) => b.score - a.score);
-      ordered = scored.map((item) => item.cell);
-      if (noiseAmp > 0 && scored[0]!.score < GOMOKU_WIN - 100) {
-        let pick = scored[0]!.cell;
-        let pickVal = scored[0]!.score + botNoise(noiseAmp, rng);
-        for (let i = 1; i < Math.min(3, scored.length); i += 1) {
-          const val = scored[i]!.score + botNoise(noiseAmp, rng);
-          if (val > pickVal) {
-            pickVal = val;
-            pick = scored[i]!.cell;
-          }
-        }
-        bestCell = pick;
-      } else {
-        bestCell = scored[0]!.cell;
-      }
-      if (scored[0]!.score >= GOMOKU_WIN - 100) break;
+    if (worstForMe > bestScore) {
+      bestScore = worstForMe;
+      bestCell = cell;
+    }
+    if (Date.now() >= deadlineMs) {
+      break;
     }
   }
 

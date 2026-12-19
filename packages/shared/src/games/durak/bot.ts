@@ -155,6 +155,7 @@ interface OptimalDefensePlan {
 function findOptimalDefensePlan(
   state: DurakState,
   hand: readonly DurakCard[],
+  knownAttackerRanks?: ReadonlySet<number>,
 ): OptimalDefensePlan | null {
   const unbeatenIndices: number[] = [];
   state.tablePairs.forEach((pair, idx) => {
@@ -166,6 +167,12 @@ function findOptimalDefensePlan(
     return { assignments: [], totalCost: 0, usesHighTrump: false };
   }
 
+  const existingTableRanks = new Set<number>();
+  for (const pair of state.tablePairs) {
+    existingTableRanks.add(pair.attack.rank);
+    if (pair.defense) existingTableRanks.add(pair.defense.rank);
+  }
+
   unbeatenIndices.sort((a, b) =>
     compareDurakCards(state.tablePairs[b]!.attack, state.tablePairs[a]!.attack, state.trumpSuit),
   );
@@ -173,6 +180,19 @@ function findOptimalDefensePlan(
   let bestPlan: OptimalDefensePlan | null = null;
   const used = new Set<string>();
   const current: DefenseAssignment[] = [];
+
+  const cardDefCost = (card: DurakCard): number => {
+    let cost = cardStrategicCost(card, state.trumpSuit, state.deck.length);
+    // В ендшпілі уникаємо відкривати новий ранг на столі, який точно є в нападника для підкиду
+    if (
+      knownAttackerRanks &&
+      !existingTableRanks.has(card.rank) &&
+      knownAttackerRanks.has(card.rank)
+    ) {
+      cost += 12;
+    }
+    return cost;
+  };
 
   const backtrack = (pos: number, costSoFar: number, highTrump: boolean): void => {
     if (bestPlan && costSoFar >= bestPlan.totalCost) {
@@ -191,14 +211,10 @@ function findOptimalDefensePlan(
     const attackCard = state.tablePairs[pairIndex]!.attack;
     const candidates = hand
       .filter((c) => !used.has(c.id) && canBeatCard(attackCard, c, state.trumpSuit))
-      .sort(
-        (a, b) =>
-          cardStrategicCost(a, state.trumpSuit, state.deck.length) -
-          cardStrategicCost(b, state.trumpSuit, state.deck.length),
-      );
+      .sort((a, b) => cardDefCost(a) - cardDefCost(b));
 
     for (const card of candidates) {
-      const cost = cardStrategicCost(card, state.trumpSuit, state.deck.length);
+      const cost = cardDefCost(card);
       const isHighTrump =
         Boolean(card.isJoker) || (card.suit === state.trumpSuit && card.rank >= 12);
       used.add(card.id);
@@ -309,7 +325,10 @@ function chooseDefenseMove(
 ): DurakMove {
   const actor = getPlayerById(state, botId);
   const legal = computeDurakLegalActions(state, botId, 'player');
-  const plan = findOptimalDefensePlan(state, hand);
+  const exactOpp =
+    difficulty === 'hard' ? deduceOpponentCardsForEndgame(state, botId, hand) : null;
+  const knownAttackerRanks = exactOpp ? new Set(exactOpp.map((c) => c.rank)) : undefined;
+  const plan = findOptimalDefensePlan(state, hand, knownAttackerRanks);
 
   // 1. Перевіряємо перевід із урахуванням командного режиму 2×2
   if (legal.transferableCardIds.length > 0 && actor) {
@@ -432,6 +451,19 @@ function chooseThrowMove(
         cardStrategicCost(a, state.trumpSuit, state.deck.length) -
         cardStrategicCost(b, state.trumpSuit, state.deck.length),
     );
+  // В ендшпілі 1v1 на hard: якщо суперник не зможе побити підкид — кидаємо саме цю карту!
+  if (difficulty === 'hard' && state.phase === 'throwing') {
+    const exactDef = deduceOpponentCardsForEndgame(state, botId, hand);
+    if (exactDef && exactDef.length > 0) {
+      const unbeatable = candidates.find(
+        (c) => !exactDef.some((oppCard) => canBeatCard(c, oppCard, state.trumpSuit)),
+      );
+      if (unbeatable) {
+        return { type: 'attack', cardId: unbeatable.id };
+      }
+    }
+  }
+
   const cheapest = candidates[0];
   if (!cheapest) {
     return { type: 'pass' };

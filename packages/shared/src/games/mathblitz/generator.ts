@@ -47,99 +47,132 @@ export function resolveProblemTier(
 function generateEasyCandidate(
   nextInt: (min: number, max: number) => number,
 ): { expression: string; answer: number } {
-  const isAdd = nextInt(0, 1) === 0;
-  if (isAdd) {
-    const a = nextInt(10, 99);
-    const b = nextInt(10, 99);
+  const roll = nextInt(0, 2);
+  if (roll === 0) {
+    const a = nextInt(18, 135);
+    const b = nextInt(15, 115);
     return { expression: `${a} + ${b}`, answer: a + b };
   }
-  const rawA = nextInt(25, 180);
-  const rawB = nextInt(10, 120);
-  const a = Math.max(rawA, rawB);
-  const b = Math.min(rawA, rawB);
-  return { expression: `${a} − ${b}`, answer: a - b };
+  if (roll === 1) {
+    const rawA = nextInt(45, 220);
+    const rawB = nextInt(18, 155);
+    const a = Math.max(rawA, rawB);
+    const b = Math.min(rawA, rawB);
+    return { expression: `${a} − ${b}`, answer: a - b };
+  }
+  // Тричленний вираз без від'ємного результату
+  const a = nextInt(15, 75);
+  const b = nextInt(12, 65);
+  const c = nextInt(8, Math.min(60, a + b - 5));
+  return { expression: `${a} + ${b} − ${c}`, answer: a + b - c };
 }
 
 function generateMediumCandidate(
   nextInt: (min: number, max: number) => number,
 ): { expression: string; answer: number } {
-  const roll = nextInt(0, 3);
+  const roll = nextInt(0, 4);
   if (roll === 0) {
-    const a = nextInt(80, 240);
-    const b = nextInt(40, 180);
+    const a = nextInt(115, 380);
+    const b = nextInt(65, 290);
     return { expression: `${a} + ${b}`, answer: a + b };
   }
   if (roll === 1) {
-    const rawA = nextInt(120, 360);
-    const rawB = nextInt(35, 220);
+    const rawA = nextInt(160, 520);
+    const rawB = nextInt(48, 340);
     const a = Math.max(rawA, rawB);
     const b = Math.min(rawA, rawB);
     return { expression: `${a} − ${b}`, answer: a - b };
   }
   if (roll === 2) {
-    const a = nextInt(6, 15);
-    const b = nextInt(6, 15);
+    const a = nextInt(7, 19);
+    const b = nextInt(6, 18);
     return { expression: `${a} × ${b}`, answer: a * b };
   }
-  // Зворотна генерація ділення гарантує цілу відповідь без остачі
-  const divisor = nextInt(3, 16);
-  const answer = nextInt(5, 20);
-  const dividend = divisor * answer;
-  return { expression: `${dividend} ÷ ${divisor}`, answer };
+  if (roll === 3) {
+    // Зворотна генерація ділення гарантує цілу відповідь без остачі
+    const divisor = nextInt(4, 18);
+    const answer = nextInt(6, 26);
+    const dividend = divisor * answer;
+    return { expression: `${dividend} ÷ ${divisor}`, answer };
+  }
+  // Комбінований вираз a × b ± c
+  const a = nextInt(5, 14);
+  const b = nextInt(4, 12);
+  const c = nextInt(12, 65);
+  if (nextInt(0, 1) === 0) {
+    return { expression: `${a} × ${b} + ${c}`, answer: a * b + c };
+  }
+  return { expression: `${a} × ${b} − ${c}`, answer: a * b - c };
+}
+
+function generateHardRootOrPower(
+  nextInt: (min: number, max: number) => number,
+): { expression: string; answer: number } {
+  if (nextInt(0, 1) === 0) {
+    const base = nextInt(9, 24);
+    const offset = nextInt(12, 75);
+    if (nextInt(0, 1) === 0) {
+      return { expression: `${base}² + ${offset}`, answer: base * base + offset };
+    }
+    return { expression: `${base}² − ${offset}`, answer: base * base - offset };
+  }
+  const root = nextInt(8, 25);
+  if (nextInt(0, 1) === 0) {
+    const factor = nextInt(3, 12);
+    return { expression: `√${root * root} × ${factor}`, answer: root * factor };
+  }
+  const extra = nextInt(15, 85);
+  return nextInt(0, 1) === 0
+    ? { expression: `√${root * root} + ${extra}`, answer: root + extra }
+    : { expression: `√${root * root} − ${extra}`, answer: root - extra };
 }
 
 function generateHardCandidate(
   nextInt: (min: number, max: number) => number,
 ): { expression: string; answer: number } {
-  const roll = nextInt(0, 6);
+  const roll = nextInt(0, 5);
   if (roll === 0) {
-    const a = nextInt(18, 49);
-    const b = nextInt(11, 24);
+    const a = nextInt(22, 64);
+    const b = nextInt(12, 29);
     return { expression: `${a} × ${b}`, answer: a * b };
   }
   if (roll === 1) {
-    // Точне ділення більших чисел
-    const divisor = nextInt(8, 24);
-    const answer = nextInt(12, 36);
+    const divisor = nextInt(9, 28);
+    const answer = nextInt(14, 45);
     const dividend = divisor * answer;
     return { expression: `${dividend} ÷ ${divisor}`, answer };
   }
   if (roll === 2) {
-    // (a + b) × c або (a − b) × c
-    const a = nextInt(6, 22);
-    const b = nextInt(3, 15);
-    const c = nextInt(3, 9);
+    const a = nextInt(14, 45);
+    const b = nextInt(7, 29);
+    const c = nextInt(4, 13);
     if (nextInt(0, 1) === 0) {
       return { expression: `(${a} + ${b}) × ${c}`, answer: (a + b) * c };
     }
     return { expression: `(${a} − ${b}) × ${c}`, answer: (a - b) * c };
   }
   if (roll === 3) {
-    // a × b ± c
-    const a = nextInt(4, 14);
-    const b = nextInt(3, 11);
-    const c = nextInt(5, 35);
+    const a = nextInt(7, 19);
+    const b = nextInt(5, 16);
+    const c = nextInt(18, 95);
     if (nextInt(0, 1) === 0) {
       return { expression: `${a} × ${b} + ${c}`, answer: a * b + c };
     }
     return { expression: `${a} × ${b} − ${c}`, answer: a * b - c };
   }
   if (roll === 4) {
-    // Квадрат числа ± b
-    const base = nextInt(4, 15);
-    const offset = nextInt(0, 1) === 0 ? 0 : nextInt(3, 25);
-    if (offset === 0) {
-      return { expression: `${base}²`, answer: base * base };
-    }
-    return { expression: `${base}² + ${offset}`, answer: base * base + offset };
+    return generateHardRootOrPower(nextInt);
   }
-  // Точний квадратний корінь
-  const root = nextInt(4, 16);
-  const extra = nextInt(0, 1) === 0 ? 0 : nextInt(2, 18);
-  if (extra === 0) {
-    return { expression: `√${root * root}`, answer: root };
+  // Двоетапний вираз із точним діленням і множенням
+  const divisor = nextInt(4, 16);
+  const quotient = nextInt(6, 22);
+  const a = nextInt(4, 13);
+  const b = nextInt(3, 12);
+  const dividend = divisor * quotient;
+  if (nextInt(0, 1) === 0) {
+    return { expression: `${dividend} ÷ ${divisor} + ${a} × ${b}`, answer: quotient + a * b };
   }
-  return { expression: `√${root * root} + ${extra}`, answer: root + extra };
+  return { expression: `${dividend} ÷ ${divisor} − ${a} × ${b}`, answer: quotient - a * b };
 }
 
 export function generateProblemAt(params: {
