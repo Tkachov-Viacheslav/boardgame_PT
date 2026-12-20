@@ -12,6 +12,7 @@ import { roulettePlugin } from './roulette';
 import { smishnoPlugin } from './smishno';
 import { tictactoePlugin } from './tictactoe';
 import { unoPlugin } from './uno';
+import { yahtzeePlugin } from './yahtzee';
 
 export const GAME_REGISTRY = new Map<GameId, GamePlugin>();
 
@@ -55,3 +56,4 @@ registerGamePlugin(smishnoPlugin);
 registerGamePlugin(investigationPlugin);
 registerGamePlugin(tictactoePlugin);
 registerGamePlugin(mathBlitzPlugin);
+registerGamePlugin(yahtzeePlugin);

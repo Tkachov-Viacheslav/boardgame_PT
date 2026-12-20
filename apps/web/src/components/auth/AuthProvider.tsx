@@ -239,7 +239,9 @@ export function AuthProvider({ children }: { children: ReactNode }): JSX.Element
                 ? data.display_name.trim()
                 : fallback.displayName,
             avatarUrl:
-              typeof data.avatar_url === 'string' ? data.avatar_url : fallback.avatarUrl,
+              typeof data.avatar_url === 'string' && data.avatar_url.trim().startsWith('https://')
+                ? data.avatar_url.trim()
+                : fallback.avatarUrl,
           };
         } else {
           await client.from('profiles').upsert({

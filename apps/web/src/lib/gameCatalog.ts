@@ -24,6 +24,7 @@ export const GAME_ICON_SRC: Record<GameId, string> = {
   investigation: '/games/investigation.webp',
   tictactoe: '/games/tictactoe.webp',
   mathblitz: '/games/mathblitz.webp',
+  yahtzee: '/games/yahtzee.webp?v=2',
 };
 
 export const CATALOG_GAMES: Record<GameId, CatalogGameItem> = {
@@ -208,6 +209,20 @@ export const CATALOG_GAMES: Record<GameId, CatalogGameItem> = {
       'Ручний ввід із клавіатури або екранного нумпаду — жодних підказок',
     ],
   },
+  yahtzee: {
+    id: 'yahtzee',
+    titleUk: 'Яцзи',
+    playersPillUk: '1–6 гравців',
+    minPlayers: 1,
+    maxPlayers: 6,
+    summaryUk:
+      'Покер на кістках: кидайте 5 кубиків до 3 разів, збирайте стріти, фул-хаус і Яцзи в соло або компанії.',
+    rulesHighlightsUk: [
+      '5 кубиків і до 3 кидків за хід із фіксацією потрібних граней',
+      '13 комбінацій + бонус +35 за верхню секцію (63+) та +100 за повторний Яцзи',
+      'Два режими: Класичний (вільний вибір) або По порядку (зверху вниз)',
+    ],
+  },
 };
 
 function compareCatalogGames(a: CatalogGameItem, b: CatalogGameItem): number {
@@ -369,6 +384,15 @@ export function getRoomModeBadgesUk(gameId: GameId, gameConfig: unknown): string
     badges.push(diffLabel);
     if (Array.isArray(cfg.topics) && cfg.topics.length > 0) {
       badges.push(`Теми: ${cfg.topics.length}`);
+    }
+  } else if (gameId === 'yahtzee') {
+    const isOrdered =
+      gameConfig !== null &&
+      typeof gameConfig === 'object' &&
+      (gameConfig as Record<string, unknown>).variant === 'ordered';
+    badges.push(isOrdered ? 'По порядку' : 'Класичний');
+    if (readConfigBool(gameConfig, 'yahtzeeBonus', true)) {
+      badges.push('Бонус +100');
     }
   }
   return badges;

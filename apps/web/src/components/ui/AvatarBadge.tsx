@@ -60,6 +60,12 @@ const DOT_CLASSES: Record<NonNullable<AvatarBadgeProps['size']>, string> = {
   lg: 'h-3 w-3 bottom-0 right-0',
 };
 
+function sanitizeAvatarUrl(url?: string | null): string | null {
+  if (!url) return null;
+  const trimmed = url.trim();
+  return trimmed.startsWith('https://') ? trimmed : null;
+}
+
 export function AvatarBadge({
   nickname,
   avatarSeed,
@@ -73,14 +79,15 @@ export function AvatarBadge({
   const palette = EARTHY_PALETTES[hash % EARTHY_PALETTES.length] ?? EARTHY_PALETTES[0];
   const hairVariant = (hash >>> 3) % 3;
   const initial = extractInitial(nickname);
-  const showExternalAvatar = Boolean(avatarUrl && !imgFailed);
+  const safeAvatarUrl = sanitizeAvatarUrl(avatarUrl);
+  const showExternalAvatar = Boolean(safeAvatarUrl && !imgFailed);
 
   return (
     <div className={cn('relative inline-flex shrink-0 select-none', SIZE_CLASSES[size], className)}>
       {showExternalAvatar ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img
-          src={avatarUrl ?? undefined}
+          src={safeAvatarUrl ?? undefined}
           alt={`Аватар ${nickname}`}
           referrerPolicy="no-referrer"
           onError={() => setImgFailed(true)}

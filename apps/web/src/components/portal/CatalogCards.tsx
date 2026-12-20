@@ -72,11 +72,13 @@ function GameGridCard({
 export interface CatalogCardsProps {
   onSelectGame: (gameId: GameId) => void;
   onOpenRules: (gameId: GameId) => void;
+  onOpenTournament: () => void;
 }
 
 export function CatalogCards({
   onSelectGame,
   onOpenRules,
+  onOpenTournament,
 }: CatalogCardsProps): JSX.Element {
   return (
     <section
@@ -89,6 +91,7 @@ export function CatalogCards({
           gameIconSrc={GAME_ICON_SRC}
           onSelectGame={onSelectGame}
           onOpenRules={onOpenRules}
+          onOpenTournament={onOpenTournament}
         />
       </div>
 

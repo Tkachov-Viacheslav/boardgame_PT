@@ -117,3 +117,4 @@ export * from './games/smishno';
 export * from './games/investigation';
 export * from './games/tictactoe';
 export * from './games/mathblitz';
+export * from './games/yahtzee';

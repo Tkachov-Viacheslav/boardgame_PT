@@ -1,5 +1,12 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { GAME_IDS, REACTION_EMOJIS } from '@boardgame/shared';
+import {
+  TELEGRAM_AVATAR_SRC,
+  TELEGRAM_CHANNEL_HANDLE,
+  TELEGRAM_CHANNEL_URL,
+} from '@/components/portal/TelegramPromoBanner';
 import { cn } from '@/lib/cn';
 import {
   CATALOG_GAME_ORDER,
@@ -123,6 +130,10 @@ describe('gameCatalog & gameRules', () => {
     ).toEqual(['Вільна гра', 'Свої (2)']);
     expect(getRoomModeBadgesUk('tictactoe', { variant: 'gomoku' })).toEqual(['5 в ряд (15×15)']);
     expect(getRoomModeBadgesUk('tictactoe', {})).toEqual(['Класичні 3×3']);
+    expect(getRoomModeBadgesUk('yahtzee', {})).toEqual(['Класичний', 'Бонус +100']);
+    expect(getRoomModeBadgesUk('yahtzee', { variant: 'ordered', yahtzeeBonus: false })).toEqual([
+      'По порядку',
+    ]);
   });
 });
 
@@ -150,5 +161,21 @@ describe('reactionStickers', () => {
     });
     setStoredStickerPack('royal-owl');
     expect(getStoredStickerPack()).toBe('royal-owl');
+  });
+});
+
+describe('TelegramPromoBanner constants & avatar asset', () => {
+  it('points to the official Pixel Table Space Telegram channel and existing local avatar', () => {
+    expect(TELEGRAM_CHANNEL_URL).toBe('https://t.me/pixel_table_space_dnu');
+    expect(TELEGRAM_CHANNEL_HANDLE).toBe('@pixel_table_space_dnu');
+    expect(TELEGRAM_AVATAR_SRC).toBe('/telegram-pts-avatar.png');
+
+    const avatarPath = path.resolve(
+      __dirname,
+      '../../../public',
+      TELEGRAM_AVATAR_SRC.replace(/^\//, ''),
+    );
+    expect(fs.existsSync(avatarPath)).toBe(true);
+    expect(fs.statSync(avatarPath).size).toBeGreaterThan(1000);
   });
 });

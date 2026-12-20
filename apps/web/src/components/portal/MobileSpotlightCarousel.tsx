@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import type { GameId } from '@boardgame/shared';
-import { BookOpen } from 'lucide-react';
+import { BookOpen, Trophy } from 'lucide-react';
 import { AdaptiveImage } from '@/components/ui/AdaptiveImage';
 import { cn } from '@/lib/cn';
 import { CATALOG_GAMES } from '@/lib/gameCatalog';
@@ -12,6 +12,7 @@ export interface MobileSpotlightCarouselProps {
   gameIconSrc: Record<GameId, string>;
   onSelectGame: (gameId: GameId) => void;
   onOpenRules: (gameId: GameId) => void;
+  onOpenTournament: () => void;
 }
 
 function wrapIndex(index: number, total: number): number {
@@ -56,6 +57,7 @@ export function MobileSpotlightCarousel({
   gameIconSrc,
   onSelectGame,
   onOpenRules,
+  onOpenTournament,
 }: MobileSpotlightCarouselProps): JSX.Element | null {
   const [activeIndex, setActiveIndex] = useState<number>(0);
   const [direction, setDirection] = useState<number>(1);
@@ -228,13 +230,23 @@ export function MobileSpotlightCarousel({
             </button>
           </div>
 
-          <button
-            type="button"
-            onClick={scrollToList}
-            className="rounded-2xl border border-borderWarm bg-surface/90 px-5 py-2 text-xs font-semibold uppercase tracking-wider text-textMuted transition hover:bg-table/60 active:scale-[0.98]"
-          >
-            УСІ ІГРИ ↓
-          </button>
+          <div className="flex flex-wrap items-center justify-center gap-2">
+            <button
+              type="button"
+              onClick={scrollToList}
+              className="rounded-2xl border border-borderWarm bg-surface/90 px-4 py-2 text-xs font-semibold uppercase tracking-wider text-textMuted transition hover:bg-table/60 active:scale-[0.98]"
+            >
+              УСІ ІГРИ ↓
+            </button>
+            <button
+              type="button"
+              onClick={onOpenTournament}
+              className="inline-flex items-center gap-1.5 rounded-2xl border border-terracotta/35 bg-terracotta/10 px-4 py-2 text-xs font-semibold text-terracotta transition hover:bg-terracotta hover:text-onAccent active:scale-[0.98]"
+            >
+              <Trophy className="h-3.5 w-3.5" />
+              Провести турнір (сітка 1 на 1)
+            </button>
+          </div>
         </div>
 
         {total > 1 && (

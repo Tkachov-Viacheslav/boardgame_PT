@@ -34,8 +34,8 @@ function createDetRng(seed = 42): () => number {
   };
 }
 
-describe('Bot AI framework & 11 games', () => {
-  it('registers bot support for all 11 supported games and excludes party games', () => {
+describe('Bot AI framework & 12 games', () => {
+  it('registers bot support for all 12 supported games and excludes party games', () => {
     for (const gameId of BOT_SUPPORTED_GAME_IDS) {
       const plugin = getGamePlugin(gameId);
       expect(plugin).toBeDefined();

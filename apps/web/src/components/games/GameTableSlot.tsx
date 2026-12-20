@@ -71,6 +71,9 @@ const TicTacToeTable = loadTable(() =>
 const MathBlitzTable = loadTable(() =>
   import('./mathblitz').then((m) => m.MathBlitzTable),
 );
+const YahtzeeTable = loadTable(() =>
+  import('./yahtzee').then((m) => m.YahtzeeTable),
+);
 
 export function GameTableSlot(props: GameTableSlotProps): JSX.Element {
   switch (props.roomState.gameId) {
@@ -100,5 +103,7 @@ export function GameTableSlot(props: GameTableSlotProps): JSX.Element {
       return <TicTacToeTable {...props} />;
     case 'mathblitz':
       return <MathBlitzTable {...props} />;
+    case 'yahtzee':
+      return <YahtzeeTable {...props} />;
   }
 }

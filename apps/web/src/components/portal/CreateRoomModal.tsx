@@ -23,6 +23,7 @@ import {
   type SmishnoMode,
   type TicTacToeVariant,
   type TurnTimerOption,
+  type YahtzeeVariant,
 } from '@boardgame/shared';
 import { useAuth } from '@/components/auth/AuthProvider';
 import { ProfileNicknameField } from '@/components/auth/ProfileNicknameField';
@@ -60,6 +61,8 @@ interface ModeOptionsState {
   memoryBoardSize: MemoryBoardSize;
   memoryComboBonus: boolean;
   tictactoeVariant: TicTacToeVariant;
+  yahtzeeVariant: YahtzeeVariant;
+  yahtzeeBonus: boolean;
 }
 
 const DEFAULT_MODE_OPTIONS: ModeOptionsState = {
@@ -86,6 +89,8 @@ const DEFAULT_MODE_OPTIONS: ModeOptionsState = {
   memoryBoardSize: '4x4',
   memoryComboBonus: true,
   tictactoeVariant: 'classic',
+  yahtzeeVariant: 'classic',
+  yahtzeeBonus: true,
 };
 
 function ModeChip({
@@ -432,6 +437,39 @@ function GameModeSelectors({
       </div>
     );
   }
+  if (gameId === 'yahtzee') {
+    return (
+      <div className="space-y-3">
+        <div>
+          <span className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-textMuted">
+            <SlidersHorizontal className="h-3.5 w-3.5" />
+            Порядок заповнення
+          </span>
+          <div className="mt-2 grid grid-cols-2 gap-2">
+            <ModeChip
+              active={opts.yahtzeeVariant === 'classic'}
+              tone="terracotta"
+              label="Класичний"
+              onClick={() => onPatch({ yahtzeeVariant: 'classic' })}
+            />
+            <ModeChip
+              active={opts.yahtzeeVariant === 'ordered'}
+              tone="olive"
+              label="По порядку (1→13)"
+              onClick={() => onPatch({ yahtzeeVariant: 'ordered' })}
+            />
+          </div>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <ModeChip
+            active={opts.yahtzeeBonus}
+            label="Бонус Яцзи (+100)"
+            onClick={() => onPatch({ yahtzeeBonus: !opts.yahtzeeBonus })}
+          />
+        </div>
+      </div>
+    );
+  }
   return null;
 }
 
@@ -440,6 +478,12 @@ function buildGameConfig(gameId: GameId, o: ModeOptionsState): Record<string, un
   if (gameId === 'chess') return { variant: o.chessVariant };
   if (gameId === 'backgammon') return { variant: o.backgammonVariant };
   if (gameId === 'tictactoe') return { variant: o.tictactoeVariant };
+  if (gameId === 'yahtzee') {
+    return {
+      variant: o.yahtzeeVariant,
+      yahtzeeBonus: o.yahtzeeBonus,
+    };
+  }
   if (gameId === 'smishno') {
     return {
       mode: o.smishnoMode,
