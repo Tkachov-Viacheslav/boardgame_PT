@@ -20,6 +20,7 @@ import {
   type TournamentUpdateSettingsPayload,
   type TurnTimerOption,
 } from '@boardgame/shared';
+import type { AdminTournamentSummary } from './admin-types';
 import { ReactionPlugin } from './reaction-plugin';
 import {
   DEFAULT_HOST_TRANSFER_DELAY_MS,
@@ -84,6 +85,7 @@ export type TournamentJoinResult =
 
 export class TournamentSession {
   public readonly code: string;
+  public readonly createdAtMs: number = Date.now();
   public gameId: TournamentGameId;
   public bestOf: TournamentBestOf;
   public turnTimerSec: TurnTimerOption;
@@ -708,5 +710,38 @@ export class TournamentSession {
       runner.dispose();
     }
     this.activeMatches.clear();
+  }
+
+  public getAdminSummary(): AdminTournamentSummary {
+    const host = this.roster.get(this.roster.getHostId());
+    return {
+      code: this.code,
+      gameId: this.gameId,
+      status: this.status,
+      bestOf: this.bestOf,
+      hostNickname: host?.nickname ?? '—',
+      participantsCount: [...this.roster.values()].length,
+      connectedCount: this.roster.getConnectedCount(),
+      activeMatchesCount: this.activeMatches.size,
+      createdAtMs: this.createdAtMs,
+    };
+  }
+
+  public emitAdminNotice(type: NoticeSeverity, messageUk: string): void {
+    const event = { type, messageUk, timestampMs: Date.now(), fromAdmin: true };
+    for (const participant of this.roster.values()) {
+      for (const socket of participant.sockets) {
+        socket.emit('tournament:notice', event);
+      }
+    }
+  }
+
+  public forceClose(reasonUk: string): void {
+    for (const participant of this.roster.values()) {
+      for (const socket of participant.sockets) {
+        socket.emit('tournament:kicked', { code: this.code, reasonUk });
+      }
+    }
+    this.dispose();
   }
 }

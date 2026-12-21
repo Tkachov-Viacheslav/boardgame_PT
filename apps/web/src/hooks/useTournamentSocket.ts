@@ -37,6 +37,7 @@ export interface TournamentToast {
   id: string;
   messageUk: string;
   tone: 'info' | 'warning' | 'error' | 'success';
+  fromAdmin?: boolean;
 }
 
 export interface UseTournamentSocketResult {
@@ -52,7 +53,11 @@ export interface UseTournamentSocketResult {
   activeReactions: Record<string, RoomReactionEvent>;
   reactionFeed: RoomReactionEvent[];
   dismissToast: (id: string) => void;
-  pushToast: (messageUk: string, tone?: TournamentToast['tone']) => void;
+  pushToast: (
+    messageUk: string,
+    tone?: TournamentToast['tone'],
+    options?: { fromAdmin?: boolean },
+  ) => void;
   submitJoin: (nickname: string, preferredRole?: ParticipantRole) => Promise<void>;
   retryJoinAfterKick: () => void;
   leaveTournament: () => Promise<void>;
@@ -97,12 +102,26 @@ export function useTournamentSocket(rawCode: string): UseTournamentSocketResult 
   }, []);
 
   const pushToast = useCallback(
-    (messageUk: string, tone: TournamentToast['tone'] = 'info') => {
+    (
+      messageUk: string,
+      tone: TournamentToast['tone'] = 'info',
+      options?: { fromAdmin?: boolean },
+    ) => {
       const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
-      setToasts((prev) => [...prev.slice(-3), { id, messageUk, tone }]);
-      setTimeout(() => {
-        setToasts((prev) => prev.filter((t) => t.id !== id));
-      }, 4_500);
+      const fromAdmin = Boolean(options?.fromAdmin);
+      setToasts((prev) => {
+        const pinned = prev.filter((item) => item.fromAdmin);
+        const regular = prev.filter((item) => !item.fromAdmin).slice(-3);
+        const nextItem: TournamentToast = fromAdmin
+          ? { id, messageUk, tone, fromAdmin: true }
+          : { id, messageUk, tone };
+        return [...pinned, ...regular, nextItem];
+      });
+      if (!fromAdmin) {
+        setTimeout(() => {
+          setToasts((prev) => prev.filter((t) => t.id !== id));
+        }, 4_500);
+      }
     },
     [],
   );
@@ -195,7 +214,9 @@ export function useTournamentSocket(rawCode: string): UseTournamentSocketResult 
 
       const onNotice = (event: RoomNoticeEvent): void => {
         if (disposed) return;
-        pushToast(event.messageUk, event.type === 'warning' ? 'warning' : 'info');
+        pushToast(event.messageUk, event.type === 'warning' ? 'warning' : 'info', {
+          fromAdmin: event.fromAdmin,
+        });
       };
 
       const onError = (event: RoomErrorEvent): void => {

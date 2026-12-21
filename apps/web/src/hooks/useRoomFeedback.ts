@@ -14,11 +14,20 @@ export interface RoomToastItem {
   id: string;
   messageUk: string;
   variant: RoomToastVariant;
+  fromAdmin?: boolean;
+}
+
+export interface RoomToastOptions {
+  fromAdmin?: boolean;
 }
 
 export function useRoomToasts(): {
   toasts: RoomToastItem[];
-  pushToast: (messageUk: string, variant?: RoomToastVariant) => void;
+  pushToast: (
+    messageUk: string,
+    variant?: RoomToastVariant,
+    options?: RoomToastOptions,
+  ) => void;
   dismissToast: (id: string) => void;
 } {
   const [toasts, setToasts] = useState<RoomToastItem[]>([]);
@@ -34,13 +43,27 @@ export function useRoomToasts(): {
   }, []);
 
   const pushToast = useCallback(
-    (messageUk: string, variant: RoomToastVariant = 'info'): void => {
+    (
+      messageUk: string,
+      variant: RoomToastVariant = 'info',
+      options?: RoomToastOptions,
+    ): void => {
       const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
-      setToasts((prev) => [...prev.slice(-3), { id, messageUk, variant }]);
-      const timer = setTimeout(() => {
-        dismissToast(id);
-      }, 3_600);
-      timersRef.current.set(id, timer);
+      const fromAdmin = Boolean(options?.fromAdmin);
+      setToasts((prev) => {
+        const pinned = prev.filter((item) => item.fromAdmin);
+        const regular = prev.filter((item) => !item.fromAdmin).slice(-3);
+        const nextItem: RoomToastItem = fromAdmin
+          ? { id, messageUk, variant, fromAdmin: true }
+          : { id, messageUk, variant };
+        return [...pinned, ...regular, nextItem];
+      });
+      if (!fromAdmin) {
+        const timer = setTimeout(() => {
+          dismissToast(id);
+        }, 3_600);
+        timersRef.current.set(id, timer);
+      }
     },
     [dismissToast],
   );

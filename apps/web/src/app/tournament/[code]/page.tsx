@@ -6,7 +6,9 @@ import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import {
   AlertCircle,
+  AlertTriangle,
   Eye,
+  Info,
   Loader2,
   LogIn,
   Trophy,
@@ -203,7 +205,7 @@ export default function TournamentPage(): JSX.Element {
             <div
               key={toast.id}
               className={cn(
-                'pointer-events-auto flex items-center justify-between gap-2 rounded-2xl border px-3.5 py-2.5 text-xs font-semibold shadow-lg',
+                'pointer-events-auto flex items-start justify-between gap-2 rounded-2xl border px-3.5 py-2.5 text-xs font-semibold shadow-lg',
                 toast.tone === 'error'
                   ? 'border-terracotta/40 bg-terracotta text-onAccent'
                   : toast.tone === 'warning'
@@ -211,13 +213,39 @@ export default function TournamentPage(): JSX.Element {
                     : toast.tone === 'success'
                       ? 'border-olive/40 bg-olive text-onAccent'
                       : 'border-borderWarm bg-surface text-textPrimary',
+                toast.fromAdmin && 'ring-1 ring-terracotta/30',
               )}
             >
-              <span>{toast.messageUk}</span>
+              <div className="flex min-w-0 flex-1 flex-col gap-1">
+                {toast.fromAdmin && (
+                  <span
+                    className={cn(
+                      'inline-flex w-fit items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide',
+                      toast.tone === 'warning'
+                        ? 'bg-terracotta/15 text-terracotta'
+                        : 'bg-olive/15 text-olive',
+                    )}
+                  >
+                    {toast.tone === 'warning' ? (
+                      <>
+                        <AlertTriangle className="h-3 w-3 shrink-0" />
+                        Увага
+                      </>
+                    ) : (
+                      <>
+                        <Info className="h-3 w-3 shrink-0" />
+                        Інфо
+                      </>
+                    )}
+                  </span>
+                )}
+                <span className="break-words">{toast.messageUk}</span>
+              </div>
               <button
                 type="button"
                 onClick={() => tournament.dismissToast(toast.id)}
-                className="opacity-70 hover:opacity-100"
+                aria-label="Закрити сповіщення"
+                className="shrink-0 opacity-70 hover:opacity-100"
               >
                 <X className="h-3.5 w-3.5" />
               </button>

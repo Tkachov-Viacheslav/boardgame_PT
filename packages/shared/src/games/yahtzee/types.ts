@@ -49,12 +49,12 @@ export const YAHTZEE_CATEGORY_LABELS_UK: Readonly<Record<YahtzeeCategory, string
   fours: 'Четвірки',
   fives: 'П’ятірки',
   sixes: 'Шістки',
-  threeOfAKind: 'Сет (3×)',
-  fourOfAKind: 'Каре (4×)',
+  threeOfAKind: 'Сет (3 однакові)',
+  fourOfAKind: 'Каре (4 однакові)',
   fullHouse: 'Фул-хаус',
   smallStraight: 'Малий стріт',
   largeStraight: 'Великий стріт',
-  yahtzee: 'Яцзи (5×)',
+  yahtzee: 'Яцзи (5 однакових)',
   chance: 'Шанс',
 };
 
@@ -108,6 +108,10 @@ export const YahtzeeMoveSchema = z.discriminatedUnion('type', [
   z.object({
     type: z.literal('toggleHold'),
     index: z.number().int().min(0).max(4),
+  }),
+  z.object({
+    type: z.literal('setHeld'),
+    held: HeldTupleSchema,
   }),
   z.object({
     type: z.literal('score'),

@@ -13,15 +13,25 @@ import { MobileSpotlightCarousel } from './MobileSpotlightCarousel';
 
 function GameGridCard({
   game,
+  disabled,
+  maintenanceMode,
   onSelectGame,
   onOpenRules,
 }: {
   game: CatalogGameItem;
+  disabled: boolean;
+  maintenanceMode: boolean;
   onSelectGame: (gameId: GameId) => void;
   onOpenRules: (gameId: GameId) => void;
 }): JSX.Element {
+  const isBlocked = disabled || maintenanceMode;
+
   return (
-    <div className="group flex flex-col justify-between gap-3 rounded-2xl border border-borderWarm bg-surface p-3.5 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-textMuted/45 hover:shadow-md sm:p-4">
+    <div
+      className={`group flex flex-col justify-between gap-3 rounded-2xl border border-borderWarm bg-surface p-3.5 shadow-sm transition duration-200 sm:p-4 ${
+        disabled ? 'opacity-75' : 'hover:-translate-y-0.5 hover:border-textMuted/45 hover:shadow-md'
+      }`}
+    >
       <div className="flex items-start gap-3">
         <AdaptiveImage
           src={GAME_ICON_SRC[game.id]}
@@ -36,9 +46,15 @@ function GameGridCard({
             <h3 className="truncate font-serif text-base font-semibold text-textPrimary sm:text-lg">
               {game.titleUk}
             </h3>
-            <span className="shrink-0 rounded-lg bg-canvas px-2 py-0.5 text-[11px] font-semibold text-textMuted">
-              {game.playersPillUk}
-            </span>
+            {disabled ? (
+              <span className="shrink-0 rounded-lg bg-terracotta/15 px-2 py-0.5 text-[11px] font-semibold text-terracotta">
+                На обслуговуванні
+              </span>
+            ) : (
+              <span className="shrink-0 rounded-lg bg-canvas px-2 py-0.5 text-[11px] font-semibold text-textMuted">
+                {game.playersPillUk}
+              </span>
+            )}
           </div>
           <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-textMuted">
             {game.summaryUk}
@@ -59,10 +75,11 @@ function GameGridCard({
         </button>
         <button
           type="button"
+          disabled={isBlocked}
           onClick={() => onSelectGame(game.id)}
-          className="inline-flex h-9 flex-1 items-center justify-center rounded-xl bg-terracotta px-4 text-xs font-semibold text-onAccent shadow-sm transition hover:bg-terracottaHover active:scale-95 sm:flex-none sm:px-5 sm:text-sm"
+          className="inline-flex h-9 flex-1 items-center justify-center rounded-xl bg-terracotta px-4 text-xs font-semibold text-onAccent shadow-sm transition hover:bg-terracottaHover active:scale-95 disabled:cursor-not-allowed disabled:opacity-50 sm:flex-none sm:px-5 sm:text-sm"
         >
-          Грати
+          {disabled ? 'Тимчасово недоступна' : 'Грати'}
         </button>
       </div>
     </div>
@@ -70,16 +87,22 @@ function GameGridCard({
 }
 
 export interface CatalogCardsProps {
+  maintenanceMode?: boolean;
+  disabledGames?: GameId[];
   onSelectGame: (gameId: GameId) => void;
   onOpenRules: (gameId: GameId) => void;
   onOpenTournament: () => void;
 }
 
 export function CatalogCards({
+  maintenanceMode = false,
+  disabledGames = [],
   onSelectGame,
   onOpenRules,
   onOpenTournament,
 }: CatalogCardsProps): JSX.Element {
+  const disabledSet = new Set(disabledGames);
+
   return (
     <section
       aria-label="Каталог настільних ігор"
@@ -103,6 +126,8 @@ export function CatalogCards({
           <GameGridCard
             key={`card-${gameId}`}
             game={CATALOG_GAMES[gameId]}
+            disabled={disabledSet.has(gameId)}
+            maintenanceMode={maintenanceMode}
             onSelectGame={onSelectGame}
             onOpenRules={onOpenRules}
           />

@@ -10,6 +10,7 @@ import type {
   HostTransferHostPayload,
   HostUpdateBotPayload,
   HostUpdateSettingsPayload,
+  NoticeSeverity,
   PublicRoomSummary,
   RoomCreatePayload,
   RoomJoinPayload,
@@ -18,6 +19,8 @@ import type {
   RoomStatus,
   RoomUpdateNicknamePayload,
 } from '@boardgame/shared';
+import type { AdminActivityLog } from './admin-activity-log';
+import type { AdminRoomSummary } from './admin-types';
 import { RoomSession } from './room-session';
 import type { SupabaseBackendService, VerifiedAuthUser } from './supabase-service';
 import {
@@ -55,6 +58,7 @@ export interface RoomManagerOptions {
   reactionCooldownMs?: number;
   maxRooms?: number;
   supabaseService?: SupabaseBackendService;
+  activityLog?: AdminActivityLog;
 }
 
 export class RoomManager {
@@ -66,6 +70,9 @@ export class RoomManager {
   private readonly reactionCooldownMs: number;
   private readonly maxRooms: number;
   private readonly supabaseService?: SupabaseBackendService;
+  private readonly activityLog?: AdminActivityLog;
+  private readonly disabledGames = new Set<GameId>();
+  private maintenanceMode = false;
 
   public constructor(options: RoomManagerOptions = {}) {
     this.emptyRoomTtlMs = options.emptyRoomTtlMs ?? DEFAULT_EMPTY_ROOM_TTL_MS;
@@ -73,10 +80,95 @@ export class RoomManager {
     this.reactionCooldownMs = options.reactionCooldownMs ?? DEFAULT_REACTION_COOLDOWN_MS;
     this.maxRooms = options.maxRooms ?? DEFAULT_MAX_ROOMS;
     this.supabaseService = options.supabaseService;
+    this.activityLog = options.activityLog;
   }
 
   public getActiveRoomCount(): number {
     return this.rooms.size;
+  }
+
+  public isMaintenanceMode(): boolean {
+    return this.maintenanceMode;
+  }
+
+  public setMaintenanceMode(enabled: boolean): void {
+    this.maintenanceMode = enabled;
+  }
+
+  public setGameDisabled(gameId: GameId, disabled: boolean): void {
+    if (disabled) {
+      this.disabledGames.add(gameId);
+    } else {
+      this.disabledGames.delete(gameId);
+    }
+  }
+
+  public getDisabledGames(): GameId[] {
+    return [...this.disabledGames];
+  }
+
+  public adminKickParticipant(rawCode: string, targetId: string): RoomActionResult {
+    const code = rawCode.trim().toUpperCase();
+    const room = this.rooms.get(code);
+    if (!room) {
+      return errorResult('ROOM_NOT_FOUND', 'Кімнату не знайдено');
+    }
+    const result = room.adminKickParticipant(targetId);
+    if (result.ok) {
+      for (const [socketId, binding] of this.socketBindings.entries()) {
+        if (binding.code === code && binding.playerId === targetId) {
+          this.socketBindings.delete(socketId);
+        }
+      }
+      this.syncEmptyRoomTimer(room);
+    }
+    return result;
+  }
+
+  public adminTransferHost(rawCode: string, targetId: string): RoomActionResult {
+    const code = rawCode.trim().toUpperCase();
+    const room = this.rooms.get(code);
+    if (!room) {
+      return errorResult('ROOM_NOT_FOUND', 'Кімнату не знайдено');
+    }
+    return room.adminTransferHost(targetId);
+  }
+
+  public listAdminRooms(): AdminRoomSummary[] {
+    const rooms: AdminRoomSummary[] = [];
+    for (const room of this.rooms.values()) {
+      rooms.push(room.getAdminSummary());
+    }
+    return rooms.sort((a, b) => b.createdAtMs - a.createdAtMs);
+  }
+
+  public forceCloseRoom(
+    rawCode: string,
+    reasonUk = 'Кімнату закрито адміністратором',
+  ): boolean {
+    const code = rawCode.trim().toUpperCase();
+    const room = this.rooms.get(code);
+    if (!room) {
+      return false;
+    }
+    this.clearEmptyTimer(code);
+    room.forceClose(reasonUk);
+    this.rooms.delete(code);
+    for (const [socketId, binding] of this.socketBindings.entries()) {
+      if (binding.code === code) {
+        this.socketBindings.delete(socketId);
+      }
+    }
+    return true;
+  }
+
+  public broadcastAdminNotice(messageUk: string, severity: NoticeSeverity = 'warning'): number {
+    let notified = 0;
+    for (const room of this.rooms.values()) {
+      room.emitAdminNotice(severity, messageUk);
+      notified += 1;
+    }
+    return notified;
   }
 
   public getRoom(code: string): RoomSession | undefined {
@@ -119,6 +211,20 @@ export class RoomManager {
   ): RoomJoinResult {
     this.detachSocketIfBound(socket.id);
 
+    if (this.maintenanceMode) {
+      return errorResult(
+        'MAINTENANCE_MODE',
+        'Сервер у режимі обслуговування. Створення нових кімнат тимчасово призупинено',
+      );
+    }
+
+    if (this.disabledGames.has(payload.gameId)) {
+      return errorResult(
+        'GAME_DISABLED',
+        'Ця гра тимчасово на технічному обслуговуванні',
+      );
+    }
+
     if (this.rooms.size >= this.maxRooms) {
       return errorResult(
         'MAX_ROOMS_REACHED',
@@ -153,6 +259,10 @@ export class RoomManager {
       this.socketBindings.set(socket.id, { code, playerId: ackData.playerId });
       this.syncEmptyRoomTimer(room);
       room.broadcastState();
+      this.activityLog?.record(
+        'room',
+        `Створено кімнату ${code} (${payload.gameId} · ${payload.isPublic ? 'публічна' : 'приватна'} · хост: ${payload.nickname})`,
+      );
 
       return { ok: true, ...ackData };
     } catch (err: unknown) {
@@ -445,6 +555,10 @@ export class RoomManager {
       if (targetRoom && targetRoom.getConnectedCount() === 0) {
         targetRoom.dispose();
         this.rooms.delete(room.code);
+        this.activityLog?.record(
+          'room',
+          `Закрито порожню кімнату ${room.code} (${targetRoom.gameId})`,
+        );
       }
     }, this.emptyRoomTtlMs);
     this.emptyRoomTimers.set(room.code, handle);

@@ -1,7 +1,17 @@
 'use client';
 
 import { AnimatePresence, motion } from 'framer-motion';
-import { Eye, Handshake, PauseCircle, Play, UserPlus, WifiOff, X } from 'lucide-react';
+import {
+  AlertTriangle,
+  Eye,
+  Handshake,
+  Info,
+  PauseCircle,
+  Play,
+  UserPlus,
+  WifiOff,
+  X,
+} from 'lucide-react';
 import type { RoomStateView } from '@boardgame/shared';
 import type { RoomToastItem } from '@/hooks/useRoomFeedback';
 import { cn } from '@/lib/cn';
@@ -166,16 +176,41 @@ export function RoomBanners({
               exit={{ opacity: 0, y: -8, scale: 0.97 }}
               transition={{ duration: 0.18 }}
               className={cn(
-                'pointer-events-auto flex max-w-md items-center gap-2.5 rounded-2xl border px-4 py-2.5 text-xs font-medium shadow-[0_10px_28px_rgba(58,44,32,0.14)] dark:shadow-[0_10px_28px_rgba(0,0,0,0.45)] sm:text-sm',
+                'pointer-events-auto flex max-w-md items-start gap-2.5 rounded-2xl border px-4 py-2.5 text-xs font-medium shadow-[0_10px_28px_rgba(58,44,32,0.14)] dark:shadow-[0_10px_28px_rgba(0,0,0,0.45)] sm:text-sm',
                 TOAST_STYLES[toast.variant],
+                toast.fromAdmin && 'ring-1 ring-terracotta/30',
               )}
             >
-              <span>{toast.messageUk}</span>
+              <div className="flex min-w-0 flex-1 flex-col gap-1">
+                {toast.fromAdmin && (
+                  <span
+                    className={cn(
+                      'inline-flex w-fit items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide',
+                      toast.variant === 'warning'
+                        ? 'bg-terracotta/15 text-terracotta'
+                        : 'bg-olive/15 text-olive',
+                    )}
+                  >
+                    {toast.variant === 'warning' ? (
+                      <>
+                        <AlertTriangle className="h-3 w-3 shrink-0" />
+                        Увага
+                      </>
+                    ) : (
+                      <>
+                        <Info className="h-3 w-3 shrink-0" />
+                        Інфо
+                      </>
+                    )}
+                  </span>
+                )}
+                <span className="break-words">{toast.messageUk}</span>
+              </div>
               <button
                 type="button"
                 onClick={() => onDismissToast(toast.id)}
                 aria-label="Закрити сповіщення"
-                className="rounded-lg p-0.5 opacity-70 transition hover:opacity-100"
+                className="shrink-0 rounded-lg p-0.5 opacity-70 transition hover:opacity-100"
               >
                 <X className="h-3.5 w-3.5" />
               </button>

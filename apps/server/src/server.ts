@@ -11,6 +11,9 @@ import {
   type ClientToServerEvents,
   type ServerToClientEvents,
 } from '@boardgame/shared';
+import { AdminActivityLog } from './admin-activity-log';
+import { registerAdminRoutes } from './admin-routes';
+import { AdminStatsCollector } from './admin-stats-collector';
 import { loadInvestigationDeckFromDisk } from './investigation-deck';
 import { RoomManager, type RoomManagerOptions } from './room-manager';
 import { loadSmishnoDeckFromDisk } from './smishno-deck';
@@ -22,6 +25,7 @@ export interface ServerOptions extends RoomManagerOptions {
   corsOrigin?: string | boolean;
   tournamentDisconnectForfeitMs?: number;
   tournamentNextGameDelayMs?: number;
+  adminUserIds?: string | readonly string[];
 }
 
 export interface ServerBundle {
@@ -79,6 +83,7 @@ export async function createServer(
   await fastify.register(cors, { origin: corsOrigin });
 
   const supabaseService = options.supabaseService ?? createSupabaseBackendService();
+  const activityLog = new AdminActivityLog();
 
   const roomManager = new RoomManager({
     emptyRoomTtlMs: options.emptyRoomTtlMs,
@@ -86,6 +91,7 @@ export async function createServer(
     reactionCooldownMs: options.reactionCooldownMs,
     maxRooms: options.maxRooms,
     supabaseService,
+    activityLog,
   });
 
   const tournamentManager = new TournamentManager({
@@ -94,12 +100,15 @@ export async function createServer(
     disconnectForfeitMs: options.tournamentDisconnectForfeitMs,
     nextGameDelayMs: options.tournamentNextGameDelayMs,
     supabaseService,
+    activityLog,
   });
 
   fastify.get('/health', async () => ({
     status: 'ok',
     activeRooms: roomManager.getActiveRoomCount(),
     activeTournaments: tournamentManager.getActiveCount(),
+    maintenanceMode: roomManager.isMaintenanceMode(),
+    disabledGames: roomManager.getDisabledGames(),
     revision: process.env.K_REVISION ?? 'local',
     protocolGames: GAME_IDS,
     registeredGames: listGameMetas().map((game) => game.id),
@@ -139,7 +148,25 @@ export async function createServer(
 
   registerSocketHandlers(io, roomManager, supabaseService, tournamentManager);
 
+  const statsCollector = new AdminStatsCollector({
+    getConnectedSockets: () => io.engine.clientsCount,
+    getActiveRooms: () => roomManager.getActiveRoomCount(),
+    supabaseService,
+  });
+
+  registerAdminRoutes({
+    fastify,
+    io,
+    roomManager,
+    tournamentManager,
+    supabaseService,
+    activityLog,
+    statsCollector,
+    adminUserIds: options.adminUserIds,
+  });
+
   fastify.addHook('preClose', async () => {
+    statsCollector.dispose();
     io.disconnectSockets(true);
     roomManager.dispose();
     tournamentManager.dispose();

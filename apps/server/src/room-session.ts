@@ -6,6 +6,7 @@ import {
   type GameId,
   type GamePlugin,
   type GameResult,
+  type NoticeSeverity,
   type ParticipantRole,
   type PublicRoomSummary,
   type ReactionEmoji,
@@ -14,6 +15,7 @@ import {
   type RoomStatus,
   type TurnTimerOption,
 } from '@boardgame/shared';
+import type { AdminRoomSummary } from './admin-types';
 import { BotOrchestrator } from './bot-orchestrator';
 import { RoomMatch } from './room-match';
 import { ParticipantRoster, normalizeSessionToken } from './room-participants';
@@ -45,6 +47,7 @@ function isPlainRecord(value: unknown): value is Record<string, unknown> {
 
 export class RoomSession {
   public readonly code: string;
+  public readonly createdAtMs: number = Date.now();
   public gameId: GameId;
   public turnTimerSec: TurnTimerOption;
   public gameConfig: unknown;
@@ -147,6 +150,72 @@ export class RoomSession {
 
   public getConnectedCount(): number {
     return this.roster.getConnectedCount();
+  }
+
+  public getAdminSummary(): AdminRoomSummary {
+    const hostId = this.roster.getHostId();
+    const host = this.roster.get(hostId);
+    let playersCount = 0;
+    let spectatorsCount = 0;
+    let botsCount = 0;
+    const participants = [];
+    for (const participant of this.roster.values()) {
+      if (participant.isBot) {
+        botsCount += 1;
+      }
+      if (participant.role === 'player') {
+        playersCount += 1;
+      } else {
+        spectatorsCount += 1;
+      }
+      participants.push({
+        id: participant.id,
+        nickname: participant.nickname,
+        role: participant.role,
+        isHost: participant.id === hostId,
+        isBot: Boolean(participant.isBot),
+        connected: participant.isBot ? true : participant.sockets.size > 0,
+        userId: participant.userId ?? null,
+      });
+    }
+    return {
+      code: this.code,
+      gameId: this.gameId,
+      status: this.match.getStatus(),
+      isPublic: this.isPublic,
+      hostNickname: host?.nickname ?? '—',
+      playersCount,
+      spectatorsCount,
+      connectedCount: this.roster.getConnectedCount(),
+      botsCount,
+      createdAtMs: this.createdAtMs,
+      participants,
+    };
+  }
+
+  public adminKickParticipant(targetId: string): RoomActionResult {
+    const hostId = this.roster.getHostId();
+    if (targetId === hostId) {
+      return errorResult('CANNOT_KICK_HOST', 'Спочатку передайте права хоста іншому учаснику');
+    }
+    return this.kickParticipant(hostId, targetId).result;
+  }
+
+  public adminTransferHost(targetId: string): RoomActionResult {
+    return this.transferHost(this.roster.getHostId(), targetId);
+  }
+
+  public emitAdminNotice(type: NoticeSeverity, messageUk: string): void {
+    this.roster.emitNotice(type, messageUk, { fromAdmin: true });
+  }
+
+  public forceClose(reasonUk: string): void {
+    for (const participant of this.roster.values()) {
+      for (const socket of participant.sockets) {
+        socket.emit('room:kicked', { code: this.code, reasonUk });
+      }
+    }
+    this.dispose();
   }
 
   public matchesParticipantToken(playerId: string, sessionToken?: string): boolean {

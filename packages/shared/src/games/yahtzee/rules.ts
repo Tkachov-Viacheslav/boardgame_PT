@@ -191,7 +191,7 @@ export function validateYahtzeeMove(
     return { valid: true };
   }
 
-  if (move.type === 'toggleHold') {
+  if (move.type === 'toggleHold' || move.type === 'setHeld') {
     if (state.rollsUsed === 0) {
       return { valid: false, reasonUk: 'Спочатку зробіть перший кидок кубиків' };
     }
@@ -303,6 +303,14 @@ export function applyYahtzeeMove(
     return {
       ...state,
       held: nextHeld,
+      rolledMask: EMPTY_HELD,
+    };
+  }
+
+  if (move.type === 'setHeld') {
+    return {
+      ...state,
+      held: [...move.held],
       rolledMask: EMPTY_HELD,
     };
   }

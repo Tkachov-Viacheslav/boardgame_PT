@@ -3,7 +3,7 @@
 import { useEffect, type ReactNode } from 'react';
 import type { GameId } from '@boardgame/shared';
 import { AnimatePresence, motion } from 'framer-motion';
-import { BookOpen, Clock, Lightbulb, Sparkles, Target, Users, X } from 'lucide-react';
+import { BookOpen, Clock, Dices, Lightbulb, Sparkles, Target, Users, X } from 'lucide-react';
 import { AdaptiveImage } from '@/components/ui/AdaptiveImage';
 import { CATALOG_GAMES, GAME_ICON_SRC, type CatalogGameItem } from '@/lib/gameCatalog';
 import { GAME_RULES, type GameModeRule, type GameRulesEntry } from '@/lib/gameRules';
@@ -155,6 +155,23 @@ function RulesModalBody({ rules }: { rules: GameRulesEntry }): JSX.Element {
           ))}
         </ol>
       </section>
+
+      {rules.combinationsUk && rules.combinationsUk.length > 0 && (
+        <section>
+          <SectionHeading
+            icon={<Dices className="h-3.5 w-3.5" />}
+            title="Комбінації та очки"
+          />
+          <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+            {rules.combinationsUk.map((combo, index) => {
+              const isOddLast =
+                rules.combinationsUk!.length % 2 === 1 &&
+                index === rules.combinationsUk!.length - 1;
+              return <ModeRuleCard key={combo.titleUk} mode={combo} spanFull={isOddLast} />;
+            })}
+          </div>
+        </section>
+      )}
 
       {rules.modesUk.length > 0 && (
         <section>

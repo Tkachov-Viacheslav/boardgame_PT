@@ -1,9 +1,11 @@
 'use client';
 
 import dynamic from 'next/dynamic';
-import { useState } from 'react';
-import { Loader2 } from 'lucide-react';
+import Link from 'next/link';
+import { useEffect, useState } from 'react';
+import { Loader2, Shield } from 'lucide-react';
 import { AvatarBadge } from '@/components/ui/AvatarBadge';
+import { checkAdminAccess } from '@/lib/adminClient';
 import { useAuth } from './AuthProvider';
 
 const ProfileModal = dynamic(
@@ -22,6 +24,23 @@ function DiscordIcon({ className }: { className?: string }): JSX.Element {
 export function AuthHeaderButton(): JSX.Element {
   const { isLoading, profile, authErrorUk, signInWithDiscord } = useAuth();
   const [profileOpen, setProfileOpen] = useState<boolean>(false);
+  const [isAdmin, setIsAdmin] = useState<boolean>(false);
+
+  useEffect(() => {
+    if (!profile) {
+      setIsAdmin(false);
+      return;
+    }
+    let cancelled = false;
+    void checkAdminAccess().then((allowed) => {
+      if (!cancelled) {
+        setIsAdmin(allowed);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [profile]);
 
   if (isLoading) {
     return (
@@ -34,22 +53,33 @@ export function AuthHeaderButton(): JSX.Element {
   if (profile) {
     return (
       <>
-        <button
-          type="button"
-          onClick={() => setProfileOpen(true)}
-          title="Профіль і статистика"
-          className="inline-flex h-10 items-center gap-2 rounded-xl border border-borderWarm bg-surface pl-1.5 pr-3 text-sm font-semibold text-textPrimary transition hover:bg-table active:scale-95"
-        >
-          <AvatarBadge
-            nickname={profile.displayName}
-            avatarSeed={profile.id}
-            avatarUrl={profile.avatarUrl}
-            size="sm"
-          />
-          <span className="hidden max-w-[110px] truncate sm:inline">
-            {profile.displayName}
-          </span>
-        </button>
+        <div className="inline-flex items-center gap-1.5">
+          {isAdmin && (
+            <Link
+              href="/admin"
+              title="Адмін-панель"
+              className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-terracotta/40 bg-terracotta/10 text-terracotta transition hover:bg-terracotta/20 active:scale-95"
+            >
+              <Shield className="h-4 w-4" />
+            </Link>
+          )}
+          <button
+            type="button"
+            onClick={() => setProfileOpen(true)}
+            title="Профіль і статистика"
+            className="inline-flex h-10 items-center gap-2 rounded-xl border border-borderWarm bg-surface pl-1.5 pr-3 text-sm font-semibold text-textPrimary transition hover:bg-table active:scale-95"
+          >
+            <AvatarBadge
+              nickname={profile.displayName}
+              avatarSeed={profile.id}
+              avatarUrl={profile.avatarUrl}
+              size="sm"
+            />
+            <span className="hidden max-w-[110px] truncate sm:inline">
+              {profile.displayName}
+            </span>
+          </button>
+        </div>
 
         {profileOpen && (
           <ProfileModal isOpen onClose={() => setProfileOpen(false)} />

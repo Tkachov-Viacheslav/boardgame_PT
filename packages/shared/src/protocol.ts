@@ -317,6 +317,7 @@ export interface RoomNoticeEvent {
   messageUk: string;
   type?: NoticeSeverity;
   timestampMs?: number;
+  fromAdmin?: boolean;
 }
 
 export interface RoomErrorEvent {

@@ -99,7 +99,7 @@ export function RoomTopBar({
   };
 
   return (
-    <header className="flex h-14 shrink-0 items-center justify-between gap-2 border-b border-borderWarm bg-surface/95 px-2.5 backdrop-blur-sm sm:h-16 sm:gap-3 sm:px-5">
+    <header className="relative z-30 flex h-14 shrink-0 items-center justify-between gap-2 border-b border-borderWarm bg-surface/95 px-2.5 backdrop-blur-sm sm:h-16 sm:gap-3 sm:px-5">
       <div className="flex min-w-0 items-center gap-2 sm:gap-3">
         <button
           type="button"

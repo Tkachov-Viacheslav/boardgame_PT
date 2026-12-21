@@ -1,5 +1,10 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import type { GameId } from '@boardgame/shared';
+import type {
+  AdminHourlyStatPoint,
+  AdminMatchHistoryResponse,
+  AdminUserSearchItem,
+} from './admin-types';
 
 export interface VerifiedAuthUser {
   userId: string;
@@ -29,6 +34,14 @@ export interface SupabaseBackendService {
   verifyAuthToken(authToken?: string): Promise<VerifiedAuthUser | null>;
   recordMatchStats(entries: readonly MatchStatEntry[]): Promise<void>;
   recordTournamentTrophy?(entry: TournamentTrophyEntry): Promise<void>;
+  searchAdminUsers?(query: string, limit?: number): Promise<AdminUserSearchItem[]>;
+  recordHourlyServerStat?(entry: AdminHourlyStatPoint): Promise<void>;
+  getHourlyServerStats?(rangeHours: number | null): Promise<AdminHourlyStatPoint[]>;
+  listAdminMatchHistory?(params: {
+    page: number;
+    pageSize: number;
+    gameId?: GameId;
+  }): Promise<AdminMatchHistoryResponse>;
 }
 
 function extractAvatarUrl(userMetadata: unknown): string | null {
@@ -206,6 +219,201 @@ export function createSupabaseBackendService(env: NodeJS.ProcessEnv = process.en
           }),
         );
       }
+    },
+
+    async searchAdminUsers(query: string, limit = 20): Promise<AdminUserSearchItem[]> {
+      if (!client) {
+        return [];
+      }
+      const safeLimit = Math.min(Math.max(1, limit), 50);
+      const trimmed = query.trim().replace(/[%_,()]/g, '');
+      let profilesQuery = client
+        .from('profiles')
+        .select('id, display_name, discord_username, avatar_url, created_at')
+        .order('created_at', { ascending: false })
+        .limit(safeLimit);
+
+      if (trimmed.length > 0) {
+        profilesQuery = profilesQuery.or(
+          `display_name.ilike.%${trimmed}%,discord_username.ilike.%${trimmed}%`,
+        );
+      }
+
+      const { data: profiles, error: profilesError } = await profilesQuery;
+      if (profilesError || !profiles || profiles.length === 0) {
+        return [];
+      }
+
+      const userIds = profiles.map((p) => String(p.id));
+      const [statsRes, trophiesRes] = await Promise.all([
+        client
+          .from('player_game_stats')
+          .select('user_id, games_played, wins, losses, draws')
+          .in('user_id', userIds),
+        client
+          .from('player_tournament_trophies')
+          .select('user_id')
+          .in('user_id', userIds),
+      ]);
+
+      const statsMap = new Map<
+        string,
+        { gamesPlayed: number; wins: number; losses: number; draws: number }
+      >();
+      for (const row of statsRes.data ?? []) {
+        const uid = String(row.user_id);
+        const prev = statsMap.get(uid) ?? { gamesPlayed: 0, wins: 0, losses: 0, draws: 0 };
+        statsMap.set(uid, {
+          gamesPlayed: prev.gamesPlayed + Number(row.games_played ?? 0),
+          wins: prev.wins + Number(row.wins ?? 0),
+          losses: prev.losses + Number(row.losses ?? 0),
+          draws: prev.draws + Number(row.draws ?? 0),
+        });
+      }
+
+      const trophyCounts = new Map<string, number>();
+      for (const row of trophiesRes.data ?? []) {
+        const uid = String(row.user_id);
+        trophyCounts.set(uid, (trophyCounts.get(uid) ?? 0) + 1);
+      }
+
+      return profiles.map((p) => {
+        const uid = String(p.id);
+        const st = statsMap.get(uid) ?? { gamesPlayed: 0, wins: 0, losses: 0, draws: 0 };
+        return {
+          id: uid,
+          displayName: String(p.display_name ?? 'Гравець'),
+          discordUsername: typeof p.discord_username === 'string' ? p.discord_username : null,
+          avatarUrl: typeof p.avatar_url === 'string' ? p.avatar_url : null,
+          createdAt: String(p.created_at ?? ''),
+          gamesPlayed: st.gamesPlayed,
+          wins: st.wins,
+          losses: st.losses,
+          draws: st.draws,
+          trophiesCount: trophyCounts.get(uid) ?? 0,
+        };
+      });
+    },
+
+    async recordHourlyServerStat(entry: AdminHourlyStatPoint): Promise<void> {
+      if (!canWriteStats || !client) {
+        return;
+      }
+      try {
+        const { error } = await client.rpc('upsert_server_hourly_stat', {
+          p_hour_bucket: entry.hourBucket,
+          p_peak_sockets: entry.peakSockets,
+          p_peak_rooms: entry.peakRooms,
+          p_rooms_created: entry.roomsCreated,
+          p_tournaments_created: entry.tournamentsCreated,
+        });
+        if (error) {
+          console.warn(
+            JSON.stringify({
+              severity: 'WARNING',
+              message: 'Failed to record hourly server stat',
+              errorMessage: error.message.slice(0, 200),
+            }),
+          );
+        }
+      } catch {
+        // Ігноруємо збій запису метрик, щоб не впливати на гру
+      }
+    },
+
+    async getHourlyServerStats(rangeHours: number | null): Promise<AdminHourlyStatPoint[]> {
+      if (!client) {
+        return [];
+      }
+      let query = client
+        .from('server_hourly_stats')
+        .select('hour_bucket, peak_sockets, peak_rooms, rooms_created, tournaments_created')
+        .order('hour_bucket', { ascending: true });
+
+      if (rangeHours !== null && rangeHours > 0) {
+        const since = new Date(Date.now() - rangeHours * 3600_000).toISOString();
+        query = query.gte('hour_bucket', since);
+      }
+
+      const { data, error } = await query.limit(2000);
+      if (error || !data) {
+        return [];
+      }
+      return data.map((row) => ({
+        hourBucket: String(row.hour_bucket),
+        peakSockets: Number(row.peak_sockets ?? 0),
+        peakRooms: Number(row.peak_rooms ?? 0),
+        roomsCreated: Number(row.rooms_created ?? 0),
+        tournamentsCreated: Number(row.tournaments_created ?? 0),
+      }));
+    },
+
+    async listAdminMatchHistory(params: {
+      page: number;
+      pageSize: number;
+      gameId?: GameId;
+    }): Promise<AdminMatchHistoryResponse> {
+      const page = Math.max(1, params.page);
+      const pageSize = Math.min(Math.max(10, params.pageSize), 100);
+      if (!client) {
+        return { items: [], page, pageSize, total: 0, totalPages: 0 };
+      }
+
+      const from = (page - 1) * pageSize;
+      const to = from + pageSize - 1;
+
+      let query = client
+        .from('player_match_history')
+        .select(
+          'id, user_id, game_id, outcome, source, room_code, opponents, reason_uk, played_at',
+          { count: 'exact' },
+        )
+        .order('played_at', { ascending: false })
+        .range(from, to);
+
+      if (params.gameId) {
+        query = query.eq('game_id', params.gameId);
+      }
+
+      const { data, count, error } = await query;
+      if (error || !data) {
+        return { items: [], page, pageSize, total: 0, totalPages: 0 };
+      }
+
+      const userIds = Array.from(new Set(data.map((row) => String(row.user_id))));
+      const namesMap = new Map<string, string>();
+      if (userIds.length > 0) {
+        const { data: profiles } = await client
+          .from('profiles')
+          .select('id, display_name')
+          .in('id', userIds);
+        for (const p of profiles ?? []) {
+          namesMap.set(String(p.id), String(p.display_name ?? 'Гравець'));
+        }
+      }
+
+      const total = count ?? data.length;
+      return {
+        items: data.map((row) => {
+          const uid = String(row.user_id);
+          return {
+            id: Number(row.id),
+            userId: uid,
+            playerName: namesMap.get(uid) ?? 'Гравець',
+            gameId: row.game_id as GameId,
+            outcome: row.outcome as 'win' | 'loss' | 'draw',
+            source: (row.source === 'tournament' ? 'tournament' : 'room') as 'room' | 'tournament',
+            roomCode: typeof row.room_code === 'string' ? row.room_code : null,
+            opponents: Array.isArray(row.opponents) ? row.opponents.map(String) : [],
+            reasonUk: typeof row.reason_uk === 'string' ? row.reason_uk : null,
+            playedAt: String(row.played_at),
+          };
+        }),
+        page,
+        pageSize,
+        total,
+        totalPages: Math.ceil(total / pageSize),
+      };
     },
   };
 }

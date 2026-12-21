@@ -130,7 +130,16 @@ describe('Yahtzee turn flow, ordered mode, solo & multiplayer', () => {
     expect(afterRoll2.dice[0]).toBe(afterRoll1.dice[0]);
     expect(afterRoll2.dice[1]).toBe(afterRoll1.dice[1]);
 
-    const afterRoll3 = applyYahtzeeMove(afterRoll2, P1.id, { type: 'roll' });
+    // Після 2-го кидка можна вільно знімати бронь і бронювати інші кубики через setHeld / toggleHold
+    const viewAfterRoll2 = getYahtzeeView(afterRoll2, P1.id, 'player');
+    expect(viewAfterRoll2.canToggleHold).toBe(true);
+    const reheld = applyYahtzeeMove(afterRoll2, P1.id, {
+      type: 'setHeld',
+      held: [false, true, true, false, false],
+    });
+    expect(reheld.held).toEqual([false, true, true, false, false]);
+
+    const afterRoll3 = applyYahtzeeMove(reheld, P1.id, { type: 'roll' });
     expect(afterRoll3.rollsUsed).toBe(3);
     expect(validateYahtzeeMove(afterRoll3, P1.id, { type: 'roll' }).valid).toBe(false);
 

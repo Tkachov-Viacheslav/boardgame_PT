@@ -1,5 +1,7 @@
 import { randomInt } from 'node:crypto';
 import type {
+  GameId,
+  NoticeSeverity,
   RoomReactionPayload,
   TournamentCreateParsed,
   TournamentHostForfeitMatchPayload,
@@ -13,6 +15,8 @@ import type {
   TournamentUpdateSettingsPayload,
   TournamentWatchMatchPayload,
 } from '@boardgame/shared';
+import type { AdminActivityLog } from './admin-activity-log';
+import type { AdminTournamentSummary } from './admin-types';
 import type { SupabaseBackendService, VerifiedAuthUser } from './supabase-service';
 import {
   DEFAULT_EMPTY_ROOM_TTL_MS,
@@ -45,6 +49,7 @@ export interface TournamentManagerOptions {
   seriesCompleteDelayMs?: number;
   maxTournaments?: number;
   supabaseService?: SupabaseBackendService;
+  activityLog?: AdminActivityLog;
 }
 
 export class TournamentManager {
@@ -58,6 +63,9 @@ export class TournamentManager {
   private readonly seriesCompleteDelayMs?: number;
   private readonly maxTournaments: number;
   private readonly supabaseService?: SupabaseBackendService;
+  private readonly activityLog?: AdminActivityLog;
+  private readonly disabledGames = new Set<GameId>();
+  private maintenanceMode = false;
 
   public constructor(options: TournamentManagerOptions = {}) {
     this.emptyTtlMs = options.emptyTtlMs ?? DEFAULT_EMPTY_ROOM_TTL_MS;
@@ -67,10 +75,68 @@ export class TournamentManager {
     this.seriesCompleteDelayMs = options.seriesCompleteDelayMs;
     this.maxTournaments = options.maxTournaments ?? DEFAULT_MAX_TOURNAMENTS;
     this.supabaseService = options.supabaseService;
+    this.activityLog = options.activityLog;
   }
 
   public getActiveCount(): number {
     return this.tournaments.size;
+  }
+
+  public isMaintenanceMode(): boolean {
+    return this.maintenanceMode;
+  }
+
+  public setMaintenanceMode(enabled: boolean): void {
+    this.maintenanceMode = enabled;
+  }
+
+  public setGameDisabled(gameId: GameId, disabled: boolean): void {
+    if (disabled) {
+      this.disabledGames.add(gameId);
+    } else {
+      this.disabledGames.delete(gameId);
+    }
+  }
+
+  public listAdminTournaments(): AdminTournamentSummary[] {
+    const result: AdminTournamentSummary[] = [];
+    for (const session of this.tournaments.values()) {
+      result.push(session.getAdminSummary());
+    }
+    return result.sort((a, b) => b.createdAtMs - a.createdAtMs);
+  }
+
+  public forceCloseTournament(
+    rawCode: string,
+    reasonUk = 'Турнір закрито адміністратором',
+  ): boolean {
+    const code = rawCode.trim().toUpperCase();
+    const session = this.tournaments.get(code);
+    if (!session) {
+      return false;
+    }
+    const timer = this.emptyTimers.get(code);
+    if (timer !== undefined) {
+      clearTimeout(timer);
+      this.emptyTimers.delete(code);
+    }
+    session.forceClose(reasonUk);
+    this.tournaments.delete(code);
+    for (const [socketId, binding] of this.socketBindings.entries()) {
+      if (binding.code === code) {
+        this.socketBindings.delete(socketId);
+      }
+    }
+    return true;
+  }
+
+  public broadcastAdminNotice(messageUk: string, severity: NoticeSeverity = 'warning'): number {
+    let notified = 0;
+    for (const session of this.tournaments.values()) {
+      session.emitAdminNotice(severity, messageUk);
+      notified += 1;
+    }
+    return notified;
   }
 
   public getTournament(code: string): TournamentSession | undefined {
@@ -98,6 +164,20 @@ export class TournamentManager {
     authUser?: VerifiedAuthUser | null,
   ): TournamentJoinResult {
     this.detachSocketIfBound(socket.id);
+
+    if (this.maintenanceMode) {
+      return errorResult(
+        'MAINTENANCE_MODE',
+        'Сервер у режимі обслуговування. Створення нових турнірів тимчасово призупинено',
+      );
+    }
+
+    if (this.disabledGames.has(payload.gameId)) {
+      return errorResult(
+        'GAME_DISABLED',
+        'Ця гра тимчасово на технічному обслуговуванні',
+      );
+    }
 
     if (this.tournaments.size >= this.maxTournaments) {
       return errorResult(
@@ -372,6 +452,10 @@ export class TournamentManager {
       if (target && target.getConnectedCount() === 0) {
         target.dispose();
         this.tournaments.delete(session.code);
+        this.activityLog?.record(
+          'tournament',
+          `Закрито порожній турнір ${session.code} (${target.gameId})`,
+        );
       }
     }, this.emptyTtlMs);
     this.emptyTimers.set(session.code, handle);

@@ -315,8 +315,17 @@ export class ParticipantRoster {
     return this.reactions.send(sender, emoji, recipients);
   }
 
-  public emitNotice(type: NoticeSeverity, messageUk: string): void {
-    const event = { type, messageUk, timestampMs: Date.now() };
+  public emitNotice(
+    type: NoticeSeverity,
+    messageUk: string,
+    options?: { fromAdmin?: boolean },
+  ): void {
+    const event = {
+      type,
+      messageUk,
+      timestampMs: Date.now(),
+      ...(options?.fromAdmin ? { fromAdmin: true } : {}),
+    };
     for (const item of this.participants.values()) {
       for (const socket of item.sockets) socket.emit('room:notice', event);
     }

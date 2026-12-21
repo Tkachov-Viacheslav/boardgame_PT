@@ -1,0 +1,130 @@
+import type {
+  GameId,
+  NoticeSeverity,
+  ParticipantRole,
+  RoomStatus,
+  TournamentBestOf,
+  TournamentGameId,
+  TournamentStatus,
+} from '@boardgame/shared';
+
+export type AdminActivityCategory = 'room' | 'tournament' | 'admin';
+
+export interface AdminActivityEvent {
+  id: number;
+  timestampMs: number;
+  category: AdminActivityCategory;
+  messageUk: string;
+}
+
+export interface AdminParticipantSummary {
+  id: string;
+  nickname: string;
+  role: ParticipantRole;
+  isHost: boolean;
+  isBot: boolean;
+  connected: boolean;
+  userId: string | null;
+}
+
+export interface AdminRoomSummary {
+  code: string;
+  gameId: GameId;
+  status: RoomStatus;
+  isPublic: boolean;
+  hostNickname: string;
+  playersCount: number;
+  spectatorsCount: number;
+  connectedCount: number;
+  botsCount: number;
+  createdAtMs: number;
+  participants: AdminParticipantSummary[];
+}
+
+export interface AdminTournamentSummary {
+  code: string;
+  gameId: TournamentGameId;
+  status: TournamentStatus;
+  bestOf: TournamentBestOf;
+  hostNickname: string;
+  participantsCount: number;
+  connectedCount: number;
+  activeMatchesCount: number;
+  createdAtMs: number;
+}
+
+export interface AdminUserSearchItem {
+  id: string;
+  displayName: string;
+  discordUsername: string | null;
+  avatarUrl: string | null;
+  createdAt: string;
+  gamesPlayed: number;
+  wins: number;
+  losses: number;
+  draws: number;
+  trophiesCount: number;
+}
+
+export interface AdminOverviewResponse {
+  server: {
+    revision: string;
+    uptimeSec: number;
+    memoryRssMb: number;
+    memoryHeapUsedMb: number;
+    connectedSockets: number;
+    maintenanceMode: boolean;
+    disabledGames: GameId[];
+    timestamp: string;
+  };
+  counts: {
+    roomsTotal: number;
+    roomsLobby: number;
+    roomsPlaying: number;
+    roomsFinished: number;
+    roomsPublic: number;
+    roomsPrivate: number;
+    tournamentsTotal: number;
+  };
+  rooms: AdminRoomSummary[];
+  tournaments: AdminTournamentSummary[];
+  recentEvents: AdminActivityEvent[];
+}
+
+export interface AdminBroadcastBody {
+  messageUk: string;
+  severity?: NoticeSeverity;
+}
+
+export interface AdminMaintenanceBody {
+  enabled: boolean;
+}
+
+export interface AdminHourlyStatPoint {
+  hourBucket: string;
+  peakSockets: number;
+  peakRooms: number;
+  roomsCreated: number;
+  tournamentsCreated: number;
+}
+
+export interface AdminMatchHistoryRow {
+  id: number;
+  userId: string;
+  playerName: string;
+  gameId: GameId;
+  outcome: 'win' | 'loss' | 'draw';
+  source: 'room' | 'tournament';
+  roomCode: string | null;
+  opponents: string[];
+  reasonUk: string | null;
+  playedAt: string;
+}
+
+export interface AdminMatchHistoryResponse {
+  items: AdminMatchHistoryRow[];
+  page: number;
+  pageSize: number;
+  total: number;
+  totalPages: number;
+}

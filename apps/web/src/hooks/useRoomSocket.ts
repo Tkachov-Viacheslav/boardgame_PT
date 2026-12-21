@@ -39,6 +39,7 @@ import {
   useRoomReactions,
   useRoomToasts,
   type RoomToastItem,
+  type RoomToastOptions,
   type RoomToastVariant,
 } from '@/hooks/useRoomFeedback';
 
@@ -55,7 +56,11 @@ export interface UseRoomSocketResult extends RoomActions {
   toasts: RoomToastItem[];
   activeReactions: Record<string, RoomReactionEvent>;
   reactionFeed: RoomReactionEvent[];
-  pushToast: (messageUk: string, variant?: RoomToastVariant) => void;
+  pushToast: (
+    messageUk: string,
+    variant?: RoomToastVariant,
+    options?: RoomToastOptions,
+  ) => void;
   dismissToast: (id: string) => void;
   submitJoin: (nickname: string, preferredRole: ParticipantRole) => Promise<boolean>;
   reconnectFromIdle: () => void;
@@ -74,7 +79,11 @@ interface SocketSubscriptionParams {
   onStateReceived: (state: RoomStateView) => void;
   onInvalidCode: (msg: string) => void;
   onKicked: (reasonUk: string) => void;
-  pushToast: (msg: string, variant?: RoomToastVariant) => void;
+  pushToast: (
+    msg: string,
+    variant?: RoomToastVariant,
+    options?: RoomToastOptions,
+  ) => void;
   recordReaction: (event: RoomReactionEvent) => void;
 }
 
@@ -122,7 +131,9 @@ function useRoomSocketListeners(params: SocketSubscriptionParams): void {
       }
     };
     const onNotice = (notice: RoomNoticeEvent): void => {
-      pushToast(notice.messageUk, notice.type === 'warning' ? 'warning' : 'info');
+      pushToast(notice.messageUk, notice.type === 'warning' ? 'warning' : 'info', {
+        fromAdmin: notice.fromAdmin,
+      });
     };
     const onError = (err: RoomErrorEvent): void => {
       if (err.code !== 'NICKNAME_REQUIRED') {
