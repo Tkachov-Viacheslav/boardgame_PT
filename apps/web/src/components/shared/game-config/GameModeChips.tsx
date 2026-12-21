@@ -557,27 +557,46 @@ export function GameModeChips({
   }
 
   if (gameId === 'yahtzee') {
+    const isKreg = cfg.gameMode === 'kreg';
     const isOrdered = cfg.variant === 'ordered';
     const yahtzeeBonus = readBool(cfg, 'yahtzeeBonus', true);
     return (
-      <div className="flex flex-wrap gap-2">
-        <OptionChip
-          active={!isOrdered}
-          tone="terracotta"
-          label="Класичний"
-          onClick={() => onPatchConfig({ variant: 'classic' })}
-        />
-        <OptionChip
-          active={isOrdered}
-          tone="terracotta"
-          label="По порядку (1→13)"
-          onClick={() => onPatchConfig({ variant: 'ordered' })}
-        />
-        <OptionChip
-          active={yahtzeeBonus}
-          label="Бонус Яцзи (+100)"
-          onClick={() => onPatchConfig({ yahtzeeBonus: !yahtzeeBonus })}
-        />
+      <div className="space-y-2">
+        <div className="flex flex-wrap gap-2">
+          <OptionChip
+            active={!isKreg}
+            tone="terracotta"
+            label="Яцзи"
+            onClick={() => onPatchConfig({ gameMode: 'yahtzee' })}
+          />
+          <OptionChip
+            active={isKreg}
+            tone="olive"
+            label="Креґ"
+            onClick={() => onPatchConfig({ gameMode: 'kreg' })}
+          />
+        </div>
+        {!isKreg && (
+          <div className="flex flex-wrap gap-2">
+            <OptionChip
+              active={!isOrdered}
+              tone="terracotta"
+              label="Класичний"
+              onClick={() => onPatchConfig({ variant: 'classic' })}
+            />
+            <OptionChip
+              active={isOrdered}
+              tone="terracotta"
+              label="По порядку (1→13)"
+              onClick={() => onPatchConfig({ variant: 'ordered' })}
+            />
+            <OptionChip
+              active={yahtzeeBonus}
+              label="Бонус Яцзи (+100)"
+              onClick={() => onPatchConfig({ yahtzeeBonus: !yahtzeeBonus })}
+            />
+          </div>
+        )}
       </div>
     );
   }
