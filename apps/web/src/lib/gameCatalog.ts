@@ -211,16 +211,17 @@ export const CATALOG_GAMES: Record<GameId, CatalogGameItem> = {
   },
   yahtzee: {
     id: 'yahtzee',
-    titleUk: 'Яцзи',
+    titleUk: 'Гральні кістки',
     playersPillUk: '1–6 гравців',
     minPlayers: 1,
     maxPlayers: 6,
     summaryUk:
-      'Покер на кістках: кидайте 5 кубиків до 3 разів, збирайте стріти, фул-хаус і Яцзи в соло або компанії.',
+      'Дві гри на вибір: класичне Яцзи з 5 кубиками або швидкий Креґ із 3 кубиками та 5 раундами.',
     rulesHighlightsUk: [
+      'Оберіть Яцзи або Креґ під час створення кімнати',
       '5 кубиків і до 3 кидків за хід із фіксацією потрібних граней',
       '13 комбінацій + бонус +35 за верхню секцію (63+) та +100 за повторний Яцзи',
-      'Два режими: Класичний (вільний вибір) або По порядку (зверху вниз)',
+      'У Креґу: 3 кубики, 5 раундів і один повторний кидок із фіксацією',
     ],
   },
 };
@@ -386,6 +387,14 @@ export function getRoomModeBadgesUk(gameId: GameId, gameConfig: unknown): string
       badges.push(`Теми: ${cfg.topics.length}`);
     }
   } else if (gameId === 'yahtzee') {
+    const isKreg =
+      gameConfig !== null &&
+      typeof gameConfig === 'object' &&
+      (gameConfig as Record<string, unknown>).gameMode === 'kreg';
+    if (isKreg) {
+      badges.push('Креґ · 5 раундів');
+      return badges;
+    }
     const isOrdered =
       gameConfig !== null &&
       typeof gameConfig === 'object' &&

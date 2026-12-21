@@ -3,6 +3,8 @@ import type { GameMeta, GameResult, PlayerInfo } from '../../types';
 
 export const YAHTZEE_VARIANTS = ['classic', 'ordered'] as const;
 export type YahtzeeVariant = (typeof YAHTZEE_VARIANTS)[number];
+export const DICE_GAME_MODES = ['yahtzee', 'kreg'] as const;
+export type DiceGameMode = (typeof DICE_GAME_MODES)[number];
 
 export const YAHTZEE_UPPER_CATEGORIES = [
   'ones',
@@ -79,21 +81,33 @@ export interface YahtzeeConfig {
   readonly yahtzeeBonus: boolean;
 }
 
+export type YahtzeeModeConfig = YahtzeeConfig & { readonly gameMode: 'yahtzee' };
+
+export interface KregConfig {
+  readonly gameMode: 'kreg';
+}
+
+export type DiceGameConfig = YahtzeeModeConfig | KregConfig;
+
 export const YahtzeeConfigSchema = z
   .object(
     {
+      gameMode: z.enum(DICE_GAME_MODES).optional(),
       variant: z.enum(YAHTZEE_VARIANTS).optional(),
       yahtzeeBonus: z.boolean().optional(),
     },
-    { invalid_type_error: 'Некоректні налаштування гри Яцзи' },
+    { invalid_type_error: 'Некоректні налаштування гри «Гральні кістки»' },
   )
   .passthrough()
   .optional()
   .transform(
-    (val): YahtzeeConfig => ({
-      variant: val?.variant ?? 'classic',
-      yahtzeeBonus: val?.yahtzeeBonus ?? true,
-    }),
+    (val): DiceGameConfig => val?.gameMode === 'kreg'
+      ? { gameMode: 'kreg' }
+      : {
+          gameMode: 'yahtzee',
+          variant: val?.variant ?? 'classic',
+          yahtzeeBonus: val?.yahtzeeBonus ?? true,
+        },
   );
 
 const HeldTupleSchema = z
@@ -146,7 +160,7 @@ export interface YahtzeeLastScoredAction {
 }
 
 export interface YahtzeeState {
-  readonly config: YahtzeeConfig;
+  readonly config: YahtzeeModeConfig;
   readonly players: readonly YahtzeePlayerState[];
   readonly activePlayerId: string | null;
   readonly round: number;
@@ -162,8 +176,69 @@ export interface YahtzeeState {
   readonly result: GameResult | null;
 }
 
+export type KregDiceTuple = readonly [number, number, number];
+export type KregHeldTuple = readonly [boolean, boolean, boolean];
+export type KregCombination = 'kreg' | 'straight' | 'threeOfAKind' | 'pair' | 'none';
+
+export interface KregPlayerState extends PlayerInfo {
+  readonly roundScores: readonly number[];
+  readonly totalScore: number;
+  readonly isRemoved: boolean;
+}
+
+export interface KregLastScored {
+  readonly playerId: string;
+  readonly nickname: string;
+  readonly combination: KregCombination;
+  readonly points: number;
+}
+
+export interface KregState {
+  readonly config: KregConfig;
+  readonly players: readonly KregPlayerState[];
+  readonly activePlayerId: string | null;
+  readonly round: number;
+  readonly turnNumber: number;
+  readonly rollsUsed: number;
+  readonly rollSeq: number;
+  readonly rolledMask: KregHeldTuple;
+  readonly dice: KregDiceTuple;
+  readonly held: KregHeldTuple;
+  readonly rngSeed: number;
+  readonly lastActionUk: string | null;
+  readonly lastScored: KregLastScored | null;
+  readonly result: GameResult | null;
+}
+
+export interface KregView extends KregState {
+  readonly totalRounds: 5;
+  readonly rollsLeft: number;
+  readonly canRoll: boolean;
+  readonly canToggleHold: boolean;
+  readonly canScore: boolean;
+  readonly currentCombination: KregCombination | null;
+  readonly currentPoints: number;
+}
+
+export type KregMove =
+  | { readonly type: 'kregRoll'; readonly held?: KregHeldTuple }
+  | { readonly type: 'kregSetHeld'; readonly held: KregHeldTuple }
+  | { readonly type: 'kregScore' };
+
+const KregHeldTupleSchema = z.tuple([z.boolean(), z.boolean(), z.boolean()]);
+export const KregMoveSchema = z.discriminatedUnion('type', [
+  z.object({ type: z.literal('kregRoll'), held: KregHeldTupleSchema.optional() }),
+  z.object({ type: z.literal('kregSetHeld'), held: KregHeldTupleSchema }),
+  z.object({ type: z.literal('kregScore') }),
+]);
+export const DiceGameMoveSchema = z.union([YahtzeeMoveSchema, KregMoveSchema]);
+export type DiceGameMove = YahtzeeMove | KregMove;
+
+export type DiceGameState = YahtzeeState | KregState;
+export type DiceGameView = YahtzeeView | KregView;
+
 export interface YahtzeeView {
-  readonly config: YahtzeeConfig;
+  readonly config: YahtzeeModeConfig;
   readonly players: readonly YahtzeePlayerState[];
   readonly activePlayerId: string | null;
   readonly round: number;
@@ -189,9 +264,9 @@ export interface YahtzeeView {
 
 export const YAHTZEE_META: GameMeta = {
   id: 'yahtzee',
-  titleUk: 'Яцзи',
+  titleUk: 'Гральні кістки',
   descriptionUk:
-    'Покер на кістках для 1–6 гравців: кидайте 5 кубиків до 3 разів і збирайте найкращі комбінації',
+    'Яцзи та Креґ для 1–6 гравців: кидайте кубики, фіксуйте потрібні та змагайтеся за очки',
   minPlayers: 1,
   maxPlayers: 6,
 };

@@ -14,6 +14,7 @@ import {
   TURN_TIMER_OPTIONS,
   type BackgammonVariant,
   type ChessVariant,
+  type DiceGameMode,
   type DurakDeckSize,
   type GameId,
   type InvestigationCaseTimerSec,
@@ -63,6 +64,7 @@ interface ModeOptionsState {
   tictactoeVariant: TicTacToeVariant;
   yahtzeeVariant: YahtzeeVariant;
   yahtzeeBonus: boolean;
+  diceGameMode: DiceGameMode;
 }
 
 const DEFAULT_MODE_OPTIONS: ModeOptionsState = {
@@ -91,6 +93,7 @@ const DEFAULT_MODE_OPTIONS: ModeOptionsState = {
   tictactoeVariant: 'classic',
   yahtzeeVariant: 'classic',
   yahtzeeBonus: true,
+  diceGameMode: 'yahtzee',
 };
 
 function ModeChip({
@@ -441,32 +444,59 @@ function GameModeSelectors({
     return (
       <div className="space-y-3">
         <div>
-          <span className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-textMuted">
-            <SlidersHorizontal className="h-3.5 w-3.5" />
-            Порядок заповнення
-          </span>
+          <span className="text-xs font-semibold uppercase tracking-wide text-textMuted">Гра</span>
           <div className="mt-2 grid grid-cols-2 gap-2">
             <ModeChip
-              active={opts.yahtzeeVariant === 'classic'}
+              active={opts.diceGameMode === 'yahtzee'}
               tone="terracotta"
-              label="Класичний"
-              onClick={() => onPatch({ yahtzeeVariant: 'classic' })}
+              label="Яцзи"
+              onClick={() => onPatch({ diceGameMode: 'yahtzee' })}
             />
             <ModeChip
-              active={opts.yahtzeeVariant === 'ordered'}
+              active={opts.diceGameMode === 'kreg'}
               tone="olive"
-              label="По порядку (1→13)"
-              onClick={() => onPatch({ yahtzeeVariant: 'ordered' })}
+              label="Креґ"
+              onClick={() => onPatch({ diceGameMode: 'kreg' })}
             />
           </div>
         </div>
-        <div className="flex flex-wrap gap-2">
-          <ModeChip
-            active={opts.yahtzeeBonus}
-            label="Бонус Яцзи (+100)"
-            onClick={() => onPatch({ yahtzeeBonus: !opts.yahtzeeBonus })}
-          />
-        </div>
+        {opts.diceGameMode === 'yahtzee' && (
+          <>
+            <div>
+              <span className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-textMuted">
+                <SlidersHorizontal className="h-3.5 w-3.5" />
+                Порядок заповнення
+              </span>
+              <div className="mt-2 grid grid-cols-2 gap-2">
+                <ModeChip
+                  active={opts.yahtzeeVariant === 'classic'}
+                  tone="terracotta"
+                  label="Класичний"
+                  onClick={() => onPatch({ yahtzeeVariant: 'classic' })}
+                />
+                <ModeChip
+                  active={opts.yahtzeeVariant === 'ordered'}
+                  tone="olive"
+                  label="По порядку (1→13)"
+                  onClick={() => onPatch({ yahtzeeVariant: 'ordered' })}
+                />
+              </div>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <ModeChip
+                active={opts.yahtzeeBonus}
+                label="Бонус Яцзи (+100)"
+                onClick={() => onPatch({ yahtzeeBonus: !opts.yahtzeeBonus })}
+              />
+            </div>
+          </>
+        )}
+        {opts.diceGameMode === 'kreg' && (
+          <p className="text-xs leading-relaxed text-textMuted">
+            5 раундів · 3 кубики · один повторний кидок із фіксацією потрібних кубиків.
+            Креґ (сума 13) або трійка дають 25 очок, стріт — 20, пара — 10.
+          </p>
+        )}
       </div>
     );
   }
@@ -480,6 +510,7 @@ function buildGameConfig(gameId: GameId, o: ModeOptionsState): Record<string, un
   if (gameId === 'tictactoe') return { variant: o.tictactoeVariant };
   if (gameId === 'yahtzee') {
     return {
+      gameMode: o.diceGameMode,
       variant: o.yahtzeeVariant,
       yahtzeeBonus: o.yahtzeeBonus,
     };

@@ -14,6 +14,7 @@ import { playDiceRoll, playWoodMove, playYourTurnChime } from '@/lib/sound';
 import { YahtzeeDiceTray } from './YahtzeeDiceTray';
 import { YahtzeePlayerStrip } from './YahtzeePlayerStrip';
 import { YahtzeeScorecard } from './YahtzeeScorecard';
+import { KregTable } from './KregTable';
 import {
   getMatchingDiceMask,
   getYahtzeeStatusText,
@@ -306,11 +307,20 @@ function YahtzeeTableContent({
 }
 
 export function YahtzeeTable(props: GameTableSlotProps): JSX.Element {
+  const rawView = props.roomState.gameView;
+  if (
+    rawView !== null &&
+    typeof rawView === 'object' &&
+    'currentCombination' in rawView &&
+    'totalRounds' in rawView
+  ) {
+    return <KregTable {...props} />;
+  }
   const view = isYahtzeeView(props.roomState.gameView) ? props.roomState.gameView : null;
   if (!view) {
     return (
       <div className="flex h-full w-full items-center justify-center bg-table p-4 text-sm font-medium text-textMuted">
-        Завантаження столу «Яцзи»…
+        Завантаження столу «Гральні кістки»…
       </div>
     );
   }

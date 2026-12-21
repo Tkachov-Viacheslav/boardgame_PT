@@ -61,6 +61,9 @@ export function createInitialYahtzeeState(
     );
   }
   const parsedConfig = YahtzeeConfigSchema.parse(config);
+  if (parsedConfig.gameMode !== 'yahtzee') {
+    throw new Error('Для режиму Креґу використовуйте його окремі правила');
+  }
   const playerStates = players.map(createPlayerState);
 
   return {

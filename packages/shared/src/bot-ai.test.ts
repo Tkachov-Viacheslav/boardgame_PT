@@ -185,7 +185,7 @@ describe('Bot AI framework & 12 games', () => {
       { gameId: 'uno', state: createInitialUnoState([P1, P2], { stacking: true, sevenZero: false, drawUntilPlayable: false, jumpIn: false }, rng) },
       { gameId: 'domino', state: createInitialDominoState([P1, P2], {}, rng) },
       { gameId: 'roulette', state: createInitialRouletteState([P1, P2], { rounds: 5 }) },
-      { gameId: 'mathblitz', state: createInitialMathBlitzState([P1, P2], { mode: 'rounds', difficulty: 'medium', totalRounds: 10, sprintDurationSec: 60 }, rng) },
+      { gameId: 'mathblitz', state: createInitialMathBlitzState([P1, P2], { mode: 'rounds', difficulty: 'medium', totalRounds: 10, sprintDurationSec: 60, topics: [] }, rng) },
     ];
 
     for (const { gameId, state } of scenarios) {

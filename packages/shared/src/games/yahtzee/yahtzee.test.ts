@@ -241,7 +241,11 @@ describe('Yahtzee turn flow, ordered mode, solo & multiplayer', () => {
     });
 
     // Перевіряємо повну симуляцію партії двох ботів через плагін
-    let sim = yahtzeePlugin.createInitialState([P1, P2], CLASSIC_CFG, createDetRng(123));
+    let sim = yahtzeePlugin.createInitialState(
+      [P1, P2],
+      { gameMode: 'yahtzee', ...CLASSIC_CFG },
+      createDetRng(123),
+    );
     let safety = 0;
     while (yahtzeePlugin.getResult(sim) === null && safety < 200) {
       safety += 1;

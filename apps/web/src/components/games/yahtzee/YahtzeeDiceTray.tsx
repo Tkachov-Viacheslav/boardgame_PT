@@ -94,7 +94,7 @@ function useYahtzeeRollAnimation(
   return { isAnimating, animMask, previewFaces };
 }
 
-function InteractiveDie({
+export function InteractiveDie({
   index,
   value,
   held,
