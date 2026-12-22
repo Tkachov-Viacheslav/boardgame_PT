@@ -42,6 +42,46 @@ function formatDateTime(input: string | number): string {
   });
 }
 
+function EnvironmentBadge({
+  environment,
+  hosts,
+}: {
+  environment: AdminErrorItem['environment'];
+  hosts: string[];
+}): JSX.Element | null {
+  if (environment === 'unknown') return null;
+  const hostTitle = hosts.join(', ');
+  if (environment === 'local') {
+    return (
+      <span
+        title={hostTitle || 'localhost'}
+        className="rounded-md border border-borderWarm bg-canvas px-1.5 py-0.5 font-mono text-[11px] font-medium text-textMuted"
+      >
+        localhost
+      </span>
+    );
+  }
+  if (environment === 'prod') {
+    const prodHost = hosts[0];
+    return (
+      <span
+        title={hostTitle}
+        className="rounded-md bg-olive/15 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-olive"
+      >
+        {prodHost ? `Сайт · ${prodHost}` : 'Сайт'}
+      </span>
+    );
+  }
+  return (
+    <span
+      title={hostTitle}
+      className="rounded-md bg-terracotta/10 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-terracotta"
+    >
+      Сайт + localhost
+    </span>
+  );
+}
+
 function ClientIssueRow({
   issue,
   busy,
@@ -61,6 +101,7 @@ function ClientIssueRow({
                 {issue.type}
               </span>
             )}
+            <EnvironmentBadge environment={issue.environment} hosts={issue.hosts ?? []} />
             {issue.pathname && (
               <span className="rounded-md bg-canvas px-1.5 py-0.5 font-mono text-[11px] text-textMuted">
                 {issue.pathname}
@@ -187,8 +228,15 @@ export function AdminBugLogSection({
   actionErrorUk,
 }: AdminBugLogSectionProps): JSX.Element {
   const [activeTab, setActiveTab] = useState<'client' | 'server'>('client');
+  const [envFilter, setEnvFilter] = useState<'all' | 'prod' | 'local'>('all');
   const [busyIssueId, setBusyIssueId] = useState<string | null>(null);
   const [clearingServer, setClearingServer] = useState(false);
+
+  const visibleClientErrors = clientErrors.filter((issue) => {
+    if (envFilter === 'all') return true;
+    if (envFilter === 'prod') return issue.environment === 'prod' || issue.environment === 'mixed';
+    return issue.environment === 'local' || issue.environment === 'mixed';
+  });
 
   const handleUpdate = async (issueId: string, status: AdminErrorStatus): Promise<void> => {
     setBusyIssueId(issueId);
@@ -258,26 +306,50 @@ export function AdminBugLogSection({
       {activeTab === 'client' ? (
         <div className="mt-3 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex gap-1.5">
-              {(
-                [
-                  { id: 'active', label: 'Активні' },
-                  { id: 'resolved', label: 'Вирішені' },
-                ] as const
-              ).map((item) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => onChangeErrorFilter(item.id)}
-                  className={`rounded-lg px-2.5 py-1 text-xs font-semibold transition ${
-                    errorFilter === item.id
-                      ? 'bg-olive text-white'
-                      : 'border border-borderWarm bg-canvas text-textMuted hover:text-textPrimary'
-                  }`}
-                >
-                  {item.label}
-                </button>
-              ))}
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="flex gap-1.5">
+                {(
+                  [
+                    { id: 'active', label: 'Активні' },
+                    { id: 'resolved', label: 'Вирішені' },
+                  ] as const
+                ).map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => onChangeErrorFilter(item.id)}
+                    className={`rounded-lg px-2.5 py-1 text-xs font-semibold transition ${
+                      errorFilter === item.id
+                        ? 'bg-olive text-white'
+                        : 'border border-borderWarm bg-canvas text-textMuted hover:text-textPrimary'
+                    }`}
+                  >
+                    {item.label}
+                  </button>
+                ))}
+              </div>
+              <div className="inline-flex rounded-lg border border-borderWarm bg-canvas p-0.5 text-[11px]">
+                {(
+                  [
+                    { id: 'all', label: 'Усі' },
+                    { id: 'prod', label: 'Сайт' },
+                    { id: 'local', label: 'Localhost' },
+                  ] as const
+                ).map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => setEnvFilter(item.id)}
+                    className={`rounded-md px-2 py-0.5 font-semibold transition ${
+                      envFilter === item.id
+                        ? 'bg-surface text-textPrimary shadow-sm'
+                        : 'text-textMuted hover:text-textPrimary'
+                    }`}
+                  >
+                    {item.label}
+                  </button>
+                ))}
+              </div>
             </div>
             <span className="text-[11px] text-textMuted">
               Помилки зі статусом «Вирішено» не потрапляють у список активних
@@ -289,15 +361,15 @@ export function AdminBugLogSection({
               PostHog не підключено — налаштуйте <code className="font-mono">POSTHOG_PERSONAL_API_KEY</code> та{' '}
               <code className="font-mono">POSTHOG_PROJECT_ID</code>.
             </p>
-          ) : clientErrors.length === 0 ? (
+          ) : visibleClientErrors.length === 0 ? (
             <div className="rounded-xl border border-olive/30 bg-olive/10 p-3.5 text-xs text-olive">
               {errorFilter === 'active'
-                ? 'Активних помилок клієнта за цей період немає.'
-                : 'Вирішених помилок за цей період немає.'}
+                ? 'Активних помилок клієнта за цим фільтром немає.'
+                : 'Вирішених помилок за цим фільтром немає.'}
             </div>
           ) : (
             <ul className="space-y-2">
-              {clientErrors.map((issue, idx) => (
+              {visibleClientErrors.map((issue, idx) => (
                 <ClientIssueRow
                   key={issue.id ?? `${issue.message}-${issue.lastSeen}-${idx}`}
                   issue={issue}

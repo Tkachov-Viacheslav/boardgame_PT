@@ -5,6 +5,7 @@ export interface PostHogMetricBucket {
 
 export type PostHogErrorStatus = 'active' | 'resolved' | 'suppressed';
 export type PostHogErrorFilter = 'active' | 'resolved' | 'all';
+export type PostHogErrorEnvironment = 'local' | 'prod' | 'mixed' | 'unknown';
 
 export interface PostHogErrorItem {
   id: string | null;
@@ -16,6 +17,8 @@ export interface PostHogErrorItem {
   lastSeen: string;
   firstSeen: string | null;
   pathname: string | null;
+  hosts: string[];
+  environment: PostHogErrorEnvironment;
   posthogUrl: string | null;
 }
 
@@ -126,7 +129,41 @@ function normalizeIssueStatus(raw: unknown): PostHogErrorStatus {
   return 'active';
 }
 
-function mapRawIssue(item: RawPostHogIssue, config: PostHogConfig): PostHogErrorItem {
+function isLocalHost(host: string): boolean {
+  const normalized = host.trim().toLowerCase();
+  return (
+    normalized.startsWith('localhost') ||
+    normalized.startsWith('127.0.0.1') ||
+    normalized.startsWith('0.0.0.0') ||
+    normalized.startsWith('[::1]') ||
+    normalized.endsWith('.local')
+  );
+}
+
+function classifyEnvironment(hosts: string[]): PostHogErrorEnvironment {
+  if (hosts.length === 0) return 'unknown';
+  let hasLocal = false;
+  let hasProd = false;
+  for (const h of hosts) {
+    if (isLocalHost(h)) hasLocal = true;
+    else hasProd = true;
+  }
+  if (hasLocal && hasProd) return 'mixed';
+  return hasLocal ? 'local' : 'prod';
+}
+
+function parseHostsArray(raw: unknown): string[] {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .filter((v): v is string => typeof v === 'string' && v.trim().length > 0)
+    .map((v) => v.trim());
+}
+
+function mapRawIssue(
+  item: RawPostHogIssue,
+  config: PostHogConfig,
+  metaMap: Map<string, { hosts: string[]; pathname: string | null }>,
+): PostHogErrorItem {
   const id = typeof item.id === 'string' && item.id.trim() ? item.id.trim() : null;
   const type =
     typeof item.name === 'string' && item.name.trim()
@@ -140,6 +177,8 @@ function mapRawIssue(item: RawPostHogIssue, config: PostHogConfig): PostHogError
       : null;
   const count = Number(item.aggregations?.occurrences ?? item.occurrences ?? 0);
   const users = Number(item.aggregations?.users ?? item.users ?? 0);
+  const meta = id ? metaMap.get(id) : undefined;
+  const hosts = meta?.hosts ?? [];
 
   return {
     id,
@@ -150,11 +189,40 @@ function mapRawIssue(item: RawPostHogIssue, config: PostHogConfig): PostHogError
     users: Number.isFinite(users) ? users : 0,
     lastSeen: typeof item.last_seen === 'string' ? item.last_seen : '',
     firstSeen: typeof item.first_seen === 'string' ? item.first_seen : null,
-    pathname: null,
+    pathname: meta?.pathname ?? null,
+    hosts,
+    environment: classifyEnvironment(hosts),
     posthogUrl: id
       ? `${config.host}/project/${encodeURIComponent(config.projectId)}/error_tracking/${encodeURIComponent(id)}`
       : null,
   };
+}
+
+async function fetchIssueMetaMap(
+  config: PostHogConfig,
+  interval: string,
+): Promise<Map<string, { hosts: string[]; pathname: string | null }>> {
+  const rows = await runHogQL(
+    config,
+    `SELECT
+      properties.$exception_issue_id,
+      groupUniqArray(5)(nullIf(toString(properties.$host), '')),
+      any(nullIf(toString(properties.$pathname), ''))
+    FROM events
+    WHERE event = '$exception' AND timestamp >= now() - ${interval}
+    GROUP BY properties.$exception_issue_id
+    LIMIT 100`,
+  ).catch(() => []);
+
+  const map = new Map<string, { hosts: string[]; pathname: string | null }>();
+  for (const row of rows) {
+    const issueId = typeof row[0] === 'string' ? row[0].trim() : '';
+    if (!issueId) continue;
+    const hosts = parseHostsArray(row[1]);
+    const pathname = typeof row[2] === 'string' && row[2].trim() ? row[2].trim() : null;
+    map.set(issueId, { hosts, pathname });
+  }
+  return map;
 }
 
 async function fetchErrorTrackingIssues(
@@ -162,6 +230,7 @@ async function fetchErrorTrackingIssues(
   range: '24h' | '7d' | '30d',
   errorStatus: PostHogErrorFilter,
 ): Promise<PostHogErrorItem[]> {
+  const interval = getIntervalSql(range);
   try {
     const payload: Record<string, unknown> = {
       kind: 'ErrorTrackingQuery',
@@ -173,15 +242,17 @@ async function fetchErrorTrackingIssues(
     if (errorStatus !== 'all') {
       payload.status = errorStatus;
     }
-    const data = await runPostHogQuery<ErrorTrackingQueryResponse>(config, payload);
+    const [data, metaMap] = await Promise.all([
+      runPostHogQuery<ErrorTrackingQueryResponse>(config, payload),
+      fetchIssueMetaMap(config, interval),
+    ]);
     if (Array.isArray(data.results)) {
-      return data.results.map((item) => mapRawIssue(item, config));
+      return data.results.map((item) => mapRawIssue(item, config, metaMap));
     }
   } catch {
     // Fallback to HogQL if ErrorTrackingQuery is unavailable for this key/project.
   }
 
-  const interval = getIntervalSql(range);
   const rows = await runHogQL(
     config,
     `SELECT
@@ -196,7 +267,8 @@ async function fetchErrorTrackingIssues(
       count(DISTINCT distinct_id) AS u,
       max(timestamp) AS last_ts,
       min(timestamp) AS first_ts,
-      any(properties.$pathname) AS path
+      any(properties.$pathname) AS path,
+      groupUniqArray(5)(nullIf(toString(properties.$host), '')) AS hosts
     FROM events
     WHERE event = '$exception' AND timestamp >= now() - ${interval}
     GROUP BY ex_type, msg
@@ -204,18 +276,23 @@ async function fetchErrorTrackingIssues(
     LIMIT 15`,
   ).catch(() => []);
 
-  return rows.map((row) => ({
-    id: null,
-    type: typeof row[0] === 'string' && row[0].trim() ? row[0].trim() : null,
-    message: typeof row[1] === 'string' && row[1].trim() ? row[1].trim() : 'Невідома помилка',
-    status: 'active' as const,
-    count: Number(row[2] ?? 0),
-    users: Number(row[3] ?? 0),
-    lastSeen: typeof row[4] === 'string' ? row[4] : '',
-    firstSeen: typeof row[5] === 'string' ? row[5] : null,
-    pathname: typeof row[6] === 'string' && row[6].trim() ? row[6].trim() : null,
-    posthogUrl: null,
-  }));
+  return rows.map((row) => {
+    const hosts = parseHostsArray(row[7]);
+    return {
+      id: null,
+      type: typeof row[0] === 'string' && row[0].trim() ? row[0].trim() : null,
+      message: typeof row[1] === 'string' && row[1].trim() ? row[1].trim() : 'Невідома помилка',
+      status: 'active' as const,
+      count: Number(row[2] ?? 0),
+      users: Number(row[3] ?? 0),
+      lastSeen: typeof row[4] === 'string' ? row[4] : '',
+      firstSeen: typeof row[5] === 'string' ? row[5] : null,
+      pathname: typeof row[6] === 'string' && row[6].trim() ? row[6].trim() : null,
+      hosts,
+      environment: classifyEnvironment(hosts),
+      posthogUrl: null,
+    };
+  });
 }
 
 export async function updatePostHogIssueStatus(

@@ -303,6 +303,7 @@ export interface AdminTrafficBucket {
 
 export type AdminErrorStatus = 'active' | 'resolved' | 'suppressed';
 export type AdminErrorStatusFilter = 'active' | 'resolved' | 'all';
+export type AdminErrorEnvironment = 'local' | 'prod' | 'mixed' | 'unknown';
 
 export interface AdminErrorItem {
   id: string | null;
@@ -314,6 +315,8 @@ export interface AdminErrorItem {
   lastSeen: string;
   firstSeen: string | null;
   pathname: string | null;
+  hosts: string[];
+  environment: AdminErrorEnvironment;
   posthogUrl: string | null;
 }
 
