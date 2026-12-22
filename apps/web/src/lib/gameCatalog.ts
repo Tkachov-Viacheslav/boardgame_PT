@@ -25,6 +25,8 @@ export const GAME_ICON_SRC: Record<GameId, string> = {
   tictactoe: '/games/tictactoe.webp',
   mathblitz: '/games/mathblitz.webp',
   yahtzee: '/games/yahtzee.webp?v=2',
+  reversi: '/games/reversi.webp',
+  corners: '/games/corners.webp',
 };
 
 export const CATALOG_GAMES: Record<GameId, CatalogGameItem> = {
@@ -224,6 +226,34 @@ export const CATALOG_GAMES: Record<GameId, CatalogGameItem> = {
       'У Креґу: 3 кубики, 5 раундів і один повторний кидок із фіксацією',
     ],
   },
+  reversi: {
+    id: 'reversi',
+    titleUk: 'Реверсі',
+    playersPillUk: '2 гравці',
+    minPlayers: 2,
+    maxPlayers: 2,
+    summaryUk:
+      'Класичне Отелло або Антиреверсі на дошці 8×8: затискайте ряди суперника й перевертайте фішки на свій колір.',
+    rulesHighlightsUk: [
+      'Два режими: Класичне Реверсі (більше фішок) або Антиреверсі (менше фішок)',
+      'Кожен хід мусить перевернути щонайменше одну фішку суперника по прямій чи діагоналі',
+      'Якщо у гравця немає доступних ходів, хід автоматично переходить супернику',
+    ],
+  },
+  corners: {
+    id: 'corners',
+    titleUk: 'Куточки',
+    playersPillUk: '2 гравці',
+    minPlayers: 2,
+    maxPlayers: 2,
+    summaryUk:
+      'Класична гра 8×8: переведіть усі 9 своїх фішок у стартовий кут суперника кроками та ланцюговими стрибками.',
+    rulesHighlightsUk: [
+      'Два режими: Класичні (по горизонталі й вертикалі) або З діагоналями (у 8 напрямках)',
+      'За один хід можна зробити крок на сусідню клітинку або серію стрибків через будь-які фішки',
+      'Коли білі заводять останню фішку, чорні отримують 1 відповідний хід для нічиєї',
+    ],
+  },
 };
 
 function compareCatalogGames(a: CatalogGameItem, b: CatalogGameItem): number {
@@ -299,6 +329,7 @@ export function getRoomModeBadgesUk(gameId: GameId, gameConfig: unknown): string
     if (getDurakDeckSize(gameId, gameConfig) === 52 && readConfigBool(gameConfig, 'jokers')) {
       badges.push('2 Джокери');
     }
+    if (readConfigBool(gameConfig, 'cheatMode')) badges.push('З хитрощами');
   } else if (gameId === 'uno') {
     if (readConfigBool(gameConfig, 'stacking', true)) badges.push('+2/+4 стек');
     if (readConfigBool(gameConfig, 'sevenZero')) badges.push('7–0');
@@ -420,6 +451,10 @@ export function getRoomModeBadgesUk(gameId: GameId, gameConfig: unknown): string
     if (readConfigBool(gameConfig, 'yahtzeeBonus', true)) {
       badges.push('Бонус +100');
     }
+  } else if (gameId === 'reversi') {
+    if (readConfigBool(gameConfig, 'anti')) badges.push('Антиреверсі');
+  } else if (gameId === 'corners') {
+    if (readConfigBool(gameConfig, 'diagonal')) badges.push('З діагоналями');
   }
   return badges;
 }

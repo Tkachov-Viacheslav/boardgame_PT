@@ -7,6 +7,9 @@ export type DurakSuit = (typeof DURAK_SUITS)[number];
 export const DURAK_DECK_SIZES = [36, 52] as const;
 export type DurakDeckSize = (typeof DURAK_DECK_SIZES)[number];
 
+export const DURAK_CHEAT_PENALTIES = ['return', 'take_table'] as const;
+export type DurakCheatPenalty = (typeof DURAK_CHEAT_PENALTIES)[number];
+
 export const DURAK_36_RANKS = [6, 7, 8, 9, 10, 11, 12, 13, 14] as const;
 export const DURAK_52_RANKS = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14] as const;
 export const DURAK_RANKS = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15] as const;
@@ -41,6 +44,24 @@ export interface DurakTablePair {
   defense: DurakCard | null;
 }
 
+export interface DurakTableCheat {
+  pairIndex: number;
+  slot: 'attack' | 'defense';
+  cheaterId: string;
+  cardId: string;
+}
+
+export interface DurakCheatCatch {
+  id: number;
+  cheaterId: string;
+  cheaterNickname: string;
+  catcherId: string;
+  catcherNickname: string;
+  card: DurakCard;
+  slot: 'attack' | 'defense';
+  penalty: DurakCheatPenalty;
+}
+
 export type DurakBoutOutcome = 'bito' | 'take';
 
 export interface DurakLastBout {
@@ -69,10 +90,16 @@ export interface DurakConfig {
   teamMode: boolean;
   neighborsOnly: boolean;
   jokers: boolean;
+  cheatMode: boolean;
+  cheatPenalty: DurakCheatPenalty;
 }
 
 const DurakDeckSizeSchema = z.union([z.literal(36), z.literal(52)], {
   errorMap: () => ({ message: 'Розмір колоди має бути 36 або 52 карти' }),
+});
+
+const DurakCheatPenaltySchema = z.enum(DURAK_CHEAT_PENALTIES, {
+  errorMap: () => ({ message: 'Некоректний тип покарання за обман' }),
 });
 
 export const DurakConfigSchema: z.ZodType<DurakConfig, z.ZodTypeDef, unknown> = z
@@ -91,6 +118,10 @@ export const DurakConfigSchema: z.ZodType<DurakConfig, z.ZodTypeDef, unknown> = 
       jokers: z
         .boolean({ invalid_type_error: 'Параметр джокерів має бути булевим' })
         .optional(),
+      cheatMode: z
+        .boolean({ invalid_type_error: 'Параметр гри з хитрощами має бути булевим' })
+        .optional(),
+      cheatPenalty: DurakCheatPenaltySchema.optional(),
     },
     { invalid_type_error: 'Некоректні налаштування гри' },
   )
@@ -98,12 +129,15 @@ export const DurakConfigSchema: z.ZodType<DurakConfig, z.ZodTypeDef, unknown> = 
   .optional()
   .transform((val): DurakConfig => {
     const deckSize = val?.deckSize ?? 36;
+    const cheatMode = Boolean(val?.cheatMode);
     return {
       transferable: val?.transferable ?? false,
       deckSize,
       teamMode: val?.teamMode ?? false,
       neighborsOnly: val?.neighborsOnly ?? false,
       jokers: deckSize === 52 && Boolean(val?.jokers),
+      cheatMode,
+      cheatPenalty: cheatMode ? (val?.cheatPenalty ?? 'return') : 'return',
     };
   });
 
@@ -112,7 +146,8 @@ export type DurakMove =
   | { type: 'defend'; cardId: string; pairIndex?: number }
   | { type: 'transfer'; cardId: string }
   | { type: 'take' }
-  | { type: 'pass' };
+  | { type: 'pass' }
+  | { type: 'catch_cheat'; pairIndex: number; slot: 'attack' | 'defense' };
 
 const CardIdFieldSchema = z
   .string({
@@ -148,6 +183,16 @@ export const DurakMoveSchema: z.ZodType<DurakMove, z.ZodTypeDef, unknown> = z.di
     z.object({
       type: z.literal('pass'),
     }),
+    z.object({
+      type: z.literal('catch_cheat'),
+      pairIndex: z
+        .number({ invalid_type_error: 'Індекс пари має бути числом' })
+        .int('Індекс пари має бути цілим числом')
+        .min(0, 'Індекс пари не може бути відʼємним'),
+      slot: z.enum(['attack', 'defense'], {
+        errorMap: () => ({ message: 'Слот карти має бути attack або defense' }),
+      }),
+    }),
   ],
   { errorMap: () => ({ message: 'Некоректний тип ходу в грі «Дурень»' }) },
 );
@@ -158,12 +203,15 @@ export interface DurakState {
   teamMode: boolean;
   neighborsOnly: boolean;
   jokers: boolean;
+  cheatMode: boolean;
+  cheatPenalty: DurakCheatPenalty;
   players: DurakPlayerState[];
   deck: DurakCard[];
   discard: DurakCard[];
   trumpSuit: DurakSuit;
   trumpCard: DurakCard;
   tablePairs: DurakTablePair[];
+  tableCheats: DurakTableCheat[];
   phase: DurakPhase;
   attackerId: string;
   defenderId: string;
@@ -173,6 +221,7 @@ export interface DurakState {
   defenderCardsAtBoutStart: number;
   nextOutOrder: number;
   lastBout: DurakLastBout | null;
+  lastCheatCatch: DurakCheatCatch | null;
   result: GameResult | null;
 }
 
@@ -205,6 +254,8 @@ export interface DurakView {
   teamMode: boolean;
   neighborsOnly: boolean;
   jokers: boolean;
+  cheatMode: boolean;
+  cheatPenalty: DurakCheatPenalty;
   myHand: DurakCard[];
   players: DurakPlayerView[];
   deckCount: number;
@@ -219,5 +270,6 @@ export interface DurakView {
   defenderId: string;
   legalActions: DurakLegalActions;
   lastBout: DurakLastBout | null;
+  lastCheatCatch: DurakCheatCatch | null;
   result: GameResult | null;
 }

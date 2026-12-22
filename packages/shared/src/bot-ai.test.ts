@@ -21,6 +21,7 @@ import { createInitialUnoState } from './games/uno';
 import { createInitialBackgammonState } from './games/backgammon';
 import { createInitialRouletteState } from './games/roulette';
 import { createInitialMathBlitzState } from './games/mathblitz';
+import { createInitialReversiState } from './games/reversi';
 import type { PlayerInfo } from './types';
 
 const P1: PlayerInfo = { id: 'p1', nickname: 'Гравець 1', avatarSeed: 's1' };
@@ -186,6 +187,7 @@ describe('Bot AI framework & 12 games', () => {
       { gameId: 'domino', state: createInitialDominoState([P1, P2], {}, rng) },
       { gameId: 'roulette', state: createInitialRouletteState([P1, P2], { rounds: 5 }) },
       { gameId: 'mathblitz', state: createInitialMathBlitzState([P1, P2], { mode: 'rounds', difficulty: 'medium', totalRounds: 10, sprintDurationSec: 60, topics: [] }, rng) },
+      { gameId: 'reversi', state: createInitialReversiState([P1, P2], { anti: false }) },
     ];
 
     for (const { gameId, state } of scenarios) {

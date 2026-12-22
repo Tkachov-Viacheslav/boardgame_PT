@@ -21,6 +21,7 @@ export function DurakTable({
   const [selectedCardId, setSelectedCardId] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorUk, setErrorUk] = useState<string | null>(null);
+  const [cheatBannerUk, setCheatBannerUk] = useState<string | null>(null);
 
   const view = isDurakView(roomState.gameView) ? roomState.gameView : null;
   const isSpectator = roomState.me.role === 'spectator';
@@ -29,6 +30,22 @@ export function DurakTable({
   useEffect(() => {
     setSelectedCardId(null);
   }, [view?.phase, view?.tablePairs.length, view?.activePlayerId]);
+
+  useEffect(() => {
+    const caught = view?.lastCheatCatch;
+    if (!caught) {
+      return;
+    }
+    const penaltyText =
+      caught.penalty === 'take_table'
+        ? `${caught.cheaterNickname} забирає стіл!`
+        : 'Карту повернено в руку!';
+    setCheatBannerUk(
+      `${caught.catcherNickname} викрив(ла) обман ${caught.cheaterNickname} — ${penaltyText}`,
+    );
+    const timer = window.setTimeout(() => setCheatBannerUk(null), 3500);
+    return () => window.clearTimeout(timer);
+  }, [view?.lastCheatCatch?.id]);
 
   useEffect(() => {
     if (!errorUk) {
@@ -87,22 +104,30 @@ export function DurakTable({
     canTransferSelected,
   );
 
-  async function submitMove(move: DurakMove, playSound: boolean): Promise<void> {
+  async function submitMove(
+    move: DurakMove,
+    playSound: boolean,
+    silentOnError = false,
+  ): Promise<void> {
     if (isSubmitting) {
       return;
     }
     setIsSubmitting(true);
-    setErrorUk(null);
+    if (!silentOnError) {
+      setErrorUk(null);
+    }
     if (playSound && !isMuted) {
       playCardFlip();
     }
     try {
       const ack = await onMove(move);
-      if (!ack.ok) {
+      if (!ack.ok && !silentOnError) {
         setErrorUk(ack.errorUk ?? 'Не вдалося виконати хід');
       }
     } catch {
-      setErrorUk('Помилка зʼєднання при надсиланні ходу');
+      if (!silentOnError) {
+        setErrorUk('Помилка зʼєднання при надсиланні ходу');
+      }
     } finally {
       setIsSubmitting(false);
     }
@@ -152,6 +177,13 @@ export function DurakTable({
     void submitMove({ type: 'transfer', cardId }, true);
   }
 
+  function handleCatchCheat(pairIndex: number, slot: 'attack' | 'defense'): void {
+    if (isDisabled || !view?.cheatMode) {
+      return;
+    }
+    void submitMove({ type: 'catch_cheat', pairIndex, slot }, false, true);
+  }
+
   const modeBadges: Array<{ label: string; tone: string }> = [];
   if (view.deckSize === 52) {
     modeBadges.push({
@@ -178,6 +210,12 @@ export function DurakTable({
     modeBadges.push({
       label: '2 Джокери',
       tone: 'border-[#E2AF38]/60 text-[#9A6E1B] dark:border-[#E2AF38]/50 dark:text-[#F0C96A]',
+    });
+  }
+  if (view.cheatMode) {
+    modeBadges.push({
+      label: 'З хитрощами',
+      tone: 'border-terracotta/50 text-terracotta dark:border-terracotta/60',
     });
   }
 
@@ -220,7 +258,9 @@ export function DurakTable({
             statusMessage={statusMessage}
             settlingBout={settlingBout}
             myId={roomState.me.id}
+            canCatchCheat={!isDisabled && view.cheatMode && targetablePairIndices.size === 0}
             onSelectTargetPair={handleSelectTargetPair}
+            onCatchCheat={handleCatchCheat}
           />
 
           <DiscardPile
@@ -240,6 +280,15 @@ export function DurakTable({
               <span aria-hidden="true" className="inline-block h-2 w-1.5 rounded-[1px] bg-[#FFFDF8]/90 dark:bg-[#F5EFE2]/90" />
               {view.myHand.length}
             </span>
+          </div>
+        )}
+
+        {cheatBannerUk && (
+          <div
+            role="status"
+            className="pointer-events-none absolute bottom-10 left-1/2 z-30 max-w-[90%] -translate-x-1/2 rounded-full border border-terracotta/50 bg-terracotta px-3.5 py-1 text-center text-xs font-bold text-onAccent shadow-md"
+          >
+            {cheatBannerUk}
           </div>
         )}
 

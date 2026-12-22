@@ -178,6 +178,8 @@ describe('gameCatalog & gameRules', () => {
     expect(getRoomModeBadgesUk('yahtzee', { variant: 'ordered', yahtzeeBonus: false })).toEqual([
       'По порядку',
     ]);
+    expect(getRoomModeBadgesUk('reversi', { anti: true })).toEqual(['Антиреверсі']);
+    expect(getRoomModeBadgesUk('reversi', { anti: false })).toEqual([]);
   });
 });
 

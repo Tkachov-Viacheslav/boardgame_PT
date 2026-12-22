@@ -18,6 +18,7 @@ import {
   hasMatchingRankOnTable,
   shuffleDeck,
 } from './deck';
+import { applyCatchCheatMove, validateCatchCheatMove } from './cheat';
 import { applyTransferMove, validateTransferMove } from './transfer';
 import {
   DURAK_META,
@@ -45,6 +46,8 @@ export function createInitialDurakState(
   const jokers = deckSize === 52 && Boolean(config?.jokers);
   const teamMode = Boolean(config?.teamMode) && players.length === 4;
   const neighborsOnly = Boolean(config?.neighborsOnly);
+  const cheatMode = Boolean(config?.cheatMode);
+  const cheatPenalty = cheatMode ? (config?.cheatPenalty ?? 'return') : 'return';
   const dealt = dealInitialCards(
     shuffleDeck(createDurakDeck(deckSize, jokers), rng),
     players.length,
@@ -71,12 +74,15 @@ export function createInitialDurakState(
     teamMode,
     neighborsOnly,
     jokers,
+    cheatMode,
+    cheatPenalty,
     players: playerStates,
     deck: dealt.deck,
     discard: [],
     trumpSuit: dealt.trumpSuit,
     trumpCard: dealt.trumpCard,
     tablePairs: [],
+    tableCheats: [],
     phase: 'attacking',
     attackerId: attacker.id,
     defenderId: defender.id,
@@ -86,6 +92,7 @@ export function createInitialDurakState(
     defenderCardsAtBoutStart: defender.hand.length,
     nextOutOrder: 1,
     lastBout: null,
+    lastCheatCatch: null,
     result: null,
   };
 }
@@ -126,7 +133,11 @@ function validateAttackMove(
   if (!card) {
     return { valid: false, reasonUk: 'Обраної карти немає у вашій руці' };
   }
-  if (state.tablePairs.length > 0 && !hasMatchingRankOnTable(state.tablePairs, card.rank)) {
+  if (
+    !state.cheatMode &&
+    state.tablePairs.length > 0 &&
+    !hasMatchingRankOnTable(state.tablePairs, card.rank)
+  ) {
     return { valid: false, reasonUk: 'Підкидати можна лише карти такого ж номіналу, як на столі' };
   }
   return { valid: true };
@@ -149,7 +160,7 @@ function validateDefendMove(
   if (!pair || pair.defense !== null) {
     return { valid: false, reasonUk: 'Обрана пара карт на столі недоступна для захисту' };
   }
-  if (!canBeatCard(pair.attack, card, state.trumpSuit)) {
+  if (!state.cheatMode && !canBeatCard(pair.attack, card, state.trumpSuit)) {
     return { valid: false, reasonUk: 'Ця карта не бʼє атакуючу карту' };
   }
   return { valid: true };
@@ -166,6 +177,9 @@ export function validateDurakMove(
   const player = getPlayerById(state, playerId);
   if (!player || !isActivePlayer(player)) {
     return { valid: false, reasonUk: 'Гравець не бере активної участі у партії' };
+  }
+  if (move.type === 'catch_cheat') {
+    return validateCatchCheatMove(state, playerId, move.pairIndex, move.slot);
   }
   if (playerId !== getDurakTimerTargetPlayerId(state)) {
     return { valid: false, reasonUk: 'Зараз хід іншого гравця' };
@@ -195,9 +209,22 @@ function applyAttackMove(next: DurakState, playerId: string, cardId: string): vo
     player.hand.findIndex((item) => item.id === cardId),
     1,
   );
+  const isCheat =
+    next.cheatMode &&
+    next.tablePairs.length > 0 &&
+    !hasMatchingRankOnTable(next.tablePairs, card!.rank);
   markPlayerOutIfDeckEmpty(next, player);
 
+  const pairIndex = next.tablePairs.length;
   next.tablePairs.push({ attack: card!, defense: null });
+  if (isCheat) {
+    next.tableCheats.push({
+      pairIndex,
+      slot: 'attack',
+      cheaterId: playerId,
+      cardId: card!.id,
+    });
+  }
 
   if (next.phase !== 'taking') {
     next.passedPlayerIds = [];
@@ -230,18 +257,29 @@ function applyDefendMove(
     defender.hand.findIndex((item) => item.id === cardId),
     1,
   );
+  const attackCard = next.tablePairs[targetIdx]!.attack;
+  const isCheat = next.cheatMode && !canBeatCard(attackCard, card!, next.trumpSuit);
   markPlayerOutIfDeckEmpty(next, defender);
-  next.tablePairs[targetIdx] = { attack: next.tablePairs[targetIdx]!.attack, defense: card! };
+  next.tablePairs[targetIdx] = { attack: attackCard, defense: card! };
+  if (isCheat) {
+    next.tableCheats.push({
+      pairIndex: targetIdx,
+      slot: 'defense',
+      cheaterId: playerId,
+      cardId: card!.id,
+    });
+  }
 
   if (next.tablePairs.some((pair) => pair.defense === null)) {
     return;
   }
 
   const eligibleThrowers = getOrderedEligibleThrowers(next);
+  const hasUncaughtCheat = next.cheatMode && next.tableCheats.length > 0;
   if (
-    next.tablePairs.length >= getBoutLimit(next) ||
-    defender.hand.length === 0 ||
-    eligibleThrowers.length === 0
+    eligibleThrowers.length === 0 ||
+    (!hasUncaughtCheat &&
+      (next.tablePairs.length >= getBoutLimit(next) || defender.hand.length === 0))
   ) {
     finishBoutAsBito(next);
     return;
@@ -259,6 +297,10 @@ export function applyDurakMove(state: DurakState, playerId: string, move: DurakM
   }
 
   const next = cloneDurakState(state);
+  if (move.type === 'catch_cheat') {
+    applyCatchCheatMove(next, playerId, move.pairIndex, move.slot);
+    return next;
+  }
   if (move.type === 'attack') {
     applyAttackMove(next, playerId, move.cardId);
     return next;

@@ -13,7 +13,9 @@ export interface TableBoutAreaProps {
   statusMessage: string | null;
   settlingBout?: SettlingBoutState | null;
   myId?: string;
+  canCatchCheat?: boolean;
   onSelectTargetPair: (pairIndex: number) => void;
+  onCatchCheat?: (pairIndex: number, slot: 'attack' | 'defense') => void;
 }
 
 interface BoutPairItemProps {
@@ -21,8 +23,10 @@ interface BoutPairItemProps {
   index: number;
   trumpSuit: DurakSuit;
   isTargetable: boolean;
+  canCatchCheat: boolean;
   compact: boolean;
   onSelect: (pairIndex: number) => void;
+  onCatchCheat?: (pairIndex: number, slot: 'attack' | 'defense') => void;
 }
 
 function BoutPairItem({
@@ -30,16 +34,21 @@ function BoutPairItem({
   index,
   trumpSuit,
   isTargetable,
+  canCatchCheat,
   compact,
   onSelect,
+  onCatchCheat,
 }: BoutPairItemProps): JSX.Element {
   const cardSize = compact ? 'sm' : 'md';
+  const catchable = canCatchCheat && !isTargetable && Boolean(onCatchCheat);
   const content = (
     <div className="relative pb-3 pr-3 sm:pb-4 sm:pr-4">
       <motion.div
         initial={{ opacity: 0, y: 12, scale: 0.92 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
         transition={{ duration: 0.2, ease: 'easeOut' }}
+        onClick={catchable ? () => onCatchCheat?.(index, 'attack') : undefined}
+        className={cn(catchable && 'cursor-pointer')}
       >
         <PlayingCard
           card={pair.attack}
@@ -57,7 +66,18 @@ function BoutPairItem({
             animate={{ opacity: 1, x: 0, y: 0, scale: 1 }}
             exit={{ opacity: 0, scale: 0.9 }}
             transition={{ duration: 0.22, ease: 'easeOut' }}
-            className="absolute left-3 top-3 rotate-[6deg] sm:left-4 sm:top-4 md:left-5 md:top-5"
+            onClick={
+              catchable
+                ? (e) => {
+                    e.stopPropagation();
+                    onCatchCheat?.(index, 'defense');
+                  }
+                : undefined
+            }
+            className={cn(
+              'absolute left-3 top-3 rotate-[6deg] sm:left-4 sm:top-4 md:left-5 md:top-5',
+              catchable && 'cursor-pointer',
+            )}
           >
             <PlayingCard
               card={pair.defense}
@@ -119,7 +139,9 @@ export function TableBoutArea({
   statusMessage,
   settlingBout = null,
   myId,
+  canCatchCheat = false,
   onSelectTargetPair,
+  onCatchCheat,
 }: TableBoutAreaProps): JSX.Element {
   const reducedMotion = Boolean(useReducedMotion());
   const showingSettling = tablePairs.length === 0 && settlingBout !== null;
@@ -173,6 +195,7 @@ export function TableBoutArea({
               index={index}
               trumpSuit={trumpSuit}
               isTargetable={emptyTarget.has(index)}
+              canCatchCheat={false}
               compact={compact}
               onSelect={onSelectTargetPair}
             />
@@ -190,8 +213,10 @@ export function TableBoutArea({
               index={index}
               trumpSuit={trumpSuit}
               isTargetable={targetablePairIndices.has(index)}
+              canCatchCheat={canCatchCheat}
               compact={compact}
               onSelect={onSelectTargetPair}
+              onCatchCheat={onCatchCheat}
             />
           ))}
         </div>

@@ -1,0 +1,1 @@
+export { ReversiTable } from './ReversiTable';

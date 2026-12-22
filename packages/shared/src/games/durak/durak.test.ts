@@ -17,6 +17,8 @@ const DEFAULT_CONFIG = {
   teamMode: false,
   neighborsOnly: false,
   jokers: false,
+  cheatMode: false,
+  cheatPenalty: 'return' as const,
 };
 
 describe('durakPlugin — роздача, козир та перший хід', () => {
@@ -98,6 +100,8 @@ describe('durakPlugin — роздача, козир та перший хід', 
         teamMode: true,
         neighborsOnly: true,
         jokers: true,
+        cheatMode: false,
+        cheatPenalty: 'return',
       },
     });
     expect(DurakConfigSchema.safeParse({ deckSize: 36, jokers: true })).toEqual({

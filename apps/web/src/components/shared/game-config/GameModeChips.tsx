@@ -488,6 +488,8 @@ export function GameModeChips({
     const teamMode = readBool(cfg, 'teamMode');
     const neighborsOnly = readBool(cfg, 'neighborsOnly');
     const jokers = deckSize === 52 && readBool(cfg, 'jokers');
+    const cheatMode = readBool(cfg, 'cheatMode');
+    const cheatPenalty = cfg.cheatPenalty === 'take_table' ? 'take_table' : 'return';
 
     return (
       <div className="flex flex-wrap gap-2">
@@ -512,6 +514,27 @@ export function GameModeChips({
         )}
         {deckSize === 52 && (
           <OptionChip active={jokers} label="2 Джокери" onClick={() => onPatchConfig({ jokers: !jokers })} />
+        )}
+        <OptionChip
+          active={cheatMode}
+          label="З хитрощами"
+          onClick={() => onPatchConfig({ cheatMode: !cheatMode })}
+        />
+        {cheatMode && (
+          <>
+            <OptionChip
+              active={cheatPenalty === 'return'}
+              tone="terracotta"
+              label="Повернення карти"
+              onClick={() => onPatchConfig({ cheatPenalty: 'return' })}
+            />
+            <OptionChip
+              active={cheatPenalty === 'take_table'}
+              tone="terracotta"
+              label="Забрати стіл"
+              onClick={() => onPatchConfig({ cheatPenalty: 'take_table' })}
+            />
+          </>
         )}
       </div>
     );
@@ -597,6 +620,26 @@ export function GameModeChips({
             />
           </div>
         )}
+      </div>
+    );
+  }
+
+  if (gameId === 'reversi') {
+    const anti = readBool(cfg, 'anti');
+    return (
+      <div className="flex flex-wrap gap-2">
+        <OptionChip active={!anti} tone="terracotta" label="Класичне" onClick={() => onPatchConfig({ anti: false })} />
+        <OptionChip active={anti} label="Антиреверсі" onClick={() => onPatchConfig({ anti: true })} />
+      </div>
+    );
+  }
+
+  if (gameId === 'corners') {
+    const diagonal = readBool(cfg, 'diagonal');
+    return (
+      <div className="flex flex-wrap gap-2">
+        <OptionChip active={!diagonal} tone="terracotta" label="Класичні" onClick={() => onPatchConfig({ diagonal: false })} />
+        <OptionChip active={diagonal} label="З діагоналями" onClick={() => onPatchConfig({ diagonal: true })} />
       </div>
     );
   }

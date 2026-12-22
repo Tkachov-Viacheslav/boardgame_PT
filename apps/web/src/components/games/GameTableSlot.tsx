@@ -74,6 +74,12 @@ const MathBlitzTable = loadTable(() =>
 const YahtzeeTable = loadTable(() =>
   import('./yahtzee').then((m) => m.YahtzeeTable),
 );
+const ReversiTable = loadTable(() =>
+  import('./reversi').then((m) => m.ReversiTable),
+);
+const CornersTable = loadTable(() =>
+  import('./corners').then((m) => m.CornersTable),
+);
 
 export function GameTableSlot(props: GameTableSlotProps): JSX.Element {
   switch (props.roomState.gameId) {
@@ -105,5 +111,9 @@ export function GameTableSlot(props: GameTableSlotProps): JSX.Element {
       return <MathBlitzTable {...props} />;
     case 'yahtzee':
       return <YahtzeeTable {...props} />;
+    case 'reversi':
+      return <ReversiTable {...props} />;
+    case 'corners':
+      return <CornersTable {...props} />;
   }
 }

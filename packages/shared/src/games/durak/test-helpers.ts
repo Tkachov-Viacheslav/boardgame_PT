@@ -74,12 +74,15 @@ export function buildCustomState(opts: CustomStateOptions): DurakState {
     teamMode,
     neighborsOnly: opts.neighborsOnly ?? false,
     jokers: opts.jokers ?? false,
+    cheatMode: false,
+    cheatPenalty: 'return',
     players,
     deck,
     discard: (opts.discard ?? []).map((item) => ({ ...item })),
     trumpSuit,
     trumpCard,
     tablePairs: [],
+    tableCheats: [],
     phase: 'attacking',
     attackerId: players[attackerIdx]!.id,
     defenderId: players[defenderIdx]!.id,
@@ -89,6 +92,7 @@ export function buildCustomState(opts: CustomStateOptions): DurakState {
     defenderCardsAtBoutStart: players[defenderIdx]!.hand.length,
     nextOutOrder: 1,
     lastBout: null,
+    lastCheatCatch: null,
     result: null,
   };
 }

@@ -8,7 +8,8 @@ import {
 } from '../../bot-types';
 import type { RngFn, TimeoutOrSkipOutcome } from '../../types';
 import { cloneDurakState, completeTake, getPlayerById, isActivePlayer } from './bout';
-import { canBeatCard, compareDurakCards, createDurakDeck } from './deck';
+import { getCatchableCheatsForPlayer } from './cheat';
+import { canBeatCard, compareDurakCards, createDurakDeck, hasMatchingRankOnTable } from './deck';
 import { applyDurakMove, getDurakTimerTargetPlayerId } from './rules';
 import { getTransferTargetDefender } from './transfer';
 import type { DurakCard, DurakMove, DurakState, DurakSuit } from './types';
@@ -388,6 +389,13 @@ function chooseDefenseMove(
 
   // 3. Оптимальний захист на medium/hard
   if (!plan || plan.assignments.length === 0) {
+    if (state.cheatMode && hand.length > 0 && safeRngUnit(rng) < 0.25) {
+      const firstUnbeatenIdx = state.tablePairs.findIndex((p) => p.defense === null);
+      const cheapest = pickLowestAttackCard(hand, state.trumpSuit);
+      if (firstUnbeatenIdx >= 0 && cheapest) {
+        return { type: 'defend', cardId: cheapest.id, pairIndex: firstUnbeatenIdx };
+      }
+    }
     return { type: 'take' };
   }
 
@@ -445,7 +453,11 @@ function chooseThrowMove(
   }
 
   const candidates = hand
-    .filter((c) => legal.playableCardIds.includes(c.id))
+    .filter(
+      (c) =>
+        legal.playableCardIds.includes(c.id) &&
+        hasMatchingRankOnTable(state.tablePairs, c.rank),
+    )
     .sort(
       (a, b) =>
         cardStrategicCost(a, state.trumpSuit, state.deck.length) -
@@ -514,6 +526,20 @@ export function chooseDurakBotTurn(
   }
   const actor = getPlayerById(state, botId);
   if (!actor) return null;
+
+  if (state.cheatMode) {
+    const catchable = getCatchableCheatsForPlayer(state, botId);
+    if (catchable.length > 0) {
+      const catchChance = difficulty === 'hard' ? 0.9 : difficulty === 'medium' ? 0.65 : 0.35;
+      if (safeRngUnit(rng) < catchChance) {
+        const target = catchable[0]!;
+        return {
+          move: { type: 'catch_cheat', pairIndex: target.pairIndex, slot: target.slot },
+          delayMs: 650,
+        };
+      }
+    }
+  }
 
   if (state.phase === 'attacking') {
     const move = chooseAttackMove(state, botId, actor.hand, difficulty, rng, memory);

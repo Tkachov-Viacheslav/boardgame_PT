@@ -37,7 +37,10 @@ function buildDefendingLegalActions(
   for (const card of sortedHand) {
     const targetIndices: number[] = [];
     state.tablePairs.forEach((pair, index) => {
-      if (pair.defense === null && canBeatCard(pair.attack, card, state.trumpSuit)) {
+      if (
+        pair.defense === null &&
+        (state.cheatMode || canBeatCard(pair.attack, card, state.trumpSuit))
+      ) {
         targetIndices.push(index);
       }
     });
@@ -100,7 +103,7 @@ export function computeDurakLegalActions(
   const canThrowMore = state.tablePairs.length < getBoutLimit(state);
   const playableCardIds = canThrowMore
     ? sortedHand
-        .filter((card) => hasMatchingRankOnTable(state.tablePairs, card.rank))
+        .filter((card) => state.cheatMode || hasMatchingRankOnTable(state.tablePairs, card.rank))
         .map((card) => card.id)
     : [];
 
@@ -144,6 +147,8 @@ export function getDurakView(
     teamMode: state.teamMode,
     neighborsOnly: state.neighborsOnly,
     jokers: state.jokers,
+    cheatMode: state.cheatMode,
+    cheatPenalty: state.cheatPenalty,
     myHand,
     players,
     deckCount: state.deck.length,
@@ -168,6 +173,9 @@ export function getDurakView(
             defense: pair.defense ? { ...pair.defense } : null,
           })),
         }
+      : null,
+    lastCheatCatch: state.lastCheatCatch
+      ? { ...state.lastCheatCatch, card: { ...state.lastCheatCatch.card } }
       : null,
     result: state.result ? { ...state.result } : null,
   };

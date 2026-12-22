@@ -81,6 +81,7 @@ export function getAllowedThrowerIds(state: DurakState): Set<string> {
 
   for (const player of candidates) {
     const hasThrowableCard =
+      state.cheatMode ||
       state.tablePairs.length === 0 ||
       player.hand.some((card) => hasMatchingRankOnTable(state.tablePairs, card.rank));
     if (

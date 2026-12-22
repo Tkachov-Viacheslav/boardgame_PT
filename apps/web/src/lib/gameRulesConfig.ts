@@ -81,6 +81,12 @@ export function getActiveRuleModeIds(gameId: GameId, gameConfig?: unknown): Read
         if (readBool(cfg, 'yahtzeeBonus', true)) active.add('yahtzee-bonus');
       }
       break;
+    case 'reversi':
+      active.add(readBool(cfg, 'anti') ? 'anti' : 'classic');
+      break;
+    case 'corners':
+      active.add(readBool(cfg, 'diagonal') ? 'diagonal' : 'classic');
+      break;
     default:
       break;
   }

@@ -22,6 +22,8 @@ export const BOT_SUPPORTED_GAME_IDS = [
   'tictactoe',
   'mathblitz',
   'yahtzee',
+  'reversi',
+  'corners',
 ] as const;
 
 export type BotSupportedGameId = (typeof BOT_SUPPORTED_GAME_IDS)[number];

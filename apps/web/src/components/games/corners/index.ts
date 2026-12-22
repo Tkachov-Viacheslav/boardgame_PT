@@ -1,0 +1,1 @@
+export { CornersTable } from './CornersTable';

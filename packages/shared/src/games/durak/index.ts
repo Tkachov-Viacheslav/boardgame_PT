@@ -28,6 +28,7 @@ import {
 import {
   DURAK_36_RANKS,
   DURAK_52_RANKS,
+  DURAK_CHEAT_PENALTIES,
   DURAK_DECK_SIZES,
   DURAK_META,
   DURAK_PHASES,
@@ -37,6 +38,8 @@ import {
   DurakMoveSchema,
   type DurakBoutOutcome,
   type DurakCard,
+  type DurakCheatCatch,
+  type DurakCheatPenalty,
   type DurakConfig,
   type DurakDeckSize,
   type DurakLastBout,
@@ -48,6 +51,7 @@ import {
   type DurakRank,
   type DurakState,
   type DurakSuit,
+  type DurakTableCheat,
   type DurakTablePair,
   type DurakView,
 } from './types';
@@ -78,6 +82,7 @@ export const durakPlugin: GamePlugin<DurakConfig, DurakState, DurakMove, DurakVi
 export {
   DURAK_36_RANKS,
   DURAK_52_RANKS,
+  DURAK_CHEAT_PENALTIES,
   DURAK_DECK_SIZES,
   DURAK_META,
   DURAK_PHASES,
@@ -108,6 +113,8 @@ export {
   validateDurakMove,
   type DurakBoutOutcome,
   type DurakCard,
+  type DurakCheatCatch,
+  type DurakCheatPenalty,
   type DurakConfig,
   type DurakDeckSize,
   type DurakLastBout,
@@ -119,6 +126,7 @@ export {
   type DurakRank,
   type DurakState,
   type DurakSuit,
+  type DurakTableCheat,
   type DurakTablePair,
   type DurakView,
 };

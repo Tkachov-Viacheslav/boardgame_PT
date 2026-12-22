@@ -42,8 +42,12 @@ export function cloneDurakState(state: DurakState): DurakState {
     discard: state.discard.map((card) => ({ ...card })),
     trumpCard: { ...state.trumpCard },
     tablePairs: clonePairs(state.tablePairs),
+    tableCheats: state.tableCheats.map((entry) => ({ ...entry })),
     passedPlayerIds: [...state.passedPlayerIds],
     lastBout: cloneLastBout(state.lastBout),
+    lastCheatCatch: state.lastCheatCatch
+      ? { ...state.lastCheatCatch, card: { ...state.lastCheatCatch.card } }
+      : null,
     result: state.result ? { ...state.result } : null,
   };
 }
@@ -264,6 +268,7 @@ export function finishBoutAsBito(state: DurakState): void {
   const defenderSeat = getPlayerById(state, state.defenderId)?.seatIndex ?? 0;
   state.discard.push(...collectTableCards(state.tablePairs));
   state.tablePairs = [];
+  state.tableCheats = [];
   state.hasFirstDiscard = true;
   drawUpToSix(state);
   settleGameEndOrStartBout(state, defenderSeat, true);
@@ -277,6 +282,7 @@ export function completeTake(state: DurakState): void {
     defender.hand.push(...collectTableCards(state.tablePairs));
   }
   state.tablePairs = [];
+  state.tableCheats = [];
   drawUpToSix(state);
   settleGameEndOrStartBout(state, defenderSeat, false);
 }

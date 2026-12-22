@@ -20,6 +20,8 @@ export const GAME_IDS = [
   'tictactoe',
   'mathblitz',
   'yahtzee',
+  'reversi',
+  'corners',
 ] as const;
 export type GameId = (typeof GAME_IDS)[number];
 

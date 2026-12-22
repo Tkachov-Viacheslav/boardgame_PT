@@ -15,6 +15,7 @@ import {
   type BackgammonVariant,
   type ChessVariant,
   type DiceGameMode,
+  type DurakCheatPenalty,
   type DurakDeckSize,
   type GameId,
   type InvestigationCaseTimerSec,
@@ -47,6 +48,8 @@ interface ModeOptionsState {
   teamMode: boolean;
   neighborsOnly: boolean;
   jokers: boolean;
+  cheatMode: boolean;
+  cheatPenalty: DurakCheatPenalty;
   stacking: boolean;
   sevenZero: boolean;
   drawUntilPlayable: boolean;
@@ -65,6 +68,8 @@ interface ModeOptionsState {
   yahtzeeVariant: YahtzeeVariant;
   yahtzeeBonus: boolean;
   diceGameMode: DiceGameMode;
+  reversiAnti: boolean;
+  cornersDiagonal: boolean;
 }
 
 const DEFAULT_MODE_OPTIONS: ModeOptionsState = {
@@ -76,6 +81,8 @@ const DEFAULT_MODE_OPTIONS: ModeOptionsState = {
   teamMode: false,
   neighborsOnly: false,
   jokers: false,
+  cheatMode: false,
+  cheatPenalty: 'return',
   stacking: true,
   sevenZero: false,
   drawUntilPlayable: false,
@@ -94,6 +101,8 @@ const DEFAULT_MODE_OPTIONS: ModeOptionsState = {
   yahtzeeVariant: 'classic',
   yahtzeeBonus: true,
   diceGameMode: 'yahtzee',
+  reversiAnti: false,
+  cornersDiagonal: false,
 };
 
 function ModeChip({
@@ -246,7 +255,29 @@ function GameModeSelectors({
           {opts.deckSize === 52 && (
             <ModeChip active={opts.jokers} label="Із 2 Джокерами" onClick={() => onPatch({ jokers: !opts.jokers })} />
           )}
+          <ModeChip active={opts.cheatMode} label="З хитрощами" onClick={() => onPatch({ cheatMode: !opts.cheatMode })} />
         </div>
+        {opts.cheatMode && (
+          <div>
+            <span className="text-xs font-semibold uppercase tracking-wide text-textMuted">
+              Покарання за викритий обман
+            </span>
+            <div className="mt-1.5 flex flex-wrap gap-2">
+              <ModeChip
+                active={opts.cheatPenalty === 'return'}
+                tone="terracotta"
+                label="Повернення карти"
+                onClick={() => onPatch({ cheatPenalty: 'return' })}
+              />
+              <ModeChip
+                active={opts.cheatPenalty === 'take_table'}
+                tone="terracotta"
+                label="Забрати стіл"
+                onClick={() => onPatch({ cheatPenalty: 'take_table' })}
+              />
+            </div>
+          </div>
+        )}
       </div>
     );
   }
@@ -500,6 +531,54 @@ function GameModeSelectors({
       </div>
     );
   }
+  if (gameId === 'reversi') {
+    return (
+      <div>
+        <span className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-textMuted">
+          <SlidersHorizontal className="h-3.5 w-3.5" />
+          Режим гри
+        </span>
+        <div className="mt-2 grid grid-cols-2 gap-2">
+          <ModeChip
+            active={!opts.reversiAnti}
+            tone="terracotta"
+            label="Класичне"
+            onClick={() => onPatch({ reversiAnti: false })}
+          />
+          <ModeChip
+            active={opts.reversiAnti}
+            tone="olive"
+            label="Антиреверсі"
+            onClick={() => onPatch({ reversiAnti: true })}
+          />
+        </div>
+      </div>
+    );
+  }
+  if (gameId === 'corners') {
+    return (
+      <div>
+        <span className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-textMuted">
+          <SlidersHorizontal className="h-3.5 w-3.5" />
+          Режим гри
+        </span>
+        <div className="mt-2 grid grid-cols-2 gap-2">
+          <ModeChip
+            active={!opts.cornersDiagonal}
+            tone="terracotta"
+            label="Класичні"
+            onClick={() => onPatch({ cornersDiagonal: false })}
+          />
+          <ModeChip
+            active={opts.cornersDiagonal}
+            tone="olive"
+            label="З діагоналями"
+            onClick={() => onPatch({ cornersDiagonal: true })}
+          />
+        </div>
+      </div>
+    );
+  }
   return null;
 }
 
@@ -508,6 +587,8 @@ function buildGameConfig(gameId: GameId, o: ModeOptionsState): Record<string, un
   if (gameId === 'chess') return { variant: o.chessVariant };
   if (gameId === 'backgammon') return { variant: o.backgammonVariant };
   if (gameId === 'tictactoe') return { variant: o.tictactoeVariant };
+  if (gameId === 'reversi') return { anti: o.reversiAnti };
+  if (gameId === 'corners') return { diagonal: o.cornersDiagonal };
   if (gameId === 'yahtzee') {
     return {
       gameMode: o.diceGameMode,
@@ -530,6 +611,8 @@ function buildGameConfig(gameId: GameId, o: ModeOptionsState): Record<string, un
       teamMode: o.teamMode,
       neighborsOnly: o.neighborsOnly,
       jokers: o.deckSize === 52 ? o.jokers : false,
+      cheatMode: o.cheatMode,
+      cheatPenalty: o.cheatMode ? o.cheatPenalty : 'return',
     };
   }
   if (gameId === 'uno') {
