@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
+import { captureClientException } from '@/lib/posthogClient';
 
 interface GlobalErrorProps {
   error: Error & { digest?: string };
@@ -9,10 +10,7 @@ interface GlobalErrorProps {
 
 export default function GlobalError({ error, reset }: GlobalErrorProps): JSX.Element {
   useEffect(() => {
-    const ph = (
-      window as unknown as { posthog?: { captureException?: (err: unknown) => void } }
-    ).posthog;
-    ph?.captureException?.(error);
+    captureClientException(error, { digest: error.digest, boundary: 'global' });
   }, [error]);
 
   return (

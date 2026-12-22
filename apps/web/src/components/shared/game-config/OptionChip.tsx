@@ -1,5 +1,6 @@
 'use client';
 
+import { Check } from 'lucide-react';
 import { cn } from '@/lib/cn';
 
 export interface OptionChipProps {
@@ -28,11 +29,12 @@ export function OptionChip({
       disabled={disabled}
       onClick={onClick}
       className={cn(
-        'rounded-xl border px-3 py-1.5 text-xs font-semibold transition active:scale-95 disabled:cursor-not-allowed disabled:opacity-60',
+        'inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition active:scale-95 disabled:cursor-not-allowed disabled:opacity-60',
         active ? activeStyle : 'border-borderWarm bg-surface text-textPrimary hover:bg-table/70',
       )}
     >
-      {label}
+      {tone === 'olive' && active && <Check className="h-3.5 w-3.5 shrink-0 stroke-[2.5]" />}
+      <span>{label}</span>
     </button>
   );
 }

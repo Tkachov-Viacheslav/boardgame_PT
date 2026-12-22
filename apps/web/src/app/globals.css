@@ -116,13 +116,11 @@ html.dark {
   }
 
   ::selection {
-    background-color: rgba(196, 93, 62, 0.2);
-    color: var(--text-primary);
+    background-color: rgba(196, 93, 62, 0.24);
   }
 
   html.dark ::selection {
-    background-color: rgba(208, 102, 68, 0.32);
-    color: var(--text-primary);
+    background-color: rgba(208, 102, 68, 0.34);
   }
 
   :focus-visible {

@@ -41,7 +41,14 @@ export function SeatedPlayerCard({
   const botDifficulty: BotDifficulty = player.botDifficulty ?? 'medium';
 
   return (
-    <div className="flex flex-col gap-2 rounded-2xl border border-borderWarm bg-surface px-3.5 py-2.5 shadow-sm">
+    <div
+      className={cn(
+        'flex flex-col gap-2 rounded-2xl border px-3.5 py-2.5 shadow-sm transition-colors',
+        isMe
+          ? 'border-terracotta/45 bg-terracotta/[0.04] ring-1 ring-terracotta/20 dark:bg-terracotta/[0.08]'
+          : 'border-borderWarm bg-surface',
+      )}
+    >
       <div className="flex items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-2.5">
           {player.isBot ? (

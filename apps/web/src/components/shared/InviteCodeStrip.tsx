@@ -49,7 +49,7 @@ export function InviteCodeStrip({
   };
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-borderWarm bg-canvas/75 px-4 py-3.5">
+    <div className="space-y-3 rounded-2xl border border-borderWarm bg-canvas/75 px-4 py-3.5">
       <div>
         <span className="block text-[11px] font-semibold uppercase tracking-wider text-textMuted">
           Код запрошення
@@ -58,23 +58,11 @@ export function InviteCodeStrip({
           {code}
         </span>
       </div>
-      <div className="flex flex-wrap items-center gap-2">
-        <button
-          type="button"
-          onClick={() => void copyValue('code')}
-          className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-borderWarm bg-surface px-3 text-xs font-semibold text-textPrimary transition hover:bg-table active:scale-95"
-        >
-          {copiedType === 'code' ? (
-            <Check className="h-3.5 w-3.5 text-olive" />
-          ) : (
-            <Copy className="h-3.5 w-3.5 text-textMuted" />
-          )}
-          Копіювати код
-        </button>
+      <div className="space-y-2">
         <button
           type="button"
           onClick={() => void copyValue('link')}
-          className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-olive px-3.5 text-xs font-semibold text-onAccent transition hover:bg-oliveHover active:scale-95"
+          className="inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-xl bg-olive px-3.5 text-xs font-semibold text-onAccent transition hover:bg-oliveHover active:scale-[0.98]"
         >
           {copiedType === 'link' ? (
             <Check className="h-3.5 w-3.5" />
@@ -83,14 +71,28 @@ export function InviteCodeStrip({
           )}
           Скопіювати посилання
         </button>
-        <button
-          type="button"
-          onClick={() => void handleShare()}
-          className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-terracotta/40 bg-terracotta/10 px-3 text-xs font-semibold text-terracotta transition hover:bg-terracotta/15 active:scale-95"
-        >
-          <Share2 className="h-3.5 w-3.5" />
-          Поділитися
-        </button>
+        <div className="grid grid-cols-2 gap-2">
+          <button
+            type="button"
+            onClick={() => void copyValue('code')}
+            className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border border-borderWarm bg-surface px-3 text-xs font-semibold text-textPrimary transition hover:bg-table active:scale-[0.98]"
+          >
+            {copiedType === 'code' ? (
+              <Check className="h-3.5 w-3.5 text-olive" />
+            ) : (
+              <Copy className="h-3.5 w-3.5 text-textMuted" />
+            )}
+            Копіювати код
+          </button>
+          <button
+            type="button"
+            onClick={() => void handleShare()}
+            className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border border-terracotta/40 bg-terracotta/10 px-3 text-xs font-semibold text-terracotta transition hover:bg-terracotta/15 active:scale-[0.98]"
+          >
+            <Share2 className="h-3.5 w-3.5" />
+            Поділитися
+          </button>
+        </div>
       </div>
     </div>
   );

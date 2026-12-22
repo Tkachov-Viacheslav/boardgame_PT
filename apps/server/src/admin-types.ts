@@ -10,6 +10,18 @@ import type {
 
 export type AdminActivityCategory = 'room' | 'tournament' | 'admin';
 
+export type AdminServerErrorSource = 'http' | 'socket' | 'timer' | 'process' | 'game';
+
+export interface AdminServerErrorEntry {
+  id: number;
+  timestampMs: number;
+  source: AdminServerErrorSource;
+  message: string;
+  stack: string | null;
+  context: string | null;
+  count: number;
+}
+
 export interface AdminActivityEvent {
   id: number;
   timestampMs: number;

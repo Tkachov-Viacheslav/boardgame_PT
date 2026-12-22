@@ -8,6 +8,7 @@ import type {
   RoomReactionEvent,
   RoomStateView,
 } from '@boardgame/shared';
+import { GameErrorBoundary } from '@/components/games/GameErrorBoundary';
 
 export interface GameTableSlotProps {
   roomState: RoomStateView;
@@ -81,7 +82,7 @@ const CornersTable = loadTable(() =>
   import('./corners').then((m) => m.CornersTable),
 );
 
-export function GameTableSlot(props: GameTableSlotProps): JSX.Element {
+function renderTable(props: GameTableSlotProps): JSX.Element {
   switch (props.roomState.gameId) {
     case 'checkers':
       return <CheckersTable {...props} />;
@@ -116,4 +117,16 @@ export function GameTableSlot(props: GameTableSlotProps): JSX.Element {
     case 'corners':
       return <CornersTable {...props} />;
   }
+}
+
+export function GameTableSlot(props: GameTableSlotProps): JSX.Element {
+  return (
+    <GameErrorBoundary
+      gameId={props.roomState.gameId}
+      roomCode={props.roomState.code}
+      roomStatus={props.roomState.status}
+    >
+      {renderTable(props)}
+    </GameErrorBoundary>
+  );
 }

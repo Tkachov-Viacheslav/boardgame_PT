@@ -12,6 +12,7 @@ import {
   type ServerToClientEvents,
 } from '@boardgame/shared';
 import { AdminActivityLog } from './admin-activity-log';
+import { AdminErrorLog } from './admin-error-log';
 import { registerAdminRoutes } from './admin-routes';
 import { AdminStatsCollector } from './admin-stats-collector';
 import { loadInvestigationDeckFromDisk } from './investigation-deck';
@@ -84,6 +85,22 @@ export async function createServer(
 
   const supabaseService = options.supabaseService ?? createSupabaseBackendService();
   const activityLog = new AdminActivityLog();
+  const errorLog = new AdminErrorLog();
+
+  fastify.setErrorHandler((err, request, reply) => {
+    const statusCode =
+      typeof (err as { statusCode?: unknown }).statusCode === 'number'
+        ? (err as { statusCode: number }).statusCode
+        : 500;
+    if (statusCode >= 500) {
+      errorLog.record('http', err, `${request.method} ${request.url}`);
+    }
+    const message = err instanceof Error ? err.message : 'Внутрішня помилка сервера';
+    return reply.code(statusCode).send({
+      error: statusCode >= 500 ? 'Internal Server Error' : 'Bad Request',
+      errorUk: statusCode >= 500 ? 'Внутрішня помилка сервера' : message,
+    });
+  });
 
   const roomManager = new RoomManager({
     emptyRoomTtlMs: options.emptyRoomTtlMs,
@@ -146,6 +163,14 @@ export async function createServer(
     maxHttpBufferSize: 256 * 1024,
   });
 
+  io.engine.on('connection_error', (err: { message?: string; code?: number; context?: unknown }) => {
+    errorLog.record(
+      'socket',
+      err?.message ?? 'Socket.IO connection error',
+      typeof err?.code === 'number' ? `code=${err.code}` : undefined,
+    );
+  });
+
   registerSocketHandlers(io, roomManager, supabaseService, tournamentManager);
 
   const statsCollector = new AdminStatsCollector({
@@ -161,6 +186,7 @@ export async function createServer(
     tournamentManager,
     supabaseService,
     activityLog,
+    errorLog,
     statsCollector,
     adminUserIds: options.adminUserIds,
   });

@@ -301,10 +301,32 @@ export interface AdminTrafficBucket {
   count: number;
 }
 
+export type AdminErrorStatus = 'active' | 'resolved' | 'suppressed';
+export type AdminErrorStatusFilter = 'active' | 'resolved' | 'all';
+
 export interface AdminErrorItem {
+  id: string | null;
+  type: string | null;
   message: string;
+  status: AdminErrorStatus;
   count: number;
+  users: number;
   lastSeen: string;
+  firstSeen: string | null;
+  pathname: string | null;
+  posthogUrl: string | null;
+}
+
+export type AdminServerErrorSource = 'http' | 'socket' | 'timer' | 'process' | 'game';
+
+export interface AdminServerErrorEntry {
+  id: number;
+  timestampMs: number;
+  source: AdminServerErrorSource;
+  message: string;
+  stack: string | null;
+  context: string | null;
+  count: number;
 }
 
 export interface AdminTrafficData {
@@ -326,6 +348,26 @@ export interface AdminTrafficData {
 
 export function fetchAdminTraffic(
   range: '24h' | '7d' | '30d',
+  errorStatus: AdminErrorStatusFilter = 'active',
 ): Promise<{ ok: true } & AdminTrafficData> {
-  return adminFetch(`/admin/traffic?range=${encodeURIComponent(range)}`);
+  const qs = new URLSearchParams({ range, errorStatus });
+  return adminFetch(`/admin/traffic?${qs.toString()}`);
+}
+
+export function updateAdminPostHogErrorStatus(
+  issueId: string,
+  status: AdminErrorStatus,
+): Promise<{ ok: true; issueId: string; status: AdminErrorStatus }> {
+  return adminFetch(`/admin/errors/posthog/${encodeURIComponent(issueId)}`, {
+    method: 'PATCH',
+    body: JSON.stringify({ status }),
+  });
+}
+
+export function fetchAdminServerErrors(): Promise<{ ok: true; errors: AdminServerErrorEntry[] }> {
+  return adminFetch('/admin/errors/server');
+}
+
+export function clearAdminServerErrors(): Promise<{ ok: true }> {
+  return adminFetch('/admin/errors/server', { method: 'DELETE' });
 }

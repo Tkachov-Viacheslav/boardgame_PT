@@ -10,9 +10,14 @@ import {
   type NoticeSeverity,
 } from '@boardgame/shared';
 import type { AdminActivityLog } from './admin-activity-log';
+import { AdminErrorLog } from './admin-error-log';
 import type { AdminStatsCollector } from './admin-stats-collector';
 import type { AdminOverviewResponse } from './admin-types';
-import { fetchPostHogTrafficStats } from './posthog-service';
+import {
+  fetchPostHogTrafficStats,
+  updatePostHogIssueStatus,
+  type PostHogErrorFilter,
+} from './posthog-service';
 import type { RoomManager } from './room-manager';
 import type { SupabaseBackendService } from './supabase-service';
 import type { TournamentManager } from './tournament-manager';
@@ -37,6 +42,10 @@ const GameToggleSchema = z.object({
   enabled: z.boolean(),
 });
 
+const PostHogIssueStatusSchema = z.object({
+  status: z.enum(['active', 'resolved', 'suppressed']),
+});
+
 export interface AdminRoutesDeps {
   fastify: FastifyInstance;
   io: SocketIOServer;
@@ -44,6 +53,7 @@ export interface AdminRoutesDeps {
   tournamentManager: TournamentManager;
   supabaseService: SupabaseBackendService;
   activityLog: AdminActivityLog;
+  errorLog?: AdminErrorLog;
   statsCollector: AdminStatsCollector;
   adminUserIds?: string | readonly string[];
 }
@@ -81,7 +91,16 @@ function toMb(bytes: number): number {
 }
 
 export function registerAdminRoutes(deps: AdminRoutesDeps): void {
-  const { fastify, io, roomManager, tournamentManager, supabaseService, activityLog, statsCollector } = deps;
+  const {
+    fastify,
+    io,
+    roomManager,
+    tournamentManager,
+    supabaseService,
+    activityLog,
+    statsCollector,
+  } = deps;
+  const errorLog = deps.errorLog ?? new AdminErrorLog();
   const adminIds = parseAdminUserIds(deps.adminUserIds ?? process.env.ADMIN_USER_IDS);
   const tokenCache = new Map<string, { userId: string; expiresAtMs: number }>();
 
@@ -338,7 +357,10 @@ export function registerAdminRoutes(deps: AdminRoutesDeps): void {
         : [];
       const current = statsCollector.getCurrentSnapshot();
       const merged = [...stored];
-      const existingIdx = merged.findIndex((p) => p.hourBucket === current.hourBucket);
+      const currentBucketMs = Date.parse(current.hourBucket);
+      const existingIdx = merged.findIndex(
+        (p) => p.hourBucket === current.hourBucket || Date.parse(p.hourBucket) === currentBucketMs,
+      );
       if (existingIdx >= 0) {
         const prev = merged[existingIdx]!;
         merged[existingIdx] = {
@@ -354,11 +376,48 @@ export function registerAdminRoutes(deps: AdminRoutesDeps): void {
       return { ok: true, range, points: merged };
     });
 
-    adminScope.get<{ Querystring: { range?: string } }>('/traffic', async (request) => {
-      const raw = request.query?.range;
-      const range = raw === '24h' || raw === '7d' || raw === '30d' ? raw : '7d';
-      const traffic = await fetchPostHogTrafficStats(range);
-      return { ok: true, ...traffic };
+    adminScope.get<{ Querystring: { range?: string; errorStatus?: string } }>(
+      '/traffic',
+      async (request) => {
+        const raw = request.query?.range;
+        const range = raw === '24h' || raw === '7d' || raw === '30d' ? raw : '7d';
+        const rawStatus = request.query?.errorStatus;
+        const errorStatus: PostHogErrorFilter =
+          rawStatus === 'resolved' || rawStatus === 'all' ? rawStatus : 'active';
+        const traffic = await fetchPostHogTrafficStats(range, process.env, errorStatus);
+        return { ok: true, ...traffic };
+      },
+    );
+
+    adminScope.patch<{ Params: { issueId: string }; Body: unknown }>(
+      '/errors/posthog/:issueId',
+      async (request, reply) => {
+        const issueId = request.params.issueId?.trim();
+        if (!issueId) {
+          return reply.code(400).send({ errorUk: 'Некоректний ідентифікатор помилки' });
+        }
+        const parsed = PostHogIssueStatusSchema.safeParse(request.body);
+        if (!parsed.success) {
+          return reply.code(400).send({ errorUk: 'Некоректний статус помилки' });
+        }
+        const result = await updatePostHogIssueStatus(issueId, parsed.data.status);
+        if (!result.ok) {
+          return reply.code(result.statusCode).send({ errorUk: result.errorUk });
+        }
+        activityLog.record('admin', `Оновлено статус помилки PostHog (${parsed.data.status})`);
+        return { ok: true, issueId, status: result.status };
+      },
+    );
+
+    adminScope.get('/errors/server', async () => ({
+      ok: true,
+      errors: errorLog.list(),
+    }));
+
+    adminScope.delete('/errors/server', async () => {
+      errorLog.clear();
+      activityLog.record('admin', 'Очищено лог серверних помилок');
+      return { ok: true };
     });
   }, { prefix: '/admin' });
 }
