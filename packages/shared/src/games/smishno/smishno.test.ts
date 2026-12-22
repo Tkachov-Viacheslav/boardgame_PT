@@ -232,6 +232,39 @@ describe('smishno classic flow', () => {
     expect(state.result).not.toBeNull();
   });
 
+  it('assigns hostPlayerId to next active player if winning entry author left during voting', () => {
+    const players = makePlayers(4);
+    let state = rollUntilHostChosen(
+      createInitialSmishnoState(players, { mode: 'classic' }, () => 0.4, makeTestDeck(5, 30)),
+    );
+    state = smishnoPlugin.applyMove(state, state.hostPlayerId!, { type: 'draw_black' });
+    for (const pid of state.submittingPlayerIds) {
+      const cardId = state.players.find((p) => p.id === pid)!.hand[0]!.id;
+      state = smishnoPlugin.applyMove(state, pid, { type: 'submit_white', cardId });
+    }
+    for (const entry of state.tableEntries) {
+      state = smishnoPlugin.applyMove(state, state.hostPlayerId!, {
+        type: 'reveal_entry',
+        entryId: entry.entryId,
+      });
+    }
+
+    const winningEntry = state.tableEntries[0]!;
+    state = smishnoPlugin.handlePlayerRemoved(state, winningEntry.authorId).nextState;
+
+    const remainingPlayers = players.filter((p) => p.id !== winningEntry.authorId);
+    for (const p of remainingPlayers) {
+      state = smishnoPlugin.applyMove(state, p.id, { type: 'cast_vote', entryId: winningEntry.entryId });
+    }
+
+    expect(state.phase).toBe('round_result');
+    expect(state.hostPlayerId).not.toBe(winningEntry.authorId);
+    expect(state.players.find((p) => p.id === state.hostPlayerId)?.removed).toBe(false);
+
+    const nextRound = smishnoPlugin.applyMove(state, state.hostPlayerId!, { type: 'next_round' });
+    expect(nextRound.phase).toBe('draw_black');
+  });
+
   it('caps blackDeck to blackCardLimit and finishes after that many rounds', () => {
     const players = makePlayers(3);
     let state = rollUntilHostChosen(

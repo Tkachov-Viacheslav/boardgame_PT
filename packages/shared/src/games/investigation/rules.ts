@@ -180,7 +180,7 @@ export function validateInvestigationMove(
         return { valid: false, reasonUk: 'Лише ведучий може замінити справу' };
       }
       if (state.deckQueue.length === 0 && state.usedCards.length === 0) {
-        return { valid: false, reasonUk: 'У колоді зараз лише одна справа — додайте картки у cards.json' };
+        return { valid: false, reasonUk: 'У колоді зараз лише одна справа — заміна недоступна' };
       }
       return { valid: true };
     case 'next_case':

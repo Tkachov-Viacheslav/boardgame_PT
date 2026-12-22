@@ -5,6 +5,7 @@ import {
   findPlayerById,
   getActivePlayers,
   getEligibleVoters,
+  getNextActivePlayerId,
   refillHandsToSize,
 } from './helpers';
 import { nextRandomInt, rollDieWithSeed, shuffleWithSeed } from './rng';
@@ -269,12 +270,16 @@ function finishClassicRound(
   };
   const winnerNewScore = (winnerPlayer?.score ?? 0) + 1;
   const refilled = refillHandsToSize(withDiscard, SMISHNO_HAND_SIZE);
+  const nextHostPlayerId =
+    winnerPlayer && !winnerPlayer.removed
+      ? winnerEntry.authorId
+      : (getNextActivePlayerId(refilled.players, winnerEntry.authorId) ?? winnerEntry.authorId);
 
   if (state.config.endMode === 'target_score' && winnerNewScore >= state.config.targetScore) {
     return {
       ...refilled,
       phase: 'finished',
-      hostPlayerId: winnerEntry.authorId,
+      hostPlayerId: nextHostPlayerId,
       result: {
         status: 'win',
         winnerId: winnerEntry.authorId,
@@ -287,7 +292,7 @@ function finishClassicRound(
     return {
       ...refilled,
       phase: 'finished',
-      hostPlayerId: winnerEntry.authorId,
+      hostPlayerId: nextHostPlayerId,
       result: buildClassicResult(refilled.players, 'Усі чорні картки зіграно'),
     };
   }
@@ -295,7 +300,7 @@ function finishClassicRound(
   return {
     ...refilled,
     phase: 'round_result',
-    hostPlayerId: winnerEntry.authorId,
+    hostPlayerId: nextHostPlayerId,
   };
 }
 

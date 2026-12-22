@@ -245,6 +245,7 @@ export default function RoomPage(): JSX.Element {
               onRematchGame={() => void room.rematchGame()}
               onRespondRematch={(accept) => void room.respondRematch(accept)}
               onToggleNextGameQueue={() => void room.toggleNextGameQueue()}
+              onShared={(msg) => room.pushToast(msg, 'success')}
             />
           )}
         </main>
@@ -253,6 +254,7 @@ export default function RoomPage(): JSX.Element {
       {rulesOpen && room.roomState && (
         <GameRulesModal
           gameId={room.roomState.gameId}
+          gameConfig={room.roomState.gameConfig}
           onClose={() => setRulesOpen(false)}
         />
       )}

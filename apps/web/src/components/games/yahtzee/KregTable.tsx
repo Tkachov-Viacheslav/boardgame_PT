@@ -49,7 +49,7 @@ export function KregTable({ roomState, onMove, isMuted }: GameTableSlotProps): J
     void sendMove({ type: 'kregSetHeld', held });
   };
 
-  const rollLabel = view.rollsUsed === 0 ? 'Кинути 3 кубики' : 'Перекинути невідфіксовані';
+  const rollLabel = view.rollsUsed === 0 ? 'Кинути 3 кубики' : 'Перекинути незафіксовані';
   const combination = view.currentCombination ? KREG_COMBINATION_LABELS_UK[view.currentCombination] : 'Киньте кубики, щоб побачити комбінацію';
   return (
     <div className="flex h-full w-full flex-col items-center overflow-y-auto bg-table px-2 pb-14 pt-2 sm:px-5 sm:pb-4">
@@ -114,8 +114,8 @@ export function KregTable({ roomState, onMove, isMuted }: GameTableSlotProps): J
             </div>
             <div className="mt-3 space-y-1 rounded-xl bg-canvas p-2.5 text-xs text-textMuted">
               <p><strong className="text-textPrimary">Креґ</strong> · сума 13 — 25</p>
-              <p><strong className="text-textPrimary">Стріт</strong> · 123, 456, 135, 246 — 20</p>
               <p><strong className="text-textPrimary">Трійка</strong> · три однакові — 25</p>
+              <p><strong className="text-textPrimary">Стріт</strong> · 123, 456, 135, 246 — 20</p>
               <p><strong className="text-textPrimary">Пара</strong> · два однакові — 10</p>
               <p>Інакше — 0 очок</p>
             </div>

@@ -296,9 +296,23 @@ export function registerAdminRoutes(deps: AdminRoutesDeps): void {
     adminScope.get<{ Querystring: { q?: string } }>('/users', async (request) => {
       const query = typeof request.query?.q === 'string' ? request.query.q : '';
       const users = supabaseService.searchAdminUsers
-        ? await supabaseService.searchAdminUsers(query, 20)
+        ? await supabaseService.searchAdminUsers(query)
         : [];
       return { ok: true, users };
+    });
+
+    adminScope.get<{ Params: { userId: string } }>('/users/:userId', async (request, reply) => {
+      const userId = request.params.userId?.trim();
+      if (!userId) {
+        return reply.code(400).send({ ok: false, errorUk: 'Не вказано ID гравця' });
+      }
+      const details = supabaseService.getAdminUserDetails
+        ? await supabaseService.getAdminUserDetails(userId)
+        : null;
+      if (!details) {
+        return reply.code(404).send({ ok: false, errorUk: 'Статистику гравця не знайдено' });
+      }
+      return { ok: true, details };
     });
 
     adminScope.get<{ Querystring: { page?: string; pageSize?: string; gameId?: string } }>(

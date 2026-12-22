@@ -33,9 +33,7 @@ export function rotateHandsInDirection(state: UnoState): void {
     const targetIdx = (i + state.direction + count) % count;
     const recipient = active[targetIdx];
     recipient.hand = handsSnapshot[i];
-    if (recipient.hand.length > 1) {
-      recipient.calledUno = false;
-    }
+    recipient.calledUno = false;
   }
 }
 
@@ -66,12 +64,8 @@ export function applySevenSwap(
   player.hand = target.hand;
   target.hand = tempHand;
 
-  if (player.hand.length > 1) {
-    player.calledUno = false;
-  }
-  if (target.hand.length > 1) {
-    target.calledUno = false;
-  }
+  player.calledUno = false;
+  target.calledUno = false;
 
   return target;
 }

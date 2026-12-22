@@ -80,7 +80,7 @@ export const CATALOG_GAMES: Record<GameId, CatalogGameItem> = {
       'Класичні шахи 8×8 за правилами FIDE або Совині шахи 16×16 із Сотниками, Стрибунцями та новими ходами.',
     rulesHighlightsUk: [
       'Два режими: Класичні 8×8 (FIDE) та Совині шахи 16×16',
-      'У Совиних шахах: Козак до 6 клітинок, Вершник кутом 3×3, Стрибунець та Сотники з прольотом після бою',
+      'У Совиних шахах: Козак до 6 клітинок на першому ході, Вершник кутом 3×3, Стрибунець та Сотники з прольотом після бою',
       'Підсвітка легальних ходів, попередження про шах та автоматичний мат',
     ],
   },
@@ -108,7 +108,7 @@ export const CATALOG_GAMES: Record<GameId, CatalogGameItem> = {
       'Затишна класика з 28 кісток: викладайте ланцюжок за номіналом і першим звільніть руку.',
     rulesHighlightsUk: [
       'Набір із 28 кісток (0–6), по 7 кісток на старті партії',
-      'Добір із базару, якщо немає підходящої кістки на руках',
+      'Добір із базару, якщо немає придатної кістки на руках',
       'Перемагає перший без кісток або з найменшою сумою при «рибі»',
     ],
   },
@@ -122,7 +122,7 @@ export const CATALOG_GAMES: Record<GameId, CatalogGameItem> = {
       'Тепла гра на пам’ять із піксельними совами: відкривайте пари карток і збирайте найбільше збігів.',
     rulesHighlightsUk: [
       'Три розміри поля: 4×4 (8 пар), 4×5 (10 пар) та 6×6 (18 пар сов)',
-      'Знайдена пара приносить бали і дає додатковий хід, а комбо-серія множить очки до ×3',
+      'Знайдена пара приносить бали і дає додатковий хід, а комбо-серія приносить +1, +2, +3 бали за пари поспіль',
       'Перемагає гравець із найбільшою кількістю балів',
     ],
   },
@@ -150,7 +150,7 @@ export const CATALOG_GAMES: Record<GameId, CatalogGameItem> = {
     rulesHighlightsUk: [
       'Класичне європейське колесо з числами 0–36',
       'Кожен починає з 1 000 віртуальних фішок',
-      '10 раундів ставок на число, колір, парність або дюжину',
+      '2–50 раундів (за замовчуванням 10): ставки на число, колір, парність, половину, дюжину або колонку/стовпець',
     ],
   },
   smishno: {
@@ -204,9 +204,9 @@ export const CATALOG_GAMES: Record<GameId, CatalogGameItem> = {
     summaryUk:
       'Арифметика на швидкість: раунди «Хто перший», спринт на час або безкінечна гра. Підтримує соло та турніри 1 на 1.',
     rulesHighlightsUk: [
-      'Два режими: «Хто перший» (10/15/20 раундів) або «Спринт на час» (45/60/90 с)',
+      'Три режими: «Хто перший» (10/15/20 раундів), «Спринт на час» (45/60/90 с) або «Безкінечний»',
       'Чотири рівні складності: Легкий, Середній, Складний та Прогресивний',
-      'Ручний ввід із клавіатури або екранного нумпаду — жодних підказок',
+      'Ручний ввід для числових прикладів та швидкий вибір для порівнянь і «Правда / Хиба»',
     ],
   },
   yahtzee: {
@@ -242,6 +242,14 @@ export const CATALOG_GAME_ORDER: readonly GameId[] = Object.values(CATALOG_GAMES
 
 export function formatTurnTimerLabel(sec: TurnTimerOption): string {
   return sec === 0 ? 'Без ліміту' : `${sec} с`;
+}
+
+function formatRoundsUk(count: number): string {
+  const mod100 = count % 100;
+  const mod10 = count % 10;
+  if (mod10 === 1 && mod100 !== 11) return `${count} раунд`;
+  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 10 || mod100 >= 20)) return `${count} раунди`;
+  return `${count} раундів`;
 }
 
 function readConfigBool(gameConfig: unknown, key: string, fallback = false): boolean {
@@ -288,7 +296,9 @@ export function getRoomModeBadgesUk(gameId: GameId, gameConfig: unknown): string
     if (getDurakDeckSize(gameId, gameConfig) === 52) badges.push('52 карти');
     if (readConfigBool(gameConfig, 'teamMode')) badges.push('2 на 2');
     if (readConfigBool(gameConfig, 'neighborsOnly')) badges.push('Тільки сусіди');
-    if (readConfigBool(gameConfig, 'jokers')) badges.push('2 Джокери');
+    if (getDurakDeckSize(gameId, gameConfig) === 52 && readConfigBool(gameConfig, 'jokers')) {
+      badges.push('2 Джокери');
+    }
   } else if (gameId === 'uno') {
     if (readConfigBool(gameConfig, 'stacking', true)) badges.push('+2/+4 стек');
     if (readConfigBool(gameConfig, 'sevenZero')) badges.push('7–0');
@@ -358,6 +368,13 @@ export function getRoomModeBadgesUk(gameId: GameId, gameConfig: unknown): string
       typeof gameConfig === 'object' &&
       (gameConfig as Record<string, unknown>).variant === 'gomoku';
     badges.push(isGomoku ? '5 в ряд (15×15)' : 'Класичні 3×3');
+  } else if (gameId === 'roulette') {
+    const cfg =
+      gameConfig !== null && typeof gameConfig === 'object'
+        ? (gameConfig as Record<string, unknown>)
+        : {};
+    const rounds = typeof cfg.rounds === 'number' ? cfg.rounds : 10;
+    badges.push(formatRoundsUk(rounds));
   } else if (gameId === 'mathblitz') {
     const cfg =
       gameConfig !== null && typeof gameConfig === 'object'

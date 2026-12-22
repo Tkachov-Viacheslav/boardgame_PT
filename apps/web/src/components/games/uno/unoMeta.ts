@@ -137,6 +137,15 @@ export function orderOpponents(players: UnoPlayerView[], myId: string): UnoPlaye
   return [...sorted.slice(myIndex + 1), ...sorted.slice(0, myIndex)];
 }
 
+function formatUnoCardWordUk(count: number): string {
+  const mod100 = Math.abs(count) % 100;
+  const mod10 = mod100 % 10;
+  if (mod100 >= 11 && mod100 <= 14) return 'карт';
+  if (mod10 === 1) return 'карту';
+  if (mod10 >= 2 && mod10 <= 4) return 'карти';
+  return 'карт';
+}
+
 export function getUnoStatusMessage(
   view: UnoView,
   myId: string,
@@ -156,7 +165,7 @@ export function getUnoStatusMessage(
     if (view.pendingDrawCount > 0) {
       return view.legalActions.playableCardIds.length > 0
         ? `Ваш хід — перекрийте +${view.pendingDrawCount} або візьміть карти`
-        : `Візьміть +${view.pendingDrawCount} карти з колоди`;
+        : `Візьміть +${view.pendingDrawCount} ${formatUnoCardWordUk(view.pendingDrawCount)} з колоди`;
     }
     return view.legalActions.playableCardIds.length > 0
       ? 'Ваш хід — оберіть карту'

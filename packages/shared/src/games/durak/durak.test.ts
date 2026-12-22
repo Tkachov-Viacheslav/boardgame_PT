@@ -8,6 +8,7 @@ import {
   findLowestTrumpPlayerSeat,
   getBoutLimit,
 } from './index';
+import { dealInitialCards } from './deck';
 import { buildCustomState, card, createSeededRng, makePlayers } from './test-helpers';
 
 const DEFAULT_CONFIG = {
@@ -627,6 +628,25 @@ describe('durakPlugin — командний режим 2v2, тільки сус
     state = durakPlugin.applyMove(state, 'p1', { type: 'attack', cardId: 'spades-14' });
     state = durakPlugin.applyMove(state, 'p2', { type: 'defend', cardId: 'JOKER-BLACK' });
     expect(state.phase).toBe('throwing');
+  });
+
+  it('не обирає Джокера відкритим козирем під колодою у dealInitialCards', () => {
+    const deck54 = createDurakDeck(52, true);
+    const nonJokers = deck54.filter((c) => !c.isJoker);
+    const jokers = deck54.filter((c) => c.isJoker);
+    const rigged = [
+      ...nonJokers.slice(0, 12),
+      ...jokers,
+      ...nonJokers.slice(12),
+    ];
+
+    const dealt = dealInitialCards(rigged, 2);
+    expect(dealt.trumpCard.isJoker).toBeFalsy();
+    expect(dealt.trumpCard.id).toBe(nonJokers[12]!.id);
+    expect(dealt.deck[dealt.deck.length - 1]!.id).toBe(dealt.trumpCard.id);
+    expect(dealt.deck.some((c) => c.id === 'JOKER-RED')).toBe(true);
+    expect(dealt.deck.some((c) => c.id === 'JOKER-BLACK')).toBe(true);
+    expect(dealt.deck).toHaveLength(42);
   });
 });
 

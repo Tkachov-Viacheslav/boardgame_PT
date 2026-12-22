@@ -94,6 +94,11 @@ export type TournamentLeavePayload = z.input<typeof TournamentLeavePayloadSchema
 export const TournamentStartPayloadSchema = EmptyObjSchema;
 export type TournamentStartPayload = z.input<typeof TournamentStartPayloadSchema>;
 
+export const TournamentStartNextStagePayloadSchema = EmptyObjSchema;
+export type TournamentStartNextStagePayload = z.input<
+  typeof TournamentStartNextStagePayloadSchema
+>;
+
 export const TournamentRestartPayloadSchema = EmptyObjSchema;
 export type TournamentRestartPayload = z.input<typeof TournamentRestartPayloadSchema>;
 

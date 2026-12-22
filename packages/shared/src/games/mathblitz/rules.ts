@@ -227,7 +227,7 @@ export function validateMathBlitzMove(
       state.config.mode === 'endless' ||
       state.activePlayerIds.length <= 1;
     if (!canSkip) {
-      return { valid: false, reasonUk: 'Пропуск доступний у спринті або в соло-режимі' };
+      return { valid: false, reasonUk: 'Пропуск доступний у спринті, безкінечному або соло-режимі' };
     }
     return { valid: true };
   }

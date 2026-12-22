@@ -13,6 +13,7 @@ export interface DominoChainAreaProps {
   rightEnd: number | null;
   boneyardCount: number;
   statusText: string;
+  isMyTurn?: boolean;
   isChoosingSide: boolean;
   onChooseSide: (side: DominoSide) => void;
   onCancelSelection: () => void;
@@ -236,7 +237,9 @@ export function DominoChainArea(props: DominoChainAreaProps): JSX.Element {
             <div className="m-auto flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-borderWarm bg-table/60 px-6 py-5 text-center dark:bg-surface/60">
               <p className="text-sm font-bold text-textPrimary/80">Стіл порожній</p>
               <p className="mt-1 text-xs text-textMuted">
-                Оберіть кістяшку в руці, щоб розпочати ланцюжок
+                {props.isMyTurn
+                  ? 'Оберіть кістяшку в руці, щоб розпочати ланцюжок'
+                  : 'Очікування першого ходу…'}
               </p>
             </div>
           )

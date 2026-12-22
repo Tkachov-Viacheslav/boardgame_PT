@@ -102,6 +102,7 @@ interface DualBoardsLayoutProps {
   rightBoard: BattleshipBoardView;
   leftTitle: string;
   rightTitle: string;
+  isPlacement: boolean;
   rightInteractive: boolean;
   lastShot: BattleshipLastShot | null;
   mobileTab: 'left' | 'right';
@@ -114,6 +115,7 @@ function DualBoardsLayout({
   rightBoard,
   leftTitle,
   rightTitle,
+  isPlacement,
   rightInteractive,
   lastShot,
   mobileTab,
@@ -139,7 +141,13 @@ function DualBoardsLayout({
           <BattleshipGrid
             cells={leftBoard.cells}
             title={leftTitle}
-            subtitle={`Кораблів: ${leftBoard.shipsRemaining}/10`}
+            subtitle={
+              isPlacement
+                ? leftBoard.ready
+                  ? 'Флот готовий'
+                  : 'Розстановка…'
+                : `Кораблів: ${leftBoard.shipsRemaining}/10`
+            }
             lastShot={shotForBoard(lastShot, leftBoard)}
             compact
           />
@@ -154,7 +162,15 @@ function DualBoardsLayout({
           <BattleshipGrid
             cells={rightBoard.cells}
             title={rightTitle}
-            subtitle={rightInteractive ? 'Ваш постріл' : `Кораблів: ${rightBoard.shipsRemaining}/10`}
+            subtitle={
+              isPlacement
+                ? rightBoard.ready
+                  ? 'Флот готовий'
+                  : 'Розстановка…'
+                : rightInteractive
+                  ? 'Ваш постріл'
+                  : `Кораблів: ${rightBoard.shipsRemaining}/10`
+            }
             interactive={rightInteractive}
             lastShot={shotForBoard(lastShot, rightBoard)}
             compact
@@ -248,6 +264,7 @@ export function BattleshipTable({
           rightBoard={rightBoard}
           leftTitle={isPlayer ? 'Ваш флот' : leftBoard.nickname}
           rightTitle={isPlayer ? 'Поле суперника' : rightBoard.nickname}
+          isPlacement={isPlacement}
           rightInteractive={!isPlacement && canShootEnemy}
           lastShot={view.lastShot}
           mobileTab={mobileTab}
@@ -262,7 +279,9 @@ export function BattleshipTable({
             <Eye className="h-3.5 w-3.5 text-olive" />
             {isPlacement
               ? 'Гравці розставляють флоти...'
-              : 'Режим глядача — непідбиті кораблі приховані'}
+              : view.phase === 'finished'
+                ? 'Режим глядача — усі кораблі відкрито'
+                : 'Режим глядача — непідбиті кораблі приховані'}
           </span>
         </div>
       )}

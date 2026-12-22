@@ -109,6 +109,15 @@ function applyPlayCardMove(
   applyCardEffect(next, player, card, swapTargetId);
 }
 
+function formatPenaltyCardsUk(count: number): string {
+  const mod100 = Math.abs(count) % 100;
+  const mod10 = mod100 % 10;
+  if (mod100 >= 11 && mod100 <= 14) return `${count} штрафних карт`;
+  if (mod10 === 1) return `${count} штрафну карту`;
+  if (mod10 >= 2 && mod10 <= 4) return `${count} штрафні карти`;
+  return `${count} штрафних карт`;
+}
+
 function applyDrawMove(next: UnoState, player: UnoPlayerState): void {
   if (next.pendingDrawCount > 0) {
     const count = next.pendingDrawCount;
@@ -119,7 +128,7 @@ function applyDrawMove(next: UnoState, player: UnoPlayerState): void {
     next.pendingDrawCount = 0;
     next.drawnPlayableCardId = null;
     next.activePlayerId = getNextActiveUnoPlayerId(next, player.id, 1);
-    next.lastActionUk = `${player.nickname} взяв ${count} штрафних карт`;
+    next.lastActionUk = `${player.nickname} взяв ${formatPenaltyCardsUk(count)}`;
     return;
   }
 
@@ -167,7 +176,12 @@ export function applyUnoMove(state: UnoState, playerId: string, move: UnoMove): 
   } else if (move.type === 'jump_in') {
     next.activePlayerId = player.id;
     applyPlayCardMove(next, player, move.cardId, undefined, move.swapTargetId);
-    next.lastActionUk = `⚡ ${player.nickname} перехопив хід поза чергою!`;
+    const effectText = next.lastActionUk;
+    const genericPlay = `${player.nickname} зіграв карту`;
+    next.lastActionUk =
+      effectText && effectText !== genericPlay
+        ? `⚡ ${player.nickname} перехопив хід поза чергою! (${effectText})`
+        : `⚡ ${player.nickname} перехопив хід поза чергою!`;
   } else if (move.type === 'draw') {
     applyDrawMove(next, player);
   } else if (move.type === 'pass') {

@@ -11,6 +11,8 @@ import type {
 } from '@boardgame/shared';
 import { ROULETTE_SPIN_DURATION_MS } from '@boardgame/shared';
 import type { GameTableSlotProps } from '@/components/games/GameTableSlot';
+import { AdaptiveImage } from '@/components/ui/AdaptiveImage';
+import { GAME_ICON_SRC } from '@/lib/gameCatalog';
 import { playRouletteChip, playRouletteResult, playRouletteSpin } from '@/lib/sound';
 
 const RED_NUMBERS = new Set([1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36]);
@@ -99,14 +101,19 @@ function RouletteWheel({
           );
         })}
         <div className="absolute inset-[31%] flex items-center justify-center rounded-full border-[6px] border-[#D5BF9E] bg-[radial-gradient(circle_at_35%_30%,#9B7250,#583B2A_68%,#30251D)] shadow-inner">
-          <img
-            src="/games/roulette.webp"
-            alt=""
-            width={52}
-            height={52}
-            className={`h-10 w-10 rounded-full object-cover shadow-lg sm:h-12 sm:w-12 ${stickerSpinning ? 'transition-transform duration-[3000ms] [transition-timing-function:cubic-bezier(0.12,0.74,0.15,1)]' : ''}`}
+          <div
+            className={`h-10 w-10 overflow-hidden rounded-full shadow-lg sm:h-12 sm:w-12 ${stickerSpinning ? 'transition-transform duration-[3000ms] [transition-timing-function:cubic-bezier(0.12,0.74,0.15,1)]' : ''}`}
             style={{ transform: `rotate(${stickerDegrees}deg)` }}
-          />
+          >
+            <AdaptiveImage
+              src={GAME_ICON_SRC.roulette}
+              alt=""
+              width={52}
+              height={52}
+              sizes="52px"
+              className="h-full w-full object-cover"
+            />
+          </div>
         </div>
       </div>
       <span className="absolute -right-1 top-[48%] z-20 h-3 w-3 rounded-full border-2 border-white bg-[#F2CF72] shadow" />
@@ -178,7 +185,7 @@ function RouletteBettingLayout({
           <BetCell selected={draft?.kind === 'parity' && draft.choice === 'odd'} className="bg-[#31573D]" onClick={select('parity', 'odd')}>Непарне</BetCell>
           <BetCell selected={draft?.kind === 'parity' && draft.choice === 'high'} className="bg-[#31573D]" onClick={select('parity', 'high')}>19–36</BetCell>
         </div>
-        <p className="mt-1.5 text-center text-[10px] font-medium text-white/80">Виплата: число ×3 · колір і парність ×1,5 · дюжина та колонка ×2</p>
+        <p className="mt-1.5 text-center text-[10px] font-medium text-white/80">Виплата (зі ставкою): число ×3 · колір, парність, 1–18 / 19–36 ×1,5 · дюжина та колонка ×2</p>
       </div>
     </div>
   );

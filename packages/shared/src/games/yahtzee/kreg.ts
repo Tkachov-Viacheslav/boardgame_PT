@@ -111,14 +111,28 @@ function getNextPlayer(players: readonly KregPlayerState[], currentId: string): 
   return undefined;
 }
 
-function finishKreg(state: KregState, players: readonly KregPlayerState[]): KregState {
+function finishKreg(
+  state: KregState,
+  players: readonly KregPlayerState[],
+  overrides: Partial<Pick<KregState, 'lastActionUk' | 'lastScored'>> = {},
+): KregState {
   const active = players.filter((player) => !player.isRemoved);
   const topScore = Math.max(...active.map((player) => player.totalScore));
   const leaders = active.filter((player) => player.totalScore === topScore);
   const result = leaders.length === 1
     ? { status: 'win' as const, winnerId: leaders[0]!.id, reasonUk: `${leaders[0]!.nickname} перемагає з рахунком ${topScore} очок!` }
     : { status: 'draw' as const, reasonUk: `Нічия! Гравці набрали по ${topScore} очок` };
-  return { ...state, players, activePlayerId: null, round: KREG_TOTAL_ROUNDS, result };
+  return {
+    ...state,
+    players,
+    activePlayerId: null,
+    round: KREG_TOTAL_ROUNDS,
+    rollsUsed: 0,
+    rolledMask: EMPTY_HELD,
+    held: EMPTY_HELD,
+    ...overrides,
+    result,
+  };
 }
 
 function scoreKregTurn(state: KregState, playerId: string): KregState {
@@ -131,8 +145,9 @@ function scoreKregTurn(state: KregState, playerId: string): KregState {
   };
   const players = state.players.map((player) => player.id === playerId ? updated : player);
   const lastActionUk = `${current.nickname}: ${KREG_COMBINATION_LABELS_UK[scored.combination]} — ${scored.points} очок`;
+  const lastScored = { playerId, nickname: current.nickname, ...scored };
   const nextPlayer = getNextPlayer(players, playerId);
-  if (!nextPlayer) return finishKreg(state, players);
+  if (!nextPlayer) return finishKreg(state, players, { lastActionUk, lastScored });
   const active = players.filter((player) => !player.isRemoved);
   const round = Math.min(KREG_TOTAL_ROUNDS, 1 + Math.min(...active.map((player) => player.roundScores.length)));
   return {
@@ -145,7 +160,7 @@ function scoreKregTurn(state: KregState, playerId: string): KregState {
     rolledMask: EMPTY_HELD,
     held: EMPTY_HELD,
     lastActionUk,
-    lastScored: { playerId, nickname: current.nickname, ...scored },
+    lastScored,
   };
 }
 
@@ -240,11 +255,13 @@ export function handleKregPlayerRemoved(state: KregState, playerId: string): Pla
   if (state.activePlayerId !== playerId) return { nextState: { ...state, players } };
   const nextPlayer = getNextPlayer(players, playerId);
   if (!nextPlayer) return { nextState: finishKreg(state, players) };
+  const round = Math.min(KREG_TOTAL_ROUNDS, 1 + Math.min(...active.map((player) => player.roundScores.length)));
   return {
     nextState: {
       ...state,
       players,
       activePlayerId: nextPlayer.id,
+      round,
       turnNumber: state.turnNumber + 1,
       rollsUsed: 0,
       held: EMPTY_HELD,

@@ -1,12 +1,17 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   AlertTriangle,
+  Check,
+  Clock,
   Crown,
   Eye,
   Gavel,
+  Loader2,
+  Play,
   RotateCcw,
+  Share2,
   Trophy,
 } from 'lucide-react';
 import type {
@@ -16,13 +21,21 @@ import type {
 } from '@boardgame/shared';
 import { AvatarBadge } from '@/components/ui/AvatarBadge';
 import { cn } from '@/lib/cn';
+import {
+  buildTournamentResultSharePayload,
+  shareResultWithImage,
+  type ShareResultOutcome,
+} from '@/lib/shareResult';
+import { renderTournamentResultCardBlob } from '@/lib/shareResultImage';
 
 export interface TournamentBracketViewProps {
   state: TournamentStateView;
   canWatchMatches: boolean;
   onWatchMatch: (matchId: string) => void;
   onHostForfeit: (matchId: string, winnerId: string) => void;
+  onStartNextStage: () => void;
   onRestart: () => void;
+  onShared?: (messageUk: string) => void;
 }
 
 function getParticipantMap(
@@ -140,7 +153,13 @@ function BracketMatchCard({
           </span>
         )}
         {match.status === 'pending' && (
-          <span className="text-textMuted">Очікування</span>
+          playerA && playerB ? (
+            <span className="rounded-full bg-olive/12 px-2 py-0.5 text-olive">
+              Готовий · чекає ведучого
+            </span>
+          ) : (
+            <span className="text-textMuted">Очікування</span>
+          )
         )}
         {match.status === 'cancelled' && (
           <span className="text-textMuted">Скасовано</span>
@@ -236,11 +255,73 @@ export function TournamentBracketView({
   canWatchMatches,
   onWatchMatch,
   onHostForfeit,
+  onStartNextStage,
   onRestart,
+  onShared,
 }: TournamentBracketViewProps): JSX.Element {
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
+  const [isSharing, setIsSharing] = useState<boolean>(false);
+  const [shareFeedback, setShareFeedback] = useState<ShareResultOutcome | 'idle'>('idle');
+  const shareResetTimerRef = useRef<number | null>(null);
   const participantsMap = getParticipantMap(state.participants);
   const champion = state.championId ? participantsMap.get(state.championId) ?? null : null;
+
+  const readyMatches = state.rounds.flatMap((round) =>
+    round.matches
+      .filter((m) => m.status === 'pending' && m.playerAId !== null && m.playerBId !== null)
+      .map((match) => ({ match, roundTitleUk: round.titleUk })),
+  );
+  const activeMatchesCount = state.rounds.reduce(
+    (sum, round) => sum + round.matches.filter((m) => m.status === 'playing').length,
+    0,
+  );
+  const readyRoundTitles = Array.from(new Set(readyMatches.map((item) => item.roundTitleUk)));
+  const nextStageTitleUk =
+    readyRoundTitles.length === 1 ? readyRoundTitles[0]! : 'Наступний етап';
+
+  useEffect(() => {
+    return () => {
+      if (shareResetTimerRef.current !== null) {
+        window.clearTimeout(shareResetTimerRef.current);
+      }
+    };
+  }, []);
+
+  const handleShareTournamentResult = async (): Promise<void> => {
+    if (isSharing) return;
+    setIsSharing(true);
+    try {
+      const payload = buildTournamentResultSharePayload(state);
+      const imageBlob = await renderTournamentResultCardBlob(state);
+      const shareOutcome = await shareResultWithImage({
+        payload,
+        imageBlob,
+        fileName: `pixel-table-tournament-${state.gameId}-${state.code.toLowerCase()}.png`,
+      });
+      if (shareOutcome === 'cancelled' || shareOutcome === 'failed') {
+        return;
+      }
+      setShareFeedback(shareOutcome);
+      const toastText =
+        shareOutcome === 'shared'
+          ? 'Скрін турніру поширено'
+          : shareOutcome === 'copied_image'
+            ? 'Скрін скопійовано! Вставте через Ctrl+V'
+            : shareOutcome === 'downloaded'
+              ? 'Скрін турніру збережено (PNG)'
+              : 'Результат турніру скопійовано';
+      onShared?.(toastText);
+      if (shareResetTimerRef.current !== null) {
+        window.clearTimeout(shareResetTimerRef.current);
+      }
+      shareResetTimerRef.current = window.setTimeout(() => {
+        setShareFeedback('idle');
+        shareResetTimerRef.current = null;
+      }, 2_400);
+    } finally {
+      setIsSharing(false);
+    }
+  };
 
   useEffect(() => {
     const hasTimer = state.rounds.some((r) =>
@@ -254,6 +335,46 @@ export function TournamentBracketView({
   return (
     <div className="flex-1 overflow-auto px-4 py-6 sm:px-6">
       <div className="mx-auto max-w-6xl space-y-6">
+        {state.status === 'running' && readyMatches.length > 0 && (
+          <div className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-olive/40 bg-olive/10 p-4 shadow-sm sm:p-5">
+            <div className="flex items-center gap-3.5">
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-olive text-onAccent shadow-sm">
+                {state.me.isHost ? <Play className="h-5 w-5" /> : <Clock className="h-5 w-5" />}
+              </div>
+              <div>
+                <div className="text-xs font-bold uppercase tracking-wider text-olive">
+                  {activeMatchesCount === 0
+                    ? 'Етап готовий до старту'
+                    : `Сформовано ${readyMatches.length} ${readyMatches.length === 1 ? 'стіл' : readyMatches.length < 5 ? 'столи' : 'столів'}`}
+                </div>
+                <h2 className="font-serif text-lg font-semibold text-textPrimary sm:text-xl">
+                  {nextStageTitleUk}
+                </h2>
+                <p className="mt-0.5 text-xs text-textMuted">
+                  {state.me.isHost
+                    ? activeMatchesCount > 0
+                      ? `Ще триває активних матчів: ${activeMatchesCount}. Можна дочекатися їх або запустити сформовані столи вже зараз.`
+                      : 'Усі попередні матчі завершено. Натисніть кнопку, коли учасники будуть готові.'
+                    : 'Пари вже сформовано. Очікуємо, поки ведучий запустить наступний етап.'}
+                </p>
+              </div>
+            </div>
+
+            {state.me.isHost && (
+              <button
+                type="button"
+                onClick={onStartNextStage}
+                className="inline-flex items-center gap-2 rounded-xl bg-olive px-5 py-2.5 text-sm font-semibold text-onAccent shadow-sm transition hover:bg-oliveHover"
+              >
+                <Play className="h-4 w-4" />
+                {readyMatches.length === 1
+                  ? `Запустити: ${nextStageTitleUk}`
+                  : `Запустити етап (${readyMatches.length})`}
+              </button>
+            )}
+          </div>
+        )}
+
         {state.status === 'finished' && (
           <div className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-terracotta/40 bg-terracotta/10 p-5 shadow-sm sm:p-6">
             <div className="flex items-center gap-4">
@@ -270,16 +391,49 @@ export function TournamentBracketView({
               </div>
             </div>
 
-            {state.me.isHost && (
+            <div className="flex flex-wrap items-center gap-2.5">
               <button
                 type="button"
-                onClick={onRestart}
-                className="inline-flex items-center gap-2 rounded-xl bg-olive px-5 py-2.5 text-sm font-semibold text-onAccent transition hover:bg-oliveHover"
+                disabled={isSharing}
+                onClick={() => void handleShareTournamentResult()}
+                className={cn(
+                  'inline-flex items-center gap-2 rounded-xl border px-4 py-2.5 text-sm font-semibold transition disabled:opacity-65',
+                  shareFeedback !== 'idle'
+                    ? 'border-olive/50 bg-olive/15 text-olive'
+                    : 'border-borderWarm bg-surface text-textPrimary hover:bg-table',
+                )}
               >
-                <RotateCcw className="h-4 w-4" />
-                Новий турнір у лобі
+                {isSharing ? (
+                  <Loader2 className="h-4 w-4 shrink-0 animate-spin text-textMuted" />
+                ) : shareFeedback !== 'idle' ? (
+                  <Check className="h-4 w-4 shrink-0" />
+                ) : (
+                  <Share2 className="h-4 w-4 shrink-0 text-textMuted" />
+                )}
+                {isSharing
+                  ? 'Готуємо скрін…'
+                  : shareFeedback === 'copied_image'
+                    ? 'Скрін скопійовано!'
+                    : shareFeedback === 'downloaded'
+                      ? 'Скрін збережено (PNG)!'
+                      : shareFeedback === 'shared'
+                        ? 'Поширено!'
+                        : shareFeedback === 'copied'
+                          ? 'Скопійовано!'
+                          : 'Поділитися результатом'}
               </button>
-            )}
+
+              {state.me.isHost && (
+                <button
+                  type="button"
+                  onClick={onRestart}
+                  className="inline-flex items-center gap-2 rounded-xl bg-olive px-5 py-2.5 text-sm font-semibold text-onAccent transition hover:bg-oliveHover"
+                >
+                  <RotateCcw className="h-4 w-4" />
+                  Новий турнір у лобі
+                </button>
+              )}
+            </div>
           </div>
         )}
 

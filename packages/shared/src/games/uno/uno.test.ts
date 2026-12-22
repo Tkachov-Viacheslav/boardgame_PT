@@ -418,7 +418,43 @@ describe('UNO new modes: 7-0, drawUntilPlayable, jumpIn', () => {
       cardId: 'red-skip-p3-exact',
     });
     expect(jumped.activePlayerId).toBe('p2');
-    expect(jumped.lastActionUk).toBe('⚡ Гравець 3 перехопив хід поза чергою!');
+    expect(jumped.lastActionUk).toBe('⚡ Гравець 3 перехопив хід поза чергою! (Гравець 3 зіграв Пропуск ходу)');
     expect(jumped.players[2].hand.map((c) => c.id)).toEqual(['blue-2-p3-b']);
+  });
+
+  it('resets calledUno on 7-0 swaps between 1-card hands and pluralizes penalty draw counts', () => {
+    const swapState = makeCustomState({ sevenZero: true });
+    swapState.players[0].hand = [card('red', '7', 's7'), card('blue', '1', 'p1-last')];
+    swapState.players[0].calledUno = true;
+    swapState.players[2].hand = [card('yellow', '9', 'p3-last')];
+    swapState.players[2].calledUno = true;
+
+    const afterSwap = unoPlugin.applyMove(swapState, 'p1', {
+      type: 'play',
+      cardId: 'red-7-s7',
+      swapTargetId: 'p3',
+    });
+    expect(afterSwap.players[0].calledUno).toBe(false);
+    expect(afterSwap.players[2].calledUno).toBe(false);
+
+    const rotateState = makeCustomState({ sevenZero: true, direction: 1 });
+    rotateState.players[0].hand = [card('red', '0', 'z0'), card('blue', '1', 'p1-last')];
+    rotateState.players[0].calledUno = true;
+    rotateState.players[1].hand = [card('green', '2', 'p2-last')];
+    rotateState.players[1].calledUno = true;
+    rotateState.players[2].hand = [card('yellow', '4', 'p3-last')];
+    rotateState.players[2].calledUno = true;
+
+    const afterRotate = unoPlugin.applyMove(rotateState, 'p1', { type: 'play', cardId: 'red-0-z0' });
+    expect(afterRotate.players.every((p) => !p.calledUno)).toBe(true);
+
+    const drawPile = Array.from({ length: 10 }, (_, i) => card('blue', '4', `p-${i}`));
+    const twoPenalty = makeCustomState({ pendingDrawCount: 2, drawPile });
+    const afterTwo = unoPlugin.applyMove(twoPenalty, 'p1', { type: 'draw' });
+    expect(afterTwo.lastActionUk).toBe('Гравець 1 взяв 2 штрафні карти');
+
+    const sixPenalty = makeCustomState({ pendingDrawCount: 6, drawPile });
+    const afterSix = unoPlugin.applyMove(sixPenalty, 'p1', { type: 'draw' });
+    expect(afterSix.lastActionUk).toBe('Гравець 1 взяв 6 штрафних карт');
   });
 });

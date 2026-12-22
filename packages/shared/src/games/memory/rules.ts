@@ -106,6 +106,15 @@ export function validateMemoryMove(
   return { valid: true };
 }
 
+function pluralUk(n: number, one: string, few: string, many: string): string {
+  const mod100 = Math.abs(n) % 100;
+  const mod10 = mod100 % 10;
+  if (mod100 >= 11 && mod100 <= 14) return many;
+  if (mod10 === 1) return one;
+  if (mod10 >= 2 && mod10 <= 4) return few;
+  return many;
+}
+
 function buildFinalResult(
   players: readonly MemoryPlayerState[],
   comboBonus: boolean,
@@ -114,7 +123,9 @@ function buildFinalResult(
   const pool = contenders.length > 0 ? contenders : players;
   const maxScore = Math.max(...pool.map((player) => player.score));
   const leaders = pool.filter((player) => player.score === maxScore);
-  const unitUk = comboBonus ? 'балів' : 'пар';
+  const unitUk = comboBonus
+    ? pluralUk(maxScore, 'балу', 'бали', 'балів')
+    : pluralUk(maxScore, 'парі', 'пари', 'пар');
 
   if (leaders.length > 1) {
     return {
@@ -125,9 +136,12 @@ function buildFinalResult(
 
   const winner = leaders[0];
   const loserId = pool.length === 2 ? pool.find((p) => p.id !== winner.id)?.id : undefined;
+  const pointsLabel = pluralUk(winner.score, 'бал', 'бали', 'балів');
+  const pairsLabel = pluralUk(winner.pairsFound, 'пара', 'пари', 'пар');
+  const pairsAccusativeLabel = pluralUk(winner.score, 'пару', 'пари', 'пар');
   const reasonUk = comboBonus
-    ? `Переміг ${winner.nickname} — ${winner.score} балів (${winner.pairsFound} пар)`
-    : `Переміг ${winner.nickname}, зібравши ${winner.score} пар сов`;
+    ? `Переміг ${winner.nickname} — ${winner.score} ${pointsLabel} (${winner.pairsFound} ${pairsLabel})`
+    : `Переміг ${winner.nickname}, зібравши ${winner.score} ${pairsAccusativeLabel} сов`;
 
   return {
     status: 'win',

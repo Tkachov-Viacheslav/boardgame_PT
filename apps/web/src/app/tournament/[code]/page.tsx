@@ -351,7 +351,9 @@ export default function TournamentPage(): JSX.Element {
               onHostForfeit={(matchId, winnerId) =>
                 void tournament.hostForfeitMatch(matchId, winnerId)
               }
+              onStartNextStage={() => void tournament.startNextStage()}
               onRestart={() => void tournament.restartTournament()}
+              onShared={(msg) => tournament.pushToast(msg, 'success')}
             />
           )}
 
@@ -363,6 +365,7 @@ export default function TournamentPage(): JSX.Element {
           {rulesOpen && (
             <GameRulesModal
               gameId={state.gameId}
+              gameConfig={state.gameConfig}
               onClose={() => setRulesOpen(false)}
             />
           )}

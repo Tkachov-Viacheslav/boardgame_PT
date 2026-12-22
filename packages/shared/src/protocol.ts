@@ -21,6 +21,7 @@ import {
   TournamentRespondDrawPayloadSchema,
   TournamentRestartPayloadSchema,
   TournamentSetRolePayloadSchema,
+  TournamentStartNextStagePayloadSchema,
   TournamentStartPayloadSchema,
   TournamentUpdateNicknamePayloadSchema,
   TournamentUpdateSettingsPayloadSchema,
@@ -37,6 +38,7 @@ import {
   type TournamentRestartPayload,
   type TournamentSessionAckData,
   type TournamentSetRolePayload,
+  type TournamentStartNextStagePayload,
   type TournamentStartPayload,
   type TournamentUpdateNicknamePayload,
   type TournamentUpdateSettingsPayload,
@@ -378,6 +380,10 @@ export interface ClientToServerEvents {
   ) => void;
   'tournament:leave': (payload: TournamentLeavePayload, ack: AckCallback) => void;
   'tournament:start': (payload: TournamentStartPayload, ack: AckCallback) => void;
+  'tournament:startNextStage': (
+    payload: TournamentStartNextStagePayload,
+    ack: AckCallback,
+  ) => void;
   'tournament:restart': (payload: TournamentRestartPayload, ack: AckCallback) => void;
   'tournament:updateSettings': (
     payload: TournamentUpdateSettingsPayload,
@@ -450,6 +456,7 @@ export const CLIENT_EVENT_SCHEMAS = {
   'tournament:join': TournamentJoinPayloadSchema,
   'tournament:leave': TournamentLeavePayloadSchema,
   'tournament:start': TournamentStartPayloadSchema,
+  'tournament:startNextStage': TournamentStartNextStagePayloadSchema,
   'tournament:restart': TournamentRestartPayloadSchema,
   'tournament:updateSettings': TournamentUpdateSettingsPayloadSchema,
   'tournament:setRole': TournamentSetRolePayloadSchema,

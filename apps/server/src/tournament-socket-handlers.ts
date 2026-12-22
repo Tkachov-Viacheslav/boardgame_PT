@@ -59,6 +59,16 @@ export function registerTournamentSocketEvents(
   );
 
   socket.on(
+    'tournament:startNextStage',
+    bindValidatedEvent(
+      socket,
+      'tournament:startNextStage',
+      CLIENT_EVENT_SCHEMAS['tournament:startNextStage'],
+      () => tournamentManager.startNextStage(socket.id),
+    ),
+  );
+
+  socket.on(
     'tournament:restart',
     bindValidatedEvent(
       socket,

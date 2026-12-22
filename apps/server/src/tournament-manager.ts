@@ -303,6 +303,10 @@ export class TournamentManager {
     return this.withBound(socketId, (s, id) => s.start(id));
   }
 
+  public startNextStage(socketId: string): RoomActionResult {
+    return this.withBound(socketId, (s, id) => s.startNextStage(id));
+  }
+
   public restartTournament(socketId: string): RoomActionResult {
     return this.withBound(socketId, (s, id) => s.restart(id));
   }

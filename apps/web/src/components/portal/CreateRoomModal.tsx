@@ -369,7 +369,7 @@ function GameModeSelectors({
         <div className="flex flex-wrap gap-2">
           <ModeChip
             active={opts.memoryComboBonus}
-            label="Комбо-бонус (до ×3)"
+            label="Комбо-бонус (+1/+2/+3)"
             onClick={() => onPatch({ memoryComboBonus: !opts.memoryComboBonus })}
           />
         </div>

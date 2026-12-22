@@ -62,6 +62,7 @@ export interface UseTournamentSocketResult {
   retryJoinAfterKick: () => void;
   leaveTournament: () => Promise<void>;
   startTournament: () => Promise<AckResponse>;
+  startNextStage: () => Promise<AckResponse>;
   restartTournament: () => Promise<AckResponse>;
   updateSettings: (payload: TournamentUpdateSettingsPayload) => Promise<AckResponse>;
   setRole: (targetPlayerId: string, role: ParticipantRole) => Promise<AckResponse>;
@@ -336,6 +337,11 @@ export function useTournamentSocket(rawCode: string): UseTournamentSocketResult 
     [emitAction],
   );
 
+  const startNextStage = useCallback(
+    () => emitAction((s, ack) => s.emit('tournament:startNextStage', {}, ack)),
+    [emitAction],
+  );
+
   const restartTournament = useCallback(
     () => emitAction((s, ack) => s.emit('tournament:restart', {}, ack)),
     [emitAction],
@@ -429,6 +435,7 @@ export function useTournamentSocket(rawCode: string): UseTournamentSocketResult 
     retryJoinAfterKick,
     leaveTournament,
     startTournament,
+    startNextStage,
     restartTournament,
     updateSettings,
     setRole,

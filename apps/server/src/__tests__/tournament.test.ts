@@ -92,11 +92,22 @@ describe('TournamentManager', () => {
     const resignSemi = manager.resign(semiLoserSock.id);
     expect(resignSemi.ok).toBe(true);
 
-    // Фінал автоматично стартував
+    // Фінал сформовано, але він чекає запуску від ведучого
+    const pendingFinal = hostSock.latestState!.rounds[1]!.matches[0]!;
+    expect(pendingFinal.status).toBe('pending');
+    expect(pendingFinal.playerAId).toBeTruthy();
+    expect(pendingFinal.playerBId).toBeTruthy();
+
+    // Звичайний гравець не може запустити наступний етап
+    expect(manager.startNextStage(p1Sock.id).ok).toBe(false);
+
+    // Ведучий запускає фінал вручну
+    expect(manager.startNextStage(hostSock.id).ok).toBe(true);
     const finalMatch = hostSock.latestState!.rounds[1]!.matches[0]!;
     expect(finalMatch.status).toBe('playing');
-    expect(finalMatch.playerAId).toBeTruthy();
-    expect(finalMatch.playerBId).toBeTruthy();
+
+    // Повторний запуск без готових столів повертає помилку
+    expect(manager.startNextStage(hostSock.id).ok).toBe(false);
 
     // Завершуємо фінал здачею одного з фіналістів
     const finalWinnerId = finalMatch.playerAId!;
@@ -306,6 +317,10 @@ describe('TournamentManager', () => {
 
     resignLoser(matchA);
     resignLoser(matchB);
+
+    const pendingFinal = spec.latestState?.rounds[1]?.matches[0];
+    expect(pendingFinal?.status).toBe('pending');
+    expect(manager.startNextStage(s1.id)).toEqual({ ok: true });
 
     const finalMatch = spec.latestState?.rounds[1]?.matches[0];
     expect(finalMatch?.status).toBe('playing');

@@ -3,6 +3,7 @@ import type { GameId } from '@boardgame/shared';
 import type {
   AdminHourlyStatPoint,
   AdminMatchHistoryResponse,
+  AdminUserDetails,
   AdminUserSearchItem,
 } from './admin-types';
 
@@ -42,6 +43,7 @@ export interface SupabaseBackendService {
     pageSize: number;
     gameId?: GameId;
   }): Promise<AdminMatchHistoryResponse>;
+  getAdminUserDetails?(userId: string): Promise<AdminUserDetails | null>;
 }
 
 function extractAvatarUrl(userMetadata: unknown): string | null {
@@ -221,22 +223,24 @@ export function createSupabaseBackendService(env: NodeJS.ProcessEnv = process.en
       }
     },
 
-    async searchAdminUsers(query: string, limit = 20): Promise<AdminUserSearchItem[]> {
+    async searchAdminUsers(query: string, limit?: number): Promise<AdminUserSearchItem[]> {
       if (!client) {
         return [];
       }
-      const safeLimit = Math.min(Math.max(1, limit), 50);
       const trimmed = query.trim().replace(/[%_,()]/g, '');
       let profilesQuery = client
         .from('profiles')
         .select('id, display_name, discord_username, avatar_url, created_at')
-        .order('created_at', { ascending: false })
-        .limit(safeLimit);
+        .order('created_at', { ascending: false });
 
       if (trimmed.length > 0) {
         profilesQuery = profilesQuery.or(
           `display_name.ilike.%${trimmed}%,discord_username.ilike.%${trimmed}%`,
         );
+      }
+
+      if (typeof limit === 'number' && limit > 0) {
+        profilesQuery = profilesQuery.limit(limit);
       }
 
       const { data: profiles, error: profilesError } = await profilesQuery;
@@ -413,6 +417,61 @@ export function createSupabaseBackendService(env: NodeJS.ProcessEnv = process.en
         pageSize,
         total,
         totalPages: Math.ceil(total / pageSize),
+      };
+    },
+
+    async getAdminUserDetails(userId: string): Promise<AdminUserDetails | null> {
+      if (!client || !userId.trim()) {
+        return null;
+      }
+      const [statsRes, trophiesRes, matchesRes] = await Promise.all([
+        client
+          .from('player_game_stats')
+          .select('game_id, games_played, wins, losses, draws, current_streak, best_streak')
+          .eq('user_id', userId)
+          .order('games_played', { ascending: false }),
+        client
+          .from('player_tournament_trophies')
+          .select('id, game_id, tournament_code, players_count, best_of, won_at')
+          .eq('user_id', userId)
+          .order('won_at', { ascending: false })
+          .limit(20),
+        client
+          .from('player_match_history')
+          .select('id, game_id, outcome, source, room_code, opponents, played_at')
+          .eq('user_id', userId)
+          .order('played_at', { ascending: false })
+          .limit(15),
+      ]);
+
+      return {
+        userId,
+        perGameStats: (statsRes.data ?? []).map((row) => ({
+          gameId: row.game_id as GameId,
+          gamesPlayed: Number(row.games_played ?? 0),
+          wins: Number(row.wins ?? 0),
+          losses: Number(row.losses ?? 0),
+          draws: Number(row.draws ?? 0),
+          currentStreak: Number(row.current_streak ?? 0),
+          bestStreak: Number(row.best_streak ?? 0),
+        })),
+        trophies: (trophiesRes.data ?? []).map((row) => ({
+          id: Number(row.id),
+          gameId: row.game_id as GameId,
+          tournamentCode: String(row.tournament_code ?? ''),
+          playersCount: Number(row.players_count ?? 0),
+          bestOf: (Number(row.best_of) === 3 ? 3 : Number(row.best_of) === 5 ? 5 : 1) as 1 | 3 | 5,
+          wonAt: String(row.won_at ?? ''),
+        })),
+        recentMatches: (matchesRes.data ?? []).map((row) => ({
+          id: Number(row.id),
+          gameId: row.game_id as GameId,
+          outcome: row.outcome as 'win' | 'loss' | 'draw',
+          source: (row.source === 'tournament' ? 'tournament' : 'room') as 'room' | 'tournament',
+          roomCode: typeof row.room_code === 'string' ? row.room_code : null,
+          opponents: Array.isArray(row.opponents) ? row.opponents.map(String) : [],
+          playedAt: String(row.played_at ?? ''),
+        })),
       };
     },
   };

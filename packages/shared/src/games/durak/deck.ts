@@ -78,8 +78,14 @@ export function dealInitialCards(shuffledCards: readonly DurakCard[], playerCoun
 
   const remaining = shuffledCards.slice(cursor).map((card) => ({ ...card }));
   if (remaining.length > 0) {
-    const revealed = remaining[0]!;
-    const deck = [...remaining.slice(1), revealed];
+    const trumpIndex = remaining.findIndex((card) => !card.isJoker);
+    const resolvedIndex = trumpIndex >= 0 ? trumpIndex : 0;
+    const revealed = remaining[resolvedIndex]!;
+    const deck = [
+      ...remaining.slice(0, resolvedIndex),
+      ...remaining.slice(resolvedIndex + 1),
+      revealed,
+    ];
     return {
       hands,
       deck,

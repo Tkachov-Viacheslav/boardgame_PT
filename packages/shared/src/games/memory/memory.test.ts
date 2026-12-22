@@ -201,6 +201,28 @@ describe('memoryPlugin — finish win & draw', () => {
       state = memoryPlugin.applyMove(state, 'p2', { type: 'flip', index: b });
     }
     expect(memoryPlugin.getResult(state)?.status).toBe('draw');
+    expect(memoryPlugin.getResult(state)?.reasonUk).toBe('Нічия! Кілька гравців набрали по 9 балів');
+
+    let noCombo = memoryPlugin.createInitialState(
+      makePlayers(2),
+      { boardSize: '4x4', comboBonus: false },
+      createSeededRng(29),
+    );
+    const ncOwls = getUniqueOwlIds(noCombo);
+    for (let i = 0; i < 4; i += 1) {
+      const [a, b] = findPairIndices(noCombo, ncOwls[i]);
+      noCombo = memoryPlugin.applyMove(noCombo, 'p1', { type: 'flip', index: a });
+      noCombo = memoryPlugin.applyMove(noCombo, 'p1', { type: 'flip', index: b });
+    }
+    const [ncM1, ncM2] = findMismatchPair(noCombo);
+    noCombo = memoryPlugin.applyMove(noCombo, 'p1', { type: 'flip', index: ncM1 });
+    noCombo = memoryPlugin.applyMove(noCombo, 'p1', { type: 'flip', index: ncM2 });
+    for (let i = 4; i < MEMORY_TOTAL_PAIRS; i += 1) {
+      const [a, b] = findPairIndices(noCombo, ncOwls[i]);
+      noCombo = memoryPlugin.applyMove(noCombo, 'p2', { type: 'flip', index: a });
+      noCombo = memoryPlugin.applyMove(noCombo, 'p2', { type: 'flip', index: b });
+    }
+    expect(memoryPlugin.getResult(noCombo)?.reasonUk).toBe('Нічия! Кілька гравців набрали по 4 пари');
   });
 });
 

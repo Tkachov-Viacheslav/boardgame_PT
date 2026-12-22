@@ -128,3 +128,39 @@ export interface AdminMatchHistoryResponse {
   total: number;
   totalPages: number;
 }
+
+export interface AdminUserPerGameStat {
+  gameId: GameId;
+  gamesPlayed: number;
+  wins: number;
+  losses: number;
+  draws: number;
+  currentStreak: number;
+  bestStreak: number;
+}
+
+export interface AdminUserTrophy {
+  id: number;
+  gameId: GameId;
+  tournamentCode: string;
+  playersCount: number;
+  bestOf: 1 | 3 | 5;
+  wonAt: string;
+}
+
+export interface AdminUserRecentMatch {
+  id: number;
+  gameId: GameId;
+  outcome: 'win' | 'loss' | 'draw';
+  source: 'room' | 'tournament';
+  roomCode: string | null;
+  opponents: string[];
+  playedAt: string;
+}
+
+export interface AdminUserDetails {
+  userId: string;
+  perGameStats: AdminUserPerGameStat[];
+  trophies: AdminUserTrophy[];
+  recentMatches: AdminUserRecentMatch[];
+}

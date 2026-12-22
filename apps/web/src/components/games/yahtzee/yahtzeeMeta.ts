@@ -85,6 +85,7 @@ export function getMatchingDiceMask(
   category: YahtzeeCategory | null,
   dice: YahtzeeDiceTuple,
   rollsUsed: number,
+  isJoker = false,
 ): YahtzeeHeldTuple {
   const none: YahtzeeHeldTuple = [false, false, false, false, false];
   if (!category || rollsUsed === 0) return none;
@@ -118,12 +119,13 @@ export function getMatchingDiceMask(
   }
 
   if (category === 'fullHouse') {
-    return isFullHouseCounts(counts) ? [true, true, true, true, true] : none;
+    return isFullHouseCounts(counts) || isJoker ? [true, true, true, true, true] : none;
   }
   if (category === 'largeStraight') {
-    return isLargeStraightCounts(counts) ? [true, true, true, true, true] : none;
+    return isLargeStraightCounts(counts) || isJoker ? [true, true, true, true, true] : none;
   }
   if (category === 'smallStraight') {
+    if (isJoker) return [true, true, true, true, true];
     if (!isSmallStraightCounts(counts)) return none;
     const seq =
       counts[1]! > 0 && counts[2]! > 0 && counts[3]! > 0 && counts[4]! > 0

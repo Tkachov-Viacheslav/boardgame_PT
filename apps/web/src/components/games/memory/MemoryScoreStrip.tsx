@@ -67,12 +67,12 @@ function PlayerScoreCard({
           >
             {comboBonus ? `Бали: ${player.score}` : `Пари: ${player.score}`}
           </span>
-          {player.streak >= 2 && !player.isRemoved && (
+          {comboBonus && player.streak >= 2 && !player.isRemoved && (
             <span
-              title={`Серія збігів: ${player.streak}`}
+              title={`Серія збігів: ${player.streak} (бонус +${Math.min(player.streak, 3)})`}
               className="inline-flex items-center rounded-full bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-extrabold leading-none text-amber-800 dark:bg-amber-400/20 dark:text-amber-200"
             >
-              ×{player.streak}
+              Серія {player.streak} (+{Math.min(player.streak, 3)})
             </span>
           )}
           {player.isRemoved && (

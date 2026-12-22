@@ -102,7 +102,7 @@ function MemoryStatusBar({
         <span className="hidden rounded-full border border-amber-500/30 bg-amber-500/15 px-2.5 py-1 text-xs font-bold text-amber-900 dark:text-amber-200 sm:inline-flex sm:items-center sm:gap-1">
           {lastOwlName}
           {comboBonus && lastMatch.streak >= 2 && (
-            <span>• Комбо ×{lastMatch.streak} (+{lastMatch.pointsEarned})</span>
+            <span>• Серія {lastMatch.streak} (+{lastMatch.pointsEarned})</span>
           )}
         </span>
       )}

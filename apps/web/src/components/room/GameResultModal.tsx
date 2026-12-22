@@ -2,10 +2,16 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Check, Eye, Hand, RotateCcw, Trophy, Undo2, X } from 'lucide-react';
+import { Check, Eye, Hand, Loader2, RotateCcw, Share2, Trophy, Undo2, X } from 'lucide-react';
 import type { RematchOfferView, RoomStateView } from '@boardgame/shared';
 import { AvatarBadge } from '@/components/ui/AvatarBadge';
 import { cn } from '@/lib/cn';
+import {
+  buildGameResultSharePayload,
+  shareResultWithImage,
+  type ShareResultOutcome,
+} from '@/lib/shareResult';
+import { renderGameResultCardBlob } from '@/lib/shareResultImage';
 import {
   PixelConfettiBurst,
   ResultEmblem,
@@ -133,6 +139,7 @@ export interface GameResultModalProps {
   onRematchGame?: () => void;
   onRespondRematch?: (accept: boolean) => void;
   onToggleNextGameQueue: () => void;
+  onShared?: (messageUk: string) => void;
   delayRevealOnMount?: boolean;
 }
 
@@ -142,15 +149,63 @@ export function GameResultModal({
   onRematchGame,
   onRespondRematch,
   onToggleNextGameQueue,
+  onShared,
   delayRevealOnMount = false,
 }: GameResultModalProps): JSX.Element | null {
   const [inspectingTable, setInspectingTable] = useState<boolean>(false);
+  const [isSharing, setIsSharing] = useState<boolean>(false);
+  const [shareFeedback, setShareFeedback] = useState<ShareResultOutcome | 'idle'>('idle');
+  const shareResetTimerRef = useRef<number | null>(null);
   const [isRevealReady, setIsRevealReady] = useState<boolean>(
     () => roomState.status === 'finished' && !delayRevealOnMount,
   );
   const prevStatusRef = useRef<RoomStateView['status']>(
     delayRevealOnMount ? 'playing' : roomState.status,
   );
+
+  useEffect(() => {
+    return () => {
+      if (shareResetTimerRef.current !== null) {
+        window.clearTimeout(shareResetTimerRef.current);
+      }
+    };
+  }, []);
+
+  const handleShareResult = async (): Promise<void> => {
+    if (isSharing) return;
+    setIsSharing(true);
+    try {
+      const payload = buildGameResultSharePayload(roomState);
+      const imageBlob = await renderGameResultCardBlob(roomState);
+      const shareOutcome = await shareResultWithImage({
+        payload,
+        imageBlob,
+        fileName: `pixel-table-${roomState.gameId}-${roomState.code.toLowerCase()}.png`,
+      });
+      if (shareOutcome === 'cancelled' || shareOutcome === 'failed') {
+        return;
+      }
+      setShareFeedback(shareOutcome);
+      const toastText =
+        shareOutcome === 'shared'
+          ? 'Скрін перемоги поширено'
+          : shareOutcome === 'copied_image'
+            ? 'Скрін скопійовано! Вставте через Ctrl+V'
+            : shareOutcome === 'downloaded'
+              ? 'Скрін результату збережено (PNG)'
+              : 'Результат скопійовано в буфер обміну';
+      onShared?.(toastText);
+      if (shareResetTimerRef.current !== null) {
+        window.clearTimeout(shareResetTimerRef.current);
+      }
+      shareResetTimerRef.current = window.setTimeout(() => {
+        setShareFeedback('idle');
+        shareResetTimerRef.current = null;
+      }, 2_400);
+    } finally {
+      setIsSharing(false);
+    }
+  };
 
   useEffect(() => {
     const prevStatus = prevStatusRef.current;
@@ -378,6 +433,37 @@ export function GameResultModal({
                 </button>
               )}
             </div>
+
+            <button
+              type="button"
+              disabled={isSharing}
+              onClick={() => void handleShareResult()}
+              className={cn(
+                'inline-flex w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl border px-3 py-2.5 text-sm font-semibold transition disabled:opacity-65',
+                shareFeedback !== 'idle'
+                  ? 'border-olive/50 bg-olive/12 text-olive'
+                  : 'border-borderWarm bg-canvas/75 text-textPrimary hover:bg-table',
+              )}
+            >
+              {isSharing ? (
+                <Loader2 className="h-4 w-4 shrink-0 animate-spin text-textMuted" />
+              ) : shareFeedback !== 'idle' ? (
+                <Check className="h-4 w-4 shrink-0" />
+              ) : (
+                <Share2 className="h-4 w-4 shrink-0 text-textMuted" />
+              )}
+              {isSharing
+                ? 'Готуємо скрін…'
+                : shareFeedback === 'copied_image'
+                  ? 'Скрін скопійовано!'
+                  : shareFeedback === 'downloaded'
+                    ? 'Скрін збережено (PNG)!'
+                    : shareFeedback === 'shared'
+                      ? 'Скрін поширено!'
+                      : shareFeedback === 'copied'
+                        ? 'Результат скопійовано!'
+                        : 'Поділитися результатом'}
+            </button>
           </div>
 
           {!roomState.me.isHost && (

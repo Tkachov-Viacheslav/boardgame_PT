@@ -140,6 +140,7 @@ function DominoTableContent({
           rightEnd={view.rightEnd}
           boneyardCount={view.boneyardCount}
           statusText={getDominoStatusText(view, roomState.me.id, isSpectator, roomState.isPaused)}
+          isMyTurn={isMyTurn}
           isChoosingSide={isChoosingSide}
           onChooseSide={handleChooseSide}
           onCancelSelection={() => setSelectedTileId(null)}

@@ -457,7 +457,9 @@ export function MathBlitzTable({
                     </strong>
                     {view.lastRoundSummary.winnerNickname
                       ? ` · переміг ${view.lastRoundSummary.winnerNickname}`
-                      : ' · ніхто не встиг'}
+                      : view.lastRoundSummary.reason === 'skipped'
+                        ? ' · пропущено'
+                        : ' · ніхто не встиг'}
                   </span>
                 )}
             </div>

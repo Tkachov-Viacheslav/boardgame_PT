@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, type ChangeEvent, type FormEvent } from 'react';
+import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react';
 import { Download, FileText, Plus, Trash2, Upload, X } from 'lucide-react';
 import {
   INVESTIGATION_MAX_CUSTOM_CARDS,
@@ -70,6 +70,18 @@ export function InvestigationCustomDeckModal({
   const [answer, setAnswer] = useState<string>('');
   const [importText, setImportText] = useState<string>('');
   const [notice, setNotice] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    setTab('manual');
+    setDeckMode(initialMode === 'mixed' ? 'mixed' : 'custom');
+    setCards([]);
+    setTitle('');
+    setQuestion('');
+    setAnswer('');
+    setImportText('');
+    setNotice(null);
+  }, [open, initialMode]);
 
   if (!open) return null;
 

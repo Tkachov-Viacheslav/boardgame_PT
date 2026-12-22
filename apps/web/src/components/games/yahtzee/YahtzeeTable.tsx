@@ -1,13 +1,15 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type {
-  AckResponse,
-  ParticipantView,
-  YahtzeeCategory,
-  YahtzeeHeldTuple,
-  YahtzeeMove,
-  YahtzeeView,
+import {
+  countDiceFaces,
+  isYahtzeeJokerApplicable,
+  type AckResponse,
+  type ParticipantView,
+  type YahtzeeCategory,
+  type YahtzeeHeldTuple,
+  type YahtzeeMove,
+  type YahtzeeView,
 } from '@boardgame/shared';
 import type { GameTableSlotProps } from '@/components/games/GameTableSlot';
 import { playDiceRoll, playWoodMove, playYourTurnChime } from '@/lib/sound';
@@ -216,12 +218,15 @@ function YahtzeeTableContent({
   }, [canRollNow, canToggleHold, handleRoll, handleToggleHold]);
 
   const displayedHeld = view.activePlayerId === selfId ? localHeld : view.held;
+  const activePlayer = view.players.find((p) => p.id === view.activePlayerId);
+  const isJoker = activePlayer
+    ? isYahtzeeJokerApplicable(countDiceFaces(view.dice), activePlayer.scores, view.config)
+    : false;
   const highlightMask = useMemo(
-    () => getMatchingDiceMask(hoveredCategory, view.dice, view.rollsUsed),
-    [hoveredCategory, view.dice, view.rollsUsed],
+    () => getMatchingDiceMask(hoveredCategory, view.dice, view.rollsUsed, isJoker),
+    [hoveredCategory, view.dice, view.rollsUsed, isJoker],
   );
   const statusText = getYahtzeeStatusText(view, selfId, isSpectator, roomState.isPaused);
-  const activePlayer = view.players.find((p) => p.id === view.activePlayerId);
 
   return (
     <div className="flex h-full w-full flex-col items-center overflow-hidden bg-table px-2 pb-2 pt-1 sm:px-5 sm:pb-3">

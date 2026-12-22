@@ -32,6 +32,7 @@ interface ActionConfig {
 function resolveAction(
   canDraw: boolean,
   canPass: boolean,
+  isMyTurn: boolean,
   onDraw: () => void,
   onPass: () => void,
 ): ActionConfig {
@@ -41,7 +42,7 @@ function resolveAction(
   if (canPass) {
     return { label: 'Пас', enabled: true, tone: 'terracotta', onClick: onPass };
   }
-  return { label: 'Очікування', enabled: false, tone: 'olive', onClick: onPass };
+  return { label: isMyTurn ? 'Ваш хід' : 'Очікування', enabled: false, tone: 'olive', onClick: onPass };
 }
 
 function ActionButton({
@@ -175,7 +176,7 @@ export function DominoHandBar(props: DominoHandBarProps): JSX.Element {
     );
   }
 
-  const action = resolveAction(props.canDraw, props.canPass, props.onDraw, props.onPass);
+  const action = resolveAction(props.canDraw, props.canPass, props.isMyTurn, props.onDraw, props.onPass);
 
   return (
     <div className="flex shrink-0 flex-col pt-1 sm:flex-row sm:items-end sm:justify-between sm:gap-3 sm:px-3">

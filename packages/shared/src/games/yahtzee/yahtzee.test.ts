@@ -2,14 +2,17 @@ import { describe, expect, it } from 'vitest';
 import type { PlayerInfo } from '../../types';
 import {
   YAHTZEE_CATEGORIES,
+  applyKregMove,
   applyYahtzeeMove,
   applyYahtzeeTimeoutOrSkip,
   calculateYahtzeeCategoryScore,
   chooseYahtzeeBotTurn,
   createEmptyScoreSheet,
+  createInitialKregState,
   createInitialYahtzeeState,
   detectYahtzeeComboBadgeUk,
   getYahtzeeView,
+  handleKregPlayerRemoved,
   handleYahtzeePlayerRemoved,
   shouldPreserveYahtzeeTimer,
   validateYahtzeeMove,
@@ -260,5 +263,33 @@ describe('Yahtzee turn flow, ordered mode, solo & multiplayer', () => {
       sim = yahtzeePlugin.applyMove(sim, actor, turn!.move);
     }
     expect(yahtzeePlugin.getResult(sim)).not.toBeNull();
+  });
+
+  it('updates lastActionUk/lastScored and resets dice state on Kreg finish, and recalculates round on removal', () => {
+    let solo = createInitialKregState([P1], { gameMode: 'kreg' }, createDetRng(7));
+    for (let i = 0; i < 5; i += 1) {
+      solo = applyKregMove(solo, P1.id, { type: 'kregRoll' });
+      solo = applyKregMove(solo, P1.id, { type: 'kregScore' });
+    }
+    expect(solo.result).not.toBeNull();
+    expect(solo.rollsUsed).toBe(0);
+    expect(solo.rolledMask).toEqual([false, false, false]);
+    expect(solo.held).toEqual([false, false, false]);
+    expect(solo.lastScored?.playerId).toBe(P1.id);
+    expect(solo.lastActionUk).toContain(P1.nickname);
+
+    let threeP = createInitialKregState([P1, P2, P3], { gameMode: 'kreg' }, createDetRng(9));
+    threeP = {
+      ...threeP,
+      round: 1,
+      activePlayerId: P1.id,
+      players: [
+        { ...threeP.players[0]!, roundScores: [10], totalScore: 10 },
+        { ...threeP.players[1]!, roundScores: [20, 10], totalScore: 30 },
+        { ...threeP.players[2]!, roundScores: [25, 20], totalScore: 45 },
+      ],
+    };
+    const afterRemoval = handleKregPlayerRemoved(threeP, P1.id).nextState;
+    expect(afterRemoval.round).toBe(3);
   });
 });

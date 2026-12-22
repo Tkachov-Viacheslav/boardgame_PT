@@ -86,6 +86,11 @@ test.describe('Tournament lifecycle & spectator table switching', () => {
 
       // Finish until tournament finishes (3 matches total: 2 semis + 1 final)
       for (let step = 0; step < 3; step += 1) {
+        if (step === 2) {
+          const startFinalBtn = hostPage.getByRole('button', { name: /Запустити: Фінал/ });
+          await expect(startFinalBtn).toBeVisible({ timeout: 15_000 });
+          await startFinalBtn.click();
+        }
         let resignedPage: Page | null = null;
         await expect
           .poll(async () => {

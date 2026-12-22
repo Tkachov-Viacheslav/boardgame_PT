@@ -21,6 +21,7 @@ import {
   isUnoStackingEnabled,
 } from '@/lib/gameCatalog';
 import { GAME_RULES } from '@/lib/gameRules';
+import { getActiveRuleModeIds, resolveInitialVariantId } from '@/lib/gameRulesConfig';
 import {
   STICKER_PACKS,
   getReactionSticker,
@@ -50,7 +51,50 @@ describe('gameCatalog & gameRules', () => {
       expect(GAME_RULES[id].durationUk.length).toBeGreaterThan(0);
       expect(GAME_RULES[id].goalUk.length).toBeGreaterThan(0);
       expect(GAME_RULES[id].basicsUk.length).toBeGreaterThan(0);
+      for (const step of GAME_RULES[id].basicsUk) {
+        expect(step.leadUk.length).toBeGreaterThan(0);
+        expect(step.textUk.length).toBeGreaterThan(0);
+      }
+      expect(GAME_RULES[id].tipUk?.length ?? 0).toBeGreaterThan(0);
     }
+  });
+
+  it('resolves hybrid game variants and active mode ids from gameConfig', () => {
+    expect(resolveInitialVariantId('chess', { variant: 'owl' })).toBe('owl');
+    expect(resolveInitialVariantId('chess', { variant: 'classic' })).toBe('classic');
+    expect(resolveInitialVariantId('yahtzee', { gameMode: 'kreg' })).toBe('kreg');
+    expect(resolveInitialVariantId('yahtzee', {})).toBe('yahtzee');
+    expect(resolveInitialVariantId('checkers', {})).toBeNull();
+
+    expect(
+      Array.from(
+        getActiveRuleModeIds('durak', {
+          deckSize: 52,
+          transferable: true,
+          jokers: true,
+          teamMode: true,
+          neighborsOnly: false,
+        }),
+      ),
+    ).toEqual(['transferable', 'deck-size', 'jokers', 'team']);
+    expect(Array.from(getActiveRuleModeIds('durak', { deckSize: 36, jokers: true }))).toEqual([
+      'throw-in',
+      'deck-size',
+    ]);
+
+    expect(Array.from(getActiveRuleModeIds('uno', { stacking: false, jumpIn: true }))).toEqual([
+      'jump-in',
+    ]);
+    expect(
+      Array.from(
+        getActiveRuleModeIds('investigation', { caseTimerSec: 180, customCardsCount: 3 }),
+      ),
+    ).toEqual(['timer', 'custom-deck']);
+    expect(Array.from(getActiveRuleModeIds('yahtzee', { variant: 'ordered' }))).toEqual([
+      'ordered',
+      'yahtzee-bonus',
+    ]);
+    expect(Array.from(getActiveRuleModeIds('yahtzee', { gameMode: 'kreg' }))).toEqual([]);
   });
 
   it('formats timers, tournament bestOf, and effective min players', () => {

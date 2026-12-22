@@ -340,6 +340,36 @@ export class TournamentSession {
     return okResult();
   }
 
+  public startNextStage(actorId: string): RoomActionResult {
+    if (actorId !== this.roster.getHostId()) {
+      return errorResult('FORBIDDEN', 'Лише ведучий може запускати наступний етап');
+    }
+    if (!this.bracket || this.status !== 'running') {
+      return errorResult('INVALID_STATE', 'Турнір зараз не триває');
+    }
+
+    const ready = getReadyPendingMatches(this.bracket);
+    if (ready.length === 0) {
+      return errorResult('NO_READY_MATCHES', 'Немає сформованих столів для запуску');
+    }
+
+    const uniqueRoundIndices = new Set(ready.map((m) => m.roundIndex));
+    const stageTitle =
+      uniqueRoundIndices.size === 1
+        ? this.bracket.rounds[ready[0]!.roundIndex]?.titleUk
+        : undefined;
+
+    this.startReadyMatches();
+    if (this.status === 'running') {
+      const notice = stageTitle
+        ? `Ведучий запустив етап: ${stageTitle}!`
+        : `Ведучий запустив наступні столи (${ready.length})!`;
+      this.roster.emitNotice('info', notice);
+    }
+    this.broadcastState();
+    return okResult();
+  }
+
   public restart(actorId: string): RoomActionResult {
     if (actorId !== this.roster.getHostId()) {
       return errorResult('FORBIDDEN', 'Лише організатор може повернути турнір у лобі');
@@ -524,55 +554,50 @@ export class TournamentSession {
   }
 
   private startReadyMatches(): void {
-    if (!this.bracket || this.status !== 'running') {
+    if (!this.bracket || this.status !== 'running' || this.bracket.isFinished) {
       return;
     }
 
-    let progressed = true;
-    while (progressed && this.bracket && !this.bracket.isFinished) {
-      progressed = false;
-      const ready = getReadyPendingMatches(this.bracket);
-      for (const match of ready) {
-        const playerA = this.roster.get(match.playerAId!);
-        const playerB = this.roster.get(match.playerBId!);
-        const aLeft = !playerA || playerA.eliminated;
-        const bLeft = !playerB || playerB.eliminated;
+    const ready = getReadyPendingMatches(this.bracket);
+    for (const match of ready) {
+      const playerA = this.roster.get(match.playerAId!);
+      const playerB = this.roster.get(match.playerBId!);
+      const aLeft = !playerA || playerA.eliminated;
+      const bLeft = !playerB || playerB.eliminated;
 
-        if (aLeft || bLeft) {
-          const winnerId = aLeft && bLeft ? null : aLeft ? match.playerBId : match.playerAId;
-          completeBracketMatch(this.bracket, match.id, {
-            winnerId,
-            winReasonUk: winnerId
-              ? 'Технічна перемога (суперник покинув турнір)'
-              : 'Обидва гравці покинули турнір',
-            isForfeit: true,
-          });
-          progressed = true;
-          continue;
-        }
-
-        match.status = 'playing';
-        const runner = new TournamentMatchRunner({
-          tournamentCode: this.code,
-          matchId: match.id,
-          gameId: this.gameId,
-          plugin: this.plugin,
-          bestOf: this.bestOf,
-          turnTimerSec: this.turnTimerSec,
-          gameConfig: this.gameConfig,
-          playerAId: match.playerAId!,
-          playerBId: match.playerBId!,
-          disconnectForfeitMs: this.disconnectForfeitMs,
-          nextGameDelayMs: this.nextGameDelayMs,
-          seriesCompleteDelayMs: this.seriesCompleteDelayMs,
-          getPlayerMeta: (id) => this.roster.getPlayerMeta(id),
-          onEmitNotice: (type, messageUk) => this.emitNoticeToMatch(match.id, type, messageUk),
-          onStateChanged: () => this.broadcastState(),
-          onSeriesCompleted: (outcome) => this.finalizeMatch(match.id, outcome),
+      if (aLeft || bLeft) {
+        const winnerId = aLeft && bLeft ? null : aLeft ? match.playerBId : match.playerAId;
+        completeBracketMatch(this.bracket, match.id, {
+          winnerId,
+          winReasonUk: winnerId
+            ? 'Технічна перемога (суперник покинув турнір)'
+            : 'Обидва гравці покинули турнір',
+          isForfeit: true,
         });
-        this.activeMatches.set(match.id, runner);
-        runner.start();
+        continue;
       }
+
+      match.status = 'playing';
+      const runner = new TournamentMatchRunner({
+        tournamentCode: this.code,
+        matchId: match.id,
+        gameId: this.gameId,
+        plugin: this.plugin,
+        bestOf: this.bestOf,
+        turnTimerSec: this.turnTimerSec,
+        gameConfig: this.gameConfig,
+        playerAId: match.playerAId!,
+        playerBId: match.playerBId!,
+        disconnectForfeitMs: this.disconnectForfeitMs,
+        nextGameDelayMs: this.nextGameDelayMs,
+        seriesCompleteDelayMs: this.seriesCompleteDelayMs,
+        getPlayerMeta: (id) => this.roster.getPlayerMeta(id),
+        onEmitNotice: (type, messageUk) => this.emitNoticeToMatch(match.id, type, messageUk),
+        onStateChanged: () => this.broadcastState(),
+        onSeriesCompleted: (outcome) => this.finalizeMatch(match.id, outcome),
+      });
+      this.activeMatches.set(match.id, runner);
+      runner.start();
     }
 
     if (this.bracket?.isFinished) {
@@ -617,8 +642,14 @@ export class TournamentSession {
 
     if (this.bracket.isFinished) {
       this.finishTournament();
-    } else {
-      this.startReadyMatches();
+    } else if (
+      this.activeMatches.size === 0 &&
+      getReadyPendingMatches(this.bracket).length > 0
+    ) {
+      this.roster.emitNotice(
+        'info',
+        'Етап завершено! Очікуємо, поки ведучий запустить наступний етап',
+      );
     }
     this.broadcastState();
   }

@@ -24,7 +24,7 @@ export type DurakPhase = (typeof DURAK_PHASES)[number];
 export const DURAK_META: GameMeta = {
   id: 'durak',
   titleUk: 'Дурень',
-  descriptionUk: 'Класичний підкидний дурень колодою 36 карт для 2–6 гравців',
+  descriptionUk: 'Підкидний або перевідний дурень (36/52 карти, джокери, 2 на 2, сусіди) для 2–6 гравців',
   minPlayers: 2,
   maxPlayers: 6,
 };
