@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { ArrowLeftRight, BookOpen, Clock, Loader2, Play, UserPlus } from 'lucide-react';
+import { ArrowLeftRight, Clock, Loader2, Play, UserPlus } from 'lucide-react';
 import {
   isBotSupportedGame,
   type AckResponse,
@@ -38,7 +38,6 @@ export interface RoomLobbyViewProps {
     targetPlayerId: string,
     patch: { difficulty?: BotDifficulty; teamIndex?: 0 | 1 },
   ) => Promise<AckResponse> | void;
-  onOpenRules: () => void;
   onUpdateSettings: (payload: {
     gameId?: GameId;
     turnTimerSec?: TurnTimerOption;
@@ -59,7 +58,6 @@ export function RoomLobbyView({
   onKickParticipant,
   onAddBot,
   onUpdateBot,
-  onOpenRules,
   onUpdateSettings,
   onCopied,
 }: RoomLobbyViewProps): JSX.Element {
@@ -126,14 +124,6 @@ export function RoomLobbyView({
             <p className="mt-1 text-sm text-textMuted">{game.summaryUk}</p>
           </div>
           <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={onOpenRules}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-borderWarm bg-canvas px-3 py-1.5 text-xs font-semibold text-textPrimary transition hover:bg-table active:scale-95"
-            >
-              <BookOpen className="h-3.5 w-3.5 text-olive" />
-              Правила
-            </button>
             <span className="inline-flex items-center gap-1.5 rounded-xl border border-borderWarm bg-canvas px-3 py-1.5 text-xs font-semibold text-textPrimary">
               <Clock className="h-3.5 w-3.5 text-terracotta" />
               {formatTurnTimerLabel(roomState.turnTimerSec)}
