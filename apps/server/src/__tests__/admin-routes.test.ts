@@ -139,6 +139,18 @@ describe('admin routes', () => {
     const supabaseService = createMockSupabase({ 'admin-token': 'user-admin' });
     supabaseService.searchAdminUsers = vi.fn(async () => [
       {
+        id: 'user-admin',
+        displayName: 'Адмін',
+        discordUsername: 'admin_user',
+        avatarUrl: null,
+        createdAt: '2026-12-01T00:00:00Z',
+        gamesPlayed: 5,
+        wins: 4,
+        losses: 1,
+        draws: 0,
+        trophiesCount: 0,
+      },
+      {
         id: 'u-1',
         displayName: 'Андрій',
         discordUsername: 'andrii',
@@ -183,7 +195,10 @@ describe('admin routes', () => {
       headers: { authorization: 'Bearer admin-token' },
     });
     expect(usersRes.statusCode).toBe(200);
-    expect(usersRes.json().users).toHaveLength(1);
+    const foundUsers = usersRes.json().users;
+    expect(foundUsers).toHaveLength(2);
+    expect(foundUsers[0]).toMatchObject({ id: 'user-admin', isAdmin: true });
+    expect(foundUsers[1]).toMatchObject({ id: 'u-1', isAdmin: false });
 
     const overviewRes = await bundle.fastify.inject({
       method: 'GET',

@@ -76,6 +76,7 @@ export interface AdminUserSearchItem {
   losses: number;
   draws: number;
   trophiesCount: number;
+  isAdmin?: boolean;
 }
 
 export interface AdminOverviewResponse {

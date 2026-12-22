@@ -314,9 +314,13 @@ export function registerAdminRoutes(deps: AdminRoutesDeps): void {
 
     adminScope.get<{ Querystring: { q?: string } }>('/users', async (request) => {
       const query = typeof request.query?.q === 'string' ? request.query.q : '';
-      const users = supabaseService.searchAdminUsers
+      const rawUsers = supabaseService.searchAdminUsers
         ? await supabaseService.searchAdminUsers(query)
         : [];
+      const users = rawUsers.map((user) => ({
+        ...user,
+        isAdmin: adminIds.has(user.id),
+      }));
       return { ok: true, users };
     });
 

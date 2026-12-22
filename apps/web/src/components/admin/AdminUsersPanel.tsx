@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, type FormEvent } from 'react';
-import { ChevronDown, ChevronRight, Flame, Loader2, Search, Trophy } from 'lucide-react';
+import { ChevronDown, ChevronRight, Flame, Loader2, Search, ShieldCheck, Trophy } from 'lucide-react';
 import {
   fetchAdminUserDetails,
   searchAdminUsers,
@@ -126,11 +126,17 @@ export function AdminUsersPanel(): JSX.Element {
                         <ChevronRight className="h-4 w-4 shrink-0 text-textMuted" />
                       )}
                       <div>
-                        <p className="font-semibold text-textPrimary">
-                          {user.displayName}{' '}
+                        <p className="flex flex-wrap items-center gap-1.5 font-semibold text-textPrimary">
+                          <span>{user.displayName}</span>
                           {user.discordUsername && (
                             <span className="font-normal text-textMuted">
                               (@{user.discordUsername})
+                            </span>
+                          )}
+                          {user.isAdmin && (
+                            <span className="inline-flex items-center gap-1 rounded-full border border-terracotta/30 bg-terracotta/15 px-2 py-0.5 text-[11px] font-semibold text-terracotta">
+                              <ShieldCheck className="h-3 w-3" />
+                              Адмін
                             </span>
                           )}
                         </p>
