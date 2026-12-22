@@ -11,6 +11,7 @@ import {
 } from 'react';
 import type { Session, User } from '@supabase/supabase-js';
 import type { GameId } from '@boardgame/shared';
+import { DEFAULT_PET_ID, isValidPetId, type PetId } from '@/components/pet/petCatalog';
 import { setStoredNickname } from '@/lib/session';
 import {
   getSupabaseBrowserClient,
@@ -23,6 +24,7 @@ export interface UserProfile {
   discordUsername: string | null;
   displayName: string;
   avatarUrl: string | null;
+  selectedPet: PetId;
 }
 
 export interface PlayerGameStat {
@@ -67,6 +69,7 @@ export interface AuthContextValue {
   signInWithDiscord: () => Promise<void>;
   signOut: () => Promise<void>;
   updateDisplayName: (rawName: string) => Promise<{ ok: boolean; errorUk?: string }>;
+  updateSelectedPet: (petId: PetId) => Promise<{ ok: boolean; errorUk?: string }>;
   refreshStats: () => Promise<void>;
 }
 
@@ -97,6 +100,7 @@ function fallbackProfileFromUser(user: User): UserProfile {
     discordUsername: rawDiscordName,
     displayName: rawDisplay.trim().slice(0, 24) || 'Гравець',
     avatarUrl: rawAvatar && rawAvatar.startsWith('https://') ? rawAvatar : null,
+    selectedPet: DEFAULT_PET_ID,
   };
 }
 
@@ -223,7 +227,7 @@ export function AuthProvider({ children }: { children: ReactNode }): JSX.Element
       if (client) {
         const { data } = await client
           .from('profiles')
-          .select('id, discord_username, display_name, avatar_url')
+          .select('id, discord_username, display_name, avatar_url, selected_pet')
           .eq('id', session.user.id)
           .maybeSingle();
 
@@ -242,6 +246,9 @@ export function AuthProvider({ children }: { children: ReactNode }): JSX.Element
               typeof data.avatar_url === 'string' && data.avatar_url.trim().startsWith('https://')
                 ? data.avatar_url.trim()
                 : fallback.avatarUrl,
+            selectedPet: isValidPetId(data.selected_pet)
+              ? data.selected_pet
+              : DEFAULT_PET_ID,
           };
         } else {
           await client.from('profiles').upsert({
@@ -249,6 +256,7 @@ export function AuthProvider({ children }: { children: ReactNode }): JSX.Element
             discord_username: fallback.discordUsername,
             display_name: fallback.displayName,
             avatar_url: fallback.avatarUrl,
+            selected_pet: DEFAULT_PET_ID,
           });
         }
       }
@@ -350,6 +358,28 @@ export function AuthProvider({ children }: { children: ReactNode }): JSX.Element
     [profile],
   );
 
+  const updateSelectedPet = useCallback(
+    async (petId: PetId): Promise<{ ok: boolean; errorUk?: string }> => {
+      if (!isValidPetId(petId)) {
+        return { ok: false, errorUk: 'Невідомий улюбленець' };
+      }
+      const client = getSupabaseBrowserClient();
+      if (!client || !profile) {
+        return { ok: false, errorUk: 'Потрібна авторизація' };
+      }
+      const { error } = await client
+        .from('profiles')
+        .update({ selected_pet: petId, updated_at: new Date().toISOString() })
+        .eq('id', profile.id);
+      if (error) {
+        return { ok: false, errorUk: 'Не вдалося зберегти вибір улюбленця' };
+      }
+      setProfile((prev) => (prev ? { ...prev, selectedPet: petId } : prev));
+      return { ok: true };
+    },
+    [profile],
+  );
+
   const refreshStats = useCallback(async (): Promise<void> => {
     if (!profile) return;
     await loadStatsForUser(profile.id);
@@ -368,6 +398,7 @@ export function AuthProvider({ children }: { children: ReactNode }): JSX.Element
       signInWithDiscord,
       signOut,
       updateDisplayName,
+      updateSelectedPet,
       refreshStats,
     }),
     [
@@ -383,6 +414,7 @@ export function AuthProvider({ children }: { children: ReactNode }): JSX.Element
       statsLoading,
       trophies,
       updateDisplayName,
+      updateSelectedPet,
     ],
   );
 

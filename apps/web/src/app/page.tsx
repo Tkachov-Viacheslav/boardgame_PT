@@ -29,6 +29,11 @@ const GameRulesModal = dynamic(
   { ssr: false },
 );
 
+const HomePetWidget = dynamic(
+  () => import('@/components/pet/HomePetWidget').then((m) => m.HomePetWidget),
+  { ssr: false },
+);
+
 export default function HomePage(): JSX.Element {
   const [selectedGame, setSelectedGame] = useState<GameId | null>(null);
   const [rulesGame, setRulesGame] = useState<GameId | null>(null);
@@ -93,6 +98,8 @@ export default function HomePage(): JSX.Element {
           }}
         />
       )}
+
+      <HomePetWidget />
     </div>
   );
 }
