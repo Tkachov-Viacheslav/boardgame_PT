@@ -22,6 +22,7 @@ export const GAME_IDS = [
   'yahtzee',
   'reversi',
   'corners',
+  'tetris',
 ] as const;
 export type GameId = (typeof GAME_IDS)[number];
 

@@ -81,6 +81,9 @@ const ReversiTable = loadTable(() =>
 const CornersTable = loadTable(() =>
   import('./corners').then((m) => m.CornersTable),
 );
+const TetrisTable = loadTable(() =>
+  import('./tetris').then((m) => m.TetrisTable),
+);
 
 function renderTable(props: GameTableSlotProps): JSX.Element {
   switch (props.roomState.gameId) {
@@ -116,6 +119,8 @@ function renderTable(props: GameTableSlotProps): JSX.Element {
       return <ReversiTable {...props} />;
     case 'corners':
       return <CornersTable {...props} />;
+    case 'tetris':
+      return <TetrisTable {...props} />;
   }
 }
 

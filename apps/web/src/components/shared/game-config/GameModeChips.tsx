@@ -11,6 +11,7 @@ import {
   MATHBLITZ_TOPICS,
   SMISHNO_BLACK_LIMIT_OPTIONS,
   SMISHNO_TARGET_SCORE_OPTIONS,
+  TETRIS_START_LEVELS,
   type GameId,
   type MathBlitzDifficulty,
   type MathBlitzTopic,
@@ -640,6 +641,47 @@ export function GameModeChips({
       <div className="flex flex-wrap gap-2">
         <OptionChip active={!diagonal} tone="terracotta" label="Класичні" onClick={() => onPatchConfig({ diagonal: false })} />
         <OptionChip active={diagonal} label="З діагоналями" onClick={() => onPatchConfig({ diagonal: true })} />
+      </div>
+    );
+  }
+
+  if (gameId === 'tetris') {
+    const mode = cfg.mode === 'sprint' || cfg.mode === 'ultra' ? cfg.mode : 'marathon';
+    const startLevel =
+      cfg.startLevel === 5 || cfg.startLevel === 10 ? cfg.startLevel : 1;
+    return (
+      <div className="space-y-2">
+        <div className="flex flex-wrap gap-2">
+          <OptionChip
+            active={mode === 'marathon'}
+            tone="terracotta"
+            label="Марафон"
+            onClick={() => onPatchConfig({ mode: 'marathon' })}
+          />
+          <OptionChip
+            active={mode === 'sprint'}
+            tone="olive"
+            label="Спринт 40 ліній"
+            onClick={() => onPatchConfig({ mode: 'sprint' })}
+          />
+          <OptionChip
+            active={mode === 'ultra'}
+            tone="olive"
+            label="Ультра 2 хв"
+            onClick={() => onPatchConfig({ mode: 'ultra' })}
+          />
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-xs font-semibold text-textMuted">Старт:</span>
+          {TETRIS_START_LEVELS.map((lvl) => (
+            <OptionChip
+              key={lvl}
+              active={startLevel === lvl}
+              label={`Рівень ${lvl}`}
+              onClick={() => onPatchConfig({ startLevel: lvl })}
+            />
+          ))}
+        </div>
       </div>
     );
   }

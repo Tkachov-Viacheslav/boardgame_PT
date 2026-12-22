@@ -87,6 +87,11 @@ export function getActiveRuleModeIds(gameId: GameId, gameConfig?: unknown): Read
     case 'corners':
       active.add(readBool(cfg, 'diagonal') ? 'diagonal' : 'classic');
       break;
+    case 'tetris':
+      if (cfg.mode === 'sprint') active.add('sprint');
+      else if (cfg.mode === 'ultra') active.add('ultra');
+      else active.add('marathon');
+      break;
     default:
       break;
   }

@@ -11,6 +11,7 @@ import {
   NicknameSchema,
   SMISHNO_BLACK_LIMIT_OPTIONS,
   SMISHNO_TARGET_SCORE_OPTIONS,
+  TETRIS_START_LEVELS,
   TURN_TIMER_OPTIONS,
   type BackgammonVariant,
   type ChessVariant,
@@ -23,6 +24,8 @@ import {
   type MemoryBoardSize,
   type SmishnoEndMode,
   type SmishnoMode,
+  type TetrisMode,
+  type TetrisStartLevel,
   type TicTacToeVariant,
   type TurnTimerOption,
   type YahtzeeVariant,
@@ -70,6 +73,8 @@ interface ModeOptionsState {
   diceGameMode: DiceGameMode;
   reversiAnti: boolean;
   cornersDiagonal: boolean;
+  tetrisMode: TetrisMode;
+  tetrisStartLevel: TetrisStartLevel;
 }
 
 const DEFAULT_MODE_OPTIONS: ModeOptionsState = {
@@ -103,6 +108,8 @@ const DEFAULT_MODE_OPTIONS: ModeOptionsState = {
   diceGameMode: 'yahtzee',
   reversiAnti: false,
   cornersDiagonal: false,
+  tetrisMode: 'marathon',
+  tetrisStartLevel: 1,
 };
 
 function ModeChip({
@@ -579,6 +586,54 @@ function GameModeSelectors({
       </div>
     );
   }
+  if (gameId === 'tetris') {
+    return (
+      <div className="space-y-3">
+        <div>
+          <span className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-textMuted">
+            <SlidersHorizontal className="h-3.5 w-3.5" />
+            Режим гри
+          </span>
+          <div className="mt-2 grid grid-cols-3 gap-2">
+            <ModeChip
+              active={opts.tetrisMode === 'marathon'}
+              tone="terracotta"
+              label="Марафон"
+              onClick={() => onPatch({ tetrisMode: 'marathon' })}
+            />
+            <ModeChip
+              active={opts.tetrisMode === 'sprint'}
+              tone="olive"
+              label="Спринт 40"
+              onClick={() => onPatch({ tetrisMode: 'sprint' })}
+            />
+            <ModeChip
+              active={opts.tetrisMode === 'ultra'}
+              tone="olive"
+              label="Ультра 2 хв"
+              onClick={() => onPatch({ tetrisMode: 'ultra' })}
+            />
+          </div>
+        </div>
+        <div>
+          <span className="block text-xs font-semibold uppercase tracking-wide text-textMuted">
+            Початкова швидкість
+          </span>
+          <div className="mt-2 grid grid-cols-3 gap-2">
+            {TETRIS_START_LEVELS.map((lvl) => (
+              <ModeChip
+                key={lvl}
+                active={opts.tetrisStartLevel === lvl}
+                tone="terracotta"
+                label={`Рівень ${lvl}`}
+                onClick={() => onPatch({ tetrisStartLevel: lvl })}
+              />
+            ))}
+          </div>
+        </div>
+      </div>
+    );
+  }
   return null;
 }
 
@@ -589,6 +644,9 @@ function buildGameConfig(gameId: GameId, o: ModeOptionsState): Record<string, un
   if (gameId === 'tictactoe') return { variant: o.tictactoeVariant };
   if (gameId === 'reversi') return { anti: o.reversiAnti };
   if (gameId === 'corners') return { diagonal: o.cornersDiagonal };
+  if (gameId === 'tetris') {
+    return { mode: o.tetrisMode, startLevel: o.tetrisStartLevel };
+  }
   if (gameId === 'yahtzee') {
     return {
       gameMode: o.diceGameMode,
@@ -677,7 +735,7 @@ function CreateRoomDialogCard({ game, onClose }: { game: CatalogGameItem; onClos
     const res = await createRoomViaSocket({
       nickname: parsedNick.data,
       gameId: game.id,
-      turnTimerSec: game.id === 'investigation' ? 0 : turnTimerSec,
+      turnTimerSec: game.id === 'investigation' || game.id === 'tetris' ? 0 : turnTimerSec,
       ...(isPublic ? { isPublic: true } : {}),
       ...(gameConfig ? { gameConfig } : {}),
     });
@@ -730,7 +788,7 @@ function CreateRoomDialogCard({ game, onClose }: { game: CatalogGameItem; onClos
 
         <GameModeSelectors gameId={game.id} opts={opts} onPatch={(p) => setOpts((prev) => ({ ...prev, ...p }))} />
 
-        {game.id !== 'investigation' && (
+        {game.id !== 'investigation' && game.id !== 'tetris' && (
           <div>
             <label className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-textMuted">
               <Clock className="h-3.5 w-3.5" />

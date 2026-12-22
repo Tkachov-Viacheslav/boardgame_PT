@@ -1,6 +1,18 @@
 import { pathToFileURL } from 'node:url';
 import { GAME_IDS, listGameMetas } from '@boardgame/shared';
+import { startKeepAliveFromEnv, type KeepAlivePinger } from './keep-alive';
 import { createServer, type ServerBundle } from './server';
+
+export {
+  DEFAULT_KEEP_ALIVE_INTERVAL_MS,
+  DEFAULT_KEEP_ALIVE_TIMEOUT_MS,
+  KeepAlivePinger,
+  MIN_KEEP_ALIVE_INTERVAL_MS,
+  parseKeepAliveIntervalMs,
+  resolveKeepAliveUrl,
+  startKeepAliveFromEnv,
+  type KeepAliveOptions,
+} from './keep-alive';
 
 export { TurnTimer, type TurnTimerOptions } from './turn-timer';
 export { RoomSession } from './room-session';
@@ -97,9 +109,16 @@ async function startFromCli(): Promise<void> {
     process.exit(1);
   });
 
+  let keepAlive: KeepAlivePinger | null = null;
+  bundle.fastify.addHook('preClose', async () => {
+    keepAlive?.dispose();
+    keepAlive = null;
+  });
+
   try {
     await bundle.fastify.listen({ port, host });
     process.stdout.write(`Сервер запущено на http://${host}:${port}\n`);
+    keepAlive = startKeepAliveFromEnv();
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : 'Невідома помилка запуску сервера';
     process.stderr.write(`Помилка запуску сервера: ${message}\n`);

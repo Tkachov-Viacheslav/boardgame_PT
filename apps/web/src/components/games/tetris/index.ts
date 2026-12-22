@@ -1,0 +1,1 @@
+export { TetrisTable } from './TetrisTable';

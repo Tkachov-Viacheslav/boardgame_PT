@@ -27,6 +27,7 @@ export const GAME_ICON_SRC: Record<GameId, string> = {
   yahtzee: '/games/yahtzee.webp?v=2',
   reversi: '/games/reversi.webp',
   corners: '/games/corners.webp',
+  tetris: '/games/tetris.webp?v=2',
 };
 
 export const CATALOG_GAMES: Record<GameId, CatalogGameItem> = {
@@ -254,6 +255,20 @@ export const CATALOG_GAMES: Record<GameId, CatalogGameItem> = {
       'Коли білі заводять останню фішку, чорні отримують 1 відповідний хід для нічиєї',
     ],
   },
+  tetris: {
+    id: 'tetris',
+    titleUk: 'Тетріс',
+    playersPillUk: '1–6 гравців',
+    minPlayers: 1,
+    maxPlayers: 6,
+    summaryUk:
+      'Класичний Тетріс із сучасними механіками: Марафон, Спринт 40 ліній або Ультра 2 хв — соло чи змагання на очки.',
+    rulesHighlightsUk: [
+      'Три режими: Марафон (до переповнення), Спринт (40 ліній на швидкість) та Ультра (2 хв на очки)',
+      'Сучасні правила: 7-bag, тінь приземлення, миттєвий скид (Пробіл) та SRS-повороти',
+      'Спільна черга фігур для всіх гравців, міні-поля суперників у реальному часі та AI-боти',
+    ],
+  },
 };
 
 function compareCatalogGames(a: CatalogGameItem, b: CatalogGameItem): number {
@@ -455,6 +470,22 @@ export function getRoomModeBadgesUk(gameId: GameId, gameConfig: unknown): string
     if (readConfigBool(gameConfig, 'anti')) badges.push('Антиреверсі');
   } else if (gameId === 'corners') {
     if (readConfigBool(gameConfig, 'diagonal')) badges.push('З діагоналями');
+  } else if (gameId === 'tetris') {
+    const cfg =
+      gameConfig !== null && typeof gameConfig === 'object'
+        ? (gameConfig as Record<string, unknown>)
+        : {};
+    if (cfg.mode === 'sprint') {
+      badges.push('Спринт 40 ліній');
+    } else if (cfg.mode === 'ultra') {
+      badges.push('Ультра 2 хв');
+    } else {
+      badges.push('Марафон');
+    }
+    const startLevel = typeof cfg.startLevel === 'number' ? cfg.startLevel : 1;
+    if (startLevel > 1) {
+      badges.push(`Рівень ${startLevel}+`);
+    }
   }
   return badges;
 }
