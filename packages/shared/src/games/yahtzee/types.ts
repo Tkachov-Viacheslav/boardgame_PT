@@ -85,6 +85,7 @@ export type YahtzeeModeConfig = YahtzeeConfig & { readonly gameMode: 'yahtzee' }
 
 export interface KregConfig {
   readonly gameMode: 'kreg';
+  readonly rounds: number;
 }
 
 export type DiceGameConfig = YahtzeeModeConfig | KregConfig;
@@ -95,6 +96,7 @@ export const YahtzeeConfigSchema = z
       gameMode: z.enum(DICE_GAME_MODES).optional(),
       variant: z.enum(YAHTZEE_VARIANTS).optional(),
       yahtzeeBonus: z.boolean().optional(),
+      rounds: z.number().int().min(2).max(50).optional(),
     },
     { invalid_type_error: 'Некоректні налаштування гри «Гральні кістки»' },
   )
@@ -102,7 +104,7 @@ export const YahtzeeConfigSchema = z
   .optional()
   .transform(
     (val): DiceGameConfig => val?.gameMode === 'kreg'
-      ? { gameMode: 'kreg' }
+      ? { gameMode: 'kreg', rounds: val?.rounds ?? 5 }
       : {
           gameMode: 'yahtzee',
           variant: val?.variant ?? 'classic',
@@ -178,7 +180,7 @@ export interface YahtzeeState {
 
 export type KregDiceTuple = readonly [number, number, number];
 export type KregHeldTuple = readonly [boolean, boolean, boolean];
-export type KregCombination = 'kreg' | 'straight' | 'threeOfAKind' | 'pair' | 'none';
+export type KregCombination = 'kreg' | 'thirteen' | 'straight' | 'threeOfAKind' | 'pair' | 'none';
 
 export interface KregPlayerState extends PlayerInfo {
   readonly roundScores: readonly number[];
@@ -211,7 +213,7 @@ export interface KregState {
 }
 
 export interface KregView extends KregState {
-  readonly totalRounds: 5;
+  readonly totalRounds: number;
   readonly rollsLeft: number;
   readonly canRoll: boolean;
   readonly canToggleHold: boolean;

@@ -71,6 +71,8 @@ interface ModeOptionsState {
   yahtzeeVariant: YahtzeeVariant;
   yahtzeeBonus: boolean;
   diceGameMode: DiceGameMode;
+  kregRounds: number;
+  customKregRounds: boolean;
   reversiAnti: boolean;
   cornersDiagonal: boolean;
   tetrisMode: TetrisMode;
@@ -106,6 +108,8 @@ const DEFAULT_MODE_OPTIONS: ModeOptionsState = {
   yahtzeeVariant: 'classic',
   yahtzeeBonus: true,
   diceGameMode: 'yahtzee',
+  kregRounds: 5,
+  customKregRounds: false,
   reversiAnti: false,
   cornersDiagonal: false,
   tetrisMode: 'marathon',
@@ -530,10 +534,25 @@ function GameModeSelectors({
           </>
         )}
         {opts.diceGameMode === 'kreg' && (
-          <p className="text-xs leading-relaxed text-textMuted">
-            5 раундів · 3 кубики · один повторний кидок із фіксацією потрібних кубиків.
-            Креґ (сума 13) або трійка дають 25 очок, стріт — 20, пара — 10.
-          </p>
+          <div className="space-y-3">
+            <div>
+              <span className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-textMuted">
+                <SlidersHorizontal className="h-3.5 w-3.5" />
+                Кількість раундів
+              </span>
+              <div className="mt-2 flex flex-wrap gap-2">
+                {[5, 10].map((rounds) => <ModeChip key={rounds} active={!opts.customKregRounds && opts.kregRounds === rounds} label={`${rounds} раундів`} onClick={() => onPatch({ kregRounds: rounds, customKregRounds: false })} />)}
+                <ModeChip active={opts.customKregRounds} label="Своя кількість" onClick={() => onPatch({ customKregRounds: true })} />
+              </div>
+              {opts.customKregRounds && (
+                <label className="mt-3 block text-xs font-semibold text-textMuted">
+                  Введіть від 2 до 50 раундів
+                  <input type="number" min={2} max={50} step={1} value={Number.isFinite(opts.kregRounds) ? opts.kregRounds : ''} onChange={(event) => onPatch({ kregRounds: event.currentTarget.valueAsNumber })} className="mt-1 h-10 w-full rounded-xl border border-borderWarm bg-surface px-3 text-sm text-textPrimary" />
+                </label>
+              )}
+            </div>
+            <p className="text-xs leading-relaxed text-textMuted">3 кубики · один повторний кидок із фіксацією потрібних кубиків.</p>
+          </div>
         )}
       </div>
     );
@@ -650,6 +669,7 @@ function buildGameConfig(gameId: GameId, o: ModeOptionsState): Record<string, un
   if (gameId === 'yahtzee') {
     return {
       gameMode: o.diceGameMode,
+      ...(o.diceGameMode === 'kreg' ? { rounds: o.kregRounds } : {}),
       variant: o.yahtzeeVariant,
       yahtzeeBonus: o.yahtzeeBonus,
     };
@@ -727,6 +747,10 @@ function CreateRoomDialogCard({ game, onClose }: { game: CatalogGameItem; onClos
     }
     if (game.id === 'roulette' && (!Number.isInteger(opts.rouletteRounds) || opts.rouletteRounds < 2 || opts.rouletteRounds > 50)) {
       setErrorUk('Кількість раундів має бути цілим числом від 2 до 50');
+      return;
+    }
+    if (game.id === 'yahtzee' && opts.diceGameMode === 'kreg' && (!Number.isInteger(opts.kregRounds) || opts.kregRounds < 2 || opts.kregRounds > 50)) {
+      setErrorUk('Кількість раундів Креґу має бути цілим числом від 2 до 50');
       return;
     }
     setErrorUk(null);

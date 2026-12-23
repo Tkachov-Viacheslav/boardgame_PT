@@ -22,6 +22,9 @@ import { InvestigationCustomDeckModal } from '@/components/room/InvestigationCus
 import { cn } from '@/lib/cn';
 import { OptionChip } from './OptionChip';
 
+const ROULETTE_ROUND_PRESETS = [5, 10, 20] as const;
+const KREG_ROUND_PRESETS = [5, 10] as const;
+
 export function asConfigRecord(value: unknown): Record<string, unknown> {
   return value !== null && typeof value === 'object' ? (value as Record<string, unknown>) : {};
 }
@@ -33,18 +36,20 @@ function readBool(cfg: Record<string, unknown>, key: string, fallback = false): 
 function RouletteRoundsControl({
   rounds,
   onChange,
+  presets = ROULETTE_ROUND_PRESETS,
 }: {
   rounds: number;
   onChange: (rounds: number) => void;
+  presets?: readonly number[];
 }): JSX.Element {
-  const [isCustom, setIsCustom] = useState(![5, 10, 20].includes(rounds));
+  const [isCustom, setIsCustom] = useState(!presets.includes(rounds));
   const [customValue, setCustomValue] = useState(String(rounds));
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     setCustomValue(String(rounds));
-    setIsCustom(![5, 10, 20].includes(rounds));
-  }, [rounds]);
+    setIsCustom(!presets.includes(rounds));
+  }, [rounds, presets]);
 
   const applyCustomRounds = (): void => {
     const value = Number(customValue);
@@ -59,7 +64,7 @@ function RouletteRoundsControl({
   return (
     <div>
       <div className="flex flex-wrap gap-2">
-        {[5, 10, 20].map((value) => (
+        {presets.map((value) => (
           <OptionChip
             key={value}
             active={!isCustom && rounds === value}
@@ -620,6 +625,13 @@ export function GameModeChips({
               onClick={() => onPatchConfig({ yahtzeeBonus: !yahtzeeBonus })}
             />
           </div>
+        )}
+        {isKreg && (
+          <RouletteRoundsControl
+            rounds={typeof cfg.rounds === 'number' ? cfg.rounds : 5}
+            presets={KREG_ROUND_PRESETS}
+            onChange={(rounds) => onPatchConfig({ rounds })}
+          />
         )}
       </div>
     );

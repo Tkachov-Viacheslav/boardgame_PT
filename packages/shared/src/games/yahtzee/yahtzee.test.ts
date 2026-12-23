@@ -266,7 +266,7 @@ describe('Yahtzee turn flow, ordered mode, solo & multiplayer', () => {
   });
 
   it('updates lastActionUk/lastScored and resets dice state on Kreg finish, and recalculates round on removal', () => {
-    let solo = createInitialKregState([P1], { gameMode: 'kreg' }, createDetRng(7));
+    let solo = createInitialKregState([P1], { gameMode: 'kreg', rounds: 5 }, createDetRng(7));
     for (let i = 0; i < 5; i += 1) {
       solo = applyKregMove(solo, P1.id, { type: 'kregRoll' });
       solo = applyKregMove(solo, P1.id, { type: 'kregScore' });
@@ -278,7 +278,7 @@ describe('Yahtzee turn flow, ordered mode, solo & multiplayer', () => {
     expect(solo.lastScored?.playerId).toBe(P1.id);
     expect(solo.lastActionUk).toContain(P1.nickname);
 
-    let threeP = createInitialKregState([P1, P2, P3], { gameMode: 'kreg' }, createDetRng(9));
+    let threeP = createInitialKregState([P1, P2, P3], { gameMode: 'kreg', rounds: 5 }, createDetRng(9));
     threeP = {
       ...threeP,
       round: 1,
