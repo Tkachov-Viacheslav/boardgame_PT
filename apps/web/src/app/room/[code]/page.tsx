@@ -13,6 +13,7 @@ import { RoomBanners } from '@/components/room/RoomBanners';
 import { JoinRoomModal } from '@/components/room/JoinRoomModal';
 import { RoomLobbyView } from '@/components/room/RoomLobbyView';
 import { StickerPlugin } from '@/components/stickers';
+import { NewYearRoomDecorations } from '@/components/seasonal/NewYearRoomDecorations';
 
 const HostDrawer = dynamic(
   () => import('@/components/room/HostDrawer').then((m) => m.HostDrawer),
@@ -205,6 +206,8 @@ export default function RoomPage(): JSX.Element {
               onRouletteSpinComplete={handleRouletteSpinComplete}
             />
           )}
+
+          <NewYearRoomDecorations showSnow={room.roomState.status === 'lobby'} />
 
           <StickerPlugin
             reactionFeed={room.reactionFeed}

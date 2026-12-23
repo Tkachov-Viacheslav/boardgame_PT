@@ -13,11 +13,14 @@ import {
   Music,
   Pause,
   Play,
+  Scissors,
+  Snowflake,
   Sparkles,
   Target,
   Wrench,
 } from 'lucide-react';
 import type { PetAdminCommand, PetBehavior, PetSnapshot } from './petTypes';
+import { NEW_YEAR_THEME_ENABLED } from '@/lib/seasonalTheme';
 
 interface PetAdminPanelProps {
   snapshot: PetSnapshot;
@@ -25,6 +28,7 @@ interface PetAdminPanelProps {
   canShoot: boolean;
   canBow: boolean;
   canPlayGuitar: boolean;
+  canShred: boolean;
   onCommand: (command: PetAdminCommand) => void;
   onToggleAuto: () => void;
 }
@@ -41,6 +45,8 @@ const BEHAVIOR_LABELS_UK: Record<PetBehavior, string> = {
   bow: 'Реверанс',
   guitar: 'Грає на гітарі',
   read: 'Читає книгу',
+  shred: 'Дере картку',
+  snowPlay: 'Грається в снігу',
 };
 
 const BASE_COMMAND_BUTTONS: Array<{
@@ -50,6 +56,7 @@ const BASE_COMMAND_BUTTONS: Array<{
 }> = [
   { command: 'walk', label: 'Гуляти', Icon: Footprints },
   { command: 'perch', label: 'На кнопку', Icon: Sparkles },
+  { command: 'perchWalk', label: 'Підійти і сісти', Icon: Footprints },
   { command: 'chase', label: 'За курсором', Icon: MousePointerClick },
   { command: 'happy', label: 'Радіти', Icon: Heart },
   { command: 'sleep', label: 'Спати', Icon: Moon },
@@ -62,6 +69,7 @@ export function PetAdminPanel({
   canShoot,
   canBow,
   canPlayGuitar,
+  canShred,
   onCommand,
   onToggleAuto,
 }: PetAdminPanelProps): JSX.Element {
@@ -73,11 +81,11 @@ export function PetAdminPanel({
         type="button"
         data-pet-ui="true"
         onClick={() => setOpen(true)}
-        aria-label="Відкрити панель тестування совеняти"
+        aria-label="Відкрити панель тестування улюбленця"
         className="pointer-events-auto fixed bottom-3 right-3 z-40 flex items-center gap-1.5 rounded-full border border-borderWarm bg-surface/95 px-3 py-1.5 text-xs font-semibold text-textPrimary shadow-md backdrop-blur transition hover:border-terracotta/50 hover:text-terracotta"
       >
         <Wrench className="h-3.5 w-3.5 text-terracotta" />
-        <span>Тест совеняти</span>
+        <span>Тест улюбленця</span>
       </button>
     );
   }
@@ -85,13 +93,13 @@ export function PetAdminPanel({
   return (
     <aside
       data-pet-ui="true"
-      aria-label="Адмін-панель тестування совеняти"
+      aria-label="Адмін-панель тестування улюбленця"
       className="pointer-events-auto fixed bottom-3 right-3 z-40 w-64 rounded-2xl border border-borderWarm bg-surface/95 p-3 text-xs text-textPrimary shadow-xl backdrop-blur"
     >
       <div className="mb-2 flex items-center justify-between border-b border-borderWarm/70 pb-2">
         <span className="flex items-center gap-1.5 font-semibold">
           <Wrench className="h-3.5 w-3.5 text-terracotta" />
-          Тест совеняти
+          Тест улюбленця
         </span>
         <button
           type="button"
@@ -162,6 +170,26 @@ export function PetAdminPanel({
           >
             <Music className="h-3.5 w-3.5 shrink-0" />
             <span>Грати на гітарі</span>
+          </button>
+        )}
+        {NEW_YEAR_THEME_ENABLED && (
+          <button
+            type="button"
+            onClick={() => onCommand('snow')}
+            className="col-span-2 flex items-center justify-center gap-1.5 rounded-xl border border-olive/50 bg-olive/10 px-2.5 py-1.5 font-semibold text-olive transition hover:bg-olive/20"
+          >
+            <Snowflake className="h-3.5 w-3.5 shrink-0" />
+            <span>Стрибнути в сніг</span>
+          </button>
+        )}
+        {canShred && (
+          <button
+            type="button"
+            onClick={() => onCommand('shred')}
+            className="col-span-2 flex items-center justify-center gap-1.5 rounded-xl border border-terracotta/50 bg-terracotta/10 px-2.5 py-1.5 font-semibold text-terracotta transition hover:bg-terracotta/20"
+          >
+            <Scissors className="h-3.5 w-3.5 shrink-0" />
+            <span>Драти картку</span>
           </button>
         )}
       </div>

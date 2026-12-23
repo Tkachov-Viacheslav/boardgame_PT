@@ -7,6 +7,7 @@ import { RoomCodeSchema } from '@boardgame/shared';
 import { AuthHeaderButton } from '@/components/auth/AuthHeaderButton';
 import { AppearancePopover } from '@/components/shared/AppearancePopover';
 import { AdaptiveImage } from '@/components/ui/AdaptiveImage';
+import { NewYearSantaHat } from '@/components/seasonal/NewYearSantaHat';
 import { resolveCodeRoute } from '@/lib/serverUrl';
 
 export function PortalHeader(): JSX.Element {
@@ -38,15 +39,18 @@ export function PortalHeader(): JSX.Element {
     <header className="relative z-40 border-b border-borderWarm bg-surface/90 backdrop-blur-sm">
       <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-8">
         <div className="flex items-center gap-3">
-          <AdaptiveImage
-            src="/pixel-table-emblem.png"
-            alt="PIXEL TABLE SPACE"
-            width={48}
-            height={48}
-            sizes="48px"
-            priority
-            className="h-12 w-12 shrink-0 object-contain"
-          />
+          <span className="relative shrink-0">
+            <AdaptiveImage
+              src="/pixel-table-emblem.png"
+              alt="PIXEL TABLE SPACE"
+              width={48}
+              height={48}
+              sizes="48px"
+              priority
+              className="h-12 w-12 shrink-0 object-contain"
+            />
+            <NewYearSantaHat />
+          </span>
           <span className="font-serif text-xl font-semibold tracking-wide text-textPrimary sm:text-2xl">
             PIXEL TABLE SPACE
           </span>

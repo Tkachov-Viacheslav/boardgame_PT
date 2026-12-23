@@ -4,14 +4,13 @@ import { useEffect, useState } from 'react';
 import { useAuth } from '@/components/auth/AuthProvider';
 import { checkAdminAccess } from '@/lib/adminClient';
 import { PetAdminPanel } from './PetAdminPanel';
-import { DEFAULT_PET_ID, PET_CATALOG } from './petCatalog';
+import { PET_CATALOG } from './petCatalog';
 import { PET_DRAW_SIZE_DESKTOP } from './petTypes';
 import { usePetCanvas } from './usePetCanvas';
 
 export function HomePetWidget(): JSX.Element {
-  const { profile } = useAuth();
+  const { profile, selectedPet } = useAuth();
   const [isAdmin, setIsAdmin] = useState<boolean>(false);
-  const selectedPet = profile?.selectedPet ?? DEFAULT_PET_ID;
   const petConfig = PET_CATALOG[selectedPet];
 
   useEffect(() => {
@@ -60,6 +59,7 @@ export function HomePetWidget(): JSX.Element {
           canShoot={petConfig.canShoot}
           canBow={petConfig.canBow}
           canPlayGuitar={petConfig.canPlayGuitar}
+          canShred={petConfig.canShred}
           onCommand={triggerAdminCommand}
           onToggleAuto={toggleAutoBehavior}
         />

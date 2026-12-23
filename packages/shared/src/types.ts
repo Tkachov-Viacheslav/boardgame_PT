@@ -32,7 +32,7 @@ export type TurnTimerOption = (typeof TURN_TIMER_OPTIONS)[number];
 export const PARTICIPANT_ROLES = ['player', 'spectator'] as const;
 export type ParticipantRole = (typeof PARTICIPANT_ROLES)[number];
 
-export const STICKER_PACK_IDS = ['owls', 'beaver', 'horse', 'royal-owl'] as const;
+export const STICKER_PACK_IDS = ['owls', 'beaver', 'horse', 'royal-owl', 'cat'] as const;
 export type StickerPackId = (typeof STICKER_PACK_IDS)[number];
 
 export const OWL_REACTION_IDS = [
@@ -83,11 +83,21 @@ export const ROYAL_OWL_REACTION_IDS = [
   'royal-owl:frost-calm',
 ] as const;
 
+export const CAT_REACTION_IDS = [
+  'cat:gg',
+  'cat:focus',
+  'cat:shock',
+  'cat:smug',
+  'cat:nap',
+  'cat:hiss',
+] as const;
+
 export const REACTION_EMOJIS = [
   ...OWL_REACTION_IDS,
   ...BEAVER_REACTION_IDS,
   ...HORSE_REACTION_IDS,
   ...ROYAL_OWL_REACTION_IDS,
+  ...CAT_REACTION_IDS,
 ] as const;
 export type ReactionEmoji = (typeof REACTION_EMOJIS)[number];
 

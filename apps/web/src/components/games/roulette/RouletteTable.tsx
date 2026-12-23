@@ -356,7 +356,7 @@ export function RouletteTable({ roomState, onMove, onRouletteSpinComplete }: Gam
 
   return (
     <div className="flex h-full w-full flex-col overflow-y-auto bg-table px-2 pb-14 pt-2 sm:px-5 sm:pb-4">
-      <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-3 rounded-[28px] border-[4px] border-borderWarm bg-felt p-3 shadow-[inset_0_2px_16px_rgba(58,44,32,0.08)] dark:shadow-[inset_0_2px_20px_rgba(0,0,0,0.32)] sm:gap-4 sm:rounded-[40px] sm:border-[5px] sm:p-5">
+      <div data-felt-table="true" className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-3 rounded-[28px] border-[4px] border-borderWarm bg-felt p-3 shadow-[inset_0_2px_16px_rgba(58,44,32,0.08)] dark:shadow-[inset_0_2px_20px_rgba(0,0,0,0.32)] sm:gap-4 sm:rounded-[40px] sm:border-[5px] sm:p-5">
         <header className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-[#172018] px-4 py-2.5 text-white dark:border dark:border-borderWarm/60">
           <p className="text-[11px] font-bold uppercase tracking-wider">Європейська рулетка · гра на умовні фішки</p>
           <span className="rounded-full bg-white/10 px-3 py-1 text-sm font-bold">Раунд {view.round} / {view.totalRounds}</span>

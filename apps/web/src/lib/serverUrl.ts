@@ -1,5 +1,7 @@
+const DEFAULT_DEV_SERVER_PORT = process.env.NEXT_PUBLIC_DEV_SERVER_PORT ?? '8080';
+
 export const SERVER_URL =
-  process.env.NEXT_PUBLIC_SERVER_URL ?? 'http://localhost:8080';
+  process.env.NEXT_PUBLIC_SERVER_URL ?? `http://localhost:${DEFAULT_DEV_SERVER_PORT}`;
 
 const ACTIVE_SERVER_TTL_MS = 60_000;
 const ACTIVE_SERVER_FETCH_TIMEOUT_MS = 4_000;
@@ -18,16 +20,25 @@ function defaultServerUrl(): string {
     return process.env.NEXT_PUBLIC_SERVER_URL.replace(/\/+$/, '');
   }
   if (typeof window !== 'undefined' && window.location.hostname) {
-    return `${window.location.protocol}//${window.location.hostname}:8080`;
+    return `${window.location.protocol}//${window.location.hostname}:${DEFAULT_DEV_SERVER_PORT}`;
   }
-  return 'http://localhost:8080';
+  return `http://localhost:${DEFAULT_DEV_SERVER_PORT}`;
+}
+
+function isLocalOrLanHost(host: string): boolean {
+  return (
+    host === 'localhost' ||
+    host === '127.0.0.1' ||
+    host.startsWith('192.168.') ||
+    host.startsWith('10.') ||
+    /^172\.(1[6-9]|2\d|3[01])\./.test(host)
+  );
 }
 
 export function isLocalDevWithoutExplicitServer(): boolean {
   if (process.env.NEXT_PUBLIC_SERVER_URL) return false;
   if (typeof window === 'undefined') return true;
-  const host = window.location.hostname;
-  return host === 'localhost' || host === '127.0.0.1';
+  return isLocalOrLanHost(window.location.hostname);
 }
 
 export function onActiveServerUrlChange(listener: ActiveServerUrlListener): () => void {

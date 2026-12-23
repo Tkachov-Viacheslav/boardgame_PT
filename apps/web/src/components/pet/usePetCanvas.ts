@@ -1,6 +1,8 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { NEW_YEAR_THEME_ENABLED } from '@/lib/seasonalTheme';
+import { clearAllShreddedCards, updateShreddedCards } from './petCardShredder';
 import { PET_CATALOG, type PetId } from './petCatalog';
 import {
   clampPetToBounds,
@@ -46,7 +48,7 @@ export function usePetCanvas(enableSnapshot: boolean, petId: PetId) {
   const spriteRef = useRef<HTMLImageElement | null>(null);
   const propsRef = useRef<PetPropSprites>({
     guitar: null,
-    crown: null,
+    snow: null,
   });
   const pointerRef = useRef<PetPointerState | null>(null);
   const isDarkRef = useRef<boolean>(false);
@@ -55,6 +57,7 @@ export function usePetCanvas(enableSnapshot: boolean, petId: PetId) {
   const canShootRef = useRef<boolean>(PET_CATALOG[petId].canShoot);
   const canBowRef = useRef<boolean>(PET_CATALOG[petId].canBow);
   const canPlayGuitarRef = useRef<boolean>(PET_CATALOG[petId].canPlayGuitar);
+  const canShredRef = useRef<boolean>(PET_CATALOG[petId].canShred);
   const hasJumpRowRef = useRef<boolean>(PET_CATALOG[petId].hasJumpRow);
   const sitDangleRatioRef = useRef<number>(PET_CATALOG[petId].sitDangleRatio);
   const [snapshot, setSnapshot] = useState<PetSnapshot>({
@@ -71,6 +74,7 @@ export function usePetCanvas(enableSnapshot: boolean, petId: PetId) {
     canShootRef.current = config.canShoot;
     canBowRef.current = config.canBow;
     canPlayGuitarRef.current = config.canPlayGuitar;
+    canShredRef.current = config.canShred;
     hasJumpRowRef.current = config.hasJumpRow;
     sitDangleRatioRef.current = config.sitDangleRatio;
     const img = new Image();
@@ -84,7 +88,10 @@ export function usePetCanvas(enableSnapshot: boolean, petId: PetId) {
     };
     propsRef.current = {
       guitar: config.guitarSpriteSrc ? loadProp(config.guitarSpriteSrc) : null,
-      crown: config.canBow ? loadProp('/pet/royal-crown.png?v=1') : null,
+      snow:
+        NEW_YEAR_THEME_ENABLED && config.snowSpriteSrc
+          ? loadProp(config.snowSpriteSrc)
+          : null,
     };
   }, [petId]);
 
@@ -187,7 +194,9 @@ export function usePetCanvas(enableSnapshot: boolean, petId: PetId) {
           canShootRef.current,
           canBowRef.current,
           canPlayGuitarRef.current,
+          canShredRef.current,
         );
+        updateShreddedCards(dtMs);
         drawPetScene(
           ctx,
           {
@@ -229,6 +238,7 @@ export function usePetCanvas(enableSnapshot: boolean, petId: PetId) {
       window.cancelAnimationFrame(rafId);
       window.removeEventListener('resize', syncSize);
       mediaQuery.removeEventListener('change', onMotionChange);
+      clearAllShreddedCards();
     };
   }, []);
 
@@ -266,6 +276,7 @@ export function usePetCanvas(enableSnapshot: boolean, petId: PetId) {
       canShootRef.current,
       canBowRef.current,
       canPlayGuitarRef.current,
+      canShredRef.current,
     );
   }, []);
 

@@ -28,6 +28,7 @@ function GameGridCard({
 
   return (
     <div
+      data-game-card="true"
       className={`group flex flex-col justify-between gap-3 rounded-2xl border border-borderWarm bg-surface p-3.5 shadow-sm transition duration-200 sm:p-4 ${
         disabled ? 'opacity-75' : 'hover:-translate-y-0.5 hover:border-textMuted/45 hover:shadow-md'
       }`}

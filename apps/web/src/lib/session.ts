@@ -3,6 +3,7 @@ import type { RoomStateView } from '@boardgame/shared';
 export const SESSION_TOKEN_KEY = 'boardgame_session_token';
 export const NICKNAME_KEY = 'boardgame_nickname';
 export const LAST_ROOM_KEY = 'boardgame_last_room';
+export const SELECTED_PET_KEY = 'boardgame_selected_pet';
 
 export interface CreatedRoomHandoff {
   code: string;
@@ -61,6 +62,32 @@ export function setStoredNickname(nickname: string): void {
   }
   try {
     window.localStorage.setItem(NICKNAME_KEY, trimmed);
+  } catch {
+    // Ігноруємо обмеження сховища
+  }
+}
+
+export function getStoredPetId(): string | null {
+  if (typeof window === 'undefined') {
+    return null;
+  }
+  try {
+    return window.localStorage.getItem(SELECTED_PET_KEY)?.trim() ?? null;
+  } catch {
+    return null;
+  }
+}
+
+export function setStoredPetId(petId: string): void {
+  if (typeof window === 'undefined') {
+    return;
+  }
+  const trimmed = petId.trim();
+  if (!trimmed) {
+    return;
+  }
+  try {
+    window.localStorage.setItem(SELECTED_PET_KEY, trimmed);
   } catch {
     // Ігноруємо обмеження сховища
   }

@@ -12,7 +12,12 @@ import {
 import type { Session, User } from '@supabase/supabase-js';
 import type { GameId } from '@boardgame/shared';
 import { DEFAULT_PET_ID, isValidPetId, type PetId } from '@/components/pet/petCatalog';
-import { setStoredNickname } from '@/lib/session';
+import {
+  getStoredNickname,
+  getStoredPetId,
+  setStoredNickname,
+  setStoredPetId,
+} from '@/lib/session';
 import {
   getSupabaseBrowserClient,
   isSupabaseConfigured,
@@ -61,6 +66,8 @@ export interface AuthContextValue {
   isConfigured: boolean;
   isLoading: boolean;
   profile: UserProfile | null;
+  guestNickname: string;
+  selectedPet: PetId;
   stats: PlayerGameStat[];
   matchHistory: MatchHistoryItem[];
   trophies: TournamentTrophy[];
@@ -108,7 +115,17 @@ export function AuthProvider({ children }: { children: ReactNode }): JSX.Element
   const configured = isSupabaseConfigured();
   const [isLoading, setIsLoading] = useState<boolean>(configured);
   const [profile, setProfile] = useState<UserProfile | null>(null);
+  const [guestNickname, setGuestNickname] = useState<string>('');
+  const [localPet, setLocalPet] = useState<PetId>(DEFAULT_PET_ID);
   const [stats, setStats] = useState<PlayerGameStat[]>([]);
+
+  useEffect(() => {
+    setGuestNickname(getStoredNickname());
+    const storedPet = getStoredPetId();
+    if (storedPet && isValidPetId(storedPet)) {
+      setLocalPet(storedPet);
+    }
+  }, []);
   const [matchHistory, setMatchHistory] = useState<MatchHistoryItem[]>([]);
   const [trophies, setTrophies] = useState<TournamentTrophy[]>([]);
   const [statsLoading, setStatsLoading] = useState<boolean>(false);
@@ -263,6 +280,9 @@ export function AuthProvider({ children }: { children: ReactNode }): JSX.Element
 
       setProfile(resolvedProfile);
       setStoredNickname(resolvedProfile.displayName);
+      setGuestNickname(resolvedProfile.displayName);
+      setLocalPet(resolvedProfile.selectedPet);
+      setStoredPetId(resolvedProfile.selectedPet);
       setIsLoading(false);
       await loadStatsForUser(session.user.id);
     },
@@ -340,8 +360,13 @@ export function AuthProvider({ children }: { children: ReactNode }): JSX.Element
       if (trimmed.length > 24) {
         return { ok: false, errorUk: 'Імʼя може містити щонайбільше 24 символи' };
       }
+      if (!profile) {
+        setStoredNickname(trimmed);
+        setGuestNickname(trimmed);
+        return { ok: true };
+      }
       const client = getSupabaseBrowserClient();
-      if (!client || !profile) {
+      if (!client) {
         return { ok: false, errorUk: 'Потрібна авторизація' };
       }
       const { error } = await client
@@ -353,6 +378,7 @@ export function AuthProvider({ children }: { children: ReactNode }): JSX.Element
       }
       setProfile((prev) => (prev ? { ...prev, displayName: trimmed } : prev));
       setStoredNickname(trimmed);
+      setGuestNickname(trimmed);
       return { ok: true };
     },
     [profile],
@@ -363,8 +389,13 @@ export function AuthProvider({ children }: { children: ReactNode }): JSX.Element
       if (!isValidPetId(petId)) {
         return { ok: false, errorUk: 'Невідомий улюбленець' };
       }
+      if (!profile) {
+        setLocalPet(petId);
+        setStoredPetId(petId);
+        return { ok: true };
+      }
       const client = getSupabaseBrowserClient();
-      if (!client || !profile) {
+      if (!client) {
         return { ok: false, errorUk: 'Потрібна авторизація' };
       }
       const { error } = await client
@@ -375,6 +406,8 @@ export function AuthProvider({ children }: { children: ReactNode }): JSX.Element
         return { ok: false, errorUk: 'Не вдалося зберегти вибір улюбленця' };
       }
       setProfile((prev) => (prev ? { ...prev, selectedPet: petId } : prev));
+      setLocalPet(petId);
+      setStoredPetId(petId);
       return { ok: true };
     },
     [profile],
@@ -385,11 +418,15 @@ export function AuthProvider({ children }: { children: ReactNode }): JSX.Element
     await loadStatsForUser(profile.id);
   }, [loadStatsForUser, profile]);
 
+  const selectedPet = profile?.selectedPet ?? localPet;
+
   const value = useMemo<AuthContextValue>(
     () => ({
       isConfigured: configured,
       isLoading,
       profile,
+      guestNickname,
+      selectedPet,
       stats,
       matchHistory,
       trophies,
@@ -404,10 +441,12 @@ export function AuthProvider({ children }: { children: ReactNode }): JSX.Element
     [
       authErrorUk,
       configured,
+      guestNickname,
       isLoading,
       matchHistory,
       profile,
       refreshStats,
+      selectedPet,
       signInWithDiscord,
       signOut,
       stats,

@@ -117,7 +117,7 @@ export function RoomLobbyView({
 
   return (
     <div className="flex flex-1 min-h-0 flex-col items-center overflow-y-auto px-3 pb-24 pt-3 sm:p-6 lg:pb-6">
-      <div className="my-auto w-full max-w-5xl shrink-0 rounded-[28px] border border-borderWarm bg-surface p-4 shadow-[0_18px_46px_-18px_rgba(58,44,32,0.18)] dark:shadow-[0_18px_46px_-18px_rgba(0,0,0,0.55)] sm:p-7">
+      <div data-lobby-card="true" className="my-auto w-full max-w-5xl shrink-0 rounded-[28px] border border-borderWarm bg-surface p-4 shadow-[0_18px_46px_-18px_rgba(58,44,32,0.18)] dark:shadow-[0_18px_46px_-18px_rgba(0,0,0,0.55)] sm:p-7">
         <div className="-mx-4 -mt-4 flex flex-col gap-2.5 rounded-t-[27px] border-b border-borderWarm/70 bg-gradient-to-r from-felt via-felt/65 to-table/75 px-4 py-3 sm:-mx-7 sm:-mt-7 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-3 sm:px-7 sm:pb-5 sm:pt-6">
           <div className="flex min-w-0 items-center gap-2.5 sm:gap-3.5">
             <AdaptiveImage

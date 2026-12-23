@@ -1,0 +1,204 @@
+@keyframes ny-snow-fall {
+  0% {
+    transform: translate3d(0, -10vh, 0);
+  }
+  50% {
+    transform: translate3d(var(--ny-drift, 18px), 50vh, 0);
+  }
+  100% {
+    transform: translate3d(calc(var(--ny-drift, 18px) * -0.5), 110vh, 0);
+  }
+}
+
+@keyframes ny-bulb-twinkle {
+  0%, 100% {
+    opacity: 0.55;
+    filter: brightness(0.92);
+  }
+  50% {
+    opacity: 1;
+    filter: brightness(1.22);
+  }
+}
+
+.ny-snowflake {
+  position: absolute;
+  top: -12px;
+  border-radius: 9999px;
+  background: radial-gradient(circle at 35% 35%, #ffffff 0%, #eaf3fb 60%, #cfe2f2 100%);
+  box-shadow:
+    0 0 0 1px rgba(110, 150, 190, 0.45),
+    0 1px 5px rgba(80, 125, 170, 0.45);
+  animation-name: ny-snow-fall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  will-change: transform;
+}
+
+html.dark .ny-snowflake {
+  background: radial-gradient(circle at 35% 35%, #ffffff 0%, #f5efe4 75%, rgba(242, 234, 222, 0.45) 100%);
+  box-shadow: 0 0 8px rgba(255, 244, 214, 0.42);
+}
+
+.ny-frost {
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(170, 205, 235, 0.38), transparent 70%),
+    linear-gradient(to bottom, rgba(190, 215, 238, 0.22), transparent 220px);
+}
+
+@keyframes ny-sparkle {
+  0%, 100% {
+    opacity: 0;
+    transform: scale(0.4) rotate(0deg);
+  }
+  50% {
+    opacity: 0.9;
+    transform: scale(1) rotate(45deg);
+  }
+}
+
+.ny-bulb {
+  animation: ny-bulb-twinkle 2.8s ease-in-out infinite;
+}
+
+.ny-sparkle {
+  opacity: 0;
+  animation: ny-sparkle 3.5s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ny-snowflake {
+    display: none;
+  }
+  .ny-sparkle {
+    animation: none;
+    opacity: 0.5;
+  }
+  .ny-bulb {
+    animation: none;
+    opacity: 0.9;
+  }
+}
+
+/* Святкова палітра акцентів (клас ставить NewYearEffects на <html>) */
+html.ny-theme {
+  --color-terracotta: 184 54 54;
+  --color-terracotta-hover: 158 42 44;
+  --color-olive: 52 104 70;
+  --color-olive-hover: 42 88 58;
+  --ny-snow: #ffffff;
+  --ny-snow-edge: rgba(100, 140, 180, 0.5);
+  --terracotta: rgb(var(--color-terracotta));
+  --olive: rgb(var(--color-olive));
+}
+
+html.dark.ny-theme {
+  --color-terracotta: 214 84 78;
+  --color-terracotta-hover: 192 68 64;
+  --color-olive: 84 146 104;
+  --color-olive-hover: 70 124 88;
+  --ny-snow: #f3eee4;
+  --ny-snow-edge: rgba(0, 0, 0, 0.35);
+}
+
+/* Сніг на верхньому краї карток ігор */
+html.ny-theme [data-game-card],
+html.ny-theme [data-lobby-card] {
+  position: relative;
+}
+
+html.ny-theme [data-game-card]::before,
+html.ny-theme [data-lobby-card]::before {
+  content: '';
+  position: absolute;
+  top: -3px;
+  left: 18px;
+  right: 18px;
+  height: 14px;
+  pointer-events: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 14' width='120' height='14'%3E%3Cpath fill='%23ffffff' d='M0 0H120V5C116 5 114 6 112 9C110 12 105 12 104 8C103 5 98 5 95 6C92 7 91 10 88 11C85 12 82 10 82 7C82 4 78 4 74 5C70 6 70 9 67 10C64 11 61 9 61 6C61 4 56 3 52 4C48 5 48 8 46 10C44 12 40 11 40 8C40 5 36 5 32 5C28 5 27 8 25 9C22 11 18 9 18 6C17 4 13 4 10 5C6 6 6 9 4 10C2 11 0 8 0 5Z'/%3E%3C/svg%3E");
+  background-repeat: repeat-x;
+  background-size: 120px 14px;
+  border-radius: 3px;
+  opacity: 0.95;
+  filter: drop-shadow(0 1px 1px rgba(100, 140, 180, 0.55));
+}
+
+html.ny-theme [data-lobby-card]::before {
+  left: 34px;
+  right: 34px;
+}
+
+html.dark.ny-theme [data-game-card]::before,
+html.dark.ny-theme [data-lobby-card]::before {
+  opacity: 0.8;
+  filter: none;
+}
+
+/* Кристалічні сніжинки */
+@keyframes ny-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.ny-snowflake-crystal {
+  background: none;
+  box-shadow: none;
+  border-radius: 0;
+}
+
+.ny-crystal-icon {
+  display: block;
+  color: #86b4dc;
+  filter: drop-shadow(0 0 1.5px rgba(255, 255, 255, 0.95))
+    drop-shadow(0 1px 2px rgba(70, 120, 170, 0.35));
+  animation: ny-spin 12s linear infinite;
+}
+
+.ny-crystal-icon[data-reverse='true'] {
+  animation-direction: reverse;
+}
+
+html.dark .ny-snowflake-crystal {
+  background: none;
+  box-shadow: none;
+}
+
+html.dark .ny-crystal-icon {
+  color: #fff4d8;
+  filter: drop-shadow(0 0 4px rgba(255, 244, 214, 0.55));
+}
+
+/* Святковий фетр картярських столів і Рулетки (атрибут data-felt-table) */
+html.ny-theme [data-felt-table] {
+  position: relative;
+  background-color: #d2e3cf !important;
+  background-image: none !important;
+  border-color: #c9a24a !important;
+}
+
+html.dark.ny-theme [data-felt-table] {
+  background-color: #1d3324 !important;
+}
+
+html.ny-theme [data-felt-table]::before,
+html.ny-theme [data-felt-table]::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  width: 42px;
+  height: 42px;
+  z-index: 0;
+  pointer-events: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath d='M3 4Q19 1 25 14Q9 19 3 4Z' fill='%23356b3f'/%3E%3Cpath d='M5 21Q20 17 27 30Q11 35 5 21Z' fill='%232c5a35'/%3E%3Ccircle cx='24' cy='17' r='3.4' fill='%23c94a4a'/%3E%3Ccircle cx='30' cy='21' r='3.4' fill='%23b83c3c'/%3E%3Ccircle cx='25' cy='23.5' r='3.4' fill='%23d65a5a'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+html.ny-theme [data-felt-table]::before {
+  left: 2px;
+}
+
+html.ny-theme [data-felt-table]::after {
+  right: 2px;
+  transform: scaleX(-1);
+}

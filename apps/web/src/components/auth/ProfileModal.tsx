@@ -2,102 +2,184 @@
 
 import { useEffect, useState, type FormEvent } from 'react';
 import { createPortal } from 'react-dom';
-import { Check, Flame, History, Loader2, LogOut, RefreshCw, Trophy, X } from 'lucide-react';
 import {
-  PET_CATALOG,
-  PET_CATALOG_ORDER,
-  type PetId,
-} from '@/components/pet/petCatalog';
-import { AdaptiveImage } from '@/components/ui/AdaptiveImage';
+  BarChart3,
+  Check,
+  History,
+  Loader2,
+  Lock,
+  LogOut,
+  PawPrint,
+  Pencil,
+  RefreshCw,
+  Trophy,
+  X,
+} from 'lucide-react';
 import { AvatarBadge } from '@/components/ui/AvatarBadge';
 import { cn } from '@/lib/cn';
-import { CATALOG_GAMES } from '@/lib/gameCatalog';
 import { useAuth } from './AuthProvider';
 import { ProfileHistoryList, ProfileTrophiesList } from './ProfileActivityTabs';
+import { ProfilePetTab } from './ProfilePetTab';
+import { ProfileStatsTab } from './ProfileStatsTab';
 
-type ProfileTab = 'stats' | 'history' | 'trophies';
+type ProfileTab = 'stats' | 'history' | 'trophies' | 'pet';
 
 export interface ProfileModalProps {
   isOpen: boolean;
   onClose: () => void;
 }
 
+function DiscordIcon({ className }: { className?: string }): JSX.Element {
+  return (
+    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className={className}>
+      <path d="M20.317 4.37a19.79 19.79 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994.021-.041.001-.09-.041-.106a13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.061 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.028ZM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418Zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418Z" />
+    </svg>
+  );
+}
+
+function DiscordOnlyNotice({
+  sectionLabel,
+  authErrorUk,
+  onSignIn,
+}: {
+  sectionLabel: string;
+  authErrorUk: string | null;
+  onSignIn: () => Promise<void>;
+}): JSX.Element {
+  return (
+    <div className="flex flex-col items-center rounded-2xl border border-dashed border-borderWarm bg-canvas/60 px-5 py-8 text-center">
+      <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#5865F2]/12 text-[#5865F2] dark:text-[#8E9BFF]">
+        <Lock className="h-5 w-5" />
+      </div>
+      <p className="mt-3 text-sm font-semibold text-textPrimary">
+        {sectionLabel} доступні після входу з Discord
+      </p>
+      <p className="mt-1 max-w-xs text-xs text-textMuted">
+        Увійдіть через Discord, щоб зберігати перемоги, історію партій, серії та турнірні кубки на всіх пристроях.
+      </p>
+      <button
+        type="button"
+        onClick={() => void onSignIn()}
+        className="mt-4 inline-flex h-10 items-center gap-2 rounded-xl border border-[#5865F2]/35 bg-[#5865F2] px-4 text-xs font-semibold text-white transition hover:bg-[#4752C4] active:scale-95"
+      >
+        <DiscordIcon className="h-4 w-4 shrink-0" />
+        Увійти з Discord
+      </button>
+      {authErrorUk && (
+        <p className="mt-2.5 text-xs font-medium text-terracotta">{authErrorUk}</p>
+      )}
+    </div>
+  );
+}
+
 export function ProfileModal({ isOpen, onClose }: ProfileModalProps): JSX.Element | null {
   const {
     profile,
+    guestNickname,
+    selectedPet,
     stats,
     matchHistory,
     trophies,
     statsLoading,
+    authErrorUk,
+    signInWithDiscord,
     signOut,
     updateDisplayName,
     updateSelectedPet,
     refreshStats,
   } = useAuth();
-  const [nameInput, setNameInput] = useState<string>(profile?.displayName ?? '');
-  const [activeTab, setActiveTab] = useState<ProfileTab>('stats');
-  const [saving, setSaving] = useState<boolean>(false);
-  const [saveMessage, setSaveMessage] = useState<{ ok: boolean; text: string } | null>(null);
-  const [savingPet, setSavingPet] = useState<PetId | null>(null);
-  const [petMessage, setPetMessage] = useState<{ ok: boolean; text: string } | null>(null);
+  const [activeTab, setActiveTab] = useState<ProfileTab>(profile ? 'stats' : 'pet');
+  const [isEditingName, setIsEditingName] = useState<boolean>(false);
+  const [nameInput, setNameInput] = useState<string>(profile?.displayName ?? guestNickname);
+  const [savingName, setSavingName] = useState<boolean>(false);
+  const [nameMessage, setNameMessage] = useState<{ ok: boolean; text: string } | null>(null);
+
+  const currentDisplayName = profile?.displayName ?? (guestNickname || 'Гість');
 
   useEffect(() => {
-    if (isOpen && profile) {
-      setNameInput(profile.displayName);
-      setSaveMessage(null);
-      setPetMessage(null);
-      void refreshStats();
+    if (isOpen) {
+      setNameInput(profile?.displayName ?? guestNickname);
+      setIsEditingName(false);
+      setNameMessage(null);
+      setActiveTab(profile ? 'stats' : 'pet');
+      if (profile) {
+        void refreshStats();
+      }
     }
-  }, [isOpen, profile, refreshStats]);
+  }, [isOpen, profile, guestNickname, refreshStats]);
 
   useEffect(() => {
     if (!isOpen) return;
     const onKeyDown = (event: KeyboardEvent): void => {
-      if (event.key === 'Escape') onClose();
+      if (event.key === 'Escape') {
+        if (isEditingName) {
+          setIsEditingName(false);
+          setNameInput(profile?.displayName ?? guestNickname);
+        } else {
+          onClose();
+        }
+      }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [isOpen, onClose]);
+  }, [isOpen, isEditingName, onClose, profile?.displayName, guestNickname]);
 
-  if (!isOpen || !profile || typeof document === 'undefined') {
+  if (!isOpen || typeof document === 'undefined') {
     return null;
   }
 
-  const totalGames = stats.reduce((acc, s) => acc + s.gamesPlayed, 0);
-  const totalWins = stats.reduce((acc, s) => acc + s.wins, 0);
-  const bestStreak = stats.reduce((max, s) => Math.max(max, s.bestStreak), 0);
-  const winRate = totalGames > 0 ? Math.round((totalWins / totalGames) * 100) : 0;
-
   const handleSaveName = async (event: FormEvent<HTMLFormElement>): Promise<void> => {
     event.preventDefault();
-    setSaving(true);
-    setSaveMessage(null);
-    const res = await updateDisplayName(nameInput);
-    setSaving(false);
-    setSaveMessage(
-      res.ok
-        ? { ok: true, text: 'Імʼя оновлено' }
-        : { ok: false, text: res.errorUk ?? 'Помилка збереження' },
-    );
+    const trimmed = nameInput.trim();
+    if (!trimmed || trimmed === (profile?.displayName ?? guestNickname)) {
+      setIsEditingName(false);
+      setNameInput(profile?.displayName ?? guestNickname);
+      return;
+    }
+    setSavingName(true);
+    setNameMessage(null);
+    const res = await updateDisplayName(trimmed);
+    setSavingName(false);
+    if (res.ok) {
+      setIsEditingName(false);
+      setNameMessage({ ok: true, text: 'Імʼя оновлено' });
+    } else {
+      setNameMessage({ ok: false, text: res.errorUk ?? 'Помилка збереження' });
+    }
   };
 
-  const handleSelectPet = async (petId: PetId): Promise<void> => {
-    if (savingPet || profile.selectedPet === petId) return;
-    setSavingPet(petId);
-    setPetMessage(null);
-    const res = await updateSelectedPet(petId);
-    setSavingPet(null);
-    setPetMessage(
-      res.ok
-        ? { ok: true, text: 'Улюбленця оновлено' }
-        : { ok: false, text: res.errorUk ?? 'Помилка збереження' },
-    );
+  const handleCancelEditName = (): void => {
+    setIsEditingName(false);
+    setNameInput(profile?.displayName ?? guestNickname);
+    setNameMessage(null);
   };
 
   const handleSignOut = async (): Promise<void> => {
     await signOut();
     onClose();
   };
+
+  const tabs: Array<{
+    id: ProfileTab;
+    label: string;
+    badge?: number;
+    icon: JSX.Element;
+  }> = [
+    { id: 'stats', label: 'Статистика', icon: <BarChart3 className="h-3.5 w-3.5" /> },
+    {
+      id: 'history',
+      label: 'Історія',
+      badge: profile ? matchHistory.length : undefined,
+      icon: <History className="h-3.5 w-3.5" />,
+    },
+    {
+      id: 'trophies',
+      label: 'Кубки',
+      badge: profile ? trophies.length : undefined,
+      icon: <Trophy className="h-3.5 w-3.5 text-terracotta" />,
+    },
+    { id: 'pet', label: 'Улюбленець', icon: <PawPrint className="h-3.5 w-3.5" /> },
+  ];
 
   return createPortal(
     <div
@@ -106,269 +188,200 @@ export function ProfileModal({ isOpen, onClose }: ProfileModalProps): JSX.Elemen
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-3xl border border-borderWarm bg-surface p-5 shadow-[0_24px_60px_rgba(42,32,24,0.28)] dark:shadow-[0_24px_60px_rgba(0,0,0,0.65)] sm:p-6">
+      <div className="flex max-h-[90dvh] w-full max-w-lg flex-col rounded-3xl border border-borderWarm bg-surface p-5 shadow-[0_24px_60px_rgba(42,32,24,0.28)] dark:shadow-[0_24px_60px_rgba(0,0,0,0.65)] sm:p-6">
         <div className="flex items-start justify-between gap-3">
-          <div className="flex min-w-0 items-center gap-3">
+          <div className="flex min-w-0 flex-1 items-center gap-3">
             <AvatarBadge
-              nickname={profile.displayName}
-              avatarSeed={profile.id}
-              avatarUrl={profile.avatarUrl}
+              nickname={currentDisplayName}
+              avatarSeed={profile?.id ?? (guestNickname || 'guest')}
+              avatarUrl={profile?.avatarUrl ?? null}
               size="lg"
             />
-            <div className="min-w-0">
-              <h2 className="truncate font-serif text-xl font-semibold text-textPrimary">
-                {profile.displayName}
-              </h2>
-              {profile.discordUsername && (
+            <div className="min-w-0 flex-1">
+              {isEditingName ? (
+                <form
+                  onSubmit={(e) => void handleSaveName(e)}
+                  className="flex items-center gap-1.5"
+                >
+                  <input
+                    type="text"
+                    autoFocus
+                    maxLength={24}
+                    value={nameInput}
+                    onChange={(e) => setNameInput(e.target.value)}
+                    placeholder="Ваше імʼя"
+                    aria-label="Імʼя в іграх"
+                    className="h-8 min-w-0 flex-1 rounded-lg border border-terracotta/60 bg-canvas px-2.5 text-sm font-semibold text-textPrimary focus:border-terracotta"
+                  />
+                  <button
+                    type="submit"
+                    disabled={savingName}
+                    aria-label="Зберегти імʼя"
+                    title="Зберегти"
+                    className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-olive text-onAccent transition hover:bg-oliveHover disabled:opacity-50"
+                  >
+                    {savingName ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : (
+                      <Check className="h-3.5 w-3.5" />
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleCancelEditName}
+                    aria-label="Скасувати"
+                    title="Скасувати"
+                    className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-borderWarm bg-canvas text-textMuted transition hover:bg-table hover:text-textPrimary"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                </form>
+              ) : (
+                <div className="flex items-center gap-1.5">
+                  <h2 className="truncate font-serif text-xl font-semibold text-textPrimary">
+                    {currentDisplayName}
+                  </h2>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setNameInput(profile?.displayName ?? guestNickname);
+                      setNameMessage(null);
+                      setIsEditingName(true);
+                    }}
+                    aria-label="Змінити імʼя"
+                    title="Змінити імʼя"
+                    className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-textMuted transition hover:bg-table hover:text-textPrimary"
+                  >
+                    <Pencil className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              )}
+              {nameMessage ? (
+                <p
+                  className={`mt-0.5 text-[11px] font-medium ${
+                    nameMessage.ok ? 'text-olive' : 'text-terracotta'
+                  }`}
+                >
+                  {nameMessage.text}
+                </p>
+              ) : profile?.discordUsername ? (
                 <p className="truncate text-xs font-medium text-textMuted">
                   Discord · @{profile.discordUsername}
                 </p>
-              )}
+              ) : !profile ? (
+                <p className="truncate text-xs font-medium text-textMuted">
+                  Гість · локальний профіль
+                </p>
+              ) : null}
             </div>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Закрити профіль"
-            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-borderWarm bg-canvas text-textMuted transition hover:bg-table hover:text-textPrimary"
-          >
-            <X className="h-4 w-4" />
-          </button>
-        </div>
 
-        <form onSubmit={(e) => void handleSaveName(e)} className="mt-5">
-          <label
-            htmlFor="profile-display-name"
-            className="block text-xs font-bold uppercase tracking-wider text-textMuted"
-          >
-            Імʼя в іграх
-          </label>
-          <div className="mt-1.5 flex gap-2">
-            <input
-              id="profile-display-name"
-              type="text"
-              maxLength={24}
-              value={nameInput}
-              onChange={(e) => setNameInput(e.target.value)}
-              className="h-10 flex-1 rounded-xl border border-borderWarm bg-canvas px-3.5 text-sm font-medium text-textPrimary focus:border-terracotta"
-            />
-            <button
-              type="submit"
-              disabled={saving || nameInput.trim() === profile.displayName}
-              className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-olive px-4 text-xs font-semibold text-onAccent transition hover:bg-oliveHover disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              {saving ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
-              ) : (
-                <Check className="h-3.5 w-3.5" />
-              )}
-              Зберегти
-            </button>
-          </div>
-          {saveMessage && (
-            <p
-              className={`mt-1.5 text-xs font-medium ${
-                saveMessage.ok ? 'text-olive' : 'text-terracotta'
-              }`}
-            >
-              {saveMessage.text}
-            </p>
-          )}
-        </form>
-
-        <div className="mt-5">
-          <span className="block text-xs font-bold uppercase tracking-wider text-textMuted">
-            Улюбленець на головній
-          </span>
-          <div className="mt-2 grid grid-cols-2 gap-2.5">
-            {PET_CATALOG_ORDER.map((petId) => {
-              const entry = PET_CATALOG[petId];
-              const isSelected = profile.selectedPet === petId;
-              const isSavingThis = savingPet === petId;
-              return (
-                <button
-                  key={petId}
-                  type="button"
-                  disabled={Boolean(savingPet)}
-                  onClick={() => void handleSelectPet(petId)}
-                  className={cn(
-                    'flex items-center gap-2.5 rounded-2xl border p-2.5 text-left transition',
-                    isSelected
-                      ? 'border-terracotta bg-terracotta/10 shadow-sm'
-                      : 'border-borderWarm bg-canvas/75 hover:border-terracotta/40 hover:bg-table/60',
-                  )}
-                >
-                  <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-xl bg-table/70">
-                    <AdaptiveImage
-                      src={entry.previewSrc}
-                      alt={entry.nameUk}
-                      width={48}
-                      height={48}
-                      sizes="48px"
-                      className="h-12 w-12 object-contain"
-                    />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-1">
-                      <span className="truncate text-xs font-semibold text-textPrimary">
-                        {entry.nameUk}
-                      </span>
-                      {isSavingThis ? (
-                        <Loader2 className="h-3 w-3 shrink-0 animate-spin text-terracotta" />
-                      ) : isSelected ? (
-                        <Check className="h-3.5 w-3.5 shrink-0 text-terracotta" />
-                      ) : null}
-                    </div>
-                    <p className="mt-0.5 line-clamp-2 text-[10px] leading-tight text-textMuted">
-                      {entry.descriptionUk}
-                    </p>
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-          {petMessage && (
-            <p
-              className={`mt-1.5 text-xs font-medium ${
-                petMessage.ok ? 'text-olive' : 'text-terracotta'
-              }`}
-            >
-              {petMessage.text}
-            </p>
-          )}
-        </div>
-
-        <div className="mt-5 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-          <div className="rounded-2xl border border-borderWarm bg-canvas/75 p-3 text-center">
-            <div className="text-xl font-bold text-textPrimary">{totalGames}</div>
-            <div className="text-[11px] font-medium text-textMuted">Партій</div>
-          </div>
-          <div className="rounded-2xl border border-olive/30 bg-felt/60 p-3 text-center">
-            <div className="text-xl font-bold text-olive">{totalWins}</div>
-            <div className="text-[11px] font-medium text-olive">Перемог ({winRate}%)</div>
-          </div>
-          <div className="rounded-2xl border border-borderWarm bg-canvas/75 p-3 text-center">
-            <div className="flex items-center justify-center gap-1 text-xl font-bold text-terracotta">
-              <Flame className="h-4 w-4" />
-              {bestStreak}
-            </div>
-            <div className="text-[11px] font-medium text-textMuted">Макс. серія</div>
-          </div>
-          <div className="rounded-2xl border border-terracotta/30 bg-terracotta/10 p-3 text-center">
-            <div className="flex items-center justify-center gap-1 text-xl font-bold text-terracotta">
-              <Trophy className="h-4 w-4" />
-              {trophies.length}
-            </div>
-            <div className="text-[11px] font-medium text-terracotta">Кубків</div>
-          </div>
-        </div>
-
-        <div className="mt-5">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="inline-flex rounded-xl border border-borderWarm bg-canvas p-1 text-xs font-semibold">
+          <div className="flex shrink-0 items-center gap-1.5">
+            {profile && activeTab !== 'pet' && (
               <button
                 type="button"
-                onClick={() => setActiveTab('stats')}
-                className={cn(
-                  'rounded-lg px-2.5 py-1 transition',
-                  activeTab === 'stats'
-                    ? 'bg-surface text-textPrimary shadow-sm'
-                    : 'text-textMuted hover:text-textPrimary',
-                )}
+                onClick={() => void refreshStats()}
+                disabled={statsLoading}
+                aria-label="Оновити дані профілю"
+                title="Оновити"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-borderWarm bg-canvas text-textMuted transition hover:bg-table hover:text-textPrimary disabled:opacity-50"
               >
-                Ігри
+                <RefreshCw className={`h-4 w-4 ${statsLoading ? 'animate-spin' : ''}`} />
               </button>
+            )}
+            {profile && (
               <button
                 type="button"
-                onClick={() => setActiveTab('history')}
-                className={cn(
-                  'inline-flex items-center gap-1 rounded-lg px-2.5 py-1 transition',
-                  activeTab === 'history'
-                    ? 'bg-surface text-textPrimary shadow-sm'
-                    : 'text-textMuted hover:text-textPrimary',
-                )}
+                onClick={() => void handleSignOut()}
+                aria-label="Вийти з акаунта"
+                title="Вийти з акаунта"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-terracotta/30 bg-terracotta/10 text-terracotta transition hover:bg-terracotta/15"
               >
-                <History className="h-3 w-3" />
-                Історія ({matchHistory.length})
+                <LogOut className="h-4 w-4" />
               </button>
-              <button
-                type="button"
-                onClick={() => setActiveTab('trophies')}
-                className={cn(
-                  'inline-flex items-center gap-1 rounded-lg px-2.5 py-1 transition',
-                  activeTab === 'trophies'
-                    ? 'bg-surface text-textPrimary shadow-sm'
-                    : 'text-textMuted hover:text-textPrimary',
-                )}
-              >
-                <Trophy className="h-3 w-3 text-terracotta" />
-                Кубки ({trophies.length})
-              </button>
-            </div>
+            )}
             <button
               type="button"
-              onClick={() => void refreshStats()}
-              disabled={statsLoading}
-              className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-textMuted transition hover:bg-table hover:text-textPrimary"
+              onClick={onClose}
+              aria-label="Закрити профіль"
+              title="Закрити"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-borderWarm bg-canvas text-textMuted transition hover:bg-table hover:text-textPrimary"
             >
-              <RefreshCw className={`h-3.5 w-3.5 ${statsLoading ? 'animate-spin' : ''}`} />
-              Оновити
+              <X className="h-4 w-4" />
             </button>
           </div>
-
-          {activeTab === 'stats' ? (
-            stats.length === 0 ? (
-              <p className="mt-2.5 rounded-2xl border border-dashed border-borderWarm bg-canvas/50 p-4 text-center text-xs text-textMuted">
-                Поки немає завершених партій. Зіграйте першу гру — перемоги збережуться автоматично!
-              </p>
-            ) : (
-              <div className="mt-2.5 max-h-64 space-y-1.5 overflow-y-auto pr-1">
-                {stats.map((row) => {
-                  const title = CATALOG_GAMES[row.gameId]?.titleUk ?? row.gameId;
-                  return (
-                    <div
-                      key={row.gameId}
-                      className="flex items-center justify-between gap-2 rounded-xl border border-borderWarm bg-canvas/60 px-3.5 py-2 text-sm"
-                    >
-                      <div className="flex min-w-0 items-center gap-2">
-                        <span className="truncate font-semibold text-textPrimary">{title}</span>
-                        {row.currentStreak >= 2 && (
-                          <span
-                            title={`Поточна серія: ${row.currentStreak} (рекорд: ${row.bestStreak})`}
-                            className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-terracotta/12 px-1.5 py-0.5 text-[11px] font-bold text-terracotta"
-                          >
-                            <Flame className="h-3 w-3" />
-                            {row.currentStreak}
-                          </span>
-                        )}
-                      </div>
-                      <div className="flex shrink-0 items-center gap-2.5 text-xs font-medium text-textMuted">
-                        <span className="font-bold text-olive">{row.wins} П</span>
-                        <span>{row.losses} Пр</span>
-                        {row.draws > 0 && <span>{row.draws} Н</span>}
-                        <span className="text-textPrimary/70">({row.gamesPlayed})</span>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )
-          ) : activeTab === 'history' ? (
-            <ProfileHistoryList items={matchHistory} />
-          ) : (
-            <ProfileTrophiesList trophies={trophies} />
-          )}
         </div>
 
-        <div className="mt-6 flex justify-end border-t border-borderWarm pt-4">
-          <button
-            type="button"
-            onClick={() => void handleSignOut()}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-terracotta/35 bg-terracotta/10 px-4 py-2 text-xs font-semibold text-terracotta transition hover:bg-terracotta/15"
-          >
-            <LogOut className="h-3.5 w-3.5" />
-            Вийти з акаунта
-          </button>
+        <div
+          role="tablist"
+          aria-label="Розділи профілю"
+          className="mt-4 grid grid-cols-4 gap-1 rounded-2xl border border-borderWarm bg-canvas p-1"
+        >
+          {tabs.map((tab) => {
+            const isActive = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                aria-selected={isActive}
+                onClick={() => setActiveTab(tab.id)}
+                className={cn(
+                  'inline-flex items-center justify-center gap-1 rounded-xl px-2 py-2 text-xs font-semibold transition',
+                  isActive
+                    ? 'bg-surface text-textPrimary shadow-sm'
+                    : 'text-textMuted hover:text-textPrimary',
+                )}
+              >
+                {tab.icon}
+                <span className="truncate">{tab.label}</span>
+                {typeof tab.badge === 'number' && tab.badge > 0 && (
+                  <span className="hidden rounded-full bg-table px-1.5 py-0.5 text-[10px] font-bold text-textMuted sm:inline">
+                    {tab.badge}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="mt-4 min-h-0 flex-1 overflow-y-auto">
+          {activeTab === 'stats' &&
+            (profile ? (
+              <ProfileStatsTab stats={stats} trophiesCount={trophies.length} />
+            ) : (
+              <DiscordOnlyNotice
+                sectionLabel="Статистика"
+                authErrorUk={authErrorUk}
+                onSignIn={signInWithDiscord}
+              />
+            ))}
+          {activeTab === 'history' &&
+            (profile ? (
+              <ProfileHistoryList items={matchHistory} />
+            ) : (
+              <DiscordOnlyNotice
+                sectionLabel="Історія партій"
+                authErrorUk={authErrorUk}
+                onSignIn={signInWithDiscord}
+              />
+            ))}
+          {activeTab === 'trophies' &&
+            (profile ? (
+              <ProfileTrophiesList trophies={trophies} />
+            ) : (
+              <DiscordOnlyNotice
+                sectionLabel="Турнірні кубки"
+                authErrorUk={authErrorUk}
+                onSignIn={signInWithDiscord}
+              />
+            ))}
+          {activeTab === 'pet' && (
+            <ProfilePetTab
+              selectedPet={selectedPet}
+              onUpdateSelectedPet={updateSelectedPet}
+            />
+          )}
         </div>
       </div>
     </div>,

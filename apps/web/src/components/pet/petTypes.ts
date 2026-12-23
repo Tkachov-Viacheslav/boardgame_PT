@@ -9,24 +9,35 @@ export type PetBehavior =
   | 'shoot'
   | 'bow'
   | 'guitar'
-  | 'read';
+  | 'read'
+  | 'shred'
+  | 'snowPlay';
 
 export type PetFacing = 'left' | 'right';
 
-export type PetParticleKind = 'heart' | 'zzz' | 'sparkle' | 'note';
+export type PetParticleKind =
+  | 'heart'
+  | 'zzz'
+  | 'sparkle'
+  | 'note'
+  | 'shred'
+  | 'snow';
 
 export type PetAdminCommand =
   | 'idle'
   | 'walk'
   | 'chase'
   | 'perch'
+  | 'perchWalk'
   | 'happy'
   | 'sleep'
   | 'shoot'
   | 'bow'
   | 'guitar'
   | 'read'
-  | 'summon';
+  | 'shred'
+  | 'summon'
+  | 'snow';
 
 export interface PetParticle {
   id: number;
@@ -52,6 +63,13 @@ export interface PetArrow {
 export interface PetPerchRef {
   element: Element;
   offsetX: number;
+}
+
+export interface PetShredTarget {
+  element: HTMLElement;
+  clawRatioX: number;
+  startY: number;
+  endY: number;
 }
 
 export interface PetJumpState {
@@ -113,12 +131,22 @@ export interface PetEntity {
   guitarNoteCooldownMs: number;
   readCooldownMs: number;
   readElapsedMs: number;
+  shredCooldownMs: number;
+  shredElapsedMs: number;
+  shredParticleCooldownMs: number;
+  targetShred: PetShredTarget | null;
+  activeShred: PetShredTarget | null;
+  snowPlayCooldownMs: number;
+  snowPlayElapsedMs: number;
+  snowPlayBaseY: number;
+  snowParticleCooldownMs: number;
+  targetSnowPlay: boolean;
   targetPerch: PetPerchRef | null;
   perchedOn: PetPerchRef | null;
   jump: PetJumpState | null;
 }
 
-export const SPRITE_CELL_SIZE = 96;
+export const SPRITE_CELL_SIZE = 192;
 export const SPRITE_COLS = 4;
 export const PET_DRAW_SIZE_MOBILE = 80;
 export const PET_DRAW_SIZE_DESKTOP = 106;
@@ -141,6 +169,8 @@ export const BEHAVIOR_ROW: Record<PetBehavior, number> = {
   bow: 7,
   guitar: 0,
   read: 6,
+  shred: 6,
+  snowPlay: 0,
 };
 
 export const BEHAVIOR_FRAME_MS: Record<PetBehavior, number> = {
@@ -155,4 +185,6 @@ export const BEHAVIOR_FRAME_MS: Record<PetBehavior, number> = {
   bow: 300,
   guitar: 240,
   read: 520,
+  shred: 170,
+  snowPlay: 195,
 };

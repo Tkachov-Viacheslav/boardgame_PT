@@ -221,7 +221,7 @@ export function DurakTable({
 
   return (
     <div className="flex h-full w-full flex-col overflow-x-clip bg-table px-2 pb-1.5 pt-1 sm:px-5 sm:pb-3 sm:pt-2">
-      <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-[28px] border-[4px] border-borderWarm bg-felt shadow-[inset_0_2px_16px_rgba(58,44,32,0.08)] dark:shadow-[inset_0_2px_20px_rgba(0,0,0,0.32)] sm:rounded-[48px] sm:border-[5px]">
+      <div data-felt-table="true" className="relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-[28px] border-[4px] border-borderWarm bg-felt shadow-[inset_0_2px_16px_rgba(58,44,32,0.08)] dark:shadow-[inset_0_2px_20px_rgba(0,0,0,0.32)] sm:rounded-[48px] sm:border-[5px]">
         {modeBadges.length > 0 && (
           <div className="pointer-events-none absolute right-2.5 top-2 z-20 flex max-w-[55%] flex-wrap justify-end gap-1 sm:right-5 sm:top-3">
             {modeBadges.map((badge) => (

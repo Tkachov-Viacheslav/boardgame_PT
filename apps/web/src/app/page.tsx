@@ -9,6 +9,7 @@ import { CatalogCards } from '@/components/portal/CatalogCards';
 import { PortalHeader } from '@/components/portal/PortalHeader';
 import { PublicRoomsSection } from '@/components/portal/PublicRoomsSection';
 import { TelegramPromoBanner } from '@/components/portal/TelegramPromoBanner';
+import { NewYearDecorations } from '@/components/seasonal/NewYearDecorations';
 import { usePortalAvailability } from '@/hooks/usePortalAvailability';
 
 const CreateRoomModal = dynamic(
@@ -43,6 +44,7 @@ export default function HomePage(): JSX.Element {
   return (
     <div className="flex min-h-[100dvh] flex-col">
       <PortalHeader />
+      <NewYearDecorations />
 
       <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col items-center justify-center px-4 pb-16 pt-6 sm:px-8 sm:pt-8">
         {maintenanceMode && (

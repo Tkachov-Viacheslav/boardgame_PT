@@ -1,4 +1,15 @@
-import { pickRandomPerchSpot, resolvePerchCoords } from './petPerches';
+import {
+  finishCardShredTearing,
+  setCardShredProgress,
+  startCardShred,
+} from './petCardShredder';
+import {
+  pickGameCardToShred,
+  pickNearestPerchSpot,
+  pickRandomPerchSpot,
+  resolvePerchCoords,
+  type PerchSpot,
+} from './petPerches';
 import {
   BEHAVIOR_FRAME_MS,
   PET_DRAW_SIZE_DESKTOP,
@@ -11,8 +22,10 @@ import {
   type PetParticleKind,
   type PetPerchRef,
   type PetPointerState,
+  type PetShredTarget,
   type PetWorldBounds,
 } from './petTypes';
+import { NEW_YEAR_THEME_ENABLED } from '@/lib/seasonalTheme';
 
 const WALK_SPEED_PX_PER_SEC = 66;
 const CHASE_SPEED_PX_PER_SEC = 132;
@@ -22,9 +35,12 @@ const POINTER_FRESH_MS = 4500;
 const CATCH_DISTANCE_PX = 30;
 const SHOOT_DURATION_MS = 1380;
 const SHOOT_FIRE_AT_MS = 960;
-const BOW_DURATION_MS = 1550;
+const BOW_DURATION_MS = 2100;
 const GUITAR_DURATION_MS = 4400;
 const READ_DURATION_MS = 5800;
+const SHRED_DURATION_MS = 2350;
+const SNOW_PLAY_DURATION_MS = 3120;
+const SNOW_PLAY_CYCLE_MS = 780;
 const ARROW_SPEED_PX_PER_SEC = 540;
 const ARROW_GRAVITY_PX_PER_SEC2 = 65;
 
@@ -60,6 +76,34 @@ function spawnParticle(
   offsetX = 0,
   drawSize = PET_DRAW_SIZE_DESKTOP,
 ): void {
+  if (kind === 'snow') {
+    pet.particles.push({
+      id: pet.nextParticleId++,
+      kind,
+      x: pet.x + offsetX,
+      y: pet.y - Math.round(drawSize * 0.35) + randomRange(-14, 8),
+      vx: offsetX >= 0 ? randomRange(22, 95) : randomRange(-95, -22),
+      vy: randomRange(-135, -55),
+      ageMs: 0,
+      maxAgeMs: randomRange(750, 1180),
+    });
+    return;
+  }
+
+  if (kind === 'shred') {
+    pet.particles.push({
+      id: pet.nextParticleId++,
+      kind,
+      x: pet.x + offsetX,
+      y: pet.y - Math.round(drawSize * 0.45) + randomRange(-12, 12),
+      vx: randomRange(-36, 36),
+      vy: randomRange(22, 65),
+      ageMs: 0,
+      maxAgeMs: randomRange(850, 1300),
+    });
+    return;
+  }
+
   const isHeart = kind === 'heart';
   const isSparkle = kind === 'sparkle';
   const isNote = kind === 'note';
@@ -108,6 +152,73 @@ function setBehavior(pet: PetEntity, behavior: PetBehavior, durationMs: number):
   pet.frameElapsedMs = 0;
 }
 
+function startSnowPlay(pet: PetEntity, drawSize: number): void {
+  pet.jump = null;
+  pet.targetPerch = null;
+  pet.perchedOn = null;
+  pet.targetSnowPlay = false;
+  pet.snowPlayElapsedMs = 0;
+  pet.snowPlayBaseY = pet.y;
+  pet.snowParticleCooldownMs = 90;
+  setBehavior(pet, 'snowPlay', SNOW_PLAY_DURATION_MS);
+  spawnParticle(pet, 'snow', -16, drawSize);
+  spawnParticle(pet, 'snow', 16, drawSize);
+}
+
+function tryJumpToSnowPlay(pet: PetEntity, bounds: PetWorldBounds): void {
+  releaseActiveShred(pet);
+  pet.targetShred = null;
+  const diveX = clampX(
+    window.scrollX + window.innerWidth * (0.2 + Math.random() * 0.6),
+    bounds,
+  );
+  const diveY = clampY(
+    window.scrollY + window.innerHeight - PET_PADDING_BOTTOM,
+    bounds,
+  );
+  pet.perchedOn = null;
+  pet.targetSnowPlay = true;
+  startJumpTo(pet, diveX, diveY, null, bounds);
+}
+
+function releaseActiveShred(pet: PetEntity): void {
+  if (!pet.activeShred) return;
+  finishCardShredTearing(pet.activeShred.element);
+  pet.activeShred = null;
+}
+
+function startShredOnCard(pet: PetEntity, target: PetShredTarget): void {
+  pet.jump = null;
+  pet.targetPerch = null;
+  pet.perchedOn = null;
+  pet.targetShred = null;
+  pet.activeShred = target;
+  pet.shredElapsedMs = 0;
+  pet.shredParticleCooldownMs = 110;
+  startCardShred(target.element, target.clawRatioX);
+  setBehavior(pet, 'shred', SHRED_DURATION_MS);
+}
+
+function tryJumpToShredCard(
+  pet: PetEntity,
+  bounds: PetWorldBounds,
+  preferViewport: boolean,
+  ignoreDistance = false,
+): boolean {
+  const card = pickGameCardToShred(pet.x, pet.y, bounds, preferViewport, ignoreDistance);
+  if (!card) return false;
+
+  releaseActiveShred(pet);
+  pet.targetShred = {
+    element: card.element,
+    clawRatioX: card.clawRatioX,
+    startY: card.startY,
+    endY: card.endY,
+  };
+  startJumpTo(pet, card.startX, card.startY, null, bounds);
+  return true;
+}
+
 function startRead(pet: PetEntity): void {
   pet.jump = null;
   pet.targetPerch = null;
@@ -141,6 +252,73 @@ function startShoot(pet: PetEntity, bounds: PetWorldBounds): void {
   if (pet.x < 160) pet.facing = 'right';
   else if (pet.x > bounds.width - 160) pet.facing = 'left';
   setBehavior(pet, 'shoot', SHOOT_DURATION_MS);
+}
+
+const WALK_TO_PERCH_NEAR_PX = 180;
+const WALK_TO_PERCH_MAX_PX = 380;
+
+function landOnPerch(pet: PetEntity, canRead: boolean): void {
+  if (!pet.targetPerch) return;
+  pet.perchedOn = pet.targetPerch;
+  pet.targetPerch = null;
+  if (canRead && Math.random() < 0.5) {
+    startRead(pet);
+  } else {
+    setBehavior(pet, 'sit', randomRange(4500, 8200));
+  }
+}
+
+function startWalkToPerch(pet: PetEntity, spot: PerchSpot, bounds: PetWorldBounds): void {
+  const safeTargetY = clampY(spot.y, bounds);
+  pet.perchedOn = null;
+  pet.jump = null;
+  pet.targetPerch = { element: spot.element, offsetX: spot.offsetX };
+  pet.targetX = spot.x;
+  pet.targetY = safeTargetY;
+  if (Math.abs(spot.x - pet.x) > 4) {
+    pet.facing = spot.x >= pet.x ? 'right' : 'left';
+  }
+  setBehavior(pet, 'walk', 10_000);
+}
+
+function tryApproachPerch(
+  pet: PetEntity,
+  bounds: PetWorldBounds,
+  excludeElement: Element | null,
+  allowWalk: boolean,
+): boolean {
+  if (allowWalk) {
+    const nearest = pickNearestPerchSpot(pet.x, pet.y, bounds, excludeElement);
+    if (nearest) {
+      const dist = Math.hypot(nearest.x - pet.x, nearest.y - pet.y);
+      const walkChance = dist <= WALK_TO_PERCH_NEAR_PX ? 0.78 : 0.58;
+      if (dist <= WALK_TO_PERCH_MAX_PX && Math.random() < walkChance) {
+        startWalkToPerch(pet, nearest, bounds);
+        return true;
+      }
+    }
+  }
+
+  const spot = pickRandomPerchSpot(pet.x, pet.y, bounds, excludeElement);
+  if (spot) {
+    startJumpTo(
+      pet,
+      spot.x,
+      spot.y,
+      { element: spot.element, offsetX: spot.offsetX },
+      bounds,
+    );
+    return true;
+  }
+
+  if (allowWalk) {
+    const fallback = pickNearestPerchSpot(pet.x, pet.y, bounds, excludeElement);
+    if (fallback) {
+      startWalkToPerch(pet, fallback, bounds);
+      return true;
+    }
+  }
+  return false;
 }
 
 function startJumpTo(
@@ -226,6 +404,7 @@ function pickNextAutonomousState(
   canShoot: boolean,
   canBow: boolean,
   canPlayGuitar: boolean,
+  canShred: boolean,
 ): void {
   const roll = Math.random();
 
@@ -252,15 +431,7 @@ function pickNextAutonomousState(
       return;
     }
     if (roll < 0.56) {
-      const spot = pickRandomPerchSpot(pet.x, pet.y, bounds, pet.perchedOn.element);
-      if (spot) {
-        startJumpTo(
-          pet,
-          spot.x,
-          spot.y,
-          { element: spot.element, offsetX: spot.offsetX },
-          bounds,
-        );
+      if (tryApproachPerch(pet, bounds, pet.perchedOn.element, false)) {
         return;
       }
     }
@@ -284,6 +455,17 @@ function pickNextAutonomousState(
     return;
   }
 
+  if (canShred && pet.shredCooldownMs <= 0 && roll < 0.24) {
+    if (tryJumpToShredCard(pet, bounds, false)) {
+      return;
+    }
+  }
+
+  if (NEW_YEAR_THEME_ENABLED && pet.snowPlayCooldownMs <= 0 && roll < 0.16) {
+    tryJumpToSnowPlay(pet, bounds);
+    return;
+  }
+
   if (pet.chaseCooldownMs <= 0 && isPointerChaseable(pointer, nowMs, bounds)) {
     const distToPointer = Math.hypot(pointer.x - pet.x, pointer.y - pet.y);
     if (distToPointer >= 65 && distToPointer <= 540 && roll < 0.36) {
@@ -298,15 +480,7 @@ function pickNextAutonomousState(
   }
 
   if (pet.perchCooldownMs <= 0 && roll < 0.84) {
-    const spot = pickRandomPerchSpot(pet.x, pet.y, bounds, null);
-    if (spot) {
-      startJumpTo(
-        pet,
-        spot.x,
-        spot.y,
-        { element: spot.element, offsetX: spot.offsetX },
-        bounds,
-      );
+    if (tryApproachPerch(pet, bounds, null, true)) {
       return;
     }
   }
@@ -336,6 +510,86 @@ function syncActivePerch(pet: PetEntity, bounds: PetWorldBounds): void {
   pet.x = clampX(pet.x, bounds);
   pet.y = clampY(pet.y, bounds);
   setBehavior(pet, 'idle', 800);
+}
+
+function stepSnowPlay(pet: PetEntity, dtMs: number, bounds: PetWorldBounds): void {
+  pet.snowPlayElapsedMs += dtMs;
+  const cyclePos = (pet.snowPlayElapsedMs % SNOW_PLAY_CYCLE_MS) / SNOW_PLAY_CYCLE_MS;
+
+  if (cyclePos < 0.22) {
+    pet.frameIndex = 0;
+    pet.y = pet.snowPlayBaseY;
+  } else if (cyclePos < 0.5) {
+    pet.frameIndex = 1;
+    const up = (cyclePos - 0.22) / 0.28;
+    pet.y = Math.max(bounds.minY, pet.snowPlayBaseY - Math.sin(up * Math.PI * 0.5) * 24);
+  } else if (cyclePos < 0.78) {
+    pet.frameIndex = 2;
+    const down = (cyclePos - 0.5) / 0.28;
+    pet.y = Math.max(bounds.minY, pet.snowPlayBaseY - Math.cos(down * Math.PI * 0.5) * 24);
+  } else {
+    pet.frameIndex = 3;
+    pet.y = pet.snowPlayBaseY;
+  }
+
+  pet.snowParticleCooldownMs -= dtMs;
+  if (pet.snowParticleCooldownMs <= 0 && (pet.frameIndex === 1 || pet.frameIndex === 2)) {
+    spawnParticle(pet, 'snow', -randomRange(8, 24), bounds.drawSize);
+    spawnParticle(pet, 'snow', randomRange(8, 24), bounds.drawSize);
+    pet.snowParticleCooldownMs = randomRange(135, 200);
+  }
+
+  if (pet.snowPlayElapsedMs >= SNOW_PLAY_DURATION_MS) {
+    pet.y = clampY(pet.snowPlayBaseY, bounds);
+    pet.snowPlayCooldownMs = randomRange(18_000, 30_000);
+    setBehavior(pet, 'idle', randomRange(1400, 2600));
+  }
+}
+
+function stepShred(pet: PetEntity, dtMs: number, bounds: PetWorldBounds): void {
+  const target = pet.activeShred;
+  if (!target || !target.element.isConnected) {
+    releaseActiveShred(pet);
+    setBehavior(pet, 'idle', 900);
+    return;
+  }
+
+  pet.shredElapsedMs += dtMs;
+  const progress = Math.min(1, pet.shredElapsedMs / SHRED_DURATION_MS);
+  const rect = target.element.getBoundingClientRect();
+  const docLeft = rect.left + window.scrollX;
+  const docTop = rect.top + window.scrollY;
+  const baseX = clampX(docLeft + rect.width * target.clawRatioX, bounds);
+  const startY = Math.max(bounds.minY, docTop + Math.min(68, rect.height * 0.32));
+  const endY = Math.min(bounds.height - PET_PADDING_BOTTOM, docTop + rect.height - 6);
+
+  const shakeX = Math.sin(pet.shredElapsedMs * 0.032) * 3.5;
+  pet.x = baseX + shakeX;
+  pet.y = startY + (endY - startY) * progress;
+
+  const frameDuration = BEHAVIOR_FRAME_MS.shred;
+  pet.frameElapsedMs += dtMs;
+  if (pet.frameElapsedMs >= frameDuration) {
+    pet.frameElapsedMs %= frameDuration;
+    pet.frameIndex = (pet.frameIndex + 1) % SPRITE_COLS;
+  }
+
+  setCardShredProgress(target.element, progress);
+
+  pet.shredParticleCooldownMs -= dtMs;
+  if (pet.shredParticleCooldownMs <= 0) {
+    spawnParticle(pet, 'shred', randomRange(-24, 24), bounds.drawSize);
+    pet.shredParticleCooldownMs = randomRange(110, 190);
+  }
+
+  if (progress >= 1) {
+    releaseActiveShred(pet);
+    pet.shredCooldownMs = randomRange(16_000, 26_000);
+    const hopDir = Math.random() < 0.5 ? -1 : 1;
+    const landX = clampX(pet.x + hopDir * randomRange(60, 120), bounds);
+    const landY = clampY(pet.y + randomRange(28, 65), bounds);
+    startJumpTo(pet, landX, landY, null, bounds);
+  }
 }
 
 function stepRead(pet: PetEntity, dtMs: number, bounds: PetWorldBounds): void {
@@ -384,8 +638,19 @@ function stepGuitar(pet: PetEntity, dtMs: number, bounds: PetWorldBounds): void 
 function stepBow(pet: PetEntity, dtMs: number, bounds: PetWorldBounds): void {
   syncActivePerch(pet, bounds);
   pet.bowElapsedMs += dtMs;
-  const t = Math.min(1, pet.bowElapsedMs / BOW_DURATION_MS);
-  pet.frameIndex = t > 0.16 && t < 0.8 ? 2 : 0;
+  const t = pet.bowElapsedMs;
+
+  if (t < 320) {
+    pet.frameIndex = 0; // Reaching up to crown
+  } else if (t < 640) {
+    pet.frameIndex = 1; // Lifting crown off head
+  } else if (t < 1520) {
+    pet.frameIndex = 2; // Deep royal bow holding crown
+  } else if (t < 1780) {
+    pet.frameIndex = 1; // Raising crown back up
+  } else {
+    pet.frameIndex = 3; // Warm smile with crown back on head
+  }
 
   if (pet.bowElapsedMs >= BOW_DURATION_MS) {
     pet.bowCooldownMs = randomRange(12_000, 20_000);
@@ -462,14 +727,21 @@ function stepJump(
     pet.x = jump.targetX;
     pet.y = clampY(jump.targetY, bounds);
     pet.jump = null;
-    if (pet.targetPerch) {
-      pet.perchedOn = pet.targetPerch;
-      pet.targetPerch = null;
-      if (canRead && Math.random() < 0.5) {
-        startRead(pet);
+    if (pet.targetSnowPlay) {
+      startSnowPlay(pet, bounds.drawSize);
+      return;
+    }
+    if (pet.targetShred) {
+      if (pet.targetShred.element.isConnected) {
+        startShredOnCard(pet, pet.targetShred);
       } else {
-        setBehavior(pet, 'sit', randomRange(4500, 8200));
+        pet.targetShred = null;
+        startRandomStroll(pet, bounds);
       }
+      return;
+    }
+    if (pet.targetPerch) {
+      landOnPerch(pet, canRead);
     } else {
       startRandomStroll(pet, bounds);
     }
@@ -541,7 +813,22 @@ function stepWalk(
   dtMs: number,
   bounds: PetWorldBounds,
   autoBehavior: boolean,
+  canRead: boolean,
 ): void {
+  if (pet.targetPerch) {
+    const live = resolvePerchCoords(
+      pet.targetPerch.element,
+      pet.targetPerch.offsetX,
+      bounds,
+    );
+    if (live) {
+      pet.targetX = live.x;
+      pet.targetY = live.y;
+    } else {
+      pet.targetPerch = null;
+    }
+  }
+
   const dx = pet.targetX - pet.x;
   const dy = pet.targetY - pet.y;
   const dist = Math.hypot(dx, dy);
@@ -550,6 +837,10 @@ function stepWalk(
   if (dist <= step) {
     pet.x = pet.targetX;
     pet.y = pet.targetY;
+    if (pet.targetPerch) {
+      landOnPerch(pet, canRead);
+      return;
+    }
     if (autoBehavior) {
       setBehavior(pet, 'idle', randomRange(1800, 3800));
     } else {
@@ -570,6 +861,11 @@ function updateParticlesAndArrows(pet: PetEntity, dtMs: number, bounds: PetWorld
   for (let i = pet.particles.length - 1; i >= 0; i--) {
     const p = pet.particles[i];
     p.ageMs += dtMs;
+    if (p.kind === 'shred') {
+      p.vy += 120 * dtSec;
+    } else if (p.kind === 'snow') {
+      p.vy += 185 * dtSec;
+    }
     p.x += p.vx * dtSec;
     p.y += p.vy * dtSec;
     if (p.ageMs >= p.maxAgeMs) {
@@ -627,6 +923,16 @@ export function createInitialPet(bounds: PetWorldBounds): PetEntity {
     guitarNoteCooldownMs: 0,
     readCooldownMs: 3000,
     readElapsedMs: 0,
+    shredCooldownMs: 6000,
+    shredElapsedMs: 0,
+    shredParticleCooldownMs: 0,
+    targetShred: null,
+    activeShred: null,
+    snowPlayCooldownMs: 7000,
+    snowPlayElapsedMs: 0,
+    snowPlayBaseY: startY,
+    snowParticleCooldownMs: 0,
+    targetSnowPlay: false,
     targetPerch: null,
     perchedOn: null,
     jump: null,
@@ -649,7 +955,9 @@ export function resumePetAutoBehavior(pet: PetEntity): void {
     pet.behavior !== 'jump' &&
     pet.behavior !== 'shoot' &&
     pet.behavior !== 'guitar' &&
-    pet.behavior !== 'read'
+    pet.behavior !== 'read' &&
+    pet.behavior !== 'shred' &&
+    pet.behavior !== 'snowPlay'
   ) {
     pet.stateTimerMs = 200;
   }
@@ -657,6 +965,9 @@ export function resumePetAutoBehavior(pet: PetEntity): void {
 
 export function triggerPetHappy(pet: PetEntity): void {
   if (pet.jump) return;
+  releaseActiveShred(pet);
+  pet.targetShred = null;
+  pet.targetSnowPlay = false;
   pet.targetPerch = null;
   setBehavior(pet, 'happy', 1750);
   spawnParticle(pet, 'heart', -12);
@@ -672,7 +983,11 @@ export function runPetAdminCommand(
   canShoot: boolean,
   canBow: boolean,
   canPlayGuitar: boolean,
+  canShred: boolean,
 ): void {
+  releaseActiveShred(pet);
+  pet.targetShred = null;
+  pet.targetSnowPlay = false;
   pet.jump = null;
   pet.targetPerch = null;
 
@@ -681,6 +996,12 @@ export function runPetAdminCommand(
     const viewCenterY = clampY(window.scrollY + window.innerHeight * 0.6, bounds);
     pet.perchedOn = null;
     startJumpTo(pet, viewCenterX, viewCenterY, null, bounds);
+    return;
+  }
+
+  if (command === 'snow' && NEW_YEAR_THEME_ENABLED) {
+    pet.snowPlayCooldownMs = 0;
+    tryJumpToSnowPlay(pet, bounds);
     return;
   }
 
@@ -708,17 +1029,26 @@ export function runPetAdminCommand(
     return;
   }
 
-  if (command === 'perch') {
-    const spot = pickRandomPerchSpot(pet.x, pet.y, bounds, pet.perchedOn?.element ?? null);
-    if (spot) {
-      startJumpTo(
-        pet,
-        spot.x,
-        spot.y,
-        { element: spot.element, offsetX: spot.offsetX },
-        bounds,
-      );
+  if (command === 'shred' && canShred) {
+    pet.shredCooldownMs = 0;
+    if (!tryJumpToShredCard(pet, bounds, true, true)) {
+      tryJumpToShredCard(pet, bounds, false, true);
+    }
+    return;
+  }
+
+  if (command === 'perchWalk') {
+    const nearest = pickNearestPerchSpot(pet.x, pet.y, bounds, pet.perchedOn?.element ?? null);
+    if (nearest) {
+      startWalkToPerch(pet, nearest, bounds);
     } else {
+      startRandomStroll(pet, bounds);
+    }
+    return;
+  }
+
+  if (command === 'perch') {
+    if (!tryApproachPerch(pet, bounds, pet.perchedOn?.element ?? null, !pet.perchedOn)) {
       startRandomStroll(pet, bounds);
     }
     return;
@@ -761,6 +1091,7 @@ export function stepPet(
   canShoot: boolean,
   canBow: boolean,
   canPlayGuitar: boolean,
+  canShred: boolean,
 ): void {
   updateParticlesAndArrows(pet, dtMs, bounds);
   if (pet.chaseCooldownMs > 0) {
@@ -781,10 +1112,33 @@ export function stepPet(
   if (pet.readCooldownMs > 0) {
     pet.readCooldownMs = Math.max(0, pet.readCooldownMs - dtMs);
   }
+  if (pet.shredCooldownMs > 0) {
+    pet.shredCooldownMs = Math.max(0, pet.shredCooldownMs - dtMs);
+  }
+  if (pet.snowPlayCooldownMs > 0) {
+    pet.snowPlayCooldownMs = Math.max(0, pet.snowPlayCooldownMs - dtMs);
+  }
 
   if (reducedMotion) {
+    releaseActiveShred(pet);
+    pet.targetSnowPlay = false;
     pet.behavior = pet.perchedOn ? 'sit' : 'idle';
     pet.frameIndex = 0;
+    return;
+  }
+
+  if (pet.behavior === 'snowPlay') {
+    stepSnowPlay(pet, dtMs, bounds);
+    return;
+  }
+
+  if (pet.behavior === 'shred') {
+    if (!canShred) {
+      releaseActiveShred(pet);
+      setBehavior(pet, pet.perchedOn ? 'sit' : 'idle', 1200);
+      return;
+    }
+    stepShred(pet, dtMs, bounds);
     return;
   }
 
@@ -842,7 +1196,7 @@ export function stepPet(
   }
 
   if (pet.behavior === 'walk') {
-    stepWalk(pet, dtMs, bounds, autoBehavior);
+    stepWalk(pet, dtMs, bounds, autoBehavior, canRead);
     return;
   }
 
@@ -877,6 +1231,7 @@ export function stepPet(
         canShoot,
         canBow,
         canPlayGuitar,
+        canShred,
       );
     }
   }

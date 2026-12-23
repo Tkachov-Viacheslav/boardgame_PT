@@ -128,7 +128,7 @@ function DominoTableContent({
 
   return (
     <div className="flex h-full w-full flex-col overflow-hidden bg-table px-2 pb-1.5 pt-1 sm:px-5 sm:pb-3 sm:pt-2">
-      <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-[28px] border-[4px] border-borderWarm bg-gradient-to-b from-[#EFE6D5] to-[#E5DAC6] shadow-[inset_0_2px_16px_rgba(58,44,32,0.09)] dark:from-[#26201B] dark:to-[#1F1A15] dark:shadow-[inset_0_2px_16px_rgba(0,0,0,0.45)] sm:rounded-[44px] sm:border-[5px]">
+      <div data-felt-table="true" className="relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-[28px] border-[4px] border-borderWarm bg-gradient-to-b from-[#EFE6D5] to-[#E5DAC6] shadow-[inset_0_2px_16px_rgba(58,44,32,0.09)] dark:from-[#26201B] dark:to-[#1F1A15] dark:shadow-[inset_0_2px_16px_rgba(0,0,0,0.45)] sm:rounded-[44px] sm:border-[5px]">
         <DominoOpponentStrip
           opponents={orderDominoOpponents(view.players, roomState.me.id)}
           participantsById={participantsById}

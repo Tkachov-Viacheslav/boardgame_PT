@@ -17,7 +17,7 @@ export interface PetRenderCamera {
 
 export interface PetPropSprites {
   guitar: HTMLImageElement | null;
-  crown: HTMLImageElement | null;
+  snow: HTMLImageElement | null;
 }
 
 function isImgReady(img: HTMLImageElement | null): img is HTMLImageElement {
@@ -29,6 +29,7 @@ function drawShadow(
   pet: PetEntity,
   isDark: boolean,
 ): void {
+  if (pet.behavior === 'shred') return;
   let sx = pet.x;
   let sy = pet.y;
   let rx = pet.behavior === 'sleep' ? 23 : 18;
@@ -84,6 +85,31 @@ function drawParticle(
     ctx.fillStyle = isDark ? '#f5b856' : '#d07d24';
     ctx.font = 'bold 15px sans-serif';
     ctx.fillText(p.id % 2 === 0 ? '♫' : '♪', p.x, p.y);
+  } else if (p.kind === 'shred') {
+    ctx.translate(p.x, p.y);
+    ctx.rotate((p.ageMs / 150) * (p.id % 2 === 0 ? 1 : -1) + p.id);
+    ctx.fillStyle = isDark ? '#3a332d' : '#f4ece1';
+    ctx.strokeStyle = isDark ? '#665b50' : '#c9baa5';
+    ctx.lineWidth = 1;
+    const w = 5 + (p.id % 3) * 2;
+    const h = 8 + (p.id % 2) * 4;
+    ctx.fillRect(-w / 2, -h / 2, w, h);
+    ctx.strokeRect(-w / 2, -h / 2, w, h);
+  } else if (p.kind === 'snow') {
+    if (p.id % 3 === 0) {
+      ctx.fillStyle = isDark ? '#e6f4ff' : '#7cb8e8';
+      ctx.font = 'bold 13px sans-serif';
+      ctx.fillText('❄', p.x, p.y);
+    } else {
+      const r = 2.6 + (p.id % 3) * 1.1;
+      ctx.fillStyle = '#ffffff';
+      ctx.strokeStyle = isDark ? 'rgba(155, 208, 250, 0.7)' : 'rgba(120, 175, 220, 0.75)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
   } else {
     ctx.fillStyle = isDark ? '#c9b9a6' : '#7a6a58';
     ctx.font = 'bold 12px monospace';
@@ -159,25 +185,6 @@ function drawArrow(ctx: CanvasRenderingContext2D, arrow: PetArrow): void {
   ctx.restore();
 }
 
-function drawSpriteProp(
-  ctx: CanvasRenderingContext2D,
-  img: HTMLImageElement,
-  x: number,
-  y: number,
-  w: number,
-  h: number,
-  rotation = 0,
-  alpha = 1,
-): void {
-  ctx.save();
-  ctx.globalAlpha = alpha;
-  ctx.translate(x, y);
-  ctx.rotate(rotation);
-  ctx.imageSmoothingEnabled = false;
-  ctx.drawImage(img, -w / 2, -h / 2, w, h);
-  ctx.restore();
-}
-
 export function drawPetScene(
   ctx: CanvasRenderingContext2D,
   camera: PetRenderCamera,
@@ -203,7 +210,6 @@ export function drawPetScene(
 
   if (isImgReady(spriteSheet)) {
     const drawSize = camera.drawSize;
-    const scale = drawSize / 84;
     const isChasePausedAtCursor =
       pet.behavior === 'chase' &&
       Math.hypot(pet.targetX - pet.x, pet.targetY - pet.y) <= 32;
@@ -229,19 +235,7 @@ export function drawPetScene(
     ctx.imageSmoothingQuality = 'high';
     ctx.translate(pet.x, pet.y);
 
-    let bowCurve = 0;
-    if (pet.behavior === 'bow') {
-      const t = Math.min(1, pet.bowElapsedMs / 1550);
-      bowCurve =
-        t < 0.24
-          ? t / 0.24
-          : t < 0.74
-            ? 1
-            : Math.max(0, (1 - t) / 0.26);
-      const tiltDir = pet.facing === 'left' ? -1 : 1;
-      ctx.rotate(tiltDir * 0.28 * bowCurve);
-      ctx.scale(1 + 0.05 * bowCurve, 1 - 0.08 * bowCurve);
-    } else if (isGuitarWindup) {
+    if (isGuitarWindup) {
       const p = pet.guitarElapsedMs / 320;
       ctx.scale(1 + 0.12 * Math.sin(p * Math.PI), 1 - 0.12 * Math.sin(p * Math.PI));
     } else if (isGuitarOutro) {
@@ -259,7 +253,19 @@ export function drawPetScene(
       ctx.scale(-1, 1);
     }
 
-    if (isGuitarJamming && isImgReady(props.guitar)) {
+    if (pet.behavior === 'snowPlay' && isImgReady(props.snow)) {
+      ctx.drawImage(
+        props.snow,
+        sx,
+        0,
+        SPRITE_CELL_SIZE,
+        SPRITE_CELL_SIZE,
+        -drawSize / 2,
+        drawY - pet.y,
+        drawSize,
+        drawSize,
+      );
+    } else if (isGuitarJamming && isImgReady(props.guitar)) {
       ctx.drawImage(
         props.guitar,
         0,
@@ -272,10 +278,12 @@ export function drawPetScene(
         drawSize,
       );
     } else {
+      const fallbackSy =
+        pet.behavior === 'snowPlay' ? BEHAVIOR_ROW.happy * SPRITE_CELL_SIZE : sy;
       ctx.drawImage(
         spriteSheet,
         sx,
-        sy,
+        fallbackSy,
         SPRITE_CELL_SIZE,
         SPRITE_CELL_SIZE,
         -drawSize / 2,
@@ -283,17 +291,6 @@ export function drawPetScene(
         drawSize,
         drawSize,
       );
-    }
-
-    if (pet.behavior === 'bow' && isImgReady(props.crown)) {
-      const headX = 5 * scale;
-      const headY = -69 * scale;
-      const flourishX = 31 * scale;
-      const flourishY = -33 * scale;
-      const arcLift = Math.sin(bowCurve * Math.PI) * 10 * scale;
-      const cx = headX + (flourishX - headX) * bowCurve;
-      const cy = headY + (flourishY - headY) * bowCurve - arcLift;
-      drawSpriteProp(ctx, props.crown, cx, cy, 22 * scale, 16 * scale, 0.52 * bowCurve);
     }
     ctx.restore();
   }

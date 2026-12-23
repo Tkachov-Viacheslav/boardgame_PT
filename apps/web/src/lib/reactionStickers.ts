@@ -1,5 +1,6 @@
 import {
   BEAVER_REACTION_IDS,
+  CAT_REACTION_IDS,
   HORSE_REACTION_IDS,
   OWL_REACTION_IDS,
   ROYAL_OWL_REACTION_IDS,
@@ -52,6 +53,13 @@ export const STICKER_PACKS: readonly StickerPackMeta[] = [
     iconSrc: '/stickers/royal-owl/throne.png',
     emojis: ROYAL_OWL_REACTION_IDS,
     columns: 4,
+  },
+  {
+    id: 'cat',
+    labelUk: 'Рудий кіт',
+    iconSrc: '/stickers/cat/gg.png',
+    emojis: CAT_REACTION_IDS,
+    columns: 3,
   },
 ];
 
@@ -187,6 +195,36 @@ export const REACTION_STICKERS: Record<ReactionEmoji, ReactionStickerInfo> = {
     emoji: 'royal-owl:frost-calm',
     src: '/stickers/royal-owl/frost-calm.png',
     labelUk: 'Крижаний спокій',
+  },
+  'cat:gg': {
+    emoji: 'cat:gg',
+    src: '/stickers/cat/gg.png',
+    labelUk: 'Мур-GG!',
+  },
+  'cat:focus': {
+    emoji: 'cat:focus',
+    src: '/stickers/cat/focus.png',
+    labelUk: 'Думаю хід…',
+  },
+  'cat:shock': {
+    emoji: 'cat:shock',
+    src: '/stickers/cat/shock.png',
+    labelUk: 'Мяу?!',
+  },
+  'cat:smug': {
+    emoji: 'cat:smug',
+    src: '/stickers/cat/smug.png',
+    labelUk: 'Хитрий план',
+  },
+  'cat:nap': {
+    emoji: 'cat:nap',
+    src: '/stickers/cat/nap.png',
+    labelUk: 'Чекаю хід…',
+  },
+  'cat:hiss': {
+    emoji: 'cat:hiss',
+    src: '/stickers/cat/hiss.png',
+    labelUk: 'Шиплю!',
   },
 };
 
