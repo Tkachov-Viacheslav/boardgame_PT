@@ -21,7 +21,8 @@ const manrope = Manrope({
 
 export const metadata: Metadata = {
   title: 'PIXEL TABLE SPACE — Онлайн-настілки з друзями',
-  description: '',
+  description:
+    'Грайте онлайн у 17 настільних і карткових ігор українською: створюйте кімнати без реєстрації, запрошуйте друзів або грайте з AI-ботами.',
   metadataBase: new URL(
     process.env.NEXT_PUBLIC_SITE_URL ?? 'https://pixel-table-space.vercel.app',
   ),
