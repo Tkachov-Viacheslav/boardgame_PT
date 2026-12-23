@@ -61,7 +61,7 @@ export function AuthHeaderButton(): JSX.Element {
           type="button"
           onClick={() => setProfileOpen(true)}
           title={profile ? 'Профіль і статистика' : 'Профіль'}
-          className="inline-flex h-10 items-center gap-2 rounded-xl border border-borderWarm bg-surface pl-1.5 pr-3 text-sm font-semibold text-textPrimary transition hover:bg-table active:scale-95"
+          className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-borderWarm bg-surface p-1 text-sm font-semibold text-textPrimary transition hover:bg-table active:scale-95 sm:w-auto sm:justify-start sm:gap-2 sm:pl-1.5 sm:pr-3"
         >
           <AvatarBadge
             nickname={displayName}
