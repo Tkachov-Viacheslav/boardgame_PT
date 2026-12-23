@@ -13,7 +13,7 @@ const PLAYERS: PlayerInfo[] = [
   { id: 'p1', nickname: 'Гравець 1', avatarSeed: 'one' },
   { id: 'p2', nickname: 'Гравець 2', avatarSeed: 'two' },
 ];
-const KREG_CONFIG = { gameMode: 'kreg' as const };
+const KREG_CONFIG = { gameMode: 'kreg' as const, rounds: 5 };
 
 describe('Kreg dice mode', () => {
   it('is selectable through the shared dice-game config', () => {
@@ -23,16 +23,32 @@ describe('Kreg dice mode', () => {
   });
 
   it.each([
-    [[1, 6, 6], 'kreg', 25],
-    [[1, 2, 3], 'straight', 20],
-    [[4, 5, 6], 'straight', 20],
-    [[1, 3, 5], 'straight', 20],
-    [[2, 4, 6], 'straight', 20],
-    [[5, 5, 5], 'threeOfAKind', 25],
+    [[6, 6, 1], 'kreg', 50],
+    [[6, 5, 2], 'thirteen', 27],
+    [[1, 2, 3], 'straight', 25],
+    [[4, 5, 6], 'straight', 25],
+    [[1, 3, 5], 'straight', 25],
+    [[2, 4, 6], 'straight', 25],
+    [[5, 5, 5], 'threeOfAKind', 20],
     [[2, 2, 6], 'pair', 10],
     [[1, 3, 6], 'none', 0],
   ] as const)('scores %j as %s for %i points', (dice, combination, points) => {
     expect(scoreKregDice(dice)).toEqual({ combination, points });
+  });
+
+  it('accepts custom rounds from 2 through 50', () => {
+    expect(YahtzeeConfigSchema.parse({ gameMode: 'kreg', rounds: 12 })).toEqual({ gameMode: 'kreg', rounds: 12 });
+    expect(YahtzeeConfigSchema.safeParse({ gameMode: 'kreg', rounds: 51 }).success).toBe(false);
+    let state = createInitialKregState([PLAYERS[0]!], { gameMode: 'kreg', rounds: 12 }, () => 0.25);
+    for (let index = 0; index < 11; index += 1) {
+      state = applyKregMove(state, 'p1', { type: 'kregRoll' });
+      state = applyKregMove(state, 'p1', { type: 'kregScore' });
+    }
+    expect(state.result).toBeNull();
+    state = applyKregMove(state, 'p1', { type: 'kregRoll' });
+    state = applyKregMove(state, 'p1', { type: 'kregScore' });
+    expect(state.result).not.toBeNull();
+    expect(state.players[0]?.roundScores).toHaveLength(12);
   });
 
   it('lets a player hold dice for exactly one reroll', () => {
@@ -63,8 +79,8 @@ describe('Kreg dice mode', () => {
     }
     expect(state.result?.status).toBe('draw');
     expect(state.players.map((player) => player.roundScores)).toEqual([
-      [25, 25, 25, 25, 25],
-      [25, 25, 25, 25, 25],
+      [50, 50, 50, 50, 50],
+      [50, 50, 50, 50, 50],
     ]);
   });
 

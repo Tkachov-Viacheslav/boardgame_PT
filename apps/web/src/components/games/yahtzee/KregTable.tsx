@@ -113,9 +113,10 @@ export function KregTable({ roomState, onMove, isMuted }: GameTableSlotProps): J
               ))}
             </div>
             <div className="mt-3 space-y-1 rounded-xl bg-canvas p-2.5 text-xs text-textMuted">
-              <p><strong className="text-textPrimary">Креґ</strong> · сума 13 — 25</p>
-              <p><strong className="text-textPrimary">Трійка</strong> · три однакові — 25</p>
-              <p><strong className="text-textPrimary">Стріт</strong> · 123, 456, 135, 246 — 20</p>
+              <p><strong className="text-textPrimary">Креґ</strong> · пара + сума 13 — 50</p>
+              <p><strong className="text-textPrimary">Тринадцять</strong> · сума 13 — 27</p>
+              <p><strong className="text-textPrimary">Стріт</strong> · 123, 456, 246, 135 — 25</p>
+              <p><strong className="text-textPrimary">Трійка</strong> · три однакові — 20</p>
               <p><strong className="text-textPrimary">Пара</strong> · два однакові — 10</p>
               <p>Інакше — 0 очок</p>
             </div>

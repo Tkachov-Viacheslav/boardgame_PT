@@ -182,7 +182,7 @@ describe('Bot AI framework & 12 games', () => {
     const scenarios: Array<{ gameId: (typeof BOT_SUPPORTED_GAME_IDS)[number]; state: unknown }> = [
       { gameId: 'checkers', state: createInitialCheckersState([P1, P2], { giveaway: false }) },
       { gameId: 'backgammon', state: createInitialBackgammonState([P1, P2], { variant: 'short' }, rng) },
-      { gameId: 'durak', state: createInitialDurakState([P1, P2], { transferable: true, deckSize: 36, teamMode: false, neighborsOnly: false, jokers: false }, rng) },
+      { gameId: 'durak', state: createInitialDurakState([P1, P2], { transferable: true, deckSize: 36, teamMode: false, neighborsOnly: false, jokers: false, cheatMode: false, cheatPenalty: 'return' }, rng) },
       { gameId: 'uno', state: createInitialUnoState([P1, P2], { stacking: true, sevenZero: false, drawUntilPlayable: false, jumpIn: false }, rng) },
       { gameId: 'domino', state: createInitialDominoState([P1, P2], {}, rng) },
       { gameId: 'roulette', state: createInitialRouletteState([P1, P2], { rounds: 5 }) },
@@ -303,7 +303,7 @@ describe('Bot AI framework & 12 games', () => {
 
     const base = createInitialDurakState(
       [P1, P2],
-      { transferable: false, deckSize: 36, teamMode: false, neighborsOnly: false, jokers: false },
+      { transferable: false, deckSize: 36, teamMode: false, neighborsOnly: false, jokers: false, cheatMode: false, cheatPenalty: 'return' },
       rng,
     );
     const endgameState = {

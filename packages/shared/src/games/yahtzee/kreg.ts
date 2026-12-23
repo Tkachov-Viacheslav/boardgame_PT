@@ -18,9 +18,9 @@ import type {
   KregView,
 } from './types';
 
-export const KREG_TOTAL_ROUNDS = 5;
 export const KREG_COMBINATION_LABELS_UK: Readonly<Record<KregCombination, string>> = {
-  kreg: 'Креґ · сума 13',
+  kreg: 'Креґ · пара + сума 13',
+  thirteen: 'Тринадцять · сума 13',
   straight: 'Стріт',
   threeOfAKind: 'Трійка',
   pair: 'Пара',
@@ -35,11 +35,13 @@ export function scoreKregDice(dice: KregDiceTuple): {
 } {
   const sorted = [...dice].sort((a, b) => a - b);
   const [a, b, c] = sorted;
-  if (dice[0] + dice[1] + dice[2] === 13) return { combination: 'kreg', points: 25 };
+  const total = dice[0] + dice[1] + dice[2];
+  if (total === 13 && (a === b || b === c)) return { combination: 'kreg', points: 50 };
+  if (total === 13) return { combination: 'thirteen', points: 27 };
   if ([[1, 2, 3], [4, 5, 6], [1, 3, 5], [2, 4, 6]].some((line) =>
     line.every((face, index) => sorted[index] === face),
-  )) return { combination: 'straight', points: 20 };
-  if (a === c) return { combination: 'threeOfAKind', points: 25 };
+  )) return { combination: 'straight', points: 25 };
+  if (a === c) return { combination: 'threeOfAKind', points: 20 };
   if (a === b || b === c) return { combination: 'pair', points: 10 };
   return { combination: 'none', points: 0 };
 }
@@ -102,11 +104,11 @@ export function validateKregMove(
     : { valid: false, reasonUk: 'Спочатку киньте кубики' };
 }
 
-function getNextPlayer(players: readonly KregPlayerState[], currentId: string): KregPlayerState | undefined {
+function getNextPlayer(players: readonly KregPlayerState[], currentId: string, totalRounds: number): KregPlayerState | undefined {
   const currentIndex = players.findIndex((player) => player.id === currentId);
   for (let offset = 1; offset <= players.length; offset += 1) {
     const player = players[(Math.max(currentIndex, 0) + offset) % players.length];
-    if (player && !player.isRemoved && player.roundScores.length < KREG_TOTAL_ROUNDS) return player;
+    if (player && !player.isRemoved && player.roundScores.length < totalRounds) return player;
   }
   return undefined;
 }
@@ -126,7 +128,7 @@ function finishKreg(
     ...state,
     players,
     activePlayerId: null,
-    round: KREG_TOTAL_ROUNDS,
+    round: state.config.rounds,
     rollsUsed: 0,
     rolledMask: EMPTY_HELD,
     held: EMPTY_HELD,
@@ -146,10 +148,10 @@ function scoreKregTurn(state: KregState, playerId: string): KregState {
   const players = state.players.map((player) => player.id === playerId ? updated : player);
   const lastActionUk = `${current.nickname}: ${KREG_COMBINATION_LABELS_UK[scored.combination]} — ${scored.points} очок`;
   const lastScored = { playerId, nickname: current.nickname, ...scored };
-  const nextPlayer = getNextPlayer(players, playerId);
+  const nextPlayer = getNextPlayer(players, playerId, state.config.rounds);
   if (!nextPlayer) return finishKreg(state, players, { lastActionUk, lastScored });
   const active = players.filter((player) => !player.isRemoved);
-  const round = Math.min(KREG_TOTAL_ROUNDS, 1 + Math.min(...active.map((player) => player.roundScores.length)));
+  const round = Math.min(state.config.rounds, 1 + Math.min(...active.map((player) => player.roundScores.length)));
   return {
     ...state,
     players,
@@ -206,7 +208,7 @@ export function getKregView(state: KregState, viewerId: string, role: Participan
   return {
     ...state,
     players: state.players.map((player) => ({ ...player, roundScores: [...player.roundScores] })),
-    totalRounds: KREG_TOTAL_ROUNDS,
+    totalRounds: state.config.rounds,
     rollsLeft: Math.max(0, 2 - state.rollsUsed),
     canRoll: state.result === null && role === 'player' && state.activePlayerId === viewerId && state.rollsUsed < 2,
     canToggleHold: state.result === null && role === 'player' && state.activePlayerId === viewerId && state.rollsUsed === 1,
@@ -253,9 +255,9 @@ export function handleKregPlayerRemoved(state: KregState, playerId: string): Pla
     return { nextState: { ...state, players, activePlayerId: null, result: { status: 'win', winnerId: active[0]!.id, loserId: playerId, reasonUk: `${active[0]!.nickname} перемагає — суперники залишили гру` } } };
   }
   if (state.activePlayerId !== playerId) return { nextState: { ...state, players } };
-  const nextPlayer = getNextPlayer(players, playerId);
+  const nextPlayer = getNextPlayer(players, playerId, state.config.rounds);
   if (!nextPlayer) return { nextState: finishKreg(state, players) };
-  const round = Math.min(KREG_TOTAL_ROUNDS, 1 + Math.min(...active.map((player) => player.roundScores.length)));
+  const round = Math.min(state.config.rounds, 1 + Math.min(...active.map((player) => player.roundScores.length)));
   return {
     nextState: {
       ...state,
