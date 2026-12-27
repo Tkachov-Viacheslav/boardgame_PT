@@ -16,7 +16,7 @@ export function MathBlitzScoreboard({
   viewerId,
   mode,
   activeReactions,
-}: MathBlitzScoreboardProps): JSX.Element {
+}: MathBlitzScoreboardProps): React.JSX.Element {
   const sorted = [...players].sort((a, b) => {
     if (b.score !== a.score) return b.score - a.score;
     if (b.solvedCount !== a.solvedCount) return b.solvedCount - a.solvedCount;

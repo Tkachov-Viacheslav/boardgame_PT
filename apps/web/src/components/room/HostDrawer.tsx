@@ -62,7 +62,7 @@ function DrawerInviteCard({
   code: string;
   gameTitle: string;
   onCopied?: (messageUk: string) => void;
-}): JSX.Element {
+}): React.JSX.Element {
   const [copiedType, setCopiedType] = useState<'code' | 'link' | null>(null);
   const copyTimerRef = useRef<number | null>(null);
 
@@ -166,7 +166,7 @@ function ParticipantRow({
   onSetRole,
   onTransferHost,
   onKickParticipant,
-}: ParticipantRowProps): JSX.Element {
+}: ParticipantRowProps): React.JSX.Element {
   const [confirmKick, setConfirmKick] = useState<boolean>(false);
   const nextRole: ParticipantRole =
     participant.role === 'player' ? 'spectator' : 'player';
@@ -319,7 +319,7 @@ export function HostDrawer({
   onRespondDraw,
   onResign,
   onCopied,
-}: HostDrawerProps): JSX.Element {
+}: HostDrawerProps): React.JSX.Element {
   const [confirmResign, setConfirmResign] = useState<boolean>(false);
 
   useEffect(() => {

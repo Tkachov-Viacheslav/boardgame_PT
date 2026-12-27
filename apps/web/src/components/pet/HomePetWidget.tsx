@@ -8,7 +8,7 @@ import { PET_CATALOG } from './petCatalog';
 import { PET_DRAW_SIZE_DESKTOP } from './petTypes';
 import { usePetCanvas } from './usePetCanvas';
 
-export function HomePetWidget(): JSX.Element {
+export function HomePetWidget(): React.JSX.Element {
   const { profile, selectedPet } = useAuth();
   const [isAdmin, setIsAdmin] = useState<boolean>(false);
   const petConfig = PET_CATALOG[selectedPet];

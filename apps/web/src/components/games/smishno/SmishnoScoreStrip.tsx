@@ -40,7 +40,7 @@ export function SmishnoScoreStrip({
   targetScore?: number | null;
   fortunePlayerId: string | null;
   activeReactions: Record<string, RoomReactionEvent>;
-}): JSX.Element {
+}): React.JSX.Element {
   return (
     <div className="flex w-full gap-2 overflow-x-auto px-0.5 pb-1 pt-2">
       {players.map((player) => {

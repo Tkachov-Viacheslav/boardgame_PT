@@ -42,7 +42,7 @@ export function MathBlitzModeChips({
 }: {
   cfg: Record<string, unknown>;
   onPatchConfig: (nextConfig: Record<string, unknown>) => void;
-}): JSX.Element {
+}): React.JSX.Element {
   const mode =
     cfg.mode === 'sprint' || cfg.mode === 'endless' ? cfg.mode : 'rounds';
   const difficulty: MathBlitzDifficulty =

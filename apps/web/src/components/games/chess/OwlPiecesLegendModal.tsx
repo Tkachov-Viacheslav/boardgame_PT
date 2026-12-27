@@ -13,7 +13,7 @@ export interface OwlPiecesLegendModalProps {
 export function OwlPiecesLegendModal({
   isOpen,
   onClose,
-}: OwlPiecesLegendModalProps): JSX.Element {
+}: OwlPiecesLegendModalProps): React.JSX.Element {
   useEffect(() => {
     if (!isOpen) return;
     const handleKey = (event: KeyboardEvent): void => {

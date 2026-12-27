@@ -18,7 +18,7 @@ export interface MemoryCardTileProps {
   onFlip: (index: number) => void;
 }
 
-function CardBackOrnament({ compact }: { compact: boolean }): JSX.Element {
+function CardBackOrnament({ compact }: { compact: boolean }): React.JSX.Element {
   return (
     <div
       className={cn(
@@ -52,7 +52,7 @@ function CardBackOrnament({ compact }: { compact: boolean }): JSX.Element {
   );
 }
 
-function MatchedBadge({ compact }: { compact: boolean }): JSX.Element {
+function MatchedBadge({ compact }: { compact: boolean }): React.JSX.Element {
   return (
     <span
       aria-hidden="true"
@@ -82,7 +82,7 @@ function CardFrontOwl({
   owlId: number;
   isMatched: boolean;
   compact: boolean;
-}): JSX.Element {
+}): React.JSX.Element {
   const owlName = MEMORY_OWL_NAMES_UK[owlId] ?? 'Сова';
 
   return (
@@ -128,7 +128,7 @@ export function MemoryCardTile({
   canFlip,
   compact,
   onFlip,
-}: MemoryCardTileProps): JSX.Element {
+}: MemoryCardTileProps): React.JSX.Element {
   const owlName =
     displayOwlId !== null ? (MEMORY_OWL_NAMES_UK[displayOwlId] ?? 'Сова') : null;
   const ariaLabel = isFaceUp && owlName

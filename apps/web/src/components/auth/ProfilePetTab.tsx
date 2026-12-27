@@ -18,7 +18,7 @@ export interface ProfilePetTabProps {
 export function ProfilePetTab({
   selectedPet,
   onUpdateSelectedPet,
-}: ProfilePetTabProps): JSX.Element {
+}: ProfilePetTabProps): React.JSX.Element {
   const [savingPet, setSavingPet] = useState<PetId | null>(null);
   const [petMessage, setPetMessage] = useState<{ ok: boolean; text: string } | null>(null);
 

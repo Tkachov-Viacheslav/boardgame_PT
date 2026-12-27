@@ -36,7 +36,7 @@ export function HomePortalClient({
   heroSlot,
 }: {
   heroSlot: ReactNode;
-}): JSX.Element {
+}): React.JSX.Element {
   const [selectedGame, setSelectedGame] = useState<GameId | null>(null);
   const [rulesGame, setRulesGame] = useState<GameId | null>(null);
   const [tournamentModalOpen, setTournamentModalOpen] = useState<boolean>(false);

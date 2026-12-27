@@ -37,7 +37,7 @@ export function CreateTournamentModal({
   isOpen,
   initialGameId,
   onClose,
-}: CreateTournamentModalProps): JSX.Element | null {
+}: CreateTournamentModalProps): React.JSX.Element | null {
   const router = useRouter();
   const { profile } = useAuth();
   const [gameId, setGameId] = useState<TournamentGameId>(initialGameId ?? 'chess');

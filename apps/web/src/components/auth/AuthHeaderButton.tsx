@@ -13,7 +13,7 @@ const ProfileModal = dynamic(
   { ssr: false },
 );
 
-export function AuthHeaderButton(): JSX.Element {
+export function AuthHeaderButton(): React.JSX.Element {
   const { isLoading, profile, guestNickname } = useAuth();
   const [profileOpen, setProfileOpen] = useState<boolean>(false);
   const [isAdmin, setIsAdmin] = useState<boolean>(false);

@@ -20,7 +20,7 @@ export function UnoSwapPickerModal({
   participantsById,
   onSelectTarget,
   onClose,
-}: UnoSwapPickerModalProps): JSX.Element {
+}: UnoSwapPickerModalProps): React.JSX.Element {
   useEffect(() => {
     if (!isOpen) {
       return;

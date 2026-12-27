@@ -37,7 +37,7 @@ function PlayerChip({
   compact: boolean;
   participant?: ParticipantView;
   onSelect: () => void;
-}): JSX.Element {
+}): React.JSX.Element {
   return (
     <button
       type="button"
@@ -97,7 +97,7 @@ export function YahtzeePlayerStrip({
   participantsById,
   onInspectPlayer,
   onToggleMobileAllTable,
-}: YahtzeePlayerStripProps): JSX.Element {
+}: YahtzeePlayerStripProps): React.JSX.Element {
   const compact = players.length >= 2;
   const hasMultiplePlayers = players.length >= 2;
   const orderedStripPlayers = [...players].sort((a, b) => {

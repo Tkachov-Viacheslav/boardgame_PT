@@ -16,7 +16,7 @@ export function InviteCodeStrip({
   gameTitle,
   sharePrefix = 'Приєднуйся до гри',
   onCopied,
-}: InviteCodeStripProps): JSX.Element {
+}: InviteCodeStripProps): React.JSX.Element {
   const [copiedType, setCopiedType] = useState<'code' | 'link' | null>(null);
 
   const copyValue = async (type: 'code' | 'link'): Promise<void> => {

@@ -24,7 +24,7 @@ export function GameModeSelectors({
   gameId: GameId;
   opts: ModeOptionsState;
   onPatch: (patch: Partial<ModeOptionsState>) => void;
-}): JSX.Element | null {
+}): React.JSX.Element | null {
   switch (gameId) {
     case 'checkers':
       return (

@@ -26,7 +26,7 @@ function GameGridCard({
   priority: boolean;
   onSelectGame: (gameId: GameId) => void;
   onOpenRules: (gameId: GameId) => void;
-}): JSX.Element {
+}): React.JSX.Element {
   const isBlocked = disabled || maintenanceMode;
 
   return (
@@ -105,7 +105,7 @@ export function CatalogCards({
   onSelectGame,
   onOpenRules,
   onOpenTournament,
-}: CatalogCardsProps): JSX.Element {
+}: CatalogCardsProps): React.JSX.Element {
   const disabledSet = useMemo(() => new Set(disabledGames), [disabledGames]);
 
   return (

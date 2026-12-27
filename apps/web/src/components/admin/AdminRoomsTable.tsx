@@ -41,7 +41,7 @@ export function AdminRoomsTable({
   onCloseTournament,
   onKickParticipant,
   onTransferHost,
-}: AdminRoomsTableProps): JSX.Element {
+}: AdminRoomsTableProps): React.JSX.Element {
   const [expandedCode, setExpandedCode] = useState<string | null>(null);
 
   return (

@@ -59,7 +59,7 @@ export function InvestigationCustomDeckModal({
   initialMode,
   onClose,
   onApply,
-}: InvestigationCustomDeckModalProps): JSX.Element | null {
+}: InvestigationCustomDeckModalProps): React.JSX.Element | null {
   const [tab, setTab] = useState<'manual' | 'import'>('manual');
   const [deckMode, setDeckMode] = useState<InvestigationDeckMode>(
     initialMode === 'mixed' ? 'mixed' : 'custom',

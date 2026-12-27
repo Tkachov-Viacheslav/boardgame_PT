@@ -48,7 +48,7 @@ function BoutPairItem({
   compact,
   onSelect,
   onCatchCheat,
-}: BoutPairItemProps): JSX.Element {
+}: BoutPairItemProps): React.JSX.Element {
   const cardSize = compact ? 'sm' : 'md';
   const catchable = canCatchCheat && !isTargetable && Boolean(onCatchCheat);
   const content = (
@@ -138,7 +138,7 @@ function TransferDropSlot({
   compact,
   isDropHovered,
   onTransfer,
-}: TransferDropSlotProps): JSX.Element {
+}: TransferDropSlotProps): React.JSX.Element {
   const sizeClass = compact
     ? 'h-[74px] w-[54px] sm:h-[88px] sm:w-[62px] md:h-[108px] md:w-[78px] lg:h-[120px] lg:w-[86px]'
     : 'h-[96px] w-[68px] sm:h-[108px] sm:w-[76px] md:h-[128px] md:w-[92px] lg:h-[144px] lg:w-[104px]';
@@ -200,7 +200,7 @@ export function TableBoutArea({
   onSelectTargetPair,
   onTransfer,
   onCatchCheat,
-}: TableBoutAreaProps): JSX.Element {
+}: TableBoutAreaProps): React.JSX.Element {
   const reducedMotion = Boolean(useReducedMotion());
   const showingSettling = tablePairs.length === 0 && settlingBout !== null;
   const displayedPairs = showingSettling ? settlingBout.bout.pairs : tablePairs;

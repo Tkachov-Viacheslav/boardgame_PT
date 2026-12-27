@@ -19,7 +19,7 @@ export interface DominoChainAreaProps {
   onCancelSelection: () => void;
 }
 
-function useContainerWidth(): { ref: React.RefObject<HTMLDivElement>; width: number } {
+function useContainerWidth(): { ref: React.RefObject<HTMLDivElement | null>; width: number } {
   const ref = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState<number>(360);
 
@@ -46,7 +46,7 @@ function SideDropButton({
   side: DominoSide;
   endValue: number;
   onClick: () => void;
-}): JSX.Element {
+}): React.JSX.Element {
   const label = side === 'left' ? `← Ліворуч (${endValue})` : `Праворуч (${endValue}) →`;
 
   return (
@@ -82,7 +82,7 @@ function SnakeEndCapBadge({
   value: number;
   isInteractive: boolean;
   onClick?: () => void;
-}): JSX.Element {
+}): React.JSX.Element {
   const posClass = cn('absolute z-10', getCapTransformClass(cap.anchor));
 
   if (isInteractive && onClick) {
@@ -124,7 +124,7 @@ function ChainStatusHeader({
 }: {
   boneyardCount: number;
   statusText: string;
-}): JSX.Element {
+}): React.JSX.Element {
   return (
     <div className="flex flex-wrap items-center justify-center gap-1.5 sm:gap-2">
       <span className="rounded-full border border-borderWarm bg-surface/90 px-3 py-1 text-xs font-bold text-textPrimary shadow-sm">
@@ -147,7 +147,7 @@ function ChainSnakeCanvas({
 }: Pick<
   DominoChainAreaProps,
   'chain' | 'leftEnd' | 'rightEnd' | 'isChoosingSide' | 'onChooseSide'
-> & { containerWidth: number }): JSX.Element {
+> & { containerWidth: number }): React.JSX.Element {
   const isWide = containerWidth >= 640;
   const unitPx = isWide ? (chain.length > 18 ? 28 : 34) : chain.length > 16 ? 22 : 26;
   const tileSize = unitPx >= 30 ? 'md' : 'sm';
@@ -207,7 +207,7 @@ function ChainSnakeCanvas({
   );
 }
 
-export function DominoChainArea(props: DominoChainAreaProps): JSX.Element {
+export function DominoChainArea(props: DominoChainAreaProps): React.JSX.Element {
   const { ref, width } = useContainerWidth();
 
   return (

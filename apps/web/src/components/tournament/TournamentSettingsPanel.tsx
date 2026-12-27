@@ -41,7 +41,7 @@ export function TournamentSettingsPanel({
   turnTimerSec,
   gameConfig,
   onUpdateSettings,
-}: TournamentSettingsPanelProps): JSX.Element {
+}: TournamentSettingsPanelProps): React.JSX.Element {
   const [pending, setPending] = useState<PendingTournamentSettings>({});
   const requestSeqRef = useRef<number>(0);
 

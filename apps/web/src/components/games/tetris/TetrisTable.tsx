@@ -34,7 +34,7 @@ function StatTile({
   label: string;
   value: string;
   accent?: boolean;
-}): JSX.Element {
+}): React.JSX.Element {
   return (
     <div className="rounded-xl border border-borderWarm bg-surface/90 px-2.5 py-2 text-center shadow-sm">
       <span className="block text-[10px] font-semibold uppercase tracking-wide text-textMuted">
@@ -62,7 +62,7 @@ function ControlButton({
   onClick: () => void;
   children: React.ReactNode;
   accent?: boolean;
-}): JSX.Element {
+}): React.JSX.Element {
   return (
     <button
       type="button"
@@ -85,7 +85,7 @@ export function TetrisTable({
   onMove,
   activeReactions,
   isMuted,
-}: GameTableSlotProps): JSX.Element {
+}: GameTableSlotProps): React.JSX.Element {
   const view = roomState.gameView as TetrisView | null;
   const countdown = useTurnCountdown(roomState.timer, roomState.turnTimerSec);
   const myPlayer =

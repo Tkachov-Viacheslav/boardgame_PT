@@ -51,7 +51,7 @@ function ActionButton({
 }: {
   action: ActionConfig;
   fullWidth?: boolean;
-}): JSX.Element {
+}): React.JSX.Element {
   const toneClass =
     action.tone === 'terracotta'
       ? action.enabled
@@ -89,7 +89,7 @@ function HandTileButton({
   isPlayable: boolean;
   isSelected: boolean;
   onTap: (tile: DominoTileModel) => void;
-}): JSX.Element {
+}): React.JSX.Element {
   return (
     <motion.button
       type="button"
@@ -129,7 +129,7 @@ function HandTilesRow({
 }: Pick<
   DominoHandBarProps,
   'tiles' | 'playableTileIds' | 'selectedTileId' | 'isMyTurn' | 'isInteractive' | 'onTileTap'
->): JSX.Element {
+>): React.JSX.Element {
   const sortedTiles = useMemo(
     () => [...tiles].sort((left, right) => left.a - right.a || left.b - right.b),
     [tiles],
@@ -166,7 +166,7 @@ function HandTilesRow({
   );
 }
 
-export function DominoHandBar(props: DominoHandBarProps): JSX.Element {
+export function DominoHandBar(props: DominoHandBarProps): React.JSX.Element {
   if (props.isSpectator) {
     return (
       <div className="mt-1.5 flex shrink-0 items-center justify-center gap-2 rounded-2xl border border-borderWarm bg-surface/90 px-4 py-2.5 text-xs font-semibold text-textMuted sm:mt-2.5 sm:text-sm">

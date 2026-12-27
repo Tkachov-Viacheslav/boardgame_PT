@@ -44,7 +44,7 @@ export function ProfileHistoryList({
   items,
 }: {
   items: readonly MatchHistoryItem[];
-}): JSX.Element {
+}): React.JSX.Element {
   if (items.length === 0) {
     return (
       <p className="mt-2.5 rounded-2xl border border-dashed border-borderWarm bg-canvas/50 p-4 text-center text-xs text-textMuted">
@@ -103,7 +103,7 @@ export function ProfileTrophiesList({
   trophies,
 }: {
   trophies: readonly TournamentTrophy[];
-}): JSX.Element {
+}): React.JSX.Element {
   if (trophies.length === 0) {
     return (
       <p className="mt-2.5 rounded-2xl border border-dashed border-borderWarm bg-canvas/50 p-4 text-center text-xs text-textMuted">

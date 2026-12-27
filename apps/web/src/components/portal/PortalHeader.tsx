@@ -10,7 +10,7 @@ import { AdaptiveImage } from '@/components/ui/AdaptiveImage';
 import { NewYearSantaHat } from '@/components/seasonal/NewYearSantaHat';
 import { resolveCodeRoute } from '@/lib/serverUrl';
 
-export function PortalHeader(): JSX.Element {
+export function PortalHeader(): React.JSX.Element {
   const router = useRouter();
   const [rawCode, setRawCode] = useState<string>('');
   const [codeError, setCodeError] = useState<string | null>(null);

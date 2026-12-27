@@ -17,7 +17,7 @@ export function SmishnoWinnerShowcase({
   isFinished,
   isBusy,
   onNextRound,
-}: SmishnoWinnerShowcaseProps): JSX.Element {
+}: SmishnoWinnerShowcaseProps): React.JSX.Element {
   const winnerEntry = summary.entries.find((e) => e.entryId === summary.winnerEntryId);
   const combination = formatSmishnoCombination(
     summary.blackCard.text,

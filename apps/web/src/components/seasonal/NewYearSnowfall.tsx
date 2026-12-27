@@ -19,7 +19,7 @@ const CRYSTAL_ARMS: readonly number[] = [0, 60, 120, 180, 240, 300];
 const FLAKE_COUNT = 44;
 const PARALLAX_PX = 22;
 
-function CrystalIcon({ spin }: { spin: string }): JSX.Element {
+function CrystalIcon({ spin }: { spin: string }): React.JSX.Element {
   return (
     <svg
       viewBox="-10 -10 20 20"
@@ -67,7 +67,7 @@ const SNOWFLAKES: readonly SnowflakeSpec[] = Array.from(
 );
 
 /** Паралакс: сніг м'яко зміщується у протилежний бік від курсора. */
-function useSnowParallax(layerRef: React.RefObject<HTMLDivElement>): void {
+function useSnowParallax(layerRef: React.RefObject<HTMLDivElement | null>): void {
   useEffect(() => {
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
     const finePointer = window.matchMedia('(pointer: fine)');
@@ -97,7 +97,7 @@ export function NewYearSnowfall({
   count = FLAKE_COUNT,
 }: {
   count?: number;
-}): JSX.Element {
+}): React.JSX.Element {
   const layerRef = useRef<HTMLDivElement>(null);
   useSnowParallax(layerRef);
 

@@ -18,7 +18,7 @@ export interface GameTableSlotProps {
   onRouletteSpinComplete?: () => void;
 }
 
-function GameTableLoading(): JSX.Element {
+function GameTableLoading(): React.JSX.Element {
   return (
     <div className="flex flex-1 flex-col items-center justify-center gap-2.5 p-4 text-center">
       <Loader2 className="h-6 w-6 animate-spin text-terracotta" />
@@ -85,7 +85,7 @@ const TetrisTable = loadTable(() =>
   import('./tetris').then((m) => m.TetrisTable),
 );
 
-function renderTable(props: GameTableSlotProps): JSX.Element {
+function renderTable(props: GameTableSlotProps): React.JSX.Element {
   switch (props.roomState.gameId) {
     case 'checkers':
       return <CheckersTable {...props} />;
@@ -124,7 +124,7 @@ function renderTable(props: GameTableSlotProps): JSX.Element {
   }
 }
 
-export function GameTableSlot(props: GameTableSlotProps): JSX.Element {
+export function GameTableSlot(props: GameTableSlotProps): React.JSX.Element {
   return (
     <GameErrorBoundary
       gameId={props.roomState.gameId}

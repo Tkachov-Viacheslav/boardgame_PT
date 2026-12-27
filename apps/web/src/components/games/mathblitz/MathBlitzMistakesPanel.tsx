@@ -20,7 +20,7 @@ function formatMistakeExpression(item: MathBlitzMistakeItem): string {
 export function MathBlitzMistakesPanel({
   mistakes,
   defaultOpen = false,
-}: MathBlitzMistakesPanelProps): JSX.Element | null {
+}: MathBlitzMistakesPanelProps): React.JSX.Element | null {
   const [open, setOpen] = useState<boolean>(defaultOpen);
 
   if (mistakes.length === 0) {

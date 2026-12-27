@@ -14,7 +14,7 @@ export interface CheckersPlayerBarProps {
   reaction?: RoomReactionEvent;
 }
 
-function PieceColorChip({ color }: { color: CheckersPlayerSummary['color'] }): JSX.Element {
+function PieceColorChip({ color }: { color: CheckersPlayerSummary['color'] }): React.JSX.Element {
   const isWhite = color === 'white';
   return (
     <span
@@ -35,7 +35,7 @@ export function CheckersPlayerBar({
   isActiveTurn,
   isOnline,
   isMe,
-}: CheckersPlayerBarProps): JSX.Element {
+}: CheckersPlayerBarProps): React.JSX.Element {
   return (
     <div className="relative flex items-center justify-center">
       <div

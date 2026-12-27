@@ -70,7 +70,7 @@ function ActionControls({
   canCallUno: boolean;
   onCallUno: () => void;
   fullWidth?: boolean;
-}): JSX.Element {
+}): React.JSX.Element {
   const toneClass =
     action.tone === 'terracotta'
       ? action.enabled
@@ -123,7 +123,7 @@ function computeOverlapPx(containerWidth: number, cardCount: number): number {
   return Math.max(0, Math.round(cardWidth - step));
 }
 
-function useMeasuredWidth(): { ref: React.RefObject<HTMLDivElement>; width: number } {
+function useMeasuredWidth(): { ref: React.RefObject<HTMLDivElement | null>; width: number } {
   const ref = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState<number>(360);
 
@@ -170,7 +170,7 @@ function UnoHandCardButton({
   onPeek,
   onClick,
   onDragEnd,
-}: UnoHandCardButtonProps): JSX.Element {
+}: UnoHandCardButtonProps): React.JSX.Element {
   const isClickable = isPlayable || isJumpIn;
   const { rotate, translateY } = getHandFanTransform(index, total);
   const restY = isPeeked
@@ -238,7 +238,7 @@ function HandCardsRow({
   drawnPlayableCardId,
   isInteractive,
   onCardTap,
-}: HandCardsRowProps): JSX.Element {
+}: HandCardsRowProps): React.JSX.Element {
   const { ref, width } = useMeasuredWidth();
   const lastDragThrowRef = useRef<{ cardId: string; at: number } | null>(null);
   const [peekIndex, setPeekIndex] = useState<number | null>(null);
@@ -314,7 +314,7 @@ function HandCardsRow({
   );
 }
 
-export function UnoHandFan(props: UnoHandFanProps): JSX.Element {
+export function UnoHandFan(props: UnoHandFanProps): React.JSX.Element {
   if (props.isSpectator) {
     return (
       <div className="mt-1.5 flex shrink-0 items-center justify-center gap-2 rounded-2xl border border-borderWarm bg-surface/85 px-4 py-2.5 text-xs font-semibold text-textMuted sm:mt-2.5 sm:text-sm">

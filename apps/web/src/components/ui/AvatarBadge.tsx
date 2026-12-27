@@ -73,7 +73,7 @@ export function AvatarBadge({
   isOnline,
   size = 'md',
   className,
-}: AvatarBadgeProps): JSX.Element {
+}: AvatarBadgeProps): React.JSX.Element {
   const [imgFailed, setImgFailed] = useState<boolean>(false);
   const hash = hashSeed(`${avatarSeed}:${nickname}`);
   const palette = EARTHY_PALETTES[hash % EARTHY_PALETTES.length] ?? EARTHY_PALETTES[0];

@@ -17,7 +17,7 @@ export function BinaryModeChips({
   rightLabel: string;
   onSelectLeft: () => void;
   onSelectRight: () => void;
-}): JSX.Element {
+}): React.JSX.Element {
   return (
     <div className="flex flex-wrap gap-2">
       <OptionChip active={!isRightActive} tone="terracotta" label={leftLabel} onClick={onSelectLeft} />
@@ -32,7 +32,7 @@ export function MemoryModeChips({
 }: {
   cfg: Record<string, unknown>;
   onPatchConfig: (nextConfig: Record<string, unknown>) => void;
-}): JSX.Element {
+}): React.JSX.Element {
   const boardSize =
     cfg.boardSize === '4x5' || cfg.boardSize === '6x6' ? cfg.boardSize : '4x4';
   const comboBonus = readBool(cfg, 'comboBonus', true);
@@ -53,7 +53,7 @@ export function YahtzeeModeChips({
 }: {
   cfg: Record<string, unknown>;
   onPatchConfig: (nextConfig: Record<string, unknown>) => void;
-}): JSX.Element {
+}): React.JSX.Element {
   const isKreg = cfg.gameMode === 'kreg';
   const isOrdered = cfg.variant === 'ordered';
   const yahtzeeBonus = readBool(cfg, 'yahtzeeBonus', true);
@@ -112,7 +112,7 @@ export function TetrisModeChips({
 }: {
   cfg: Record<string, unknown>;
   onPatchConfig: (nextConfig: Record<string, unknown>) => void;
-}): JSX.Element {
+}): React.JSX.Element {
   const mode = cfg.mode === 'sprint' || cfg.mode === 'ultra' ? cfg.mode : 'marathon';
   const startLevel =
     cfg.startLevel === 5 || cfg.startLevel === 10 ? cfg.startLevel : 1;

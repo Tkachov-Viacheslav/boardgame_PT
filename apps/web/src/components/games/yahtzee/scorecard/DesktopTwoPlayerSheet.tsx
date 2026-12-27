@@ -58,7 +58,7 @@ function DesktopCategoryRow({
   lastScored: YahtzeeLastScoredAction | null;
   onHoverCategory: (category: YahtzeeCategory | null) => void;
   onCategoryClick: (category: YahtzeeCategory, potential: number) => void;
-}): JSX.Element {
+}): React.JSX.Element {
   return (
     <div
       onMouseEnter={() => onHoverCategory(cat)}
@@ -174,7 +174,7 @@ function DesktopCategorySection({
   lastScored: YahtzeeLastScoredAction | null;
   onHoverCategory: (category: YahtzeeCategory | null) => void;
   onCategoryClick: (category: YahtzeeCategory, potential: number) => void;
-}): JSX.Element {
+}): React.JSX.Element {
   return (
     <div className="flex flex-col overflow-hidden rounded-2xl border border-borderWarm/85 bg-surface shadow-sm">
       <div className="flex items-center justify-between border-b border-borderWarm/75 bg-canvas px-3 py-2">
@@ -219,7 +219,7 @@ function DesktopCategorySection({
   );
 }
 
-export function DesktopTwoPlayerSheet(props: DesktopTwoPlayerSheetProps): JSX.Element {
+export function DesktopTwoPlayerSheet(props: DesktopTwoPlayerSheetProps): React.JSX.Element {
   const {
     orderedPlayers,
     activePlayerId,

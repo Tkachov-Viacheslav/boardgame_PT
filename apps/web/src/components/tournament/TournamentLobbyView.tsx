@@ -49,7 +49,7 @@ export function TournamentLobbyView({
   onUpdateNickname,
   onUpdateSettings,
   onCopied,
-}: TournamentLobbyViewProps): JSX.Element {
+}: TournamentLobbyViewProps): React.JSX.Element {
   const players = state.participants.filter((p) => p.role === 'player');
   const spectators = state.participants.filter((p) => p.role === 'spectator');
   const me = state.participants.find((p) => p.id === state.me.id);

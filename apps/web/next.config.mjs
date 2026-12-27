@@ -1,10 +1,13 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  allowedDevOrigins: ['127.0.0.1'],
   images: {
     formats: ['image/avif', 'image/webp'],
     minimumCacheTTL: 2678400,
     imageSizes: [32, 48, 64, 96, 128, 192, 256, 384],
     deviceSizes: [640, 1080, 1920],
+    qualities: [50, 75, 78, 92],
+    localPatterns: [{ pathname: '/**' }],
   },
   experimental: {
     optimizePackageImports: ['lucide-react', 'framer-motion'],

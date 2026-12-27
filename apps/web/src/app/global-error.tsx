@@ -8,7 +8,7 @@ interface GlobalErrorProps {
   reset: () => void;
 }
 
-export default function GlobalError({ error, reset }: GlobalErrorProps): JSX.Element {
+export default function GlobalError({ error, reset }: GlobalErrorProps): React.JSX.Element {
   useEffect(() => {
     captureClientException(error, { digest: error.digest, boundary: 'global' });
   }, [error]);

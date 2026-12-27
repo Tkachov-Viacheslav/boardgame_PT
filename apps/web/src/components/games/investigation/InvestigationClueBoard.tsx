@@ -51,7 +51,7 @@ function QuestionRow({
   isLeader: boolean;
   isInvestigating: boolean;
   onAnswer: (verdict: InvestigationVerdict) => void;
-}): JSX.Element {
+}): React.JSX.Element {
   const verdictInfo = question.verdict ? VERDICT_META[question.verdict] : null;
 
   return (
@@ -114,7 +114,7 @@ export function InvestigationClueBoard({
   canAct,
   onAskQuestion,
   onAnswerQuestion,
-}: InvestigationClueBoardProps): JSX.Element {
+}: InvestigationClueBoardProps): React.JSX.Element {
   const [draft, setDraft] = useState<string>('');
   const [sending, setSending] = useState<boolean>(false);
   const isInvestigating = view.phase === 'investigating';

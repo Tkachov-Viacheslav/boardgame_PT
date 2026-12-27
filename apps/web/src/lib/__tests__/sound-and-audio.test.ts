@@ -87,7 +87,9 @@ describe('audioEngine & sound effects', () => {
         setItem: (k: string, v: string) => store.set(k, v),
       },
       addEventListener: (_: string, fn: () => void) => listeners.push(fn),
-      AudioContext: vi.fn(() => ctx),
+      AudioContext: vi.fn(function () {
+        return ctx;
+      }),
     });
 
     const muteListener = vi.fn();

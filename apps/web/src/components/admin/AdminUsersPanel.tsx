@@ -27,7 +27,7 @@ function formatDate(iso: string): string {
   });
 }
 
-export function AdminUsersPanel(): JSX.Element {
+export function AdminUsersPanel(): React.JSX.Element {
   const [query, setQuery] = useState('');
   const [users, setUsers] = useState<AdminUserSearchItem[] | null>(null);
   const [loading, setLoading] = useState(false);

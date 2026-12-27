@@ -12,7 +12,7 @@ export interface CornersPlayerBarProps {
   reaction?: RoomReactionEvent;
 }
 
-function PieceColorDot({ color }: { color: CornersColor }): JSX.Element {
+function PieceColorDot({ color }: { color: CornersColor }): React.JSX.Element {
   const isWhite = color === 'white';
   return (
     <span
@@ -33,7 +33,7 @@ export function CornersPlayerBar({
   isActiveTurn,
   isOnline,
   isMe,
-}: CornersPlayerBarProps): JSX.Element {
+}: CornersPlayerBarProps): React.JSX.Element {
   return (
     <div className="relative flex items-center justify-center">
       <div

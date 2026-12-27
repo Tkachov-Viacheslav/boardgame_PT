@@ -57,7 +57,7 @@ function MobileScoreTile({
   confirmZeroCat: YahtzeeCategory | null;
   lastScored: YahtzeeLastScoredAction | null;
   onCategoryClick: (category: YahtzeeCategory, potential: number) => void;
-}): JSX.Element {
+}): React.JSX.Element {
   const recorded = player.scores[cat];
   const isPlayable = isSelf && canScore && allowedSet.has(cat);
   const pot = isPlayable ? potentialScores[cat] : undefined;
@@ -119,7 +119,7 @@ export function MobileTwoColumnSheet({
   yahtzeeBonusEnabled,
   onCategoryClick,
   onResetInspectToSelf,
-}: MobileTwoColumnSheetProps): JSX.Element {
+}: MobileTwoColumnSheetProps): React.JSX.Element {
   const bonusEarned = player.upperBonus > 0;
 
   return (

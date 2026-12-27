@@ -58,7 +58,7 @@ function computeDurakOverlap(
 }
 
 function useMeasuredHandMetrics(): {
-  ref: React.RefObject<HTMLDivElement>;
+  ref: React.RefObject<HTMLDivElement | null>;
   containerWidth: number;
   viewportWidth: number;
 } {
@@ -144,7 +144,7 @@ function DurakHandCardButton({
   onDragStart,
   onDragMove,
   onDragEnd,
-}: DurakHandCardButtonProps): JSX.Element {
+}: DurakHandCardButtonProps): React.JSX.Element {
   const { rotate, translateY } = getFanTransform(index, total);
   const restY = isSelected ? -16 : isPeeked ? translateY - 22 : translateY;
   const restRotate = isSelected || isPeeked || isDragging ? 0 : rotate;
@@ -237,7 +237,7 @@ export function PlayerHandFan({
   onCardDragStart,
   onCardDragMove,
   onCardDragEnd,
-}: PlayerHandFanProps): JSX.Element {
+}: PlayerHandFanProps): React.JSX.Element {
   const draggedCardIdRef = useRef<{ id: string; at: number } | null>(null);
   const touchStartRef = useRef<{ x: number; y: number } | null>(null);
   const isScrubbingRef = useRef<boolean>(false);

@@ -29,7 +29,7 @@ export function SpectatorMatchSwitcher({
   currentMatchId,
   participants,
   onSwitchMatch,
-}: SpectatorMatchSwitcherProps): JSX.Element | null {
+}: SpectatorMatchSwitcherProps): React.JSX.Element | null {
   if (activeMatches.length <= 1) {
     return null;
   }

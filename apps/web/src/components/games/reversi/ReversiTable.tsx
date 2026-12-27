@@ -24,7 +24,7 @@ export function ReversiTable({
   onMove,
   activeReactions,
   isMuted,
-}: GameTableSlotProps): JSX.Element {
+}: GameTableSlotProps): React.JSX.Element {
   const view = isReversiView(roomState.gameView) ? roomState.gameView : null;
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [errorUk, setErrorUk] = useState<string | null>(null);

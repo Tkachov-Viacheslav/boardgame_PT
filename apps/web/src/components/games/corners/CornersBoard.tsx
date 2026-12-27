@@ -37,7 +37,7 @@ export function CornersBoard({
   myColor,
   canInteract,
   onCellClick,
-}: CornersBoardProps): JSX.Element {
+}: CornersBoardProps): React.JSX.Element {
   const flipped = myColor === 'black';
 
   const movableFromSet = useMemo(() => {

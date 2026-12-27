@@ -171,7 +171,7 @@ export function ChessTable({
   onMove,
   activeReactions,
   isMuted,
-}: GameTableSlotProps): JSX.Element {
+}: GameTableSlotProps): React.JSX.Element {
   const [isLegendOpen, setIsLegendOpen] = useState(false);
   const view = isChessView(roomState.gameView) ? roomState.gameView : null;
   const isMyTurn =

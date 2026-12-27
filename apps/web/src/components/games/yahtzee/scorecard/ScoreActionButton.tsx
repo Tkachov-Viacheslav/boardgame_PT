@@ -19,7 +19,7 @@ export function ScoreActionButton({
   isConfirmingZero,
   compact = false,
   onClick,
-}: ScoreActionButtonProps): JSX.Element {
+}: ScoreActionButtonProps): React.JSX.Element {
   const isZero = potential === 0;
   return (
     <button

@@ -28,7 +28,7 @@ function DieFace({
   used: boolean;
   tumble?: boolean;
   delayMs?: number;
-}): JSX.Element {
+}): React.JSX.Element {
   const pips = PIP_MAP[value] ?? [];
   return (
     <div
@@ -139,7 +139,7 @@ export function BackgammonDiceBar({
   borneOff,
   statusText,
   onRoll,
-}: BackgammonDiceBarProps): JSX.Element {
+}: BackgammonDiceBarProps): React.JSX.Element {
   const isPendingRoll = canRoll && isSubmitting;
   const { isRolling, rollId, previewFaces } = useDiceRollAnimation(dice, isPendingRoll);
   const displayDice = buildDisplayDice(dice, remainingDice);

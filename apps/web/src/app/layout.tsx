@@ -63,7 +63,7 @@ export default function RootLayout({
   children,
 }: Readonly<{
   children: ReactNode;
-}>): JSX.Element {
+}>): React.JSX.Element {
   const posthogKey = process.env.NEXT_PUBLIC_POSTHOG_KEY?.trim();
   const posthogHost = (
     process.env.NEXT_PUBLIC_POSTHOG_HOST?.trim() || 'https://eu.i.posthog.com'

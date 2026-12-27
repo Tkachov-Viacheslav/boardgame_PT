@@ -81,7 +81,7 @@ function RematchOfferBox({
   myId: string;
   isPlayer: boolean;
   onRespondRematch?: (accept: boolean) => void;
-}): JSX.Element {
+}): React.JSX.Element {
   const alreadyAccepted = offer.acceptedByIds.includes(myId);
 
   return (
@@ -151,7 +151,7 @@ export function GameResultModal({
   onToggleNextGameQueue,
   onShared,
   delayRevealOnMount = false,
-}: GameResultModalProps): JSX.Element | null {
+}: GameResultModalProps): React.JSX.Element | null {
   const [inspectingTable, setInspectingTable] = useState<boolean>(false);
   const [isSharing, setIsSharing] = useState<boolean>(false);
   const [shareFeedback, setShareFeedback] = useState<ShareResultOutcome | 'idle'>('idle');

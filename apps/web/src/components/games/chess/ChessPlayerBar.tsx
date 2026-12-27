@@ -33,7 +33,7 @@ const PIECE_SORT_ORDER: Readonly<Record<ChessPieceType, number>> = {
   king: 8,
 };
 
-function PieceColorChip({ color }: { color: ChessColor }): JSX.Element {
+function PieceColorChip({ color }: { color: ChessColor }): React.JSX.Element {
   const isWhite = color === 'white';
   return (
     <span
@@ -59,7 +59,7 @@ function CapturedPiecesTray({
   ownerColor: ChessColor;
   variant: ChessVariant;
   materialAdvantage: number;
-}): JSX.Element | null {
+}): React.JSX.Element | null {
   if (pieces.length === 0 && materialAdvantage <= 0) {
     return null;
   }
@@ -107,7 +107,7 @@ export function ChessPlayerBar({
   isActiveTurn,
   isOnline,
   isMe,
-}: ChessPlayerBarProps): JSX.Element {
+}: ChessPlayerBarProps): React.JSX.Element {
   return (
     <div className="relative flex max-w-full items-center justify-center">
       <div

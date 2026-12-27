@@ -23,11 +23,11 @@ import type { TurnTimerOption } from '../types';
 export const TournamentCodeSchema = createSixCharCodeSchema('турніру', 'Код турніру');
 
 export const TournamentGameIdSchema = z.enum(TOURNAMENT_GAME_IDS, {
-  errorMap: () => ({ message: 'Ця гра не підтримує турнірний режим 1 на 1' }),
+  error: 'Ця гра не підтримує турнірний режим 1 на 1',
 });
 
 export const TournamentBestOfSchema = z.union([z.literal(1), z.literal(3), z.literal(5)], {
-  errorMap: () => ({ message: 'Оберіть коректний формат серії (Bo1, Bo3 або Bo5)' }),
+  error: 'Оберіть коректний формат серії (Bo1, Bo3 або Bo5)',
 });
 
 export const TournamentCreatePayloadSchema = z.object({
@@ -73,11 +73,8 @@ export interface TournamentUpdateSettingsPayload {
   gameConfig?: unknown;
 }
 
-export const TournamentUpdateSettingsPayloadSchema: z.ZodType<
-  TournamentUpdateSettingsPayload,
-  z.ZodTypeDef,
-  unknown
-> = z.object({
+export const TournamentUpdateSettingsPayloadSchema: z.ZodType<TournamentUpdateSettingsPayload> =
+  z.object({
   gameId: TournamentGameIdSchema.optional(),
   bestOf: TournamentBestOfSchema.optional(),
   turnTimerSec: TurnTimerOptionSchema.optional(),

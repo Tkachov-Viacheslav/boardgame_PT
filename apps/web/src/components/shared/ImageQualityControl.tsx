@@ -20,7 +20,7 @@ export interface ImageQualityControlProps {
 
 export function ImageQualityControl({
   className,
-}: ImageQualityControlProps): JSX.Element {
+}: ImageQualityControlProps): React.JSX.Element {
   const { preset, resolvedQuality, setPreset } = useImageQuality();
   const activeOption =
     IMAGE_QUALITY_OPTIONS.find((option) => option.id === preset) ??

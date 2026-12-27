@@ -22,7 +22,7 @@ function BackgammonTableContent({
   roomState,
   isMuted,
   onMove,
-}: GameTableSlotProps & { view: BackgammonView }): JSX.Element {
+}: GameTableSlotProps & { view: BackgammonView }): React.JSX.Element {
   const [selectedFrom, setSelectedFrom] = useState<number | 'bar' | null>(null);
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [errorUk, setErrorUk] = useState<string | null>(null);
@@ -203,7 +203,7 @@ function BackgammonTableContent({
   );
 }
 
-export function BackgammonTable(props: GameTableSlotProps): JSX.Element {
+export function BackgammonTable(props: GameTableSlotProps): React.JSX.Element {
   const view = isBackgammonView(props.roomState.gameView) ? props.roomState.gameView : null;
   if (!view) {
     return (

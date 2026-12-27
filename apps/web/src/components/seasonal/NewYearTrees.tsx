@@ -2,7 +2,7 @@
 
 import { Tree } from './NewYearTree';
 
-export function NewYearTrees(): JSX.Element {
+export function NewYearTrees(): React.JSX.Element {
   return (
     <>
       <Tree className="left-6" />

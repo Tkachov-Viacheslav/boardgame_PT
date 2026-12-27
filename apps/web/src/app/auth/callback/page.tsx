@@ -7,7 +7,7 @@ import { AlertCircle, Loader2 } from 'lucide-react';
 import { consumeAuthReturnPath } from '@/components/auth/AuthProvider';
 import { getSupabaseBrowserClient } from '@/lib/supabaseClient';
 
-export default function AuthCallbackPage(): JSX.Element {
+export default function AuthCallbackPage(): React.JSX.Element {
   const router = useRouter();
   const [errorUk, setErrorUk] = useState<string | null>(null);
 

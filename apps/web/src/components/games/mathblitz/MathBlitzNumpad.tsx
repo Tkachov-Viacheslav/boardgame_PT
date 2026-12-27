@@ -30,7 +30,7 @@ export function MathBlitzNumpad({
   onBackspace,
   onSubmit,
   onSkip,
-}: MathBlitzNumpadProps): JSX.Element {
+}: MathBlitzNumpadProps): React.JSX.Element {
   const keyClass =
     'flex h-12 sm:h-13 items-center justify-center rounded-xl border border-borderWarm bg-surface text-lg font-bold tabular-nums text-textPrimary shadow-sm transition active:scale-95 hover:bg-table disabled:opacity-45 disabled:pointer-events-none select-none';
   const preventFocus = (event: MouseEvent<HTMLButtonElement>): void => {

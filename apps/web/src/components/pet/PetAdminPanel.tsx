@@ -73,7 +73,7 @@ export function PetAdminPanel({
   canShred,
   onCommand,
   onToggleAuto,
-}: PetAdminPanelProps): JSX.Element {
+}: PetAdminPanelProps): React.JSX.Element {
   const [open, setOpen] = useState<boolean>(false);
 
   if (!open) {

@@ -15,7 +15,7 @@ export interface AddBotBarProps {
   onAddBot: (difficulty: BotDifficulty) => Promise<AckResponse> | void;
 }
 
-export function AddBotBar({ disabled = false, onAddBot }: AddBotBarProps): JSX.Element {
+export function AddBotBar({ disabled = false, onAddBot }: AddBotBarProps): React.JSX.Element {
   const [difficulty, setDifficulty] = useState<BotDifficulty>('medium');
   const [isAdding, setIsAdding] = useState<boolean>(false);
 

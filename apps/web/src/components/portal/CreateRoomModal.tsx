@@ -10,7 +10,7 @@ export interface CreateRoomModalProps {
   onClose: () => void;
 }
 
-export function CreateRoomModal({ gameId, onClose }: CreateRoomModalProps): JSX.Element {
+export function CreateRoomModal({ gameId, onClose }: CreateRoomModalProps): React.JSX.Element {
   const game = gameId ? CATALOG_GAMES[gameId] : null;
   return (
     <AnimatePresence>

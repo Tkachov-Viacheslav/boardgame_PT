@@ -5,7 +5,7 @@ export const TELEGRAM_CHANNEL_URL = 'https://t.me/pixel_table_space_dnu';
 export const TELEGRAM_CHANNEL_HANDLE = '@pixel_table_space_dnu';
 export const TELEGRAM_AVATAR_SRC = '/telegram-pts-avatar.png';
 
-function TelegramIcon({ className }: { className?: string }): JSX.Element {
+function TelegramIcon({ className }: { className?: string }): React.JSX.Element {
   return (
     <svg
       viewBox="0 0 24 24"
@@ -20,7 +20,7 @@ function TelegramIcon({ className }: { className?: string }): JSX.Element {
   );
 }
 
-export function TelegramPromoBanner(): JSX.Element {
+export function TelegramPromoBanner(): React.JSX.Element {
   return (
     <section
       aria-label="Telegram-канал Pixel Table Space"

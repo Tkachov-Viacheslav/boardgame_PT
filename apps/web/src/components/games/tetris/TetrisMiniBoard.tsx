@@ -21,7 +21,7 @@ export function TetrisMiniBoard({
   avatarUrl,
   isLeader = false,
   compact = false,
-}: TetrisMiniBoardProps): JSX.Element {
+}: TetrisMiniBoardProps): React.JSX.Element {
   return (
     <div
       className={cn(

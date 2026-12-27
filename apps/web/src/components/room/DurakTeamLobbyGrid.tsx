@@ -31,7 +31,7 @@ function TeamColumnCard({
   onUpdateBotDifficulty: (targetPlayerId: string, difficulty: BotDifficulty) => void;
   onUpdateNickname: (nickname: string) => Promise<AckResponse>;
   onKickParticipant: (targetPlayerId: string) => void;
-}): JSX.Element {
+}): React.JSX.Element {
   const isOlive = teamIndex === 0;
   const isFull = members.length >= 2;
   const openSlots = Math.max(0, 2 - members.length);
@@ -164,7 +164,7 @@ export function DurakTeamLobbyGrid({
   onUpdateBotDifficulty,
   onUpdateNickname,
   onKickParticipant,
-}: DurakTeamLobbyGridProps): JSX.Element {
+}: DurakTeamLobbyGridProps): React.JSX.Element {
   const team0 = players.filter((p) => p.teamIndex === 0);
   const team1 = players.filter((p) => p.teamIndex === 1);
   const myTeam = myRole === 'player' ? players.find((p) => p.id === myId)?.teamIndex : null;

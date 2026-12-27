@@ -15,7 +15,7 @@ const PIP_COORDS: ReadonlyArray<readonly [number, number]> = [
   [14.5, 14.5],
 ];
 
-function TileFrame({ children }: { children: React.ReactNode }): JSX.Element {
+function TileFrame({ children }: { children: React.ReactNode }): React.JSX.Element {
   return (
     <svg
       viewBox="0 0 22 22"
@@ -36,7 +36,7 @@ function TileFrame({ children }: { children: React.ReactNode }): JSX.Element {
   );
 }
 
-function MiniDieSvg({ face }: { face: number }): JSX.Element {
+function MiniDieSvg({ face }: { face: number }): React.JSX.Element {
   const pips = YAHTZEE_PIP_MAP[face] ?? [];
   return (
     <TileFrame>
@@ -63,7 +63,7 @@ export function YahtzeeCategoryIcon({
   category,
 }: {
   category: YahtzeeCategory;
-}): JSX.Element {
+}): React.JSX.Element {
   const upperFace = getUpperFace(category);
   if (upperFace !== null) {
     return <MiniDieSvg face={upperFace} />;

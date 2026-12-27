@@ -13,7 +13,7 @@ export function SmishnoModeChips({
 }: {
   cfg: Record<string, unknown>;
   onPatchConfig: (nextConfig: Record<string, unknown>) => void;
-}): JSX.Element {
+}): React.JSX.Element {
   const mode = cfg.mode === 'fortune' ? 'fortune' : 'classic';
   const endMode: SmishnoEndMode =
     cfg.endMode === 'target_score' || cfg.endMode === 'black_limit' ? cfg.endMode : 'all_black';

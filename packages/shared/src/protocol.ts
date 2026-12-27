@@ -69,15 +69,15 @@ export {
 export const RoomCodeSchema = createSixCharCodeSchema('кімнати', 'Код кімнати');
 
 export const GameIdSchema = z.enum(GAME_IDS, {
-  errorMap: () => ({ message: 'Невідома гра' }),
+  error: 'Невідома гра',
 });
 
 export const BotDifficultySchema = z.enum(BOT_DIFFICULTIES, {
-  errorMap: () => ({ message: 'Оберіть коректну складність бота' }),
+  error: 'Оберіть коректну складність бота',
 });
 
 export const ReactionEmojiSchema = z.enum(REACTION_EMOJIS, {
-  errorMap: () => ({ message: 'Непідтримувана реакція' }),
+  error: 'Непідтримувана реакція',
 });
 
 export const RoomCreatePayloadSchema = z.object({
@@ -174,11 +174,7 @@ export interface HostUpdateSettingsPayload {
   isPublic?: boolean;
 }
 
-export const HostUpdateSettingsPayloadSchema: z.ZodType<
-  HostUpdateSettingsPayload,
-  z.ZodTypeDef,
-  unknown
-> = z.object({
+export const HostUpdateSettingsPayloadSchema: z.ZodType<HostUpdateSettingsPayload> = z.object({
   gameId: GameIdSchema.optional(),
   turnTimerSec: TurnTimerOptionSchema.optional(),
   gameConfig: z.unknown().optional(),
@@ -196,7 +192,7 @@ export type GameRespondDrawPayload = z.infer<typeof GameRespondDrawPayloadSchema
 
 export const RoomSelectTeamPayloadSchema = z.object({
   teamIndex: z.union([z.literal(0), z.literal(1)], {
-    errorMap: () => ({ message: 'Оберіть Команду 1 або Команду 2' }),
+    error: 'Оберіть Команду 1 або Команду 2',
   }),
 });
 export type RoomSelectTeamPayload = z.infer<typeof RoomSelectTeamPayloadSchema>;
@@ -218,7 +214,7 @@ export const HostAddBotPayloadSchema = z.object({
   difficulty: BotDifficultySchema.default('medium'),
   teamIndex: z
     .union([z.literal(0), z.literal(1)], {
-      errorMap: () => ({ message: 'Оберіть Команду 1 або Команду 2' }),
+      error: 'Оберіть Команду 1 або Команду 2',
     })
     .optional(),
 });
@@ -229,7 +225,7 @@ export const HostUpdateBotPayloadSchema = z.object({
   difficulty: BotDifficultySchema.optional(),
   teamIndex: z
     .union([z.literal(0), z.literal(1)], {
-      errorMap: () => ({ message: 'Оберіть Команду 1 або Команду 2' }),
+      error: 'Оберіть Команду 1 або Команду 2',
     })
     .optional(),
 });

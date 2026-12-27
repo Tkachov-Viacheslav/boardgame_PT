@@ -33,7 +33,7 @@ function SpectatorChip({
   canKick: boolean;
   onUpdateNickname: (nickname: string) => Promise<AckResponse>;
   onKickParticipant: (targetPlayerId: string) => void;
-}): JSX.Element {
+}): React.JSX.Element {
   const isQueued = Boolean(spec.wantsNextGame);
 
   return (
@@ -95,7 +95,7 @@ export function LobbySpectatorsSection({
   onDraftNextPlayers,
   onUpdateNickname,
   onKickParticipant,
-}: LobbySpectatorsSectionProps): JSX.Element | null {
+}: LobbySpectatorsSectionProps): React.JSX.Element | null {
   if (spectators.length === 0) {
     return null;
   }

@@ -17,7 +17,7 @@ export function LobbyNicknameEditor({
   compact = false,
   showSelfBadge = false,
   onSave,
-}: LobbyNicknameEditorProps): JSX.Element {
+}: LobbyNicknameEditorProps): React.JSX.Element {
   const [isEditing, setIsEditing] = useState<boolean>(false);
   const [draft, setDraft] = useState<string>(nickname);
   const [isSaving, setIsSaving] = useState<boolean>(false);

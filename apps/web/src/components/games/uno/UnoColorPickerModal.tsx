@@ -19,7 +19,7 @@ export function UnoColorPickerModal({
   isWildFour,
   onSelectColor,
   onClose,
-}: UnoColorPickerModalProps): JSX.Element {
+}: UnoColorPickerModalProps): React.JSX.Element {
   useEffect(() => {
     if (!isOpen) {
       return;

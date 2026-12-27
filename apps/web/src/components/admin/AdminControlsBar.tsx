@@ -16,7 +16,7 @@ export function AdminControlsBar({
   busy,
   onToggleMaintenance,
   onSendBroadcast,
-}: AdminControlsBarProps): JSX.Element {
+}: AdminControlsBarProps): React.JSX.Element {
   const [messageUk, setMessageUk] = useState('');
   const [severity, setSeverity] = useState<NoticeSeverity>('warning');
 

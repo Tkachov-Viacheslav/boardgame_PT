@@ -19,7 +19,7 @@ export function GameSelector({
   allowedGames = CATALOG_GAME_ORDER,
   label = 'Гра кімнати:',
   onSelectGame,
-}: GameSelectorProps): JSX.Element {
+}: GameSelectorProps): React.JSX.Element {
   const [isOpen, setIsOpen] = useState<boolean>(false);
   const currentGame = CATALOG_GAMES[gameId];
 

@@ -21,7 +21,7 @@ const STATUS_LABELS_UK: Record<RoomStatus, string> = {
   finished: 'Партія завершена',
 };
 
-export function ActiveRoomBanner(): JSX.Element | null {
+export function ActiveRoomBanner(): React.JSX.Element | null {
   const [room, setRoom] = useState<ActiveRoomSummary | null>(null);
 
   useEffect(() => {

@@ -17,7 +17,7 @@ export function OptionChip({
   tone = 'olive',
   disabled = false,
   onClick,
-}: OptionChipProps): JSX.Element {
+}: OptionChipProps): React.JSX.Element {
   const activeStyle =
     tone === 'olive'
       ? 'border-olive bg-olive text-onAccent shadow-sm'

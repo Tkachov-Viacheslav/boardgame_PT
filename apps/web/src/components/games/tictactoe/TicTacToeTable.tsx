@@ -27,7 +27,7 @@ function PlayerPill({
   nickname: string;
   isActive: boolean;
   isMe: boolean;
-}): JSX.Element {
+}): React.JSX.Element {
   const isX = mark === 'X';
   return (
     <div
@@ -62,7 +62,7 @@ export function TicTacToeTable({
   roomState,
   isMuted,
   onMove,
-}: GameTableSlotProps): JSX.Element {
+}: GameTableSlotProps): React.JSX.Element {
   const view = isTicTacToeView(roomState.gameView) ? roomState.gameView : null;
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [errorUk, setErrorUk] = useState<string | null>(null);

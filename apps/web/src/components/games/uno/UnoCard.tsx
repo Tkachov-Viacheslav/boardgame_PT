@@ -34,7 +34,7 @@ const CENTER_TEXT_CLASSES: Record<UnoCardSize, string> = {
   lg: 'text-[28px] sm:text-3xl lg:text-[38px]',
 };
 
-function WildDiamondQuadrants(): JSX.Element {
+function WildDiamondQuadrants(): React.JSX.Element {
   return (
     <svg
       viewBox="0 0 40 40"
@@ -61,7 +61,7 @@ function CardCenterMark({
 }: {
   card: UnoCardModel;
   size: UnoCardSize;
-}): JSX.Element {
+}): React.JSX.Element {
   const glyph = getUnoGlyph(card.value);
   const isWild = card.color === 'wild';
   const isNumber69 = card.value === '6' || card.value === '9';
@@ -111,7 +111,7 @@ export function UnoCard({
   isHighlighted = false,
   isJumpIn = false,
   className,
-}: UnoCardProps): JSX.Element {
+}: UnoCardProps): React.JSX.Element {
   const bgHex = UNO_CARD_HEX[card.color];
   const glyph = getUnoGlyph(card.value);
 

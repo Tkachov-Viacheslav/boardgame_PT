@@ -151,7 +151,7 @@ export function CheckersTable({
   onMove,
   activeReactions,
   isMuted,
-}: GameTableSlotProps): JSX.Element {
+}: GameTableSlotProps): React.JSX.Element {
   const view = isCheckersView(roomState.gameView) ? roomState.gameView : null;
   const isMyTurn =
     view !== null &&

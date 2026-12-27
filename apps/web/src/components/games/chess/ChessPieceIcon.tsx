@@ -101,7 +101,7 @@ export function ChessPieceIcon({
   className,
   sizePx = 48,
   sizes,
-}: ChessPieceIconProps): JSX.Element {
+}: ChessPieceIconProps): React.JSX.Element {
   if (variant !== 'owl') {
     return <ChessPieceSvg type={type} color={color} className={className} />;
   }

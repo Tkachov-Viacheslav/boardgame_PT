@@ -4,17 +4,18 @@ import { buildRoomMetadata } from '@/lib/roomMetadata';
 
 interface RoomLayoutProps {
   children: ReactNode;
-  params: { code: string };
+  params: Promise<{ code: string }>;
 }
 
 export async function generateMetadata({
   params,
 }: {
-  params: { code: string };
+  params: Promise<{ code: string }>;
 }): Promise<Metadata> {
-  return buildRoomMetadata(params.code);
+  const { code } = await params;
+  return buildRoomMetadata(code);
 }
 
-export default function RoomLayout({ children }: RoomLayoutProps): JSX.Element {
+export default function RoomLayout({ children }: RoomLayoutProps): ReactNode {
   return <>{children}</>;
 }

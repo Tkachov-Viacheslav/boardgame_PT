@@ -82,7 +82,7 @@ function ChartTooltip({
 }: {
   point: AdminHourlyStatPoint;
   xPct: number;
-}): JSX.Element {
+}): React.JSX.Element {
   const alignRight = xPct > 65;
   return (
     <div
@@ -122,7 +122,7 @@ function ChartTooltip({
   );
 }
 
-export function AdminOnlineChart({ points, range }: AdminOnlineChartProps): JSX.Element {
+export function AdminOnlineChart({ points, range }: AdminOnlineChartProps): React.JSX.Element {
   const [showSockets, setShowSockets] = useState(true);
   const [showRooms, setShowRooms] = useState(true);
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);

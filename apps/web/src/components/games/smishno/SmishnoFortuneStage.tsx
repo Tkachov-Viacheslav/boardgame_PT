@@ -18,7 +18,7 @@ export function SmishnoFortuneStage({
   view: SmishnoView;
   isBusy: boolean;
   onAction: (move: SmishnoMove) => void;
-}): JSX.Element {
+}): React.JSX.Element {
   const [questionDraft, setQuestionDraft] = useState('');
   const activePlayer = view.players.find((p) => p.id === view.fortunePlayerId);
   const drawnCount = view.fortuneDrawnCards.length;

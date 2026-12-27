@@ -29,7 +29,7 @@ function PeekCardButton({
   title: string;
   side: 'left' | 'right';
   onClick: () => void;
-}): JSX.Element {
+}): React.JSX.Element {
   return (
     <button
       type="button"
@@ -58,7 +58,7 @@ export function MobileSpotlightCarousel({
   onSelectGame,
   onOpenRules,
   onOpenTournament,
-}: MobileSpotlightCarouselProps): JSX.Element | null {
+}: MobileSpotlightCarouselProps): React.JSX.Element | null {
   const [activeIndex, setActiveIndex] = useState<number>(0);
   const [direction, setDirection] = useState<number>(1);
   const [hasInteracted, setHasInteracted] = useState<boolean>(false);

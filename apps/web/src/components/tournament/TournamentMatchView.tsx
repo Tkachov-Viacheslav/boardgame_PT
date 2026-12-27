@@ -48,7 +48,7 @@ function ResignConfirmDialog({
   isSingleGameSeries: boolean;
   onCancel: () => void;
   onConfirm: () => void;
-}): JSX.Element {
+}): React.JSX.Element {
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent): void => {
       if (event.key === 'Escape') {
@@ -125,7 +125,7 @@ export function TournamentMatchView({
   onRespondDraw,
   onStopWatching,
   onSwitchMatch,
-}: TournamentMatchViewProps): JSX.Element {
+}: TournamentMatchViewProps): React.JSX.Element {
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
   const [resignConfirmOpen, setResignConfirmOpen] = useState<boolean>(false);
   const isPlayerInMatch = roomState.me.role === 'player';

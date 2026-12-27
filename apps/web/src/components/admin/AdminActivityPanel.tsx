@@ -16,7 +16,7 @@ function formatTime(ts: number): string {
   });
 }
 
-export function AdminActivityPanel({ events }: { events: AdminActivityEvent[] }): JSX.Element {
+export function AdminActivityPanel({ events }: { events: AdminActivityEvent[] }): React.JSX.Element {
   return (
     <section className="rounded-2xl border border-borderWarm bg-surface p-4 shadow-sm">
       <h2 className="font-serif text-lg font-bold text-textPrimary">

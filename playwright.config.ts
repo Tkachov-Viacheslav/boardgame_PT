@@ -1,5 +1,8 @@
 import { defineConfig, devices } from '@playwright/test';
 
+const serverPort = process.env.E2E_SERVER_PORT ?? '8080';
+const serverUrl = `http://127.0.0.1:${serverPort}`;
+
 export default defineConfig({
   testDir: './e2e',
   fullyParallel: false,
@@ -25,12 +28,12 @@ export default defineConfig({
   webServer: [
     {
       command: 'corepack pnpm --filter @boardgame/server dev',
-      url: 'http://127.0.0.1:8080/health',
+      url: `${serverUrl}/health`,
       reuseExistingServer: !process.env.CI,
       timeout: 60_000,
       env: {
         COREPACK_ENABLE_DOWNLOAD_PROMPT: '0',
-        PORT: '8080',
+        PORT: serverPort,
         HOST: '127.0.0.1',
       },
     },
@@ -41,7 +44,7 @@ export default defineConfig({
       timeout: 120_000,
       env: {
         COREPACK_ENABLE_DOWNLOAD_PROMPT: '0',
-        NEXT_PUBLIC_SERVER_URL: 'http://127.0.0.1:8080',
+        NEXT_PUBLIC_SERVER_URL: serverUrl,
       },
     },
   ],

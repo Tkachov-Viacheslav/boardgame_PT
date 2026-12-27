@@ -9,7 +9,7 @@ interface AppErrorProps {
   reset: () => void;
 }
 
-export default function AppError({ error, reset }: AppErrorProps): JSX.Element {
+export default function AppError({ error, reset }: AppErrorProps): React.JSX.Element {
   useEffect(() => {
     console.error('[AppError]', error);
   }, [error]);

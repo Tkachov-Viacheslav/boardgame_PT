@@ -37,7 +37,7 @@ export function SeatedPlayerCard({
   onUpdateNickname,
   onKickParticipant,
   onUpdateBotDifficulty,
-}: SeatedPlayerCardProps): JSX.Element {
+}: SeatedPlayerCardProps): React.JSX.Element {
   const botDifficulty: BotDifficulty = player.botDifficulty ?? 'medium';
 
   return (

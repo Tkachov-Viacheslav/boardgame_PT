@@ -18,7 +18,7 @@ export function DurakTable({
   onMove,
   activeReactions,
   isMuted,
-}: GameTableSlotProps): JSX.Element {
+}: GameTableSlotProps): React.JSX.Element {
   const [selectedCardId, setSelectedCardId] = useState<string | null>(null);
   const [draggingCardId, setDraggingCardId] = useState<string | null>(null);
   const [hoveredDropTarget, setHoveredDropTarget] = useState<DurakDropTarget | null>(null);

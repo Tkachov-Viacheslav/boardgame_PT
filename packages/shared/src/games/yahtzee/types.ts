@@ -98,7 +98,7 @@ export const YahtzeeConfigSchema = z
       yahtzeeBonus: z.boolean().optional(),
       rounds: z.number().int().min(2).max(50).optional(),
     },
-    { invalid_type_error: 'Некоректні налаштування гри «Гральні кістки»' },
+    { error: 'Некоректні налаштування гри «Гральні кістки»' },
   )
   .passthrough()
   .optional()

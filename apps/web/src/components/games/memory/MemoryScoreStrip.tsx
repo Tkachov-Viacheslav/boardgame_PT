@@ -30,7 +30,7 @@ function PlayerScoreCard({
   isSelf,
   participant,
   compact,
-}: PlayerScoreCardProps): JSX.Element {
+}: PlayerScoreCardProps): React.JSX.Element {
   const isActive = player.isActiveTurn && !player.isRemoved;
   return (
     <div
@@ -91,7 +91,7 @@ export function MemoryScoreStrip({
   comboBonus,
   selfPlayerId,
   participantsById,
-}: MemoryScoreStripProps): JSX.Element {
+}: MemoryScoreStripProps): React.JSX.Element {
   const compact = players.length >= 3;
 
   return (

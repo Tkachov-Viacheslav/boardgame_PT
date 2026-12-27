@@ -26,7 +26,7 @@ interface ShipDockProps {
   onSelectSize: (size: ShipSize) => void;
 }
 
-function ShipDock({ remaining, selectedSize, onSelectSize }: ShipDockProps): JSX.Element {
+function ShipDock({ remaining, selectedSize, onSelectSize }: ShipDockProps): React.JSX.Element {
   return (
     <div className="grid grid-cols-4 gap-1.5">
       {SHIP_SIZES.map((size) => {
@@ -86,7 +86,7 @@ function PlacementActions({
   onRandom,
   onClear,
   onConfirmReady,
-}: PlacementActionsProps): JSX.Element {
+}: PlacementActionsProps): React.JSX.Element {
   return (
     <div className="flex flex-col gap-1.5">
       <div className="grid grid-cols-3 gap-1.5">
@@ -142,7 +142,7 @@ export function PlacementPanel({
   isPaused,
   isMuted,
   onMove,
-}: PlacementPanelProps): JSX.Element {
+}: PlacementPanelProps): React.JSX.Element {
   const draft = usePlacementDraft({
     serverShips,
     isReady: myBoard.ready,

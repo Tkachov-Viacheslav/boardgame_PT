@@ -21,7 +21,7 @@ export function JoinRoomModal({
   isSubmitting,
   serverErrorUk,
   onSubmit,
-}: JoinRoomModalProps): JSX.Element {
+}: JoinRoomModalProps): React.JSX.Element {
   const { profile } = useAuth();
   const [nickname, setNickname] = useState<string>(
     () => profile?.displayName ?? getStoredNickname(),

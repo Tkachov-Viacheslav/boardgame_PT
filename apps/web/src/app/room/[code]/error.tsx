@@ -9,7 +9,7 @@ interface RoomErrorProps {
   reset: () => void;
 }
 
-export default function RoomError({ error, reset }: RoomErrorProps): JSX.Element {
+export default function RoomError({ error, reset }: RoomErrorProps): React.JSX.Element {
   useEffect(() => {
     console.error('[RoomError]', error);
   }, [error]);

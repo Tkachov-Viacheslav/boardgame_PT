@@ -11,7 +11,7 @@ function formatUptime(totalSec: number): string {
   return `${secs}с`;
 }
 
-export function AdminOverviewCards({ data }: { data: AdminOverviewData }): JSX.Element {
+export function AdminOverviewCards({ data }: { data: AdminOverviewData }): React.JSX.Element {
   const { server, counts } = data;
   const cards = [
     {

@@ -66,7 +66,7 @@ function CellGlyph({
 }: {
   cell: BattleshipCellView;
   isLastShot: boolean;
-}): JSX.Element | null {
+}): React.JSX.Element | null {
   if (cell === 'miss') {
     return (
       <span
@@ -97,7 +97,7 @@ function CellGlyph({
   return null;
 }
 
-function GridHeader({ title, subtitle }: { title?: string; subtitle?: string }): JSX.Element | null {
+function GridHeader({ title, subtitle }: { title?: string; subtitle?: string }): React.JSX.Element | null {
   if (!title && !subtitle) {
     return null;
   }
@@ -127,7 +127,7 @@ export function BattleshipGrid({
   compact = false,
   onCellClick,
   onCellHover,
-}: BattleshipGridProps): JSX.Element {
+}: BattleshipGridProps): React.JSX.Element {
   return (
     <div
       className={cn(

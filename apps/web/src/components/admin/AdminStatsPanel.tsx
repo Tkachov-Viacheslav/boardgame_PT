@@ -26,7 +26,7 @@ const RANGES: Array<{ id: AdminStatsRange; label: string }> = [
   { id: 'all', label: 'Весь час' },
 ];
 
-export function AdminStatsPanel(): JSX.Element {
+export function AdminStatsPanel(): React.JSX.Element {
   const [range, setRange] = useState<AdminStatsRange>('24h');
   const [errorFilter, setErrorFilter] = useState<AdminErrorStatusFilter>('active');
   const [points, setPoints] = useState<AdminHourlyStatPoint[]>([]);

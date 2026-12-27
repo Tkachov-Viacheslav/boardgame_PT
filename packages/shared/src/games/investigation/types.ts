@@ -41,7 +41,7 @@ export const InvestigationConfigSchema = z
     customCards: z.array(InvestigationCustomCardSchema).max(INVESTIGATION_MAX_CUSTOM_CARDS).optional(),
     customCardsCount: z.number().int().min(0).max(INVESTIGATION_MAX_CUSTOM_CARDS).optional(),
   })
-  .default({});
+  .default({ targetScore: 30, caseTimerSec: 0, deckMode: 'default' });
 
 export type InvestigationConfig = z.infer<typeof InvestigationConfigSchema>;
 
@@ -94,7 +94,7 @@ export const InvestigationMoveSchema = z.discriminatedUnion('type', [
   z.object({
     type: z.literal('ask_question'),
     text: z
-      .string({ invalid_type_error: 'Запитання має бути текстом' })
+      .string({ error: 'Запитання має бути текстом' })
       .trim()
       .min(1, 'Введіть текст запитання')
       .max(240, 'Запитання може містити щонайбільше 240 символів'),

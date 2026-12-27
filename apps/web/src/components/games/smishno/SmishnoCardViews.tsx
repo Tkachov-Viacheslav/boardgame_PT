@@ -22,7 +22,7 @@ export function DieFace({
   value: number;
   rolling?: boolean;
   size?: 'sm' | 'md';
-}): JSX.Element {
+}): React.JSX.Element {
   const pips = PIP_LAYOUTS[value] ?? [4];
   return (
     <div
@@ -79,7 +79,7 @@ export function BlackCardView({
   remainingCount?: number;
   labelUk?: string;
   compact?: boolean;
-}): JSX.Element {
+}): React.JSX.Element {
   return (
     <div
       className={cn(
@@ -149,7 +149,7 @@ export function WhiteCardView({
   voteCount = null,
   actionHintUk = null,
   onClick,
-}: WhiteCardViewProps): JSX.Element {
+}: WhiteCardViewProps): React.JSX.Element {
   const isInteractive = Boolean(onClick) && !disabled;
 
   if (!revealed || !card) {

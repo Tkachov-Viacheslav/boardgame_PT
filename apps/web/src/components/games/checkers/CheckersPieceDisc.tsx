@@ -27,7 +27,7 @@ const BLACK_DISC_STYLE = {
     '0 4px 8px rgba(24, 14, 8, 0.48), 0 1px 2px rgba(24, 14, 8, 0.4), inset 0 1px 2px rgba(152, 114, 88, 0.42)',
 };
 
-function PieceRings({ isWhite }: { isWhite: boolean }): JSX.Element {
+function PieceRings({ isWhite }: { isWhite: boolean }): React.JSX.Element {
   return (
     <>
       <span
@@ -58,7 +58,7 @@ export function CheckersPieceDisc({
   isMovable,
   isMandatoryCapture,
   isPendingCaptured,
-}: CheckersPieceDiscProps): JSX.Element {
+}: CheckersPieceDiscProps): React.JSX.Element {
   const isWhite = piece.color === 'white';
   const showCapturePulse = isMovable && isMandatoryCapture && !isSelected;
 

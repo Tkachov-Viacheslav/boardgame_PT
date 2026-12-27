@@ -52,23 +52,23 @@ export interface UnoConfig {
   jumpIn: boolean;
 }
 
-export const UnoConfigSchema: z.ZodType<UnoConfig, z.ZodTypeDef, unknown> = z
+export const UnoConfigSchema: z.ZodType<UnoConfig> = z
   .object(
     {
       stacking: z
-        .boolean({ invalid_type_error: 'Параметр стакінгу має бути булевим' })
+        .boolean({ error: 'Параметр стакінгу має бути булевим' })
         .optional(),
       sevenZero: z
-        .boolean({ invalid_type_error: 'Параметр режиму 7–0 має бути булевим' })
+        .boolean({ error: 'Параметр режиму 7–0 має бути булевим' })
         .optional(),
       drawUntilPlayable: z
-        .boolean({ invalid_type_error: 'Параметр добору до придатної має бути булевим' })
+        .boolean({ error: 'Параметр добору до придатної має бути булевим' })
         .optional(),
       jumpIn: z
-        .boolean({ invalid_type_error: 'Параметр Jump-In має бути булевим' })
+        .boolean({ error: 'Параметр Jump-In має бути булевим' })
         .optional(),
     },
-    { invalid_type_error: 'Некоректні налаштування гри UNO' },
+    { error: 'Некоректні налаштування гри UNO' },
   )
   .passthrough()
   .optional()
@@ -80,13 +80,15 @@ export const UnoConfigSchema: z.ZodType<UnoConfig, z.ZodTypeDef, unknown> = z
   }));
 
 const UnoColorSchema = z.enum(UNO_COLORS, {
-  errorMap: () => ({ message: 'Оберіть коректний колір (red, yellow, green або blue)' }),
+  error: 'Оберіть коректний колір (red, yellow, green або blue)',
 });
 
 const NonEmptyIdSchema = z
   .string({
-    required_error: 'Ідентифікатор обовʼязковий',
-    invalid_type_error: 'Ідентифікатор має бути рядком',
+    error: (issue) =>
+      issue.input === undefined
+        ? 'Ідентифікатор обовʼязковий'
+        : 'Ідентифікатор має бути рядком',
   })
   .trim()
   .min(1, 'Ідентифікатор не може бути порожнім');
@@ -99,7 +101,7 @@ export type UnoMove =
   | { type: 'call_uno' }
   | { type: 'catch_uno'; targetPlayerId: string };
 
-export const UnoMoveSchema: z.ZodType<UnoMove, z.ZodTypeDef, unknown> = z.discriminatedUnion(
+export const UnoMoveSchema: z.ZodType<UnoMove> = z.discriminatedUnion(
   'type',
   [
     z.object({
@@ -127,7 +129,7 @@ export const UnoMoveSchema: z.ZodType<UnoMove, z.ZodTypeDef, unknown> = z.discri
       targetPlayerId: NonEmptyIdSchema,
     }),
   ],
-  { errorMap: () => ({ message: 'Некоректний тип ходу в грі UNO' }) },
+  { error: 'Некоректний тип ходу в грі UNO' },
 );
 
 export interface UnoPlayerState {

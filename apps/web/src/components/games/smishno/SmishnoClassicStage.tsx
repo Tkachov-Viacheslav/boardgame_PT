@@ -44,7 +44,7 @@ export function SmishnoClassicStage({
   isBusy: boolean;
   onSelectVote: (entryId: string) => void;
   onAction: (move: SmishnoMove) => void;
-}): JSX.Element {
+}): React.JSX.Element {
   const hostName = view.players.find((p) => p.id === view.hostPlayerId)?.nickname ?? 'Ведучий';
   const statusTitle = getClassicStatusTitle(view, hostName);
   const needsBottomPad = view.myHand.length === 0 ? 'pb-16 sm:pb-5' : 'pb-4';

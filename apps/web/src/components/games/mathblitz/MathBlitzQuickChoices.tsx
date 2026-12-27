@@ -18,7 +18,7 @@ export function MathBlitzQuickChoices({
   canSkip,
   onSelect,
   onSkip,
-}: MathBlitzQuickChoicesProps): JSX.Element {
+}: MathBlitzQuickChoicesProps): React.JSX.Element {
   const preventFocus = (event: MouseEvent<HTMLButtonElement>): void => {
     event.preventDefault();
   };

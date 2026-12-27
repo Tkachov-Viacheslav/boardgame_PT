@@ -112,7 +112,7 @@ export function InteractiveDie({
   canToggle: boolean;
   tumble: boolean;
   onToggle: (index: number) => void;
-}): JSX.Element {
+}): React.JSX.Element {
   const pips = YAHTZEE_PIP_MAP[value] ?? [];
   const keyNumber = index + 1;
 
@@ -265,7 +265,7 @@ export function YahtzeeDiceTray({
   onRoll,
   onQuickScore,
   onHoverCategory,
-}: YahtzeeDiceTrayProps): JSX.Element {
+}: YahtzeeDiceTrayProps): React.JSX.Element {
   const { isAnimating, animMask, previewFaces } = useYahtzeeRollAnimation(
     rollSeq,
     rolledMask,

@@ -63,7 +63,7 @@ export const MemoryConfigSchema = z
       boardSize: z.enum(MEMORY_BOARD_SIZES).optional(),
       comboBonus: z.boolean().optional(),
     },
-    { invalid_type_error: 'Некоректні налаштування гри Меморі із совами' },
+    { error: 'Некоректні налаштування гри Меморі із совами' },
   )
   .passthrough()
   .optional()
@@ -77,20 +77,20 @@ export const MemoryConfigSchema = z
 export const MemoryMoveSchema = z.object(
   {
     type: z.literal('flip', {
-      errorMap: () => ({ message: 'Невідомий тип ходу для Меморі із совами' }),
+      error: 'Невідомий тип ходу для Меморі із совами',
     }),
     index: z
       .number({
-        required_error: 'Вкажіть індекс картки',
-        invalid_type_error: 'Індекс картки має бути числом',
+        error: (issue) =>
+          issue.input === undefined ? 'Вкажіть індекс картки' : 'Індекс картки має бути числом',
       })
       .int('Індекс картки має бути цілим числом')
       .min(0, `Індекс картки має бути від 0 до ${MEMORY_MAX_CARD_COUNT - 1}`)
       .max(MEMORY_MAX_CARD_COUNT - 1, `Індекс картки має бути від 0 до ${MEMORY_MAX_CARD_COUNT - 1}`),
   },
   {
-    required_error: 'Вкажіть параметри ходу',
-    invalid_type_error: 'Хід має бути обʼєктом',
+    error: (issue) =>
+      issue.input === undefined ? 'Вкажіть параметри ходу' : 'Хід має бути обʼєктом',
   },
 );
 

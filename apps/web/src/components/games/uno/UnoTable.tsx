@@ -27,7 +27,7 @@ interface PendingSwap {
   moveType: 'play' | 'jump_in';
 }
 
-function UnoModeBadges({ view }: { view: UnoView }): JSX.Element | null {
+function UnoModeBadges({ view }: { view: UnoView }): React.JSX.Element | null {
   const badges: string[] = [];
   if (view.stacking) badges.push('+2/+4 стек');
   if (view.sevenZero) badges.push('7–0');
@@ -56,7 +56,7 @@ export function UnoTable({
   onMove,
   activeReactions,
   isMuted,
-}: GameTableSlotProps): JSX.Element {
+}: GameTableSlotProps): React.JSX.Element {
   const [pendingWildCard, setPendingWildCard] = useState<UnoCardModel | null>(null);
   const [pendingSwap, setPendingSwap] = useState<PendingSwap | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);

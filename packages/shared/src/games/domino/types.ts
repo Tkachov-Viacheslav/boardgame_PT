@@ -12,7 +12,7 @@ export type DominoSide = (typeof DOMINO_SIDES)[number];
 export type DominoConfig = Record<string, never>;
 
 export const DominoConfigSchema = z
-  .object({}, { invalid_type_error: 'Некоректні налаштування гри Доміно' })
+  .object({}, { error: 'Некоректні налаштування гри Доміно' })
   .passthrough()
   .optional()
   .transform((): DominoConfig => ({}));
@@ -22,12 +22,14 @@ export const DominoMoveSchema = z.discriminatedUnion('type', [
     type: z.literal('play'),
     tileId: z
       .string({
-        required_error: 'Вкажіть кістяшку для ходу',
-        invalid_type_error: 'Ідентифікатор кістяшки має бути рядком',
+        error: (issue) =>
+          issue.input === undefined
+            ? 'Вкажіть кістяшку для ходу'
+            : 'Ідентифікатор кістяшки має бути рядком',
       })
       .min(1, 'Вкажіть кістяшку для ходу'),
     side: z.enum(DOMINO_SIDES, {
-      errorMap: () => ({ message: 'Сторона викладання має бути left або right' }),
+      error: 'Сторона викладання має бути left або right',
     }),
   }),
   z.object({

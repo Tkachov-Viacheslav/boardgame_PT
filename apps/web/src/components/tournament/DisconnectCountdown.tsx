@@ -11,7 +11,7 @@ export interface DisconnectCountdownProps {
  * Ізольований лічильник зворотного відліку до автопоразки через дисконект,
  * щоб секундний тік не перемальовував усю турнірну сітку.
  */
-export function DisconnectCountdown({ deadlineMs }: DisconnectCountdownProps): JSX.Element {
+export function DisconnectCountdown({ deadlineMs }: DisconnectCountdownProps): React.JSX.Element {
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
 
   useEffect(() => {

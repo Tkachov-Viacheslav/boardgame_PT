@@ -44,7 +44,7 @@ function MemoryCardGrid({
   canFlipSet: Set<number>;
   lastMatchedSet: Set<number>;
   onFlip: (index: number) => void;
-}): JSX.Element {
+}): React.JSX.Element {
   const compact = boardSize === '6x6';
   return (
     <div className="flex min-h-0 w-full flex-1 items-center justify-center px-2.5 py-1.5 sm:px-6 sm:py-2">
@@ -87,7 +87,7 @@ function MemoryStatusBar({
   totalPairs: number;
   lastMatch: MemoryLastMatch | null;
   comboBonus: boolean;
-}): JSX.Element {
+}): React.JSX.Element {
   const lastOwlName = lastMatch ? (MEMORY_OWL_NAMES_UK[lastMatch.owlId] ?? null) : null;
 
   return (
@@ -115,7 +115,7 @@ export function MemoryTable({
   onMove,
   activeReactions,
   isMuted,
-}: GameTableSlotProps): JSX.Element {
+}: GameTableSlotProps): React.JSX.Element {
   const view = isMemoryView(roomState.gameView) ? roomState.gameView : null;
   const isSpectator = roomState.me.role === 'spectator';
   const { peekMap, clearPeek } = useMismatchPeek(view);

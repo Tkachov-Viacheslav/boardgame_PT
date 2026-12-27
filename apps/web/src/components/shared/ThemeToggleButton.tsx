@@ -17,7 +17,7 @@ const SIZE_CLASSES: Record<NonNullable<ThemeToggleButtonProps['size']>, string> 
 export function ThemeToggleButton({
   className,
   size = 'md',
-}: ThemeToggleButtonProps): JSX.Element {
+}: ThemeToggleButtonProps): React.JSX.Element {
   const { resolvedTheme, mounted, toggleTheme } = useTheme();
   const isDark = mounted && resolvedTheme === 'dark';
 

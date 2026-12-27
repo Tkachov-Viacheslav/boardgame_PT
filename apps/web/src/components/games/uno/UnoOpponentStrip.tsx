@@ -20,7 +20,7 @@ export interface UnoOpponentStripProps {
 
 const MAX_MINI_BACKS = 6;
 
-function MiniCardFan({ count }: { count: number }): JSX.Element {
+function MiniCardFan({ count }: { count: number }): React.JSX.Element {
   const visible = Math.min(count, MAX_MINI_BACKS);
   if (visible <= 0) {
     return <div className="h-6 w-3 sm:h-8" />;
@@ -57,7 +57,7 @@ function OpponentCard({
   compact,
   canCatch,
   onCatchUno,
-}: OpponentCardProps): JSX.Element {
+}: OpponentCardProps): React.JSX.Element {
   const isActive = player.isActiveTurn && !player.isRemoved;
   const showUnoBadge = !player.isRemoved && player.cardCount === 1 && player.calledUno;
   const showCatchButton = !player.isRemoved && player.canBeCaught;
@@ -129,7 +129,7 @@ export function UnoOpponentStrip({
   catchablePlayerIds,
   isInteractive,
   onCatchUno,
-}: UnoOpponentStripProps): JSX.Element {
+}: UnoOpponentStripProps): React.JSX.Element {
   const compact = opponents.length >= 3;
 
   return (

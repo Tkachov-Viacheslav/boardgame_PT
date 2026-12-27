@@ -37,7 +37,7 @@ function KpiTile({
   value: number;
   badge?: string;
   icon: React.ReactNode;
-}): JSX.Element {
+}): React.JSX.Element {
   return (
     <div className="flex items-center justify-between gap-3 rounded-xl border border-borderWarm/70 bg-canvas/80 px-3.5 py-3">
       <div>
@@ -66,7 +66,7 @@ function MetricBarList({
   items: AdminTrafficBucket[];
   maxVisible?: number;
   barColorClass?: string;
-}): JSX.Element {
+}): React.JSX.Element {
   const [expanded, setExpanded] = useState(false);
 
   if (items.length === 0) {
@@ -141,7 +141,7 @@ function MetricCard({
   items: AdminTrafficBucket[];
   maxVisible?: number;
   barColorClass?: string;
-}): JSX.Element {
+}): React.JSX.Element {
   return (
     <div className="rounded-xl border border-borderWarm/70 bg-canvas/80 p-3.5">
       <div className="flex items-center gap-1.5 text-textMuted">
@@ -159,7 +159,7 @@ function AcquisitionCard({
 }: {
   referrers: AdminTrafficBucket[];
   utmSources: AdminTrafficBucket[];
-}): JSX.Element {
+}): React.JSX.Element {
   const [tab, setTab] = useState<'referrers' | 'utm'>('referrers');
   const activeItems = tab === 'referrers' ? referrers : utmSources;
 
@@ -204,7 +204,7 @@ export function AdminTrafficSection({
   traffic,
 }: {
   traffic: AdminTrafficData | null;
-}): JSX.Element {
+}): React.JSX.Element {
   const returningPct =
     traffic && traffic.uniqueVisitors > 0
       ? `${Math.round((traffic.returningVisitors / traffic.uniqueVisitors) * 100)}%`

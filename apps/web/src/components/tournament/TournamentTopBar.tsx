@@ -46,7 +46,7 @@ function LeaveConfirmDialog({
   isLobby: boolean;
   onCancel: () => void;
   onConfirm: () => void;
-}): JSX.Element {
+}): React.JSX.Element {
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent): void => {
       if (event.key === 'Escape') {
@@ -123,7 +123,7 @@ export function TournamentTopBar({
   onOpenRules,
   onLeave,
   onCopied,
-}: TournamentTopBarProps): JSX.Element {
+}: TournamentTopBarProps): React.JSX.Element {
   const [confirmOpen, setConfirmOpen] = useState<boolean>(false);
   const gameMeta = CATALOG_GAMES[state.gameId];
   const modeBadges = getRoomModeBadgesUk(state.gameId, state.gameConfig);

@@ -32,7 +32,7 @@ export function ReversiDisc({
   isJustFlipped,
   isPreviewFlipped,
   flipDelayIndex = 0,
-}: ReversiDiscProps): JSX.Element {
+}: ReversiDiscProps): React.JSX.Element {
   const isWhite = color === 'white';
   const prefersReducedMotion = useReducedMotion();
   const delay = isJustFlipped && !prefersReducedMotion ? Math.min(flipDelayIndex * 0.035, 0.24) : 0;

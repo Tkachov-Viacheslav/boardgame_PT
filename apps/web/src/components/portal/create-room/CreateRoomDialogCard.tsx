@@ -29,7 +29,7 @@ export function CreateRoomDialogCard({
 }: {
   game: CatalogGameItem;
   onClose: () => void;
-}): JSX.Element {
+}): React.JSX.Element {
   const router = useRouter();
   const { profile } = useAuth();
   const [nickname, setNickname] = useState<string>(

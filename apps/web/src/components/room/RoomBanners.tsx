@@ -46,7 +46,7 @@ export function RoomBanners({
   onResumeGame,
   onRespondDraw,
   onJoinActiveGame,
-}: RoomBannersProps): JSX.Element {
+}: RoomBannersProps): React.JSX.Element {
   const showSpectatorRibbon =
     roomState !== null &&
     roomState.status !== 'lobby' &&

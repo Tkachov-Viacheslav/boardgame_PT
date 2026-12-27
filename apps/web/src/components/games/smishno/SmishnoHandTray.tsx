@@ -25,7 +25,7 @@ function HandTrayHeader({
   isExpanded: boolean;
   onToggle: () => void;
   onSubmitSelected: () => void;
-}): JSX.Element {
+}): React.JSX.Element {
   return (
     <div className="flex flex-wrap items-center justify-between gap-2">
       <span className="text-xs font-bold uppercase tracking-wider text-textMuted">
@@ -88,7 +88,7 @@ export function SmishnoHandTray({
   isBusy: boolean;
   onSelectCard: (cardId: string) => void;
   onSubmitCard: (cardId: string) => void;
-}): JSX.Element | null {
+}): React.JSX.Element | null {
   const [isExpanded, setIsExpanded] = useState<boolean>(canSubmit);
 
   useEffect(() => {

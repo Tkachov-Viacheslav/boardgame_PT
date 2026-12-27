@@ -9,7 +9,7 @@ import { NewYearSparkles } from './NewYearSparkles';
 import { NewYearTrees } from './NewYearTrees';
 import './new-year.css';
 
-export function NewYearDecorations(): JSX.Element | null {
+export function NewYearDecorations(): React.JSX.Element | null {
   if (!NEW_YEAR_THEME_ENABLED) {
     return null;
   }

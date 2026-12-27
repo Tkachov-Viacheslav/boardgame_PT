@@ -22,7 +22,7 @@ export const BackgammonConfigSchema = z
     {
       variant: z.enum(BACKGAMMON_VARIANTS).optional(),
     },
-    { invalid_type_error: 'Некоректні налаштування гри Нарди' },
+    { error: 'Некоректні налаштування гри Нарди' },
   )
   .passthrough()
   .optional()

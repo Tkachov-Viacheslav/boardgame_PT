@@ -26,7 +26,7 @@ export function SmishnoTable({
   onMove,
   activeReactions,
   isMuted,
-}: GameTableSlotProps): JSX.Element {
+}: GameTableSlotProps): React.JSX.Element {
   const view = isSmishnoView(roomState.gameView) ? roomState.gameView : null;
   const [selectedCardId, setSelectedCardId] = useState<string | null>(null);
   const [selectedVoteId, setSelectedVoteId] = useState<string | null>(null);

@@ -17,7 +17,7 @@ function DiceStageHeader({
   view: SmishnoView;
   winnerId: string | null;
   showingTiePreview: boolean;
-}): JSX.Element {
+}): React.JSX.Element {
   return (
     <div className="text-center">
       <span
@@ -67,7 +67,7 @@ function DicePlayerCard({
   hasWinner: boolean;
   dimmed: boolean;
   dieKeySuffix: string;
-}): JSX.Element {
+}): React.JSX.Element {
   const total = roll ? roll[0] + roll[1] : null;
 
   return (
@@ -157,7 +157,7 @@ export function SmishnoDiceStage({
   winnerId?: string | null;
   onRollDice: () => void;
   onContinue?: () => void;
-}): JSX.Element {
+}): React.JSX.Element {
   const [showingTiePreview, setShowingTiePreview] = useState(false);
   const prevRoundRef = useRef<number>(view.diceRound);
 

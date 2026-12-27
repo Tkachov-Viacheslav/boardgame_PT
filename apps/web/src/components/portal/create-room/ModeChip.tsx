@@ -14,7 +14,7 @@ export function ModeChip({
   label,
   tone = 'olive',
   onClick,
-}: ModeChipProps): JSX.Element {
+}: ModeChipProps): React.JSX.Element {
   const activeStyle =
     tone === 'olive'
       ? 'border-olive bg-olive text-onAccent shadow-sm'

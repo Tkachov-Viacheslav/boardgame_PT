@@ -28,7 +28,7 @@ export function GameModeChips({
   gameConfig,
   tournamentMode = false,
   onPatchConfig,
-}: GameModeChipsProps): JSX.Element | null {
+}: GameModeChipsProps): React.JSX.Element | null {
   const cfg = asConfigRecord(gameConfig);
 
   switch (gameId) {

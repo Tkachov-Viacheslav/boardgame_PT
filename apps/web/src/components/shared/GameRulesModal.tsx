@@ -50,7 +50,7 @@ interface ResolvedRulesView {
 const COMPACT_CARD_DESCRIPTION_LIMIT = 175;
 const BOT_SUPPORTED_SET = new Set<GameId>(BOT_SUPPORTED_GAME_IDS);
 
-function SectionHeading({ icon, title }: { icon: ReactNode; title: string }): JSX.Element {
+function SectionHeading({ icon, title }: { icon: ReactNode; title: string }): React.JSX.Element {
   return (
     <div className="flex items-center gap-2.5">
       <h3 className="flex shrink-0 items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.12em] text-textMuted">
@@ -70,7 +70,7 @@ function ModeRuleCard({
   mode: GameModeRule;
   spanFull: boolean;
   isActive: boolean;
-}): JSX.Element {
+}): React.JSX.Element {
   return (
     <div
       className={`rounded-2xl border px-3.5 py-3 transition-colors ${
@@ -111,7 +111,7 @@ function ModeCardsGrid({
 }: {
   items: readonly GameModeRule[];
   activeModeIds: ReadonlySet<string>;
-}): JSX.Element {
+}): React.JSX.Element {
   const spanFlags = computeCardSpans(items);
   return (
     <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
@@ -154,7 +154,7 @@ function RulesModalHeader({
   game: CatalogGameItem;
   rules: GameRulesEntry;
   onClose: () => void;
-}): JSX.Element {
+}): React.JSX.Element {
   const supportsBots = BOT_SUPPORTED_SET.has(game.id);
   const supportsSolo = game.minPlayers === 1 || game.id === 'smishno';
 
@@ -232,7 +232,7 @@ function VariantSwitcher({
   selectedId: string;
   roomVariantId: string | null;
   onSelect: (id: string) => void;
-}): JSX.Element {
+}): React.JSX.Element {
   return (
     <div className="flex flex-wrap items-center gap-2 border-b border-borderWarm/75 bg-canvas/55 px-4 py-2.5 sm:px-6">
       <div className="grid w-full grid-cols-2 gap-1.5 rounded-xl border border-borderWarm/85 bg-surface/85 p-1">
@@ -276,7 +276,7 @@ function RulesTabBar({
   tabs: readonly { id: RulesTabId; label: string; count?: number; hasActive?: boolean }[];
   activeTab: RulesTabId;
   onSelect: (tab: RulesTabId) => void;
-}): JSX.Element {
+}): React.JSX.Element {
   return (
     <div
       role="tablist"
@@ -323,7 +323,7 @@ function RulesModalBody({
   activeModeIds: ReadonlySet<string>;
   activeTab: RulesTabId;
   useTabs: boolean;
-}): JSX.Element {
+}): React.JSX.Element {
   const showBasics = !useTabs || activeTab === 'basics';
   const showCombos = !useTabs || activeTab === 'combos';
   const showModes = !useTabs || activeTab === 'modes';
@@ -411,7 +411,7 @@ function RulesModalFooter({
   gameId: GameId;
   onClose: () => void;
   onPlayGame?: (gameId: GameId) => void;
-}): JSX.Element {
+}): React.JSX.Element {
   return (
     <div className="flex items-center justify-end gap-2.5 border-t border-borderWarm/85 bg-canvas/55 px-4 py-3 sm:px-6 sm:py-3.5 dark:bg-canvas/40">
       {onPlayGame ? (
@@ -456,7 +456,7 @@ function RulesModalCard({
   gameConfig?: unknown;
   onClose: () => void;
   onPlayGame?: (gameId: GameId) => void;
-}): JSX.Element {
+}): React.JSX.Element {
   const roomVariantId = useMemo(
     () => (gameConfig ? resolveInitialVariantId(game.id, gameConfig) : null),
     [game.id, gameConfig],
@@ -557,7 +557,7 @@ export function GameRulesModal({
   gameConfig,
   onClose,
   onPlayGame,
-}: GameRulesModalProps): JSX.Element {
+}: GameRulesModalProps): React.JSX.Element {
   useEffect(() => {
     if (!gameId) return;
     const prevOverflow = document.body.style.overflow;

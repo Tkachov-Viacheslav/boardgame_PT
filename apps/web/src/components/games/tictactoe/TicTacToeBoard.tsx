@@ -25,7 +25,7 @@ function MarkGlyph({
   mark: TicTacToeMark;
   isGomoku: boolean;
   isGhost?: boolean;
-}): JSX.Element {
+}): React.JSX.Element {
   const strokeWidth = isGomoku ? 3.2 : 2.8;
   if (mark === 'X') {
     return (
@@ -71,7 +71,7 @@ export function TicTacToeBoard({
   canInteract,
   myMark,
   onCellClick,
-}: TicTacToeBoardProps): JSX.Element {
+}: TicTacToeBoardProps): React.JSX.Element {
   const isGomoku = boardSize > 3;
   const winKeys = new Set(winningLine.map((c) => coordKey(c.row, c.col)));
   const lastKey = lastMove ? coordKey(lastMove.row, lastMove.col) : null;

@@ -14,7 +14,7 @@ export function InvestigationTable({
   roomState,
   isMuted,
   onMove,
-}: GameTableSlotProps): JSX.Element {
+}: GameTableSlotProps): React.JSX.Element {
   const view = roomState.gameView as InvestigationView | null;
   const lastAudioStateRef = useRef<{
     phase: string;

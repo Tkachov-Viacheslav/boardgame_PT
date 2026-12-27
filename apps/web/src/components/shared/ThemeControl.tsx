@@ -14,7 +14,7 @@ export interface ThemeControlProps {
   className?: string;
 }
 
-export function ThemeControl({ className }: ThemeControlProps): JSX.Element {
+export function ThemeControl({ className }: ThemeControlProps): React.JSX.Element {
   const { preference, resolvedTheme, mounted, setPreference } = useTheme();
   const activePreference = mounted ? preference : 'system';
   const activeOption =

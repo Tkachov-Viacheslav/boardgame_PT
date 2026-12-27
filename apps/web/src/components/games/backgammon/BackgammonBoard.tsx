@@ -36,7 +36,7 @@ function CheckerDisc({
   extraCount: number;
   isHighlighted: boolean;
   isSelected: boolean;
-}): JSX.Element {
+}): React.JSX.Element {
   return (
     <span
       className={cn(
@@ -87,7 +87,7 @@ function BoardPoint({
   isLegalTarget: boolean;
   isInteractive: boolean;
   onClick: () => void;
-}): JSX.Element {
+}): React.JSX.Element {
   const isEven = index % 2 === 0;
   const visibleCount = Math.min(point.count, MAX_VISIBLE_DISCS);
   const canClick = isInteractive && (isLegalSource || isLegalTarget || isSelected);
@@ -165,7 +165,7 @@ function PointNumbersRow({
 }: {
   leftIndices: readonly number[];
   rightIndices: readonly number[];
-}): JSX.Element {
+}): React.JSX.Element {
   const renderNums = (indices: readonly number[]) => (
     <div className="flex flex-1 items-center">
       {indices.map((idx) => (
@@ -199,7 +199,7 @@ function CenterBar({
   selectedFrom: number | 'bar' | null;
   canSelectBar: boolean;
   onBarClick: () => void;
-}): JSX.Element {
+}): React.JSX.Element {
   return (
     <button
       type="button"
@@ -247,7 +247,7 @@ function BearOffStack({
 }: {
   color: BackgammonColor;
   count: number;
-}): JSX.Element {
+}): React.JSX.Element {
   return (
     <div className="flex flex-col items-center gap-[2px]">
       {Array.from({ length: Math.min(count, 15) }, (_, idx) => (
@@ -275,7 +275,7 @@ function BearOffTray({
   myColor: BackgammonColor | null;
   canBearOffSelected: boolean;
   onBearOffClick: () => void;
-}): JSX.Element {
+}): React.JSX.Element {
   return (
     <button
       type="button"
@@ -317,7 +317,7 @@ function BearOffTray({
   );
 }
 
-export function BackgammonBoard(props: BackgammonBoardProps): JSX.Element {
+export function BackgammonBoard(props: BackgammonBoardProps): React.JSX.Element {
   const renderRow = (indices: readonly number[], isTop: boolean) =>
     indices.map((idx) => (
       <BoardPoint

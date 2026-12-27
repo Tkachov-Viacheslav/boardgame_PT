@@ -76,7 +76,7 @@ function RouletteWheel({
   degrees: number;
   stickerDegrees: number;
   stickerSpinning: boolean;
-}): JSX.Element {
+}): React.JSX.Element {
   return (
     <div className="relative mx-auto h-[218px] w-[218px] shrink-0 sm:h-[260px] sm:w-[260px]">
       <span className="absolute left-1/2 top-0 z-20 -translate-x-1/2 border-x-[9px] border-t-[17px] border-x-transparent border-t-[#F2CF72] drop-shadow-md" />
@@ -131,7 +131,7 @@ function BetCell({
   selected: boolean;
   className?: string;
   onClick: () => void;
-}): JSX.Element {
+}): React.JSX.Element {
   return (
     <button
       type="button"
@@ -151,7 +151,7 @@ function RouletteBettingLayout({
   draft: BetDraft | null;
   disabled: boolean;
   onSelect: (kind: RouletteBetKind, choice: string | number) => void;
-}): JSX.Element {
+}): React.JSX.Element {
   const select = (kind: RouletteBetKind, choice: string | number): (() => void) =>
     () => onSelect(kind, choice);
   return (
@@ -191,7 +191,7 @@ function RouletteBettingLayout({
   );
 }
 
-function PlayerAndHistory({ view, isSpinning }: { view: RouletteView; isSpinning: boolean }): JSX.Element {
+function PlayerAndHistory({ view, isSpinning }: { view: RouletteView; isSpinning: boolean }): React.JSX.Element {
   const [selectedPlayerId, setSelectedPlayerId] = useState<string | null>(null);
   const settlingSpin = isSpinning ? view.history[view.history.length - 1] : null;
   const displayedPlayers = view.players.map((player) => {
@@ -246,7 +246,7 @@ function StakeAction({
   draft: BetDraft | null;
   lastBet: RouletteBet | null;
   onMove: (move: RouletteMove) => Promise<AckResponse>;
-}): JSX.Element {
+}): React.JSX.Element {
   const [stake, setStake] = useState(50);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -287,7 +287,7 @@ function StakeAction({
   );
 }
 
-export function RouletteTable({ roomState, onMove, onRouletteSpinComplete }: GameTableSlotProps): JSX.Element {
+export function RouletteTable({ roomState, onMove, onRouletteSpinComplete }: GameTableSlotProps): React.JSX.Element {
   const view = isRouletteView(roomState.gameView) ? roomState.gameView : null;
   const [draft, setDraft] = useState<BetDraft | null>(null);
   const [wheelDegrees, setWheelDegrees] = useState(0);

@@ -48,7 +48,7 @@ function EnvironmentBadge({
 }: {
   environment: AdminErrorItem['environment'];
   hosts: string[];
-}): JSX.Element | null {
+}): React.JSX.Element | null {
   if (environment === 'unknown') return null;
   const hostTitle = hosts.join(', ');
   if (environment === 'local') {
@@ -90,7 +90,7 @@ function ClientIssueRow({
   issue: AdminErrorItem;
   busy: boolean;
   onUpdateStatus: (issueId: string, status: AdminErrorStatus) => void;
-}): JSX.Element {
+}): React.JSX.Element {
   return (
     <li className="rounded-xl border border-borderWarm/80 bg-surface p-3 shadow-sm">
       <div className="flex flex-wrap items-start justify-between gap-2">
@@ -168,7 +168,7 @@ function ClientIssueRow({
   );
 }
 
-function ServerErrorRow({ entry }: { entry: AdminServerErrorEntry }): JSX.Element {
+function ServerErrorRow({ entry }: { entry: AdminServerErrorEntry }): React.JSX.Element {
   const [showStack, setShowStack] = useState(false);
 
   return (
@@ -226,7 +226,7 @@ export function AdminBugLogSection({
   serverErrors,
   onClearServerErrors,
   actionErrorUk,
-}: AdminBugLogSectionProps): JSX.Element {
+}: AdminBugLogSectionProps): React.JSX.Element {
   const [activeTab, setActiveTab] = useState<'client' | 'server'>('client');
   const [envFilter, setEnvFilter] = useState<'all' | 'prod' | 'local'>('all');
   const [busyIssueId, setBusyIssueId] = useState<string | null>(null);

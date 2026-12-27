@@ -12,7 +12,7 @@ export interface ReversiPlayerBarProps {
   reaction?: RoomReactionEvent;
 }
 
-function DiscColorDot({ color }: { color: ReversiColor }): JSX.Element {
+function DiscColorDot({ color }: { color: ReversiColor }): React.JSX.Element {
   const isWhite = color === 'white';
   return (
     <span
@@ -33,7 +33,7 @@ export function ReversiPlayerBar({
   isActiveTurn,
   isOnline,
   isMe,
-}: ReversiPlayerBarProps): JSX.Element {
+}: ReversiPlayerBarProps): React.JSX.Element {
   return (
     <div className="relative flex items-center justify-center">
       <div

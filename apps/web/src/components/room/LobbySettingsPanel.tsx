@@ -42,7 +42,7 @@ export function LobbySettingsPanel({
   gameConfig,
   isPublic = false,
   onUpdateSettings,
-}: LobbySettingsPanelProps): JSX.Element {
+}: LobbySettingsPanelProps): React.JSX.Element {
   const [pending, setPending] = useState<PendingSettings>({});
   const requestSeqRef = useRef<number>(0);
 

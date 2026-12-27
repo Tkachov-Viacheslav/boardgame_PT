@@ -27,7 +27,7 @@ function formatDateTime(iso: string): string {
   });
 }
 
-export function AdminMatchHistoryPanel(): JSX.Element {
+export function AdminMatchHistoryPanel(): React.JSX.Element {
   const [gameId, setGameId] = useState<GameId | ''>('');
   const [page, setPage] = useState(1);
   const [data, setData] = useState<AdminMatchHistoryData | null>(null);

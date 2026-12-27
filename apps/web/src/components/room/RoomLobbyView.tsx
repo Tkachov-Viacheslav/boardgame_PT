@@ -72,7 +72,7 @@ export function RoomLobbyView({
   onUpdateBot,
   onUpdateSettings,
   onCopied,
-}: RoomLobbyViewProps): JSX.Element {
+}: RoomLobbyViewProps): React.JSX.Element {
   const [pendingAction, setPendingAction] = useState<'start' | 'role' | null>(null);
 
   const runLobbyAction = async (

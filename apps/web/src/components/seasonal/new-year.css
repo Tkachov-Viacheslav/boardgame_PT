@@ -82,21 +82,21 @@ html.dark .ny-snowflake {
 
 /* Святкова палітра акцентів (клас ставить NewYearEffects на <html>) */
 html.ny-theme {
-  --color-terracotta: 184 54 54;
-  --color-terracotta-hover: 158 42 44;
-  --color-olive: 52 104 70;
-  --color-olive-hover: 42 88 58;
+  --rgb-terracotta: 184 54 54;
+  --rgb-terracotta-hover: 158 42 44;
+  --rgb-olive: 52 104 70;
+  --rgb-olive-hover: 42 88 58;
   --ny-snow: #ffffff;
   --ny-snow-edge: rgba(100, 140, 180, 0.5);
-  --terracotta: rgb(var(--color-terracotta));
-  --olive: rgb(var(--color-olive));
+  --terracotta: rgb(var(--rgb-terracotta));
+  --olive: rgb(var(--rgb-olive));
 }
 
 html.dark.ny-theme {
-  --color-terracotta: 214 84 78;
-  --color-terracotta-hover: 192 68 64;
-  --color-olive: 84 146 104;
-  --color-olive-hover: 70 124 88;
+  --rgb-terracotta: 214 84 78;
+  --rgb-terracotta-hover: 192 68 64;
+  --rgb-olive: 84 146 104;
+  --rgb-olive-hover: 70 124 88;
   --ny-snow: #f3eee4;
   --ny-snow-edge: rgba(0, 0, 0, 0.35);
 }

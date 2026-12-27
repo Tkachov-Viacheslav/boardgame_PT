@@ -56,7 +56,7 @@ function BoardSquare({
   hasMandatoryCapture,
   canInteract,
   onTap,
-}: BoardSquareProps): JSX.Element {
+}: BoardSquareProps): React.JSX.Element {
   const dark = isDarkSquare(pos);
   const interactive = canInteract && (isMovable || isTarget || isSelected);
 
@@ -122,7 +122,7 @@ export function CheckersBoard({
   hasMandatoryCapture,
   canInteract,
   onSquareTap,
-}: CheckersBoardProps): JSX.Element {
+}: CheckersBoardProps): React.JSX.Element {
   const rowOrder = isFlipped ? REVERSED_INDICES : INDICES;
   const colOrder = isFlipped ? REVERSED_INDICES : INDICES;
   const selectedKey = selectedPos ? posKey(selectedPos) : null;

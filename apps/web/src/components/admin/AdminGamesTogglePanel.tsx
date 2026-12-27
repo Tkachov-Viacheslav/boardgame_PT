@@ -13,7 +13,7 @@ export function AdminGamesTogglePanel({
   disabledGames,
   busy,
   onToggleGame,
-}: AdminGamesTogglePanelProps): JSX.Element {
+}: AdminGamesTogglePanelProps): React.JSX.Element {
   const disabledSet = new Set(disabledGames);
 
   return (

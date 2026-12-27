@@ -55,7 +55,7 @@ function ReversiSquare({
   isHovered,
   onHover,
   onClick,
-}: BoardCellProps): JSX.Element {
+}: BoardCellProps): React.JSX.Element {
   const key = coordKey(row, col);
   const interactive = canInteract && legalMove !== undefined;
   const label = `${COL_LABELS[col]}${row + 1}`;
@@ -146,7 +146,7 @@ export function ReversiBoard({
   myColor,
   canInteract,
   onCellClick,
-}: ReversiBoardProps): JSX.Element {
+}: ReversiBoardProps): React.JSX.Element {
   const [hoveredKey, setHoveredKey] = useState<string | null>(null);
 
   const legalMap = useMemo(() => {

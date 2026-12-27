@@ -80,7 +80,7 @@ function DominoTableContent({
   activeReactions,
   isMuted,
   onMove,
-}: GameTableSlotProps & { view: DominoView }): JSX.Element {
+}: GameTableSlotProps & { view: DominoView }): React.JSX.Element {
   const [selectedTileId, setSelectedTileId] = useState<string | null>(null);
   const { isSubmitting, errorUk, submitMove } = useDominoMoveSubmit(onMove, isMuted);
   const participantsById = useParticipantsMap(roomState.participants);
@@ -171,7 +171,7 @@ function DominoTableContent({
   );
 }
 
-export function DominoTable(props: GameTableSlotProps): JSX.Element {
+export function DominoTable(props: GameTableSlotProps): React.JSX.Element {
   const view = isDominoView(props.roomState.gameView) ? props.roomState.gameView : null;
   if (!view) {
     return (

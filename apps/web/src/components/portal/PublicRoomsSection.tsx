@@ -14,7 +14,7 @@ import {
 } from '@/lib/gameCatalog';
 import { resolveActiveServerUrl } from '@/lib/serverUrl';
 
-function PublicRoomSkeleton(): JSX.Element {
+function PublicRoomSkeleton(): React.JSX.Element {
   return (
     <div
       aria-hidden="true"
@@ -39,7 +39,7 @@ function PublicRoomSkeleton(): JSX.Element {
   );
 }
 
-function PublicRoomCard({ room }: { room: PublicRoomSummary }): JSX.Element {
+function PublicRoomCard({ room }: { room: PublicRoomSummary }): React.JSX.Element {
   const game = CATALOG_GAMES[room.gameId];
   const badges = getRoomModeBadgesUk(room.gameId, room.gameConfig);
 
@@ -100,7 +100,7 @@ export interface PublicRoomsSectionProps {
   onReload?: () => Promise<void>;
 }
 
-export function PublicRoomsSection(props: PublicRoomsSectionProps = {}): JSX.Element {
+export function PublicRoomsSection(props: PublicRoomsSectionProps = {}): React.JSX.Element {
   const isControlled = props.rooms !== undefined;
   const [internalRooms, setInternalRooms] = useState<PublicRoomSummary[]>([]);
   const [internalLoading, setInternalLoading] = useState<boolean>(!isControlled);

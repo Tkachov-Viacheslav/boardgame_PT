@@ -26,7 +26,7 @@ export const TicTacToeConfigSchema = z
   .object({
     variant: z.enum(TICTACTOE_VARIANTS).default('classic'),
   })
-  .default({});
+  .default({ variant: 'classic' });
 
 export type TicTacToeConfig = z.infer<typeof TicTacToeConfigSchema>;
 

@@ -39,7 +39,7 @@ function TimerPauseButton({
 }: {
   isPaused: boolean;
   onToggle: () => void;
-}): JSX.Element {
+}): React.JSX.Element {
   const label = isPaused ? 'Продовжити гру' : 'Поставити на паузу';
   return (
     <button
@@ -73,7 +73,7 @@ export function RoomTopBar({
   onLeaveRoom,
   onCopiedCode,
   onTogglePause,
-}: RoomTopBarProps): JSX.Element {
+}: RoomTopBarProps): React.JSX.Element {
   const [copied, setCopied] = useState<boolean>(false);
   const copiedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 

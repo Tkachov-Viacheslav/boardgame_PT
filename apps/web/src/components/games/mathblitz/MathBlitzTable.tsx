@@ -45,7 +45,7 @@ export function MathBlitzTable({
   roomState,
   onMove,
   activeReactions,
-}: GameTableSlotProps): JSX.Element {
+}: GameTableSlotProps): React.JSX.Element {
   const view = roomState.gameView as MathBlitzView | null;
   const countdown = useTurnCountdown(roomState.timer, roomState.turnTimerSec);
 

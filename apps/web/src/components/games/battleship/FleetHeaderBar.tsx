@@ -29,7 +29,7 @@ function PlayerFleetCard({
   isMe,
   isOnline,
   isPlacementPhase,
-}: PlayerFleetCardProps): JSX.Element {
+}: PlayerFleetCardProps): React.JSX.Element {
   return (
     <div
       className={cn(
@@ -89,7 +89,7 @@ export function FleetHeaderBar({
   myPlayerId,
   onlineMap,
   isPlacementPhase = false,
-}: FleetHeaderBarProps): JSX.Element {
+}: FleetHeaderBarProps): React.JSX.Element {
   const orderedBoards =
     boards[1].playerId === myPlayerId ? [boards[1], boards[0]] : [boards[0], boards[1]];
 

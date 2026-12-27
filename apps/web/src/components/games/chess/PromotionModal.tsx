@@ -25,7 +25,7 @@ export function PromotionModal({
   variant,
   onSelect,
   onCancel,
-}: PromotionModalProps): JSX.Element {
+}: PromotionModalProps): React.JSX.Element {
   const pieces = getAllowedPromotionPieces(variant);
   const isOwl = variant === 'owl';
   useEffect(() => {

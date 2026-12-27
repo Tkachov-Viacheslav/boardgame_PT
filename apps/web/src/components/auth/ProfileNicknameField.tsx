@@ -21,7 +21,7 @@ export function ProfileNicknameField({
   nickname,
   profile,
   onChange,
-}: ProfileNicknameFieldProps): JSX.Element {
+}: ProfileNicknameFieldProps): React.JSX.Element {
   const [isEditing, setIsEditing] = useState<boolean>(false);
 
   if (profile && !isEditing) {

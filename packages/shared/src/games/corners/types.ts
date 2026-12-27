@@ -18,7 +18,7 @@ export const CornersConfigSchema = z
   .object({
     diagonal: z.boolean().default(false),
   })
-  .default({});
+  .default({ diagonal: false });
 
 export type CornersConfig = z.infer<typeof CornersConfigSchema>;
 

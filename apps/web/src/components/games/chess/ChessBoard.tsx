@@ -57,7 +57,7 @@ function SquareOverlays({
   isCheckedKing,
   targetMove,
   variant,
-}: SquareOverlaysProps): JSX.Element {
+}: SquareOverlaysProps): React.JSX.Element {
   const isFlybyTarget = Boolean(
     targetMove?.isCapture && targetMove.capturedPos && !samePos(targetMove.to, targetMove.capturedPos),
   );
@@ -137,7 +137,7 @@ function SquareEdgeLabels({
   isDark: boolean;
   showRankLabel: boolean;
   showFileLabel: boolean;
-}): JSX.Element {
+}): React.JSX.Element {
   const labelColor = isDark ? 'text-boardLight/85' : 'text-boardDark/90';
   return (
     <>
@@ -185,7 +185,7 @@ interface ChessSquareProps {
   onTap: (pos: ChessPos) => void;
 }
 
-function ChessSquare(props: ChessSquareProps): JSX.Element {
+function ChessSquare(props: ChessSquareProps): React.JSX.Element {
   const { pos, boardSize, variant, piece, isSelected, isMovable, targetMove, canInteract, onTap } = props;
   const isDark = (pos.row + pos.col) % 2 === 1;
   const interactive = canInteract && (isMovable || Boolean(targetMove) || isSelected);
@@ -256,7 +256,7 @@ export function ChessBoard({
   checkedKingKey,
   canInteract,
   onSquareTap,
-}: ChessBoardProps): JSX.Element {
+}: ChessBoardProps): React.JSX.Element {
   const boardSize = board.length;
   const indices = Array.from({ length: boardSize }, (_, idx) => idx);
   const rowOrder = isFlipped ? [...indices].reverse() : indices;

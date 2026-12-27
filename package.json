@@ -2,7 +2,7 @@
   "name": "boardgame-pt",
   "version": "0.1.0",
   "private": true,
-  "packageManager": "pnpm@9.15.4",
+  "packageManager": "pnpm@10.34.10",
   "scripts": {
     "build": "corepack pnpm --filter @boardgame/shared build && corepack pnpm --filter \"!@boardgame/shared\" -r build",
     "test": "corepack pnpm --filter @boardgame/shared build && corepack pnpm -r --if-present test",

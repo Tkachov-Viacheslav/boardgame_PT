@@ -10,7 +10,7 @@ function isKregView(value: unknown): value is KregView {
   return value !== null && typeof value === 'object' && 'currentCombination' in value && 'totalRounds' in value;
 }
 
-export function KregTable({ roomState, onMove, isMuted }: GameTableSlotProps): JSX.Element {
+export function KregTable({ roomState, onMove, isMuted }: GameTableSlotProps): React.JSX.Element {
   const view = isKregView(roomState.gameView) ? roomState.gameView : null;
   const [submitting, setSubmitting] = useState(false);
   const [errorUk, setErrorUk] = useState<string | null>(null);

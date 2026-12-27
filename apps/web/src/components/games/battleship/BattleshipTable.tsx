@@ -64,7 +64,7 @@ function MobileBoardTabs({
   leftLabel,
   rightLabel,
   onSelect,
-}: MobileBoardTabsProps): JSX.Element {
+}: MobileBoardTabsProps): React.JSX.Element {
   return (
     <div className="mx-auto grid w-full max-w-[340px] shrink-0 grid-cols-2 gap-1 rounded-full border border-borderWarm bg-table/70 p-1 md:hidden">
       <button
@@ -121,7 +121,7 @@ function DualBoardsLayout({
   mobileTab,
   onMobileTabChange,
   onShoot,
-}: DualBoardsLayoutProps): JSX.Element {
+}: DualBoardsLayoutProps): React.JSX.Element {
   return (
     <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-2">
       <MobileBoardTabs
@@ -187,7 +187,7 @@ export function BattleshipTable({
   onMove,
   activeReactions,
   isMuted,
-}: GameTableSlotProps): JSX.Element {
+}: GameTableSlotProps): React.JSX.Element {
   const view = isBattleshipView(roomState.gameView) ? roomState.gameView : null;
   const [mobileTab, setMobileTab] = useState<'left' | 'right'>('right');
   const [isShooting, setIsShooting] = useState(false);

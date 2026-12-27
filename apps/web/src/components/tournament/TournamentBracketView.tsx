@@ -56,7 +56,7 @@ function MatchPlayerRow({
   isWinner: boolean;
   isByeSlot: boolean;
   isMe: boolean;
-}): JSX.Element {
+}): React.JSX.Element {
   return (
     <div
       className={cn(
@@ -116,7 +116,7 @@ function BracketMatchCard({
   canWatch: boolean;
   onWatch: () => void;
   onForfeit: (winnerId: string) => void;
-}): JSX.Element {
+}): React.JSX.Element {
   const [showForfeitMenu, setShowForfeitMenu] = useState<boolean>(false);
   const playerA = match.playerAId ? participantsMap.get(match.playerAId) ?? null : null;
   const playerB = match.playerBId ? participantsMap.get(match.playerBId) ?? null : null;
@@ -248,7 +248,7 @@ export function TournamentBracketView({
   onStartNextStage,
   onRestart,
   onShared,
-}: TournamentBracketViewProps): JSX.Element {
+}: TournamentBracketViewProps): React.JSX.Element {
   const [isSharing, setIsSharing] = useState<boolean>(false);
   const [shareFeedback, setShareFeedback] = useState<ShareResultOutcome | 'idle'>('idle');
   const shareResetTimerRef = useRef<number | null>(null);

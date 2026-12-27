@@ -41,7 +41,7 @@ export interface BattleshipShip {
 export type BattleshipConfig = Record<string, never>;
 
 export const BattleshipConfigSchema = z
-  .object({}, { invalid_type_error: 'Некоректні налаштування гри Морський бій' })
+  .object({}, { error: 'Некоректні налаштування гри Морський бій' })
   .passthrough()
   .optional()
   .transform((): BattleshipConfig => ({}));
@@ -49,8 +49,7 @@ export const BattleshipConfigSchema = z
 const coordValueSchema = (label: string) =>
   z
     .number({
-      required_error: `Вкажіть ${label}`,
-      invalid_type_error: `${label} має бути числом`,
+      error: (issue) => (issue.input === undefined ? `Вкажіть ${label}` : `${label} має бути числом`),
     })
     .int(`${label} має бути цілим числом`)
     .min(0, `${label} має бути від 0 до ${BATTLESHIP_BOARD_SIZE - 1}`)
@@ -63,12 +62,12 @@ export const BattleshipShipPlacementSchema = z.object(
     col: z.number().int('Стовпчик корабля має бути цілим числом'),
     size: z.number().int('Розмір корабля має бути цілим числом'),
     orientation: z.enum(BATTLESHIP_ORIENTATIONS, {
-      errorMap: () => ({ message: 'Орієнтація корабля має бути horizontal або vertical' }),
+      error: 'Орієнтація корабля має бути horizontal або vertical',
     }),
   },
   {
-    required_error: 'Вкажіть параметри корабля',
-    invalid_type_error: 'Корабель має бути обʼєктом',
+    error: (issue) =>
+      issue.input === undefined ? 'Вкажіть параметри корабля' : 'Корабель має бути обʼєктом',
   },
 );
 
@@ -76,8 +75,10 @@ export const BattleshipMoveSchema = z.discriminatedUnion('type', [
   z.object({
     type: z.literal('place_fleet'),
     ships: z.array(BattleshipShipPlacementSchema, {
-      required_error: 'Вкажіть список кораблів',
-      invalid_type_error: 'Список кораблів має бути масивом',
+      error: (issue) =>
+        issue.input === undefined
+          ? 'Вкажіть список кораблів'
+          : 'Список кораблів має бути масивом',
     }),
   }),
   z.object({

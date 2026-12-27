@@ -38,7 +38,7 @@ const DIE_PIPS: Readonly<Record<number, readonly [number, number][]>> = {
   ],
 };
 
-export function DiceFaceRow({ values }: { values: readonly number[] }): JSX.Element {
+export function DiceFaceRow({ values }: { values: readonly number[] }): React.JSX.Element {
   return (
     <div className="mt-2 flex flex-wrap items-center gap-1.5" aria-label={`Приклад: ${values.join('-')}`}>
       {values.map((val, idx) => (
@@ -57,7 +57,7 @@ export function DiceFaceRow({ values }: { values: readonly number[] }): JSX.Elem
   );
 }
 
-function DurakHierarchyVisual(): JSX.Element {
+function DurakHierarchyVisual(): React.JSX.Element {
   const steps = [
     { label: 'Карта', sub: '6–A / 2–A', tone: 'border-borderWarm bg-surface text-textPrimary' },
     { label: 'Старша', sub: 'тієї ж масті', tone: 'border-borderWarm bg-surface text-textPrimary' },
@@ -88,7 +88,7 @@ function DurakHierarchyVisual(): JSX.Element {
   );
 }
 
-function BattleshipFleetVisual(): JSX.Element {
+function BattleshipFleetVisual(): React.JSX.Element {
   const fleet = [
     { count: 1, decks: 4, label: '1× 4-палубний' },
     { count: 2, decks: 3, label: '2× 3-палубні' },
@@ -147,7 +147,7 @@ function BattleshipFleetVisual(): JSX.Element {
   );
 }
 
-function UnoSpecialsVisual(): JSX.Element {
+function UnoSpecialsVisual(): React.JSX.Element {
   const cards = [
     { symbol: '⊘', name: 'Пропуск', desc: 'Наступний пропускає хід', bg: 'bg-sky-600/90 text-white' },
     { symbol: '⇄', name: 'Реверс', desc: 'Зміна напрямку гри', bg: 'bg-emerald-600/90 text-white' },
@@ -176,7 +176,7 @@ function UnoSpecialsVisual(): JSX.Element {
   );
 }
 
-function RoulettePayoutsVisual(): JSX.Element {
+function RoulettePayoutsVisual(): React.JSX.Element {
   const payouts = [
     { bet: 'Точне число', example: '0–36', mult: '3×', tone: 'text-terracotta border-terracotta/30 bg-terracotta/10' },
     { bet: 'Дюжина / Стовпець', example: '1–12, 13–24, 25–36 або ряд', mult: '2×', tone: 'text-olive border-olive/30 bg-felt/85' },
@@ -211,7 +211,7 @@ function RoulettePayoutsVisual(): JSX.Element {
   );
 }
 
-export function OwlPiecesVisual(): JSX.Element {
+export function OwlPiecesVisual(): React.JSX.Element {
   return (
     <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
       {OWL_PIECE_LIST.map((item) => (
@@ -241,7 +241,7 @@ export function OwlPiecesVisual(): JSX.Element {
   );
 }
 
-export function RulesVisualBlock({ visualId }: { visualId: RulesVisualId }): JSX.Element {
+export function RulesVisualBlock({ visualId }: { visualId: RulesVisualId }): React.JSX.Element {
   switch (visualId) {
     case 'durak-hierarchy':
       return <DurakHierarchyVisual />;

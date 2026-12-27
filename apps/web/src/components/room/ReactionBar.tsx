@@ -72,7 +72,7 @@ function assignReactionLanes(
 
 function useDismissOnOutsideOrEscape(
   isOpen: boolean,
-  ref: RefObject<HTMLDivElement>,
+  ref: RefObject<HTMLDivElement | null>,
   onClose: () => void,
 ): void {
   useEffect(() => {
@@ -102,7 +102,7 @@ function FloatingReactionLayer({
   reactionFeed,
 }: {
   reactionFeed: RoomReactionEvent[];
-}): JSX.Element {
+}): React.JSX.Element {
   const laneByIdRef = useRef<Map<string, number>>(new Map());
   const laneCursorRef = useRef<number>(0);
 
@@ -162,7 +162,7 @@ function PackTabButton({
   pack: StickerPackMeta;
   isActive: boolean;
   onSelect: (packId: StickerPackId) => void;
-}): JSX.Element {
+}): React.JSX.Element {
   return (
     <button
       type="button"
@@ -196,7 +196,7 @@ function StickerPackTabs({
 }: {
   activePackMeta: StickerPackMeta;
   onSelectPack: (pack: StickerPackId) => void;
-}): JSX.Element {
+}): React.JSX.Element {
   return (
     <div className="mb-2 border-b border-borderWarm/70 pb-1.5">
       <div
@@ -228,7 +228,7 @@ function StickerGrid({
   pack: StickerPackMeta;
   isCoolingDown: boolean;
   onTrigger: (emoji: ReactionEmoji) => void;
-}): JSX.Element {
+}): React.JSX.Element {
   return (
     <div
       role="tabpanel"
@@ -271,7 +271,7 @@ function StickerGrid({
 export function ReactionBar({
   reactionFeed,
   onSendReaction,
-}: ReactionBarProps): JSX.Element {
+}: ReactionBarProps): React.JSX.Element {
   const [cooldownUntil, setCooldownUntil] = useState<number>(0);
   const [isCoolingDown, setIsCoolingDown] = useState<boolean>(false);
   const [isOpen, setIsOpen] = useState<boolean>(false);

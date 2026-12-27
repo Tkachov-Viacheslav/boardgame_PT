@@ -29,7 +29,7 @@ const CONFETTI_PIECES: readonly ConfettiPiece[] = Array.from({ length: 28 }, (_,
   rotate: (i % 2 === 0 ? 1 : -1) * (180 + (i % 4) * 90),
 }));
 
-export function PixelConfettiBurst(): JSX.Element {
+export function PixelConfettiBurst(): React.JSX.Element {
   return (
     <div className="pointer-events-none fixed inset-0 overflow-hidden" aria-hidden="true">
       {CONFETTI_PIECES.map((p) => (
@@ -63,7 +63,7 @@ export function PixelConfettiBurst(): JSX.Element {
   );
 }
 
-export function ResultEmblem({ outcome }: { outcome: ViewerOutcome }): JSX.Element {
+export function ResultEmblem({ outcome }: { outcome: ViewerOutcome }): React.JSX.Element {
   if (outcome === 'durak_loser') {
     return (
       <div className="relative mx-auto flex h-24 w-24 items-center justify-center">

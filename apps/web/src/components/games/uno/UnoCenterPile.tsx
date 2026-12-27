@@ -28,7 +28,7 @@ interface DrawPileStackProps {
   onDraw: () => void;
 }
 
-function DrawPileStack({ count, canDraw, onDraw }: DrawPileStackProps): JSX.Element {
+function DrawPileStack({ count, canDraw, onDraw }: DrawPileStackProps): React.JSX.Element {
   return (
     <motion.button
       type="button"
@@ -88,7 +88,7 @@ function PileStatusPills({
   activeColor,
   direction,
   pendingDrawCount,
-}: PileStatusPillsProps): JSX.Element {
+}: PileStatusPillsProps): React.JSX.Element {
   const colorMeta = UNO_COLOR_META[activeColor];
   const directionGlyph = direction === 1 ? '↻' : '↺';
   const directionLabel = direction === 1 ? 'За годинниковою' : 'Проти годинникової';
@@ -143,7 +143,7 @@ export function UnoCenterPile({
   canDraw,
   statusMessage,
   onDraw,
-}: UnoCenterPileProps): JSX.Element {
+}: UnoCenterPileProps): React.JSX.Element {
   return (
     <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-2.5 px-3 py-1 sm:gap-3.5">
       <div className="flex items-center justify-center gap-6 sm:gap-10">

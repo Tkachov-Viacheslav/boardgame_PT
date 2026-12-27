@@ -38,7 +38,7 @@ interface MiniCardFanProps {
   count: number;
 }
 
-function MiniCardFan({ count }: MiniCardFanProps): JSX.Element {
+function MiniCardFan({ count }: MiniCardFanProps): React.JSX.Element {
   const visible = Math.min(count, MAX_MINI_BACKS);
   if (visible <= 0) {
     return <div className="h-7 w-4 sm:h-9" />;
@@ -73,7 +73,7 @@ function OpponentCard({
   participant,
   compact,
   teamMode,
-}: OpponentCardProps): JSX.Element {
+}: OpponentCardProps): React.JSX.Element {
   const roleChip = getRoleChip(player);
   const isActive = player.isActiveTurn && !player.isOut && !player.isRemoved;
   const teamTag =
@@ -149,7 +149,7 @@ export function OpponentStrip({
   opponents,
   participantsById,
   teamMode = false,
-}: OpponentStripProps): JSX.Element {
+}: OpponentStripProps): React.JSX.Element {
   const compact = opponents.length >= 3;
 
   return (
