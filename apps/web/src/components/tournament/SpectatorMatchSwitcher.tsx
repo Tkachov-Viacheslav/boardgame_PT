@@ -29,7 +29,7 @@ export function SpectatorMatchSwitcher({
   currentMatchId,
   participants,
   onSwitchMatch,
-}: SpectatorMatchSwitcherProps): JSX.Element | null {
+}: SpectatorMatchSwitcherProps): React.JSX.Element | null {
   if (activeMatches.length <= 1) {
     return null;
   }
@@ -90,7 +90,7 @@ export function SpectatorMatchSwitcher({
               className={cn(
                 'inline-flex shrink-0 items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-semibold transition',
                 isCurrent
-                  ? 'border-olive bg-olive text-onAccent shadow-sm'
+                  ? 'border-olive bg-olive text-onAccent shadow-xs'
                   : 'border-borderWarm bg-surface text-textPrimary hover:bg-table',
               )}
             >

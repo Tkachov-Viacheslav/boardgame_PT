@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { Clock, Eye, EyeOff, RotateCw, Sparkles } from 'lucide-react';
 import type { InvestigationView, RoomTimerView } from '@boardgame/shared';
 import { useTurnCountdown } from '@/hooks/useTurnCountdown';
@@ -12,7 +12,7 @@ export interface InvestigationCaseCardProps {
   timer: RoomTimerView;
 }
 
-function FiligreeDivider(): JSX.Element {
+function FiligreeDivider() {
   return (
     <div className="my-3 flex items-center justify-center gap-2 text-[#D9B878]/75" aria-hidden="true">
       <span className="h-px w-10 bg-gradient-to-r from-transparent to-[#D9B878]/70" />
@@ -28,7 +28,7 @@ function CardParagraphs({
 }: {
   text: string;
   className?: string;
-}): JSX.Element {
+}) {
   const paragraphs = text
     .split(/\r?\n\s*\r?\n/)
     .map((p) => p.trim())
@@ -52,7 +52,7 @@ function CardParagraphs({
   );
 }
 
-function RevealReasonBadge({ view }: { view: InvestigationView }): JSX.Element | null {
+function RevealReasonBadge({ view }: { view: InvestigationView }): React.JSX.Element | null {
   if (view.phase !== 'revealed') return null;
 
   if (view.revealReason === 'solved') {
@@ -79,7 +79,7 @@ function RevealReasonBadge({ view }: { view: InvestigationView }): JSX.Element |
   );
 }
 
-export function InvestigationCaseCard({ view, timer }: InvestigationCaseCardProps): JSX.Element {
+export function InvestigationCaseCard({ view, timer }: InvestigationCaseCardProps) {
   const prefersReducedMotion = useReducedMotion();
   const countdown = useTurnCountdown(timer, 0);
   const [showBack, setShowBack] = useState<boolean>(false);

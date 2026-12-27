@@ -33,6 +33,12 @@ export function normalizeTournamentGameConfig(
   };
 }
 
+export interface TournamentSharedViewData {
+  gameConfig: unknown;
+  rounds: TournamentRoundView[];
+  participants: TournamentParticipantView[];
+}
+
 export interface BuildTournamentStateParams {
   code: string;
   gameId: TournamentGameId;
@@ -48,33 +54,24 @@ export interface BuildTournamentStateParams {
   participant: TournamentParticipantRecord;
   ownActiveMatch: TournamentMatchRunner | null;
   countSpectatorsForMatch: (matchId: string) => number;
+  shared?: TournamentSharedViewData;
 }
 
-export function buildTournamentStateView(
-  params: BuildTournamentStateParams,
-): TournamentStateView {
-  const {
-    code,
-    gameId,
-    status,
-    bestOf,
-    turnTimerSec,
-    gameConfig,
-    plugin,
-    hostId,
-    bracket,
-    participants,
-    activeMatches,
-    participant,
-    ownActiveMatch,
-    countSpectatorsForMatch,
-  } = params;
-
-  const viewedRunner = ownActiveMatch
-    ? ownActiveMatch
-    : participant.watchingMatchId
-      ? (activeMatches.get(participant.watchingMatchId) ?? null)
-      : null;
+export function buildTournamentSharedViewData(params: {
+  gameConfig: unknown;
+  plugin: GamePlugin;
+  hostId: string;
+  bracket: TournamentBracket | null;
+  participants: ReadonlyMap<string, TournamentParticipantRecord>;
+  activeMatches: ReadonlyMap<string, TournamentMatchRunner>;
+}): TournamentSharedViewData {
+  const { gameConfig, plugin, hostId, bracket, participants, activeMatches } = params;
+  const spectatorCounts = new Map<string, number>();
+  for (const p of participants.values()) {
+    if (p.watchingMatchId) {
+      spectatorCounts.set(p.watchingMatchId, (spectatorCounts.get(p.watchingMatchId) ?? 0) + 1);
+    }
+  }
 
   const rounds: TournamentRoundView[] = bracket
     ? bracket.rounds.map((round) => ({
@@ -98,7 +95,7 @@ export function buildTournamentStateView(
             isForfeit: match.isForfeit,
             disconnectDeadlineMs: runner ? runner.getDisconnectDeadlineMs() : null,
             disconnectedPlayerId: runner ? runner.getDisconnectedPlayerId() : null,
-            spectatorCount: countSpectatorsForMatch(match.id),
+            spectatorCount: spectatorCounts.get(match.id) ?? 0,
           };
         }),
       }))
@@ -119,14 +116,58 @@ export function buildTournamentStateView(
   );
 
   return {
+    gameConfig: plugin.sanitizeConfigForClient
+      ? plugin.sanitizeConfigForClient(gameConfig)
+      : gameConfig,
+    rounds,
+    participants: participantViews,
+  };
+}
+
+export function buildTournamentStateView(
+  params: BuildTournamentStateParams,
+): TournamentStateView {
+  const {
     code,
     gameId,
     status,
     bestOf,
     turnTimerSec,
-    gameConfig: plugin.sanitizeConfigForClient
-      ? plugin.sanitizeConfigForClient(gameConfig)
-      : gameConfig,
+    gameConfig,
+    plugin,
+    hostId,
+    bracket,
+    participants,
+    activeMatches,
+    participant,
+    ownActiveMatch,
+    shared,
+  } = params;
+
+  const viewedRunner = ownActiveMatch
+    ? ownActiveMatch
+    : participant.watchingMatchId
+      ? (activeMatches.get(participant.watchingMatchId) ?? null)
+      : null;
+
+  const resolvedShared =
+    shared ??
+    buildTournamentSharedViewData({
+      gameConfig,
+      plugin,
+      hostId,
+      bracket,
+      participants,
+      activeMatches,
+    });
+
+  return {
+    code,
+    gameId,
+    status,
+    bestOf,
+    turnTimerSec,
+    gameConfig: resolvedShared.gameConfig,
     hostId,
     championId: bracket?.championId ?? null,
     me: {
@@ -136,8 +177,8 @@ export function buildTournamentStateView(
       activeMatchId: ownActiveMatch?.matchId ?? null,
       watchingMatchId: ownActiveMatch ? null : (viewedRunner?.matchId ?? null),
     },
-    participants: participantViews,
-    rounds,
+    participants: resolvedShared.participants,
+    rounds: resolvedShared.rounds,
     activeMatchRoom: viewedRunner
       ? viewedRunner.buildRoomStateView(
           participant.id,
@@ -181,4 +222,79 @@ export function buildTournamentMatchStatEntries(params: {
     });
   }
   return entries;
+}
+
+export function broadcastTournamentState(params: {
+  code: string;
+  gameId: TournamentGameId;
+  status: TournamentStatus;
+  bestOf: TournamentBestOf;
+  turnTimerSec: TurnTimerOption;
+  gameConfig: unknown;
+  plugin: GamePlugin;
+  hostId: string;
+  bracket: TournamentBracket | null;
+  participants: ReadonlyMap<string, TournamentParticipantRecord>;
+  activeMatches: ReadonlyMap<string, TournamentMatchRunner>;
+  findOwnActiveMatch: (playerId: string) => TournamentMatchRunner | null;
+  countSpectatorsForMatch: (matchId: string) => number;
+  matchIdFilter: string | null;
+}): void {
+  const {
+    code,
+    gameId,
+    status,
+    bestOf,
+    turnTimerSec,
+    gameConfig,
+    plugin,
+    hostId,
+    bracket,
+    participants,
+    activeMatches,
+    findOwnActiveMatch,
+    countSpectatorsForMatch,
+    matchIdFilter,
+  } = params;
+
+  const shared = buildTournamentSharedViewData({
+    gameConfig,
+    plugin,
+    hostId,
+    bracket,
+    participants,
+    activeMatches,
+  });
+  const scopedRunner = matchIdFilter ? (activeMatches.get(matchIdFilter) ?? null) : null;
+
+  for (const participant of participants.values()) {
+    if (participant.sockets.size === 0) continue;
+    if (scopedRunner) {
+      const isRelevant =
+        participant.id === scopedRunner.playerAId ||
+        participant.id === scopedRunner.playerBId ||
+        participant.watchingMatchId === scopedRunner.matchId;
+      if (!isRelevant) continue;
+    }
+    const personalState = buildTournamentStateView({
+      code,
+      gameId,
+      status,
+      bestOf,
+      turnTimerSec,
+      gameConfig,
+      plugin,
+      hostId,
+      bracket,
+      participants,
+      activeMatches,
+      participant,
+      ownActiveMatch: findOwnActiveMatch(participant.id),
+      countSpectatorsForMatch,
+      shared,
+    });
+    for (const sock of participant.sockets) {
+      sock.emit('tournament:state', personalState);
+    }
+  }
 }

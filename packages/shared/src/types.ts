@@ -158,7 +158,7 @@ export type MoveValidation =
 export type RngFn = () => number;
 
 export interface ValidationIssue {
-  readonly path: (string | number)[];
+  readonly path: PropertyKey[];
   readonly message: string;
 }
 

@@ -41,7 +41,7 @@ export function TournamentSettingsPanel({
   turnTimerSec,
   gameConfig,
   onUpdateSettings,
-}: TournamentSettingsPanelProps): JSX.Element {
+}: TournamentSettingsPanelProps) {
   const [pending, setPending] = useState<PendingTournamentSettings>({});
   const requestSeqRef = useRef<number>(0);
 
@@ -95,7 +95,7 @@ export function TournamentSettingsPanel({
   };
 
   return (
-    <div className="rounded-3xl border border-borderWarm bg-surface p-5 shadow-sm">
+    <div className="rounded-3xl border border-borderWarm bg-surface p-5 shadow-xs">
       <div className="mb-3 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-textMuted">
         <SlidersHorizontal className="h-3.5 w-3.5 text-terracotta" />
         <span>Налаштування турніру</span>

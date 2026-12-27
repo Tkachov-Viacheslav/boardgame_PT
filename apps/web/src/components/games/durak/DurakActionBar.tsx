@@ -3,7 +3,7 @@
 import type { DurakCard, DurakSuit } from '@boardgame/shared';
 import { Eye } from 'lucide-react';
 import { cn } from '@/lib/cn';
-import { PlayerHandFan } from './PlayerHandFan';
+import { PlayerHandFan, type CardDropPayload } from './PlayerHandFan';
 
 export interface DurakActionBarProps {
   isSpectator: boolean;
@@ -12,15 +12,20 @@ export interface DurakActionBarProps {
   playableCardIds: Set<string>;
   transferableCardIds: Set<string>;
   selectedCardId: string | null;
+  canTransferSelected: boolean;
+  singleDefendPairIndex: number | null;
   isInteractive: boolean;
   passLabel: string;
   canPass: boolean;
   canTake: boolean;
-  canTransferSelected: boolean;
   onCardTap: (card: DurakCard) => void;
   onPass: () => void;
   onTake: () => void;
   onTransfer: () => void;
+  onDefendSingle: (pairIndex: number) => void;
+  onCardDragStart?: (card: DurakCard) => void;
+  onCardDragMove?: (card: DurakCard, pointX: number, pointY: number) => void;
+  onCardDragEnd?: (payload: CardDropPayload) => void;
 }
 
 interface ActionButtonProps {
@@ -37,7 +42,7 @@ function ActionButton({
   tone,
   fullFlex = false,
   onClick,
-}: ActionButtonProps): JSX.Element {
+}: ActionButtonProps) {
   const toneClass =
     tone === 'olive'
       ? enabled
@@ -57,7 +62,7 @@ function ActionButton({
       disabled={!enabled}
       onClick={onClick}
       className={cn(
-        'min-h-[44px] rounded-xl px-5 py-2.5 text-sm font-bold text-onAccent shadow-sm transition active:scale-[0.98] sm:min-w-[144px] sm:text-base',
+        'min-h-[44px] rounded-xl px-5 py-2.5 text-sm font-bold text-onAccent shadow-xs transition active:scale-[0.98] sm:min-w-[144px] sm:text-base',
         toneClass,
         fullFlex && 'flex-1',
       )}
@@ -68,27 +73,20 @@ function ActionButton({
 }
 
 interface PrimaryActionInput {
-  canTransferSelected: boolean;
   canTake: boolean;
   canPass: boolean;
   passLabel: string;
-  onTransfer: () => void;
   onTake: () => void;
   onPass: () => void;
 }
 
 function resolvePrimaryAction({
-  canTransferSelected,
   canTake,
   canPass,
   passLabel,
-  onTransfer,
   onTake,
   onPass,
 }: PrimaryActionInput): Omit<ActionButtonProps, 'fullFlex'> {
-  if (canTransferSelected) {
-    return { label: '⇄ Перевести', enabled: true, tone: 'amber', onClick: onTransfer };
-  }
   if (canTake) {
     return { label: 'Взяти', enabled: true, tone: 'terracotta', onClick: onTake };
   }
@@ -105,16 +103,21 @@ export function DurakActionBar({
   playableCardIds,
   transferableCardIds,
   selectedCardId,
+  canTransferSelected,
+  singleDefendPairIndex,
   isInteractive,
   passLabel,
   canPass,
   canTake,
-  canTransferSelected,
   onCardTap,
   onPass,
   onTake,
   onTransfer,
-}: DurakActionBarProps): JSX.Element {
+  onDefendSingle,
+  onCardDragStart,
+  onCardDragMove,
+  onCardDragEnd,
+}: DurakActionBarProps) {
   if (isSpectator) {
     return (
       <div className="mt-1.5 flex shrink-0 items-center justify-center gap-2 rounded-2xl border border-borderWarm bg-surface/85 px-4 py-2.5 text-xs font-semibold text-textMuted sm:mt-2.5 sm:text-sm">
@@ -125,11 +128,9 @@ export function DurakActionBar({
   }
 
   const primaryAction = resolvePrimaryAction({
-    canTransferSelected,
     canTake,
     canPass,
     passLabel,
-    onTransfer,
     onTake,
     onPass,
   });
@@ -145,8 +146,15 @@ export function DurakActionBar({
           playableCardIds={playableCardIds}
           transferableCardIds={transferableCardIds}
           selectedCardId={selectedCardId}
+          canTransferSelected={canTransferSelected}
+          singleDefendPairIndex={singleDefendPairIndex}
           isInteractive={isInteractive}
           onCardTap={onCardTap}
+          onTransferSelected={onTransfer}
+          onDefendSingle={onDefendSingle}
+          onCardDragStart={onCardDragStart}
+          onCardDragMove={onCardDragMove}
+          onCardDragEnd={onCardDragEnd}
         />
       </div>
 

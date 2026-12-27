@@ -27,7 +27,7 @@ function isNearSurface(pile: SnowPile, local: Pointer): boolean {
 }
 
 /** Інтерактивний замет: курсор розгрібає сніг, клік підриває «сніжку». */
-export function NewYearSnowPile(): JSX.Element {
+export function NewYearSnowPile() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {

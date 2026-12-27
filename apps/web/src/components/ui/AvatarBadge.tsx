@@ -73,7 +73,7 @@ export function AvatarBadge({
   isOnline,
   size = 'md',
   className,
-}: AvatarBadgeProps): JSX.Element {
+}: AvatarBadgeProps) {
   const [imgFailed, setImgFailed] = useState<boolean>(false);
   const hash = hashSeed(`${avatarSeed}:${nickname}`);
   const palette = EARTHY_PALETTES[hash % EARTHY_PALETTES.length] ?? EARTHY_PALETTES[0];
@@ -91,12 +91,12 @@ export function AvatarBadge({
           alt={`Аватар ${nickname}`}
           referrerPolicy="no-referrer"
           onError={() => setImgFailed(true)}
-          className="h-full w-full rounded-full border border-borderWarm object-cover shadow-sm"
+          className="h-full w-full rounded-full border border-borderWarm object-cover shadow-xs"
         />
       ) : (
         <svg
           viewBox="0 0 48 48"
-          className="h-full w-full rounded-full border border-borderWarm shadow-sm"
+          className="h-full w-full rounded-full border border-borderWarm shadow-xs"
           role="img"
           aria-label={`Аватар ${nickname}`}
         >

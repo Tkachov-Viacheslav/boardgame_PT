@@ -95,37 +95,36 @@ export interface DurakConfig {
 }
 
 const DurakDeckSizeSchema = z.union([z.literal(36), z.literal(52)], {
-  errorMap: () => ({ message: 'Розмір колоди має бути 36 або 52 карти' }),
+  error: 'Розмір колоди має бути 36 або 52 карти',
 });
 
 const DurakCheatPenaltySchema = z.enum(DURAK_CHEAT_PENALTIES, {
-  errorMap: () => ({ message: 'Некоректний тип покарання за обман' }),
+  error: 'Некоректний тип покарання за обман',
 });
 
-export const DurakConfigSchema: z.ZodType<DurakConfig, z.ZodTypeDef, unknown> = z
-  .object(
+export const DurakConfigSchema: z.ZodType<DurakConfig> = z
+  .looseObject(
     {
       transferable: z
-        .boolean({ invalid_type_error: 'Параметр перевідного дурня має бути булевим' })
+        .boolean({ error: 'Параметр перевідного дурня має бути булевим' })
         .optional(),
       deckSize: DurakDeckSizeSchema.optional(),
       teamMode: z
-        .boolean({ invalid_type_error: 'Параметр командного режиму має бути булевим' })
+        .boolean({ error: 'Параметр командного режиму має бути булевим' })
         .optional(),
       neighborsOnly: z
-        .boolean({ invalid_type_error: 'Параметр «тільки сусіди» має бути булевим' })
+        .boolean({ error: 'Параметр «тільки сусіди» має бути булевим' })
         .optional(),
       jokers: z
-        .boolean({ invalid_type_error: 'Параметр джокерів має бути булевим' })
+        .boolean({ error: 'Параметр джокерів має бути булевим' })
         .optional(),
       cheatMode: z
-        .boolean({ invalid_type_error: 'Параметр гри з хитрощами має бути булевим' })
+        .boolean({ error: 'Параметр гри з хитрощами має бути булевим' })
         .optional(),
       cheatPenalty: DurakCheatPenaltySchema.optional(),
     },
-    { invalid_type_error: 'Некоректні налаштування гри' },
+    { error: 'Некоректні налаштування гри' },
   )
-  .passthrough()
   .optional()
   .transform((val): DurakConfig => {
     const deckSize = val?.deckSize ?? 36;
@@ -151,13 +150,13 @@ export type DurakMove =
 
 const CardIdFieldSchema = z
   .string({
-    required_error: 'Не вказано карту',
-    invalid_type_error: 'Ідентифікатор карти має бути рядком',
+    error: (issue) =>
+      issue.input === undefined ? 'Не вказано карту' : 'Ідентифікатор карти має бути рядком',
   })
   .trim()
   .min(1, 'Не вказано карту');
 
-export const DurakMoveSchema: z.ZodType<DurakMove, z.ZodTypeDef, unknown> = z.discriminatedUnion(
+export const DurakMoveSchema: z.ZodType<DurakMove> = z.discriminatedUnion(
   'type',
   [
     z.object({
@@ -168,7 +167,7 @@ export const DurakMoveSchema: z.ZodType<DurakMove, z.ZodTypeDef, unknown> = z.di
       type: z.literal('defend'),
       cardId: CardIdFieldSchema,
       pairIndex: z
-        .number({ invalid_type_error: 'Індекс пари має бути числом' })
+        .number({ error: 'Індекс пари має бути числом' })
         .int('Індекс пари має бути цілим числом')
         .min(0, 'Індекс пари не може бути відʼємним')
         .optional(),
@@ -186,15 +185,15 @@ export const DurakMoveSchema: z.ZodType<DurakMove, z.ZodTypeDef, unknown> = z.di
     z.object({
       type: z.literal('catch_cheat'),
       pairIndex: z
-        .number({ invalid_type_error: 'Індекс пари має бути числом' })
+        .number({ error: 'Індекс пари має бути числом' })
         .int('Індекс пари має бути цілим числом')
         .min(0, 'Індекс пари не може бути відʼємним'),
       slot: z.enum(['attack', 'defense'], {
-        errorMap: () => ({ message: 'Слот карти має бути attack або defense' }),
+        error: 'Слот карти має бути attack або defense',
       }),
     }),
   ],
-  { errorMap: () => ({ message: 'Некоректний тип ходу в грі «Дурень»' }) },
+  { error: 'Некоректний тип ходу в грі «Дурень»' },
 );
 
 export interface DurakState {

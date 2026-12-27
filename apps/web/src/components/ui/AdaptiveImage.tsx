@@ -23,7 +23,7 @@ export function AdaptiveImage({
   className,
   priority = false,
   draggable,
-}: AdaptiveImageProps): JSX.Element {
+}: AdaptiveImageProps) {
   const { profile } = useImageQuality();
   const isEconomy = profile.scaleFactor < 1;
 

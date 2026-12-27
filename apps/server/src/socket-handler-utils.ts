@@ -6,6 +6,7 @@ import type {
   ValidationSchema,
 } from '@boardgame/shared';
 import type { Server as SocketIOServer, Socket } from 'socket.io';
+import type { SupabaseBackendService, VerifiedAuthUser } from './supabase-service';
 
 export type TypedServer = SocketIOServer<ClientToServerEvents, ServerToClientEvents>;
 export type TypedSocket = Socket<ClientToServerEvents, ServerToClientEvents>;
@@ -142,4 +143,22 @@ export function bindValidatedEvent<TInput, TResponse = Record<string, never>>(
 
     void run();
   };
+}
+
+export async function withVerifiedAuthUser<TResponse>(
+  socket: TypedSocket,
+  authToken: string | undefined,
+  supabaseService: SupabaseBackendService | undefined,
+  handler: (
+    authUser: VerifiedAuthUser | null,
+  ) => AckResponse<TResponse> | Promise<AckResponse<TResponse>>,
+): Promise<AckResponse<TResponse>> {
+  const authUser =
+    authToken && supabaseService
+      ? await supabaseService.verifyAuthToken(authToken)
+      : null;
+  if (!socket.connected) {
+    return { ok: false, code: 'SOCKET_DISCONNECTED', errorUk: 'Зʼєднання перервано' };
+  }
+  return handler(authUser);
 }

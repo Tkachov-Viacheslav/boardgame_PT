@@ -55,7 +55,7 @@ function ReversiSquare({
   isHovered,
   onHover,
   onClick,
-}: BoardCellProps): JSX.Element {
+}: BoardCellProps) {
   const key = coordKey(row, col);
   const interactive = canInteract && legalMove !== undefined;
   const label = `${COL_LABELS[col]}${row + 1}`;
@@ -88,7 +88,7 @@ function ReversiSquare({
               : ''
       }`}
       className={cn(
-        'group relative flex aspect-square w-full items-center justify-center border-[0.5px] border-[#1A4730]/75 p-0 transition-colors focus:outline-none focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-amber-300 dark:border-[#123322]/85',
+        'group relative flex aspect-square w-full items-center justify-center border-[0.5px] border-[#1A4730]/75 p-0 transition-colors focus:outline-hidden focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-amber-300 dark:border-[#123322]/85',
         (row + col) % 2 === 0
           ? 'bg-[#2C6B49] dark:bg-[#23563B]'
           : 'bg-[#276141] dark:bg-[#1E4D34]',
@@ -124,8 +124,8 @@ function ReversiSquare({
               'flex items-center justify-center rounded-full text-[10px] font-bold transition-all duration-150 sm:text-xs',
               isHovered
                 ? myColor === 'white'
-                  ? 'h-[66%] w-[66%] border border-[#DFD0B7]/80 bg-[#F6EFE2]/80 text-[#2C241E] shadow-sm'
-                  : 'h-[66%] w-[66%] border border-white/25 bg-[#1C1A18]/80 text-[#F6EFE2] shadow-sm'
+                  ? 'h-[66%] w-[66%] border border-[#DFD0B7]/80 bg-[#F6EFE2]/80 text-[#2C241E] shadow-xs'
+                  : 'h-[66%] w-[66%] border border-white/25 bg-[#1C1A18]/80 text-[#F6EFE2] shadow-xs'
                 : isCorner
                   ? 'h-[34%] w-[34%] bg-amber-200/75 ring-2 ring-amber-200/40 group-hover:scale-125'
                   : 'h-[28%] w-[28%] bg-[#E9F5EC]/45 ring-1 ring-[#E9F5EC]/35 group-hover:scale-125',
@@ -146,7 +146,7 @@ export function ReversiBoard({
   myColor,
   canInteract,
   onCellClick,
-}: ReversiBoardProps): JSX.Element {
+}: ReversiBoardProps) {
   const [hoveredKey, setHoveredKey] = useState<string | null>(null);
 
   const legalMap = useMemo(() => {

@@ -2,7 +2,7 @@
 
 import { useMemo } from 'react';
 import type { DominoTile as DominoTileModel } from '@boardgame/shared';
-import { motion } from 'framer-motion';
+import { motion } from 'motion/react';
 import { Eye } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { DominoTile } from './DominoTile';
@@ -51,7 +51,7 @@ function ActionButton({
 }: {
   action: ActionConfig;
   fullWidth?: boolean;
-}): JSX.Element {
+}) {
   const toneClass =
     action.tone === 'terracotta'
       ? action.enabled
@@ -67,7 +67,7 @@ function ActionButton({
       disabled={!action.enabled}
       onClick={action.onClick}
       className={cn(
-        'min-h-[44px] shrink-0 rounded-xl px-4 py-2 text-sm font-bold text-onAccent shadow-sm transition active:scale-[0.98] sm:min-w-[164px] sm:px-5 sm:text-base',
+        'min-h-[44px] shrink-0 rounded-xl px-4 py-2 text-sm font-bold text-onAccent shadow-xs transition active:scale-[0.98] sm:min-w-[164px] sm:px-5 sm:text-base',
         toneClass,
         fullWidth && 'w-full',
       )}
@@ -89,7 +89,7 @@ function HandTileButton({
   isPlayable: boolean;
   isSelected: boolean;
   onTap: (tile: DominoTileModel) => void;
-}): JSX.Element {
+}) {
   return (
     <motion.button
       type="button"
@@ -103,7 +103,7 @@ function HandTileButton({
       whileTap={canSelect ? { scale: 0.96 } : undefined}
       transition={{ type: 'spring', stiffness: 420, damping: 28 }}
       className={cn(
-        'relative shrink-0 rounded-[9px] focus:outline-none focus-visible:ring-2 focus-visible:ring-terracotta',
+        'relative shrink-0 rounded-[9px] focus:outline-hidden focus-visible:ring-2 focus-visible:ring-terracotta',
         canSelect ? 'cursor-pointer' : 'cursor-default',
       )}
     >
@@ -129,7 +129,7 @@ function HandTilesRow({
 }: Pick<
   DominoHandBarProps,
   'tiles' | 'playableTileIds' | 'selectedTileId' | 'isMyTurn' | 'isInteractive' | 'onTileTap'
->): JSX.Element {
+>) {
   const sortedTiles = useMemo(
     () => [...tiles].sort((left, right) => left.a - right.a || left.b - right.b),
     [tiles],
@@ -166,7 +166,7 @@ function HandTilesRow({
   );
 }
 
-export function DominoHandBar(props: DominoHandBarProps): JSX.Element {
+export function DominoHandBar(props: DominoHandBarProps) {
   if (props.isSpectator) {
     return (
       <div className="mt-1.5 flex shrink-0 items-center justify-center gap-2 rounded-2xl border border-borderWarm bg-surface/90 px-4 py-2.5 text-xs font-semibold text-textMuted sm:mt-2.5 sm:text-sm">

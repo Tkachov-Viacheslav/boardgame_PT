@@ -30,14 +30,14 @@ function PlayerScoreCard({
   isSelf,
   participant,
   compact,
-}: PlayerScoreCardProps): JSX.Element {
+}: PlayerScoreCardProps) {
   const isActive = player.isActiveTurn && !player.isRemoved;
   return (
     <div
       className={cn(
         'relative flex shrink-0 items-center gap-1.5 rounded-2xl border px-2 py-1 transition-all sm:gap-2 sm:px-3 sm:py-1.5',
         isActive
-          ? 'border-terracotta bg-surface ring-2 ring-terracotta/30 shadow-sm'
+          ? 'border-terracotta bg-surface ring-2 ring-terracotta/30 shadow-xs'
           : 'border-borderWarm/90 bg-surface/80',
         player.isRemoved && 'opacity-60',
       )}
@@ -91,7 +91,7 @@ export function MemoryScoreStrip({
   comboBonus,
   selfPlayerId,
   participantsById,
-}: MemoryScoreStripProps): JSX.Element {
+}: MemoryScoreStripProps) {
   const compact = players.length >= 3;
 
   return (

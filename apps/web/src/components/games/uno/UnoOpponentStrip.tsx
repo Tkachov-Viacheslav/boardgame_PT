@@ -20,7 +20,7 @@ export interface UnoOpponentStripProps {
 
 const MAX_MINI_BACKS = 6;
 
-function MiniCardFan({ count }: { count: number }): JSX.Element {
+function MiniCardFan({ count }: { count: number }) {
   const visible = Math.min(count, MAX_MINI_BACKS);
   if (visible <= 0) {
     return <div className="h-6 w-3 sm:h-8" />;
@@ -32,7 +32,7 @@ function MiniCardFan({ count }: { count: number }): JSX.Element {
         <div
           key={index}
           className={cn(
-            'h-6 w-4 overflow-hidden rounded-[3px] border border-[#FFFDF8] bg-[#FFFDF8] p-[1px] shadow-sm dark:border-[#DFD4BF] dark:bg-[#F5EFE2] sm:h-8 sm:w-5',
+            'h-6 w-4 overflow-hidden rounded-[3px] border border-[#FFFDF8] bg-[#FFFDF8] p-[1px] shadow-xs dark:border-[#DFD4BF] dark:bg-[#F5EFE2] sm:h-8 sm:w-5',
             index > 0 && '-ml-2.5 sm:-ml-3',
           )}
         >
@@ -57,7 +57,7 @@ function OpponentCard({
   compact,
   canCatch,
   onCatchUno,
-}: OpponentCardProps): JSX.Element {
+}: OpponentCardProps) {
   const isActive = player.isActiveTurn && !player.isRemoved;
   const showUnoBadge = !player.isRemoved && player.cardCount === 1 && player.calledUno;
   const showCatchButton = !player.isRemoved && player.canBeCaught;
@@ -93,7 +93,7 @@ function OpponentCard({
           {player.cardCount}
         </span>
         {showUnoBadge && (
-          <span className="rounded-full bg-[#DFA428] px-1.5 py-0.5 text-[9px] font-extrabold leading-none tracking-wide text-[#3A2C20] shadow-sm">
+          <span className="rounded-full bg-[#DFA428] px-1.5 py-0.5 text-[9px] font-extrabold leading-none tracking-wide text-[#3A2C20] shadow-xs">
             UNO!
           </span>
         )}
@@ -110,7 +110,7 @@ function OpponentCard({
           disabled={!canCatch}
           onClick={() => onCatchUno(player.id)}
           className={cn(
-            'mt-1 rounded-full px-2 py-0.5 text-[10px] font-extrabold text-onAccent shadow-sm transition active:scale-95',
+            'mt-1 rounded-full px-2 py-0.5 text-[10px] font-extrabold text-onAccent shadow-xs transition active:scale-95',
             canCatch
               ? 'animate-pulse bg-terracotta hover:bg-terracottaHover'
               : 'cursor-not-allowed bg-terracotta/50',
@@ -129,7 +129,7 @@ export function UnoOpponentStrip({
   catchablePlayerIds,
   isInteractive,
   onCatchUno,
-}: UnoOpponentStripProps): JSX.Element {
+}: UnoOpponentStripProps) {
   const compact = opponents.length >= 3;
 
   return (

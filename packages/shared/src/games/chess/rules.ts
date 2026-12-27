@@ -181,7 +181,11 @@ export function evaluateGameResult(
   return null;
 }
 
-export function validateChessMove(state: ChessState, playerId: string, move: ChessMove): MoveValidation {
+function resolveValidatedChessMove(
+  state: ChessState,
+  playerId: string,
+  move: ChessMove,
+): { valid: true; resolved: ResolvedChessMove } | { valid: false; reasonUk: string } {
   if (state.result !== null) return { valid: false, reasonUk: 'Партія вже завершена' };
   if (state.players[state.turnColor].id !== playerId) return { valid: false, reasonUk: 'Зараз хід іншого гравця' };
 
@@ -203,7 +207,14 @@ export function validateChessMove(state: ChessState, playerId: string, move: Che
     return { valid: false, reasonUk: 'На вибраній клітинці немає вашої фігури' };
   }
   const matched = getLegalMovesForState(state).find((c) => samePos(c.from, move.from) && samePos(c.to, move.to));
-  return matched ? { valid: true } : { valid: false, reasonUk: 'Недопустимий хід за правилами шахів' };
+  return matched
+    ? { valid: true, resolved: matched }
+    : { valid: false, reasonUk: 'Недопустимий хід за правилами шахів' };
+}
+
+export function validateChessMove(state: ChessState, playerId: string, move: ChessMove): MoveValidation {
+  const checked = resolveValidatedChessMove(state, playerId, move);
+  return checked.valid ? { valid: true } : checked;
 }
 
 export function applyResolvedChessMove(
@@ -259,9 +270,7 @@ export function applyResolvedChessMove(
 }
 
 export function applyChessMove(state: ChessState, playerId: string, move: ChessMove): ChessState {
-  const validation = validateChessMove(state, playerId, move);
-  if (!validation.valid) throw new Error(validation.reasonUk);
-  const resolved = getLegalMovesForState(state).find((c) => samePos(c.from, move.from) && samePos(c.to, move.to));
-  if (!resolved) throw new Error('Недопустимий хід за правилами шахів');
-  return applyResolvedChessMove(state, resolved, move.promotion);
+  const checked = resolveValidatedChessMove(state, playerId, move);
+  if (!checked.valid) throw new Error(checked.reasonUk);
+  return applyResolvedChessMove(state, checked.resolved, move.promotion);
 }

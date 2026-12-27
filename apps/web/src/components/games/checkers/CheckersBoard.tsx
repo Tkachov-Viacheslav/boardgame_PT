@@ -8,7 +8,7 @@ import {
   type CheckersPiece,
   type CheckersPos,
 } from '@boardgame/shared';
-import { AnimatePresence } from 'framer-motion';
+import { AnimatePresence } from 'motion/react';
 import { cn } from '@/lib/cn';
 import { CheckersPieceDisc } from './CheckersPieceDisc';
 
@@ -56,7 +56,7 @@ function BoardSquare({
   hasMandatoryCapture,
   canInteract,
   onTap,
-}: BoardSquareProps): JSX.Element {
+}: BoardSquareProps) {
   const dark = isDarkSquare(pos);
   const interactive = canInteract && (isMovable || isTarget || isSelected);
 
@@ -67,7 +67,7 @@ function BoardSquare({
       onClick={() => onTap(pos)}
       aria-label={`Клітинка ${pos.row + 1}-${pos.col + 1}${isTarget ? ', доступний хід' : ''}`}
       className={cn(
-        'group relative flex aspect-square w-full items-center justify-center p-0 focus:outline-none focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-terracotta',
+        'group relative flex aspect-square w-full items-center justify-center p-0 focus:outline-hidden focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-terracotta',
         dark ? 'bg-boardDark' : 'bg-boardLight',
         interactive ? 'cursor-pointer' : 'cursor-default',
       )}
@@ -122,7 +122,7 @@ export function CheckersBoard({
   hasMandatoryCapture,
   canInteract,
   onSquareTap,
-}: CheckersBoardProps): JSX.Element {
+}: CheckersBoardProps) {
   const rowOrder = isFlipped ? REVERSED_INDICES : INDICES;
   const colOrder = isFlipped ? REVERSED_INDICES : INDICES;
   const selectedKey = selectedPos ? posKey(selectedPos) : null;

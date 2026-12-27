@@ -5,6 +5,7 @@ import {
   chessPlugin,
   createEmptyBoard,
   createInitialCastlingRights,
+  getLegalMovesForColor,
   type CastlingRights,
   type ChessBoard,
   type ChessColor,
@@ -13,6 +14,7 @@ import {
   type ChessPos,
   type ChessState,
 } from './index';
+import { getLegalTacticalMovesForColor } from './moves';
 
 const WHITE_PLAYER: PlayerInfo = { id: 'p-white', nickname: 'Білий', avatarSeed: 'w1' };
 const BLACK_PLAYER: PlayerInfo = { id: 'p-black', nickname: 'Чорний', avatarSeed: 'b1' };
@@ -428,5 +430,42 @@ describe('chessPlugin', () => {
       loserId: WHITE_PLAYER.id,
       reasonUk: 'Технічна перемога: суперник залишив партію',
     });
+  });
+
+  it('generates the exact tactical subset (captures and pawn promotions) for quiescence', () => {
+    const state = makeCustomState({
+      pieces: [
+        ['e1', { color: 'white', type: 'king' }],
+        ['e8', { color: 'black', type: 'king' }],
+        ['a7', { color: 'white', type: 'pawn' }],
+        ['b8', { color: 'black', type: 'rook' }],
+        ['d5', { color: 'white', type: 'pawn' }],
+        ['e5', { color: 'black', type: 'pawn' }],
+        ['c3', { color: 'white', type: 'knight' }],
+        ['d5', { color: 'white', type: 'pawn' }],
+        ['b5', { color: 'black', type: 'bishop' }],
+      ],
+      enPassantTarget: sq('e6'),
+    });
+
+    const expected = getLegalMovesForColor(
+      state.board,
+      'white',
+      state.castlingRights,
+      state.enPassantTarget,
+      'classic',
+    ).filter((m) => m.isCapture || m.requiresPromotion);
+
+    const actual = getLegalTacticalMovesForColor(
+      state.board,
+      'white',
+      state.enPassantTarget,
+      'classic',
+    );
+
+    const serialize = (m: (typeof expected)[number]) =>
+      `${m.from.row},${m.from.col}->${m.to.row},${m.to.col}:${m.isCapture}:${m.requiresPromotion}:${m.isEnPassant}`;
+
+    expect(actual.map(serialize).sort()).toEqual(expected.map(serialize).sort());
   });
 });

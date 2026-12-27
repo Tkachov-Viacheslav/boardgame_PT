@@ -24,7 +24,7 @@ export function CornersTable({
   onMove,
   activeReactions,
   isMuted,
-}: GameTableSlotProps): JSX.Element {
+}: GameTableSlotProps) {
   const view = isCornersView(roomState.gameView) ? roomState.gameView : null;
   const [selectedCoord, setSelectedCoord] = useState<CornersCoord | null>(null);
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);

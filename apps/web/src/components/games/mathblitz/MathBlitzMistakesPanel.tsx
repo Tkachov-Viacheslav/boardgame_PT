@@ -20,7 +20,7 @@ function formatMistakeExpression(item: MathBlitzMistakeItem): string {
 export function MathBlitzMistakesPanel({
   mistakes,
   defaultOpen = false,
-}: MathBlitzMistakesPanelProps): JSX.Element | null {
+}: MathBlitzMistakesPanelProps): React.JSX.Element | null {
   const [open, setOpen] = useState<boolean>(defaultOpen);
 
   if (mistakes.length === 0) {
@@ -30,7 +30,7 @@ export function MathBlitzMistakesPanel({
   const ordered = [...mistakes].reverse();
 
   return (
-    <div className="rounded-2xl border border-borderWarm bg-surface/95 p-3 shadow-sm">
+    <div className="rounded-2xl border border-borderWarm bg-surface/95 p-3 shadow-xs">
       <button
         type="button"
         onClick={() => setOpen((prev) => !prev)}

@@ -76,13 +76,12 @@ export interface ChessConfig {
 }
 
 export const ChessConfigSchema = z
-  .object(
+  .looseObject(
     {
       variant: z.enum(CHESS_VARIANTS).optional(),
     },
-    { invalid_type_error: 'Некоректні налаштування гри Шахи' },
+    { error: 'Некоректні налаштування гри Шахи' },
   )
-  .passthrough()
   .optional()
   .transform((val): ChessConfig => ({
     variant: val?.variant ?? 'classic',
@@ -92,29 +91,33 @@ export const ChessPosSchema = z.object(
   {
     row: z
       .number({
-        required_error: 'Вкажіть рядок клітинки',
-        invalid_type_error: 'Рядок клітинки має бути числом',
+        error: (issue) =>
+          issue.input === undefined ? 'Вкажіть рядок клітинки' : 'Рядок клітинки має бути числом',
       })
       .int('Рядок клітинки має бути цілим числом')
       .min(0, 'Рядок клітинки має бути від 0 до 15')
       .max(MAX_CHESS_BOARD_SIZE - 1, 'Рядок клітинки має бути від 0 до 15'),
     col: z
       .number({
-        required_error: 'Вкажіть стовпчик клітинки',
-        invalid_type_error: 'Стовпчик клітинки має бути числом',
+        error: (issue) =>
+          issue.input === undefined
+            ? 'Вкажіть стовпчик клітинки'
+            : 'Стовпчик клітинки має бути числом',
       })
       .int('Стовпчик клітинки має бути цілим числом')
       .min(0, 'Стовпчик клітинки має бути від 0 до 15')
       .max(MAX_CHESS_BOARD_SIZE - 1, 'Стовпчик клітинки має бути від 0 до 15'),
   },
   {
-    required_error: 'Вкажіть координати клітинки',
-    invalid_type_error: 'Координати клітинки мають бути обʼєктом',
+    error: (issue) =>
+      issue.input === undefined
+        ? 'Вкажіть координати клітинки'
+        : 'Координати клітинки мають бути обʼєктом',
   },
 );
 
 export const ChessPromotionPieceSchema = z.enum(ALL_CHESS_PROMOTION_PIECES, {
-  invalid_type_error: 'Некоректна фігура для перетворення пішака',
+  error: 'Некоректна фігура для перетворення пішака',
 });
 
 export const ChessMoveSchema = z.object(
@@ -124,8 +127,10 @@ export const ChessMoveSchema = z.object(
     promotion: ChessPromotionPieceSchema.optional(),
   },
   {
-    required_error: 'Вкажіть параметри ходу',
-    invalid_type_error: 'Хід має бути обʼєктом із координатами from і to',
+    error: (issue) =>
+      issue.input === undefined
+        ? 'Вкажіть параметри ходу'
+        : 'Хід має бути обʼєктом із координатами from і to',
   },
 );
 

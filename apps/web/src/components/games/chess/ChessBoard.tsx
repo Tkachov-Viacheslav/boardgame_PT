@@ -57,7 +57,7 @@ function SquareOverlays({
   isCheckedKing,
   targetMove,
   variant,
-}: SquareOverlaysProps): JSX.Element {
+}: SquareOverlaysProps) {
   const isFlybyTarget = Boolean(
     targetMove?.isCapture && targetMove.capturedPos && !samePos(targetMove.to, targetMove.capturedPos),
   );
@@ -137,7 +137,7 @@ function SquareEdgeLabels({
   isDark: boolean;
   showRankLabel: boolean;
   showFileLabel: boolean;
-}): JSX.Element {
+}) {
   const labelColor = isDark ? 'text-boardLight/85' : 'text-boardDark/90';
   return (
     <>
@@ -185,7 +185,7 @@ interface ChessSquareProps {
   onTap: (pos: ChessPos) => void;
 }
 
-function ChessSquare(props: ChessSquareProps): JSX.Element {
+function ChessSquare(props: ChessSquareProps) {
   const { pos, boardSize, variant, piece, isSelected, isMovable, targetMove, canInteract, onTap } = props;
   const isDark = (pos.row + pos.col) % 2 === 1;
   const interactive = canInteract && (isMovable || Boolean(targetMove) || isSelected);
@@ -199,7 +199,7 @@ function ChessSquare(props: ChessSquareProps): JSX.Element {
       onClick={() => onTap(pos)}
       aria-label={`Клітинка ${getSquareCoordLabel(pos, boardSize, variant)}${pieceDesc}${targetDesc}`}
       className={cn(
-        'group relative flex aspect-square w-full items-center justify-center p-0 focus:outline-none focus-visible:z-30 focus-visible:ring-2 focus-visible:ring-terracotta',
+        'group relative flex aspect-square w-full items-center justify-center p-0 focus:outline-hidden focus-visible:z-30 focus-visible:ring-2 focus-visible:ring-terracotta',
         isDark ? 'bg-boardDark' : 'bg-boardLight',
         interactive ? 'cursor-pointer' : 'cursor-default',
       )}
@@ -256,7 +256,7 @@ export function ChessBoard({
   checkedKingKey,
   canInteract,
   onSquareTap,
-}: ChessBoardProps): JSX.Element {
+}: ChessBoardProps) {
   const boardSize = board.length;
   const indices = Array.from({ length: boardSize }, (_, idx) => idx);
   const rowOrder = isFlipped ? [...indices].reverse() : indices;

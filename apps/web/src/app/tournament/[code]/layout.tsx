@@ -4,17 +4,18 @@ import { buildTournamentMetadata } from '@/lib/roomMetadata';
 
 interface TournamentLayoutProps {
   children: ReactNode;
-  params: { code: string };
+  params: Promise<{ code: string }>;
 }
 
 export async function generateMetadata({
   params,
 }: {
-  params: { code: string };
+  params: Promise<{ code: string }>;
 }): Promise<Metadata> {
-  return buildTournamentMetadata(params.code);
+  const { code } = await params;
+  return buildTournamentMetadata(code);
 }
 
-export default function TournamentLayout({ children }: TournamentLayoutProps): JSX.Element {
+export default function TournamentLayout({ children }: TournamentLayoutProps): ReactNode {
   return <>{children}</>;
 }

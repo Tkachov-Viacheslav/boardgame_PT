@@ -1,7 +1,7 @@
 'use client';
 
 import type { CheckersPiece } from '@boardgame/shared';
-import { motion } from 'framer-motion';
+import { motion } from 'motion/react';
 import { Crown, X } from 'lucide-react';
 import { cn } from '@/lib/cn';
 
@@ -27,7 +27,7 @@ const BLACK_DISC_STYLE = {
     '0 4px 8px rgba(24, 14, 8, 0.48), 0 1px 2px rgba(24, 14, 8, 0.4), inset 0 1px 2px rgba(152, 114, 88, 0.42)',
 };
 
-function PieceRings({ isWhite }: { isWhite: boolean }): JSX.Element {
+function PieceRings({ isWhite }: { isWhite: boolean }) {
   return (
     <>
       <span
@@ -58,7 +58,7 @@ export function CheckersPieceDisc({
   isMovable,
   isMandatoryCapture,
   isPendingCaptured,
-}: CheckersPieceDiscProps): JSX.Element {
+}: CheckersPieceDiscProps) {
   const isWhite = piece.color === 'white';
   const showCapturePulse = isMovable && isMandatoryCapture && !isSelected;
 
@@ -103,7 +103,7 @@ export function CheckersPieceDisc({
       {isPendingCaptured && (
         <span
           aria-label="Збита у поточній серії"
-          className="absolute -right-0.5 -top-0.5 z-20 flex h-4 w-4 items-center justify-center rounded-full bg-terracotta text-onAccent shadow-sm"
+          className="absolute -right-0.5 -top-0.5 z-20 flex h-4 w-4 items-center justify-center rounded-full bg-terracotta text-onAccent shadow-xs"
         >
           <X className="h-2.5 w-2.5" strokeWidth={3} />
         </span>

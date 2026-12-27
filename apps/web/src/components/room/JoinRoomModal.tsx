@@ -21,7 +21,7 @@ export function JoinRoomModal({
   isSubmitting,
   serverErrorUk,
   onSubmit,
-}: JoinRoomModalProps): JSX.Element {
+}: JoinRoomModalProps) {
   const { profile } = useAuth();
   const [nickname, setNickname] = useState<string>(
     () => profile?.displayName ?? getStoredNickname(),
@@ -91,7 +91,7 @@ export function JoinRoomModal({
                 className={cn(
                   'flex items-center justify-center gap-2 rounded-xl border py-2.5 text-sm font-semibold transition',
                   role === 'player'
-                    ? 'border-terracotta bg-terracotta text-onAccent shadow-sm'
+                    ? 'border-terracotta bg-terracotta text-onAccent shadow-xs'
                     : 'border-borderWarm bg-canvas/70 text-textPrimary hover:bg-table',
                 )}
               >
@@ -104,7 +104,7 @@ export function JoinRoomModal({
                 className={cn(
                   'flex items-center justify-center gap-2 rounded-xl border py-2.5 text-sm font-semibold transition',
                   role === 'spectator'
-                    ? 'border-olive bg-olive text-onAccent shadow-sm'
+                    ? 'border-olive bg-olive text-onAccent shadow-xs'
                     : 'border-borderWarm bg-canvas/70 text-textPrimary hover:bg-table',
                 )}
               >

@@ -1,63 +1,84 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme inline {
+  --color-canvas: rgb(var(--rgb-canvas));
+  --color-surface: rgb(var(--rgb-surface));
+  --color-table: rgb(var(--rgb-table));
+  --color-felt: rgb(var(--rgb-felt));
+  --color-borderWarm: rgb(var(--rgb-border-warm));
+  --color-textPrimary: rgb(var(--rgb-text-primary));
+  --color-textMuted: rgb(var(--rgb-text-muted));
+  --color-terracotta: rgb(var(--rgb-terracotta));
+  --color-terracottaHover: rgb(var(--rgb-terracotta-hover));
+  --color-olive: rgb(var(--rgb-olive));
+  --color-oliveHover: rgb(var(--rgb-olive-hover));
+  --color-onAccent: rgb(var(--rgb-on-accent));
+  --color-boardDark: rgb(var(--rgb-board-dark));
+  --color-boardLight: rgb(var(--rgb-board-light));
+
+  --font-serif: var(--font-literata), Georgia, serif;
+  --font-display: var(--font-literata), Georgia, serif;
+  --font-sans: var(--font-manrope), system-ui, sans-serif;
+}
 
 :root {
-  --color-canvas: 246 241 231;
-  --color-surface: 255 253 248;
-  --color-table: 234 224 206;
-  --color-felt: 221 229 215;
-  --color-border-warm: 226 214 193;
-  --color-text-primary: 58 44 32;
-  --color-text-muted: 122 106 88;
-  --color-terracotta: 196 93 62;
-  --color-terracotta-hover: 177 79 50;
-  --color-olive: 86 112 79;
-  --color-olive-hover: 73 96 67;
-  --color-on-accent: 255 253 248;
-  --color-board-dark: 143 106 74;
-  --color-board-light: 239 227 206;
+  --rgb-canvas: 246 241 231;
+  --rgb-surface: 255 253 248;
+  --rgb-table: 234 224 206;
+  --rgb-felt: 221 229 215;
+  --rgb-border-warm: 226 214 193;
+  --rgb-text-primary: 58 44 32;
+  --rgb-text-muted: 122 106 88;
+  --rgb-terracotta: 196 93 62;
+  --rgb-terracotta-hover: 177 79 50;
+  --rgb-olive: 86 112 79;
+  --rgb-olive-hover: 73 96 67;
+  --rgb-on-accent: 255 253 248;
+  --rgb-board-dark: 143 106 74;
+  --rgb-board-light: 239 227 206;
 
-  --bg-canvas: rgb(var(--color-canvas));
-  --bg-surface: rgb(var(--color-surface));
-  --bg-table: rgb(var(--color-table));
-  --bg-felt: rgb(var(--color-felt));
-  --border-warm: rgb(var(--color-border-warm));
-  --text-primary: rgb(var(--color-text-primary));
-  --text-muted: rgb(var(--color-text-muted));
-  --terracotta: rgb(var(--color-terracotta));
-  --olive: rgb(var(--color-olive));
-  --board-dark: rgb(var(--color-board-dark));
-  --board-light: rgb(var(--color-board-light));
+  --bg-canvas: rgb(var(--rgb-canvas));
+  --bg-surface: rgb(var(--rgb-surface));
+  --bg-table: rgb(var(--rgb-table));
+  --bg-felt: rgb(var(--rgb-felt));
+  --border-warm: rgb(var(--rgb-border-warm));
+  --text-primary: rgb(var(--rgb-text-primary));
+  --text-muted: rgb(var(--rgb-text-muted));
+  --terracotta: rgb(var(--rgb-terracotta));
+  --olive: rgb(var(--rgb-olive));
+  --board-dark: rgb(var(--rgb-board-dark));
+  --board-light: rgb(var(--rgb-board-light));
 }
 
 html.dark {
-  --color-canvas: 24 20 17;
-  --color-surface: 36 30 26;
-  --color-table: 46 39 33;
-  --color-felt: 31 44 34;
-  --color-border-warm: 66 56 47;
-  --color-text-primary: 242 234 222;
-  --color-text-muted: 169 154 137;
-  --color-terracotta: 208 102 68;
-  --color-terracotta-hover: 189 87 54;
-  --color-olive: 103 136 94;
-  --color-olive-hover: 87 117 79;
-  --color-on-accent: 255 253 248;
-  --color-board-dark: 110 81 56;
-  --color-board-light: 196 179 154;
+  --rgb-canvas: 24 20 17;
+  --rgb-surface: 36 30 26;
+  --rgb-table: 46 39 33;
+  --rgb-felt: 31 44 34;
+  --rgb-border-warm: 66 56 47;
+  --rgb-text-primary: 242 234 222;
+  --rgb-text-muted: 169 154 137;
+  --rgb-terracotta: 208 102 68;
+  --rgb-terracotta-hover: 189 87 54;
+  --rgb-olive: 103 136 94;
+  --rgb-olive-hover: 87 117 79;
+  --rgb-on-accent: 255 253 248;
+  --rgb-board-dark: 110 81 56;
+  --rgb-board-light: 196 179 154;
 
-  --bg-canvas: rgb(var(--color-canvas));
-  --bg-surface: rgb(var(--color-surface));
-  --bg-table: rgb(var(--color-table));
-  --bg-felt: rgb(var(--color-felt));
-  --border-warm: rgb(var(--color-border-warm));
-  --text-primary: rgb(var(--color-text-primary));
-  --text-muted: rgb(var(--color-text-muted));
-  --terracotta: rgb(var(--color-terracotta));
-  --olive: rgb(var(--color-olive));
-  --board-dark: rgb(var(--color-board-dark));
-  --board-light: rgb(var(--color-board-light));
+  --bg-canvas: rgb(var(--rgb-canvas));
+  --bg-surface: rgb(var(--rgb-surface));
+  --bg-table: rgb(var(--rgb-table));
+  --bg-felt: rgb(var(--rgb-felt));
+  --border-warm: rgb(var(--rgb-border-warm));
+  --text-primary: rgb(var(--rgb-text-primary));
+  --text-muted: rgb(var(--rgb-text-muted));
+  --terracotta: rgb(var(--rgb-terracotta));
+  --olive: rgb(var(--rgb-olive));
+  --board-dark: rgb(var(--rgb-board-dark));
+  --board-light: rgb(var(--rgb-board-light));
 }
 
 @layer base {
@@ -131,6 +152,11 @@ html.dark {
   html.dark :focus-visible {
     outline: 2px solid rgba(208, 102, 68, 0.75);
     outline-offset: 2px;
+  }
+
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]) {
+    cursor: pointer;
   }
 }
 

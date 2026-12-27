@@ -76,7 +76,7 @@ function RouletteWheel({
   degrees: number;
   stickerDegrees: number;
   stickerSpinning: boolean;
-}): JSX.Element {
+}) {
   return (
     <div className="relative mx-auto h-[218px] w-[218px] shrink-0 sm:h-[260px] sm:w-[260px]">
       <span className="absolute left-1/2 top-0 z-20 -translate-x-1/2 border-x-[9px] border-t-[17px] border-x-transparent border-t-[#F2CF72] drop-shadow-md" />
@@ -131,7 +131,7 @@ function BetCell({
   selected: boolean;
   className?: string;
   onClick: () => void;
-}): JSX.Element {
+}) {
   return (
     <button
       type="button"
@@ -151,7 +151,7 @@ function RouletteBettingLayout({
   draft: BetDraft | null;
   disabled: boolean;
   onSelect: (kind: RouletteBetKind, choice: string | number) => void;
-}): JSX.Element {
+}) {
   const select = (kind: RouletteBetKind, choice: string | number): (() => void) =>
     () => onSelect(kind, choice);
   return (
@@ -191,7 +191,7 @@ function RouletteBettingLayout({
   );
 }
 
-function PlayerAndHistory({ view, isSpinning }: { view: RouletteView; isSpinning: boolean }): JSX.Element {
+function PlayerAndHistory({ view, isSpinning }: { view: RouletteView; isSpinning: boolean }) {
   const [selectedPlayerId, setSelectedPlayerId] = useState<string | null>(null);
   const settlingSpin = isSpinning ? view.history[view.history.length - 1] : null;
   const displayedPlayers = view.players.map((player) => {
@@ -246,7 +246,7 @@ function StakeAction({
   draft: BetDraft | null;
   lastBet: RouletteBet | null;
   onMove: (move: RouletteMove) => Promise<AckResponse>;
-}): JSX.Element {
+}) {
   const [stake, setStake] = useState(50);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -270,10 +270,10 @@ function StakeAction({
   const locked = disabled || !canBet || submitting;
   const shownStake = Math.min(stake, chips);
   return (
-    <div className="rounded-2xl border border-borderWarm bg-surface/95 p-3 shadow-sm sm:p-4">
+    <div className="rounded-2xl border border-borderWarm bg-surface/95 p-3 shadow-xs sm:p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div><p className="text-xs font-bold uppercase tracking-wider text-textMuted">Ставка</p><p className="mt-0.5 text-sm font-bold text-textPrimary">{getChoiceLabel(draft)} · {shownStake} фішок</p></div>
-        <div className="flex items-center gap-2">{availableChips.map((value) => <button key={value} type="button" disabled={locked} onClick={() => { setStake(value); playRouletteChip(); }} className={`relative flex h-10 w-10 items-center justify-center rounded-full border-[3px] text-[10px] font-black shadow-sm transition hover:-translate-y-0.5 disabled:opacity-40 sm:h-11 sm:w-11 ${stake === value ? 'ring-2 ring-[#F2CF72] ring-offset-1 dark:ring-offset-surface' : ''} ${value === 10 ? 'border-white bg-[#C23D83] text-white' : value === 25 ? 'border-white bg-[#1688A6] text-white' : value === 50 ? 'border-white bg-[#315EC6] text-white' : value === 100 ? 'border-white bg-[#7845A6] text-white' : value === 250 ? 'border-white bg-[#A93A34] text-white' : value === 500 ? 'border-white bg-[#34443B] text-white' : 'border-white bg-[#C99535] text-white'}`}>{value}</button>)}</div>
+        <div className="flex items-center gap-2">{availableChips.map((value) => <button key={value} type="button" disabled={locked} onClick={() => { setStake(value); playRouletteChip(); }} className={`relative flex h-10 w-10 items-center justify-center rounded-full border-[3px] text-[10px] font-black shadow-xs transition hover:-translate-y-0.5 disabled:opacity-40 sm:h-11 sm:w-11 ${stake === value ? 'ring-2 ring-[#F2CF72] ring-offset-1 dark:ring-offset-surface' : ''} ${value === 10 ? 'border-white bg-[#C23D83] text-white' : value === 25 ? 'border-white bg-[#1688A6] text-white' : value === 50 ? 'border-white bg-[#315EC6] text-white' : value === 100 ? 'border-white bg-[#7845A6] text-white' : value === 250 ? 'border-white bg-[#A93A34] text-white' : value === 500 ? 'border-white bg-[#34443B] text-white' : 'border-white bg-[#C99535] text-white'}`}>{value}</button>)}</div>
       </div>
       <div className="mt-3 flex flex-wrap gap-2">
         <button type="button" disabled={locked || !draft || chips < 10} onClick={() => { if (draft) void submit({ type: 'bet', ...draft, stake: shownStake }); }} className="min-h-11 flex-1 rounded-xl bg-terracotta px-5 py-2.5 text-sm font-bold text-onAccent shadow transition hover:bg-terracottaHover disabled:cursor-not-allowed disabled:opacity-45">Поставити {draft ? `${shownStake} на ${getChoiceLabel(draft)}` : 'ставку'}</button>
@@ -287,7 +287,7 @@ function StakeAction({
   );
 }
 
-export function RouletteTable({ roomState, onMove, onRouletteSpinComplete }: GameTableSlotProps): JSX.Element {
+export function RouletteTable({ roomState, onMove, onRouletteSpinComplete }: GameTableSlotProps) {
   const view = isRouletteView(roomState.gameView) ? roomState.gameView : null;
   const [draft, setDraft] = useState<BetDraft | null>(null);
   const [wheelDegrees, setWheelDegrees] = useState(0);

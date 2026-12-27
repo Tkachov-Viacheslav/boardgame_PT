@@ -22,7 +22,7 @@ function BackgammonTableContent({
   roomState,
   isMuted,
   onMove,
-}: GameTableSlotProps & { view: BackgammonView }): JSX.Element {
+}: GameTableSlotProps & { view: BackgammonView }) {
   const [selectedFrom, setSelectedFrom] = useState<number | 'bar' | null>(null);
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [errorUk, setErrorUk] = useState<string | null>(null);
@@ -143,7 +143,7 @@ function BackgammonTableContent({
   return (
     <div className="flex h-full w-full flex-col items-center overflow-hidden bg-table px-2 pb-2 pt-1.5 sm:px-5 sm:pb-3 sm:pt-2.5">
       <div className="mb-1.5 flex w-full max-w-3xl shrink-0 items-center justify-between gap-2 px-1">
-        <div className="inline-flex items-center gap-2 rounded-full border border-borderWarm bg-surface/90 px-3 py-1 text-xs font-semibold text-textPrimary shadow-sm">
+        <div className="inline-flex items-center gap-2 rounded-full border border-borderWarm bg-surface/90 px-3 py-1 text-xs font-semibold text-textPrimary shadow-xs">
           <span
             className={
               opponent.color === 'white'
@@ -203,7 +203,7 @@ function BackgammonTableContent({
   );
 }
 
-export function BackgammonTable(props: GameTableSlotProps): JSX.Element {
+export function BackgammonTable(props: GameTableSlotProps) {
   const view = isBackgammonView(props.roomState.gameView) ? props.roomState.gameView : null;
   if (!view) {
     return (

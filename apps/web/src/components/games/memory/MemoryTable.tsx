@@ -44,7 +44,7 @@ function MemoryCardGrid({
   canFlipSet: Set<number>;
   lastMatchedSet: Set<number>;
   onFlip: (index: number) => void;
-}): JSX.Element {
+}) {
   const compact = boardSize === '6x6';
   return (
     <div className="flex min-h-0 w-full flex-1 items-center justify-center px-2.5 py-1.5 sm:px-6 sm:py-2">
@@ -87,12 +87,12 @@ function MemoryStatusBar({
   totalPairs: number;
   lastMatch: MemoryLastMatch | null;
   comboBonus: boolean;
-}): JSX.Element {
+}) {
   const lastOwlName = lastMatch ? (MEMORY_OWL_NAMES_UK[lastMatch.owlId] ?? null) : null;
 
   return (
     <div className="flex w-full shrink-0 flex-wrap items-center justify-center gap-1.5 pl-14 pr-3 pb-2 pt-1 sm:gap-2 sm:px-3 sm:pb-3">
-      <span className="rounded-full border border-borderWarm bg-surface/90 px-3 py-1 text-xs font-semibold text-textPrimary shadow-sm sm:text-sm">
+      <span className="rounded-full border border-borderWarm bg-surface/90 px-3 py-1 text-xs font-semibold text-textPrimary shadow-xs sm:text-sm">
         {statusText}
       </span>
       <span className="rounded-full bg-olive/15 px-2.5 py-1 text-xs font-bold text-[#3A4D35] dark:bg-olive/25 dark:text-[#B9D8AF] sm:text-sm">
@@ -115,7 +115,7 @@ export function MemoryTable({
   onMove,
   activeReactions,
   isMuted,
-}: GameTableSlotProps): JSX.Element {
+}: GameTableSlotProps) {
   const view = isMemoryView(roomState.gameView) ? roomState.gameView : null;
   const isSpectator = roomState.me.role === 'spectator';
   const { peekMap, clearPeek } = useMismatchPeek(view);

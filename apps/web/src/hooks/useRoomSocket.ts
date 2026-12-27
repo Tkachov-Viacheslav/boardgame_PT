@@ -18,6 +18,7 @@ import {
   setStoredNickname,
   setStoredSessionToken,
 } from '@/lib/session';
+import { incrementLocalGamePlayCount } from '@/lib/gamePlayStats';
 import {
   cancelScheduledDisconnect,
   clearSilentSocketRefresh,
@@ -229,6 +230,19 @@ export function useRoomSocket(rawCode: string): UseRoomSocketResult {
   const { toasts, pushToast, dismissToast } = useRoomToasts();
   const { activeReactions, reactionFeed, recordReaction } = useRoomReactions();
   useRoomAudioCues(roomState);
+
+  const prevPlayingKeyRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!roomState || roomState.status !== 'playing') {
+      prevPlayingKeyRef.current = null;
+      return;
+    }
+    const key = `${roomState.code}:${roomState.gameId}`;
+    if (prevPlayingKeyRef.current !== key) {
+      prevPlayingKeyRef.current = key;
+      incrementLocalGamePlayCount(roomState.gameId);
+    }
+  }, [roomState]);
 
   useEffect(() => {
     cancelScheduledDisconnect();

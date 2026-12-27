@@ -13,7 +13,7 @@ export function NewYearRoomDecorations({
   showSnow,
 }: {
   showSnow: boolean;
-}): JSX.Element | null {
+}): React.JSX.Element | null {
   if (!NEW_YEAR_THEME_ENABLED) {
     return null;
   }

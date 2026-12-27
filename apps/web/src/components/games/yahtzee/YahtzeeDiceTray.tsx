@@ -112,7 +112,7 @@ export function InteractiveDie({
   canToggle: boolean;
   tumble: boolean;
   onToggle: (index: number) => void;
-}): JSX.Element {
+}) {
   const pips = YAHTZEE_PIP_MAP[value] ?? [];
   const keyNumber = index + 1;
 
@@ -173,7 +173,7 @@ export function InteractiveDie({
           className={cn(
             'mt-1 inline-flex h-4 items-center rounded-full px-1.5 text-[9px] font-bold tracking-tight transition-colors lg:hidden',
             held
-              ? 'bg-terracotta text-onAccent shadow-sm'
+              ? 'bg-terracotta text-onAccent shadow-xs'
               : canToggle
                 ? 'bg-[#1D281A]/45 text-[#F7F1E3]/85'
                 : 'text-transparent',
@@ -188,7 +188,7 @@ export function InteractiveDie({
         className={cn(
           'mt-1.5 hidden h-5 items-center gap-1 rounded-full px-2 text-[10px] font-bold tracking-tight transition-colors lg:inline-flex',
           held && hasRolled
-            ? 'bg-terracotta text-onAccent shadow-sm'
+            ? 'bg-terracotta text-onAccent shadow-xs'
             : 'bg-[#1D281A]/45 text-[#F7F1E3]/85 group-hover:bg-[#1D281A]/70',
         )}
       >
@@ -265,7 +265,7 @@ export function YahtzeeDiceTray({
   onRoll,
   onQuickScore,
   onHoverCategory,
-}: YahtzeeDiceTrayProps): JSX.Element {
+}: YahtzeeDiceTrayProps) {
   const { isAnimating, animMask, previewFaces } = useYahtzeeRollAnimation(
     rollSeq,
     rolledMask,
@@ -290,7 +290,7 @@ export function YahtzeeDiceTray({
       : [];
 
   return (
-    <div className="flex w-full flex-col overflow-hidden rounded-2xl border border-borderWarm bg-surface shadow-sm sm:rounded-3xl">
+    <div className="flex w-full flex-col overflow-hidden rounded-2xl border border-borderWarm bg-surface shadow-xs sm:rounded-3xl">
       {/* Шапка станції (ПК) */}
       <div className="hidden items-center justify-between gap-2 border-b border-borderWarm/75 bg-canvas/75 px-4 py-2.5 lg:flex">
         <div className="flex min-w-0 items-center gap-2.5">
@@ -359,7 +359,7 @@ export function YahtzeeDiceTray({
                 </span>
               )}
               {hasRolled && !isAnimating && potentialYahtzeeBonus && (
-                <span className="rounded-full bg-terracotta px-2 py-0.5 text-[10px] font-extrabold text-onAccent shadow-sm sm:text-[11px]">
+                <span className="rounded-full bg-terracotta px-2 py-0.5 text-[10px] font-extrabold text-onAccent shadow-xs sm:text-[11px]">
                   +100
                 </span>
               )}

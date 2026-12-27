@@ -46,7 +46,7 @@ function LeaveConfirmDialog({
   isLobby: boolean;
   onCancel: () => void;
   onConfirm: () => void;
-}): JSX.Element {
+}) {
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent): void => {
       if (event.key === 'Escape') {
@@ -102,7 +102,7 @@ function LeaveConfirmDialog({
           <button
             type="button"
             onClick={onConfirm}
-            className="h-10 rounded-xl bg-terracotta px-4 text-sm font-semibold text-onAccent shadow-sm transition hover:bg-terracottaHover active:scale-95"
+            className="h-10 rounded-xl bg-terracotta px-4 text-sm font-semibold text-onAccent shadow-xs transition hover:bg-terracottaHover active:scale-95"
           >
             Вийти
           </button>
@@ -123,7 +123,7 @@ export function TournamentTopBar({
   onOpenRules,
   onLeave,
   onCopied,
-}: TournamentTopBarProps): JSX.Element {
+}: TournamentTopBarProps) {
   const [confirmOpen, setConfirmOpen] = useState<boolean>(false);
   const gameMeta = CATALOG_GAMES[state.gameId];
   const modeBadges = getRoomModeBadgesUk(state.gameId, state.gameConfig);
@@ -144,7 +144,7 @@ export function TournamentTopBar({
 
   return (
     <>
-      <header className="z-30 flex h-14 shrink-0 items-center justify-between gap-2 border-b border-borderWarm bg-surface/95 px-2.5 backdrop-blur-sm sm:h-16 sm:px-5">
+      <header className="z-30 flex h-14 shrink-0 items-center justify-between gap-2 border-b border-borderWarm bg-surface/95 px-2.5 backdrop-blur-xs sm:h-16 sm:px-5">
         <div className="flex min-w-0 items-center gap-2 sm:gap-2.5">
           <button
             type="button"

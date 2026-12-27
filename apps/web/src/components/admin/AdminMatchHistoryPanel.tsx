@@ -27,7 +27,7 @@ function formatDateTime(iso: string): string {
   });
 }
 
-export function AdminMatchHistoryPanel(): JSX.Element {
+export function AdminMatchHistoryPanel() {
   const [gameId, setGameId] = useState<GameId | ''>('');
   const [page, setPage] = useState(1);
   const [data, setData] = useState<AdminMatchHistoryData | null>(null);
@@ -52,7 +52,7 @@ export function AdminMatchHistoryPanel(): JSX.Element {
   }, [page, gameId, load]);
 
   return (
-    <section className="rounded-2xl border border-borderWarm bg-surface p-4 shadow-sm">
+    <section className="rounded-2xl border border-borderWarm bg-surface p-4 shadow-xs">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="font-serif text-lg font-bold text-textPrimary">

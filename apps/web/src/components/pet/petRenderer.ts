@@ -2,9 +2,12 @@ import {
   BEHAVIOR_ROW,
   SPRITE_CELL_SIZE,
   type PetArrow,
+  type PetDamState,
   type PetEntity,
   type PetParticle,
+  type PetTreat,
 } from './petTypes';
+import { DAM_FADE_DURATION_MS } from './petEngineCore';
 
 export interface PetRenderCamera {
   viewportWidth: number;
@@ -18,6 +21,9 @@ export interface PetRenderCamera {
 export interface PetPropSprites {
   guitar: HTMLImageElement | null;
   snow: HTMLImageElement | null;
+  drag: HTMLImageElement | null;
+  gnaw: HTMLImageElement | null;
+  dam: HTMLImageElement | null;
 }
 
 function isImgReady(img: HTMLImageElement | null): img is HTMLImageElement {
@@ -36,7 +42,13 @@ function drawShadow(
   let ry = 4.5;
   let alpha = isDark ? 0.34 : 0.16;
 
-  if (pet.behavior === 'sit' || (pet.behavior === 'read' && pet.perchedOn)) {
+  if (pet.behavior === 'drag') {
+    sy = pet.y + 18 * pet.dragLift;
+    const scale = 1 - 0.36 * pet.dragLift;
+    rx *= scale;
+    ry *= scale;
+    alpha *= 1 - 0.52 * pet.dragLift;
+  } else if (pet.behavior === 'sit' || (pet.behavior === 'read' && pet.perchedOn)) {
     rx = 16;
     ry = 3;
     alpha *= 0.85;
@@ -93,6 +105,16 @@ function drawParticle(
     ctx.lineWidth = 1;
     const w = 5 + (p.id % 3) * 2;
     const h = 8 + (p.id % 2) * 4;
+    ctx.fillRect(-w / 2, -h / 2, w, h);
+    ctx.strokeRect(-w / 2, -h / 2, w, h);
+  } else if (p.kind === 'woodchip') {
+    ctx.translate(p.x, p.y);
+    ctx.rotate((p.ageMs / 110) * (p.id % 2 === 0 ? 1 : -1) + p.id);
+    ctx.fillStyle = p.id % 2 === 0 ? '#c48a4e' : '#9c6230';
+    ctx.strokeStyle = '#5e3819';
+    ctx.lineWidth = 0.9;
+    const w = 6 + (p.id % 3) * 2;
+    const h = 3 + (p.id % 2) * 1.5;
     ctx.fillRect(-w / 2, -h / 2, w, h);
     ctx.strokeRect(-w / 2, -h / 2, w, h);
   } else if (p.kind === 'snow') {
@@ -185,6 +207,297 @@ function drawArrow(ctx: CanvasRenderingContext2D, arrow: PetArrow): void {
   ctx.restore();
 }
 
+interface DamLogSpec {
+  dx: number;
+  dy: number;
+  w: number;
+  h: number;
+  rot: number;
+  tone: 'dark' | 'mid' | 'light';
+}
+
+const DAM_STAKES: ReadonlyArray<{ dx: number; h: number; rot: number }> = [
+  { dx: -68, h: 34, rot: -0.14 },
+  { dx: -26, h: 48, rot: -0.05 },
+  { dx: 26, h: 50, rot: 0.06 },
+  { dx: 68, h: 36, rot: 0.15 },
+];
+
+const DAM_LOGS: ReadonlyArray<DamLogSpec> = [
+  // 1-й ярус (широка основа)
+  { dx: -56, dy: -7, w: 54, h: 12, rot: -0.05, tone: 'dark' },
+  { dx: 0, dy: -7, w: 62, h: 13, rot: 0.02, tone: 'mid' },
+  { dx: 56, dy: -7, w: 54, h: 12, rot: 0.06, tone: 'dark' },
+  { dx: -28, dy: -11, w: 56, h: 11, rot: 0.04, tone: 'light' },
+  { dx: 30, dy: -11, w: 56, h: 11, rot: -0.04, tone: 'mid' },
+  // 2-й ярус
+  { dx: -46, dy: -19, w: 50, h: 11, rot: 0.08, tone: 'mid' },
+  { dx: 4, dy: -20, w: 58, h: 12, rot: -0.03, tone: 'dark' },
+  { dx: 48, dy: -19, w: 48, h: 11, rot: -0.09, tone: 'light' },
+  { dx: -18, dy: -24, w: 48, h: 10, rot: -0.06, tone: 'light' },
+  { dx: 24, dy: -24, w: 46, h: 10, rot: 0.07, tone: 'dark' },
+  // 3-й ярус
+  { dx: -32, dy: -32, w: 44, h: 10, rot: 0.06, tone: 'dark' },
+  { dx: 12, dy: -33, w: 48, h: 10.5, rot: -0.05, tone: 'mid' },
+  { dx: 36, dy: -31, w: 38, h: 9.5, rot: -0.11, tone: 'dark' },
+  { dx: -6, dy: -38, w: 46, h: 10, rot: 0.03, tone: 'light' },
+  // 4-й ярус (вершина)
+  { dx: -18, dy: -45, w: 36, h: 9, rot: -0.08, tone: 'mid' },
+  { dx: 16, dy: -45, w: 36, h: 9, rot: 0.09, tone: 'dark' },
+  { dx: 0, dy: -51, w: 40, h: 9.5, rot: -0.02, tone: 'light' },
+];
+
+const DAM_TWIGS: ReadonlyArray<{ dx: number; dy: number; len: number; rot: number; leaf: boolean }> = [
+  { dx: -74, dy: -18, len: 22, rot: -0.55, leaf: true },
+  { dx: 74, dy: -16, len: 22, rot: 0.52, leaf: true },
+  { dx: -44, dy: -36, len: 18, rot: -0.42, leaf: true },
+  { dx: 44, dy: -35, len: 18, rot: 0.45, leaf: false },
+  { dx: -14, dy: -54, len: 16, rot: -0.35, leaf: true },
+];
+
+function drawDamWater(ctx: CanvasRenderingContext2D, progress: number, isDark: boolean): void {
+  const waterP = Math.min(1, progress * 1.4);
+  ctx.save();
+  ctx.globalAlpha *= 0.85 * waterP;
+
+  // Водна гладь біля підніжжя греблі
+  ctx.fillStyle = isDark ? 'rgba(56, 132, 184, 0.45)' : 'rgba(72, 158, 214, 0.36)';
+  ctx.beginPath();
+  ctx.ellipse(0, 2, 98 * waterP, 9.5, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Світлі відблиски хвильок
+  ctx.strokeStyle = isDark ? 'rgba(170, 224, 255, 0.55)' : 'rgba(255, 255, 255, 0.72)';
+  ctx.lineWidth = 1.6;
+  ctx.lineCap = 'round';
+  for (const [wx, wy, ww] of [[-58, 2, 22], [-10, 5, 28], [44, 1, 20]]) {
+    ctx.beginPath();
+    ctx.moveTo(wx - ww / 2, wy);
+    ctx.lineTo(wx + ww / 2, wy);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawDamFlag(ctx: CanvasRenderingContext2D, flagP: number): void {
+  if (flagP <= 0) return;
+  const s = Math.min(1, flagP);
+  ctx.save();
+  ctx.translate(4, -54);
+  ctx.scale(s, s);
+  // Древко
+  ctx.strokeStyle = '#5c3618';
+  ctx.lineWidth = 2.4;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.lineTo(0, -24);
+  ctx.stroke();
+  // Прапорець бобра
+  ctx.fillStyle = '#d96443';
+  ctx.strokeStyle = '#6e2a17';
+  ctx.lineWidth = 1.1;
+  ctx.beginPath();
+  ctx.moveTo(0, -24);
+  ctx.lineTo(18, -19);
+  ctx.lineTo(0, -13);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawDam(
+  ctx: CanvasRenderingContext2D,
+  dam: PetDamState,
+  isDark: boolean,
+): void {
+  const count = Math.ceil(dam.progress * DAM_LOGS.length);
+  if (count <= 0) return;
+
+  const alpha =
+    dam.phase === 'fading'
+      ? Math.max(0, 1 - dam.fadeElapsedMs / DAM_FADE_DURATION_MS)
+      : 1;
+
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.translate(dam.x, dam.y);
+
+  drawDamWater(ctx, dam.progress, isDark);
+
+  // Тінь під греблею
+  ctx.fillStyle = isDark ? 'rgba(0,0,0,0.4)' : 'rgba(58,44,32,0.22)';
+  ctx.beginPath();
+  ctx.ellipse(0, 1, 86, 7.5, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Вертикальні палі
+  const stakeP = Math.min(1, dam.progress * 2.2);
+  for (const st of DAM_STAKES) {
+    const sh = st.h * stakeP;
+    ctx.save();
+    ctx.translate(st.dx, 0);
+    ctx.rotate(st.rot);
+    ctx.fillStyle = '#683f1e';
+    ctx.strokeStyle = '#3d220d';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.roundRect(-3.5, -sh, 7, sh, 2.5);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // Яруси колод
+  for (let i = 0; i < count; i++) {
+    const log = DAM_LOGS[i];
+    const logStart = i / DAM_LOGS.length;
+    const localP = Math.min(1, (dam.progress - logStart) * DAM_LOGS.length);
+    const dropY = (1 - localP) * -12;
+    const scale = 0.72 + 0.28 * localP;
+
+    ctx.save();
+    ctx.translate(log.dx, log.dy + dropY);
+    ctx.rotate(log.rot);
+    ctx.scale(scale, scale);
+
+    ctx.fillStyle =
+      log.tone === 'light' ? '#b07642' : log.tone === 'mid' ? '#8f592c' : '#6e421e';
+    ctx.strokeStyle = '#3d220d';
+    ctx.lineWidth = 1.25;
+    ctx.beginPath();
+    ctx.roundRect(-log.w / 2, -log.h / 2, log.w, log.h, log.h / 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Кора (текстурні штрихи)
+    ctx.strokeStyle = 'rgba(45, 22, 8, 0.35)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(-log.w * 0.28, -log.h * 0.18);
+    ctx.lineTo(log.w * 0.14, -log.h * 0.18);
+    ctx.moveTo(-log.w * 0.1, log.h * 0.18);
+    ctx.lineTo(log.w * 0.24, log.h * 0.18);
+    ctx.stroke();
+
+    // Зріз деревини на торці колоди
+    ctx.fillStyle = '#e8c79b';
+    ctx.strokeStyle = '#3d220d';
+    ctx.lineWidth = 1.1;
+    ctx.beginPath();
+    ctx.ellipse(log.w / 2 - 2.8, 0, 2.8, log.h * 0.43, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // Гілочки та зелені листочки
+  if (dam.progress > 0.45) {
+    const twigP = Math.min(1, (dam.progress - 0.45) / 0.35);
+    for (const tw of DAM_TWIGS) {
+      ctx.save();
+      ctx.translate(tw.dx, tw.dy);
+      ctx.rotate(tw.rot);
+      ctx.scale(twigP, twigP);
+      ctx.strokeStyle = '#5c3618';
+      ctx.lineWidth = 2;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(0, -tw.len);
+      ctx.stroke();
+      if (tw.leaf) {
+        ctx.fillStyle = '#6c9c45';
+        ctx.strokeStyle = '#36541e';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.ellipse(4, -tw.len + 2, 5, 2.8, 0.4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+  }
+
+  // Фінальний прапорець на вершині
+  if (dam.progress > 0.85) {
+    drawDamFlag(ctx, (dam.progress - 0.85) / 0.15);
+  }
+
+  ctx.restore();
+}
+
+function drawTreat(
+  ctx: CanvasRenderingContext2D,
+  treat: PetTreat,
+  isDark: boolean,
+): void {
+  const bob = Math.abs(Math.sin(treat.ageMs * 0.006)) * 6;
+  ctx.save();
+  // Тінь під ласощами
+  ctx.fillStyle = isDark ? 'rgba(0,0,0,0.34)' : 'rgba(58,44,32,0.18)';
+  ctx.beginPath();
+  ctx.ellipse(treat.x, treat.y + 1, 10 - bob * 0.35, 3.2, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = '#000000';
+  ctx.globalAlpha = 1;
+  ctx.font = '26px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'bottom';
+  ctx.fillText(treat.emoji, treat.x, treat.y - 2 - bob);
+  ctx.restore();
+}
+
+function drawSpeechBubble(
+  ctx: CanvasRenderingContext2D,
+  pet: PetEntity,
+  drawSize: number,
+  isDark: boolean,
+): void {
+  const speech = pet.speech;
+  if (!speech) return;
+  const fadeIn = Math.min(1, speech.ageMs / 180);
+  const remaining = speech.maxAgeMs - speech.ageMs;
+  const fadeOut = remaining < 320 ? Math.max(0, remaining / 320) : 1;
+  const alpha = fadeIn * fadeOut;
+  if (alpha <= 0.01) return;
+
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.font = '600 12px Manrope, sans-serif';
+  const textWidth = ctx.measureText(speech.text).width;
+  const padX = 10;
+  const bw = Math.max(44, textWidth + padX * 2);
+  const bh = 26;
+  const bx = pet.x - bw / 2;
+  const by = pet.y - drawSize - bh - 8;
+
+  ctx.fillStyle = isDark ? 'rgba(35, 31, 28, 0.94)' : 'rgba(255, 251, 245, 0.96)';
+  ctx.strokeStyle = isDark ? 'rgba(214, 188, 158, 0.35)' : 'rgba(138, 111, 86, 0.35)';
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.roundRect(bx, by, bw, bh, 11);
+  ctx.fill();
+  ctx.stroke();
+
+  // Хвостик бульбашки
+  ctx.beginPath();
+  ctx.moveTo(pet.x - 5, by + bh);
+  ctx.lineTo(pet.x, by + bh + 6);
+  ctx.lineTo(pet.x + 5, by + bh);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = isDark ? '#f5ece2' : '#2d241e';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(speech.text, pet.x, by + bh / 2 + 0.5);
+  ctx.restore();
+}
+
 export function drawPetScene(
   ctx: CanvasRenderingContext2D,
   camera: PetRenderCamera,
@@ -206,6 +519,14 @@ export function drawPetScene(
   }
   ctx.translate(-camera.scrollX, -camera.scrollY);
 
+  if (pet.dam) {
+    drawDam(ctx, pet.dam, isDark);
+  }
+
+  if (pet.treat) {
+    drawTreat(ctx, pet.treat, isDark);
+  }
+
   drawShadow(ctx, pet, isDark);
 
   if (isImgReady(spriteSheet)) {
@@ -216,8 +537,18 @@ export function drawPetScene(
     let row = isChasePausedAtCursor ? BEHAVIOR_ROW.idle : BEHAVIOR_ROW[pet.behavior];
     if (!hasJumpRow && pet.behavior === 'jump') {
       row = BEHAVIOR_ROW.happy;
+    } else if (!hasJumpRow && pet.behavior === 'drag') {
+      row = BEHAVIOR_ROW.walk;
     }
-    const frameCol = isChasePausedAtCursor ? 0 : pet.frameIndex;
+    const hasDragSprite = pet.behavior === 'drag' && isImgReady(props.drag);
+    let frameCol = isChasePausedAtCursor ? 0 : pet.frameIndex;
+    if (pet.behavior === 'drag') {
+      if (hasDragSprite) {
+        frameCol = pet.frameIndex % 2 === 0 ? 0 : 3;
+      } else if (hasJumpRow) {
+        frameCol = pet.frameIndex % 2 === 0 ? 1 : 2;
+      }
+    }
     const sx = frameCol * SPRITE_CELL_SIZE;
     const sy = row * SPRITE_CELL_SIZE;
     const isSittingPose =
@@ -235,7 +566,16 @@ export function drawPetScene(
     ctx.imageSmoothingQuality = 'high';
     ctx.translate(pet.x, pet.y);
 
-    if (isGuitarWindup) {
+    if (pet.behavior === 'drag') {
+      const liftY = -10 * pet.dragLift;
+      const pivotY = -drawSize * 0.78;
+      const stretchX = hasDragSprite ? 1 : 1 - 0.06 * pet.dragLift;
+      const stretchY = hasDragSprite ? 1 : 1 + 0.08 * pet.dragLift;
+      ctx.translate(0, liftY + pivotY);
+      ctx.rotate(pet.dragTilt);
+      ctx.scale(stretchX, stretchY);
+      ctx.translate(0, -pivotY);
+    } else if (isGuitarWindup) {
       const p = pet.guitarElapsedMs / 320;
       ctx.scale(1 + 0.12 * Math.sin(p * Math.PI), 1 - 0.12 * Math.sin(p * Math.PI));
     } else if (isGuitarOutro) {
@@ -253,7 +593,43 @@ export function drawPetScene(
       ctx.scale(-1, 1);
     }
 
-    if (pet.behavior === 'snowPlay' && isImgReady(props.snow)) {
+    if (hasDragSprite && props.drag) {
+      ctx.drawImage(
+        props.drag,
+        sx,
+        0,
+        SPRITE_CELL_SIZE,
+        SPRITE_CELL_SIZE,
+        -drawSize / 2,
+        drawY - pet.y,
+        drawSize,
+        drawSize,
+      );
+    } else if (pet.behavior === 'gnaw' && isImgReady(props.gnaw)) {
+      ctx.drawImage(
+        props.gnaw,
+        sx,
+        0,
+        SPRITE_CELL_SIZE,
+        SPRITE_CELL_SIZE,
+        -drawSize / 2,
+        drawY - pet.y,
+        drawSize,
+        drawSize,
+      );
+    } else if (pet.behavior === 'buildDam' && isImgReady(props.dam)) {
+      ctx.drawImage(
+        props.dam,
+        sx,
+        0,
+        SPRITE_CELL_SIZE,
+        SPRITE_CELL_SIZE,
+        -drawSize / 2,
+        drawY - pet.y,
+        drawSize,
+        drawSize,
+      );
+    } else if (pet.behavior === 'snowPlay' && isImgReady(props.snow)) {
       ctx.drawImage(
         props.snow,
         sx,
@@ -302,5 +678,7 @@ export function drawPetScene(
   for (const particle of pet.particles) {
     drawParticle(ctx, particle, isDark);
   }
+
+  drawSpeechBubble(ctx, pet, camera.drawSize, isDark);
   ctx.restore();
 }

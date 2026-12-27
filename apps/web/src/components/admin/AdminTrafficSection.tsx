@@ -37,7 +37,7 @@ function KpiTile({
   value: number;
   badge?: string;
   icon: React.ReactNode;
-}): JSX.Element {
+}) {
   return (
     <div className="flex items-center justify-between gap-3 rounded-xl border border-borderWarm/70 bg-canvas/80 px-3.5 py-3">
       <div>
@@ -51,7 +51,7 @@ function KpiTile({
           )}
         </div>
       </div>
-      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-surface text-terracotta shadow-sm ring-1 ring-borderWarm/60">
+      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-surface text-terracotta shadow-xs ring-1 ring-borderWarm/60">
         {icon}
       </div>
     </div>
@@ -66,7 +66,7 @@ function MetricBarList({
   items: AdminTrafficBucket[];
   maxVisible?: number;
   barColorClass?: string;
-}): JSX.Element {
+}) {
   const [expanded, setExpanded] = useState(false);
 
   if (items.length === 0) {
@@ -141,7 +141,7 @@ function MetricCard({
   items: AdminTrafficBucket[];
   maxVisible?: number;
   barColorClass?: string;
-}): JSX.Element {
+}) {
   return (
     <div className="rounded-xl border border-borderWarm/70 bg-canvas/80 p-3.5">
       <div className="flex items-center gap-1.5 text-textMuted">
@@ -159,7 +159,7 @@ function AcquisitionCard({
 }: {
   referrers: AdminTrafficBucket[];
   utmSources: AdminTrafficBucket[];
-}): JSX.Element {
+}) {
   const [tab, setTab] = useState<'referrers' | 'utm'>('referrers');
   const activeItems = tab === 'referrers' ? referrers : utmSources;
 
@@ -204,14 +204,14 @@ export function AdminTrafficSection({
   traffic,
 }: {
   traffic: AdminTrafficData | null;
-}): JSX.Element {
+}) {
   const returningPct =
     traffic && traffic.uniqueVisitors > 0
       ? `${Math.round((traffic.returningVisitors / traffic.uniqueVisitors) * 100)}%`
       : undefined;
 
   return (
-    <section className="rounded-2xl border border-borderWarm bg-surface p-4 shadow-sm">
+    <section className="rounded-2xl border border-borderWarm bg-surface p-4 shadow-xs">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="font-serif text-lg font-bold text-textPrimary">
           Джерела трафіку (PostHog)

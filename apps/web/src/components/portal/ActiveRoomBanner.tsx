@@ -21,7 +21,7 @@ const STATUS_LABELS_UK: Record<RoomStatus, string> = {
   finished: 'Партія завершена',
 };
 
-export function ActiveRoomBanner(): JSX.Element | null {
+export function ActiveRoomBanner(): React.JSX.Element | null {
   const [room, setRoom] = useState<ActiveRoomSummary | null>(null);
 
   useEffect(() => {
@@ -58,7 +58,7 @@ export function ActiveRoomBanner(): JSX.Element | null {
   const gameTitle = CATALOG_GAMES[room.gameId]?.titleUk ?? room.gameId;
 
   return (
-    <div className="mb-6 flex w-full max-w-3xl flex-wrap items-center justify-between gap-3 rounded-2xl border border-olive/35 bg-felt/85 px-4 py-3 shadow-sm">
+    <div className="mb-6 flex w-full max-w-3xl flex-wrap items-center justify-between gap-3 rounded-2xl border border-olive/35 bg-felt/85 px-4 py-3 shadow-xs">
       <div className="flex min-w-0 items-center gap-3">
         <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-olive text-onAccent">
           <DoorOpen className="h-4 w-4" />

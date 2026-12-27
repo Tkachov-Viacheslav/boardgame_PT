@@ -20,7 +20,7 @@ const ORNAMENTS: readonly Ornament[] = [
   { cx: 78, cy: 128, color: '#7FB2D9' },
 ];
 
-export function Tree({ className }: { className: string }): JSX.Element {
+export function Tree({ className }: { className: string }) {
   const handleClick = (event: MouseEvent<SVGSVGElement>): void => {
     const rect = event.currentTarget.getBoundingClientRect();
     burstConfetti(rect.left + rect.width / 2, rect.top + rect.height * 0.3);

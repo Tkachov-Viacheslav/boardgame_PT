@@ -17,7 +17,7 @@ import {
   type TypedRoomSocket,
 } from '@/lib/socketClient';
 export { resolveCodeRoute } from '@/lib/serverUrl';
-import { getCurrentAuthToken } from '@/lib/supabaseClient';
+import { getCurrentAuthToken } from '@/lib/authToken';
 
 export interface CreatedTournamentHandoff {
   code: string;

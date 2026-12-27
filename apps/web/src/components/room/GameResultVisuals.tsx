@@ -1,6 +1,6 @@
 'use client';
 
-import { motion } from 'framer-motion';
+import { motion } from 'motion/react';
 import { AdaptiveImage } from '@/components/ui/AdaptiveImage';
 
 export type ViewerOutcome = 'winner' | 'durak_loser' | 'durak_escaped' | 'loser' | 'draw';
@@ -29,7 +29,7 @@ const CONFETTI_PIECES: readonly ConfettiPiece[] = Array.from({ length: 28 }, (_,
   rotate: (i % 2 === 0 ? 1 : -1) * (180 + (i % 4) * 90),
 }));
 
-export function PixelConfettiBurst(): JSX.Element {
+export function PixelConfettiBurst() {
   return (
     <div className="pointer-events-none fixed inset-0 overflow-hidden" aria-hidden="true">
       {CONFETTI_PIECES.map((p) => (
@@ -56,14 +56,14 @@ export function PixelConfettiBurst(): JSX.Element {
             height: p.size,
             backgroundColor: p.color,
           }}
-          className="absolute top-0 border border-[#1F1915]/20 shadow-sm"
+          className="absolute top-0 border border-[#1F1915]/20 shadow-xs"
         />
       ))}
     </div>
   );
 }
 
-export function ResultEmblem({ outcome }: { outcome: ViewerOutcome }): JSX.Element {
+export function ResultEmblem({ outcome }: { outcome: ViewerOutcome }) {
   if (outcome === 'durak_loser') {
     return (
       <div className="relative mx-auto flex h-24 w-24 items-center justify-center">
@@ -192,7 +192,7 @@ export function ResultEmblem({ outcome }: { outcome: ViewerOutcome }): JSX.Eleme
             top: idx % 2 === 0 ? '4px' : '18px',
             left: idx < 2 ? `${8 + idx * 14}%` : `${64 + (idx - 2) * 18}%`,
           }}
-          className="pointer-events-none absolute h-2 w-2 rotate-45 bg-[#F2C12E] shadow-sm"
+          className="pointer-events-none absolute h-2 w-2 rotate-45 bg-[#F2C12E] shadow-xs"
         />
       ))}
       <motion.div

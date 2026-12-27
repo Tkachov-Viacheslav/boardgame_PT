@@ -10,7 +10,7 @@ import { AdaptiveImage } from '@/components/ui/AdaptiveImage';
 import { NewYearSantaHat } from '@/components/seasonal/NewYearSantaHat';
 import { resolveCodeRoute } from '@/lib/serverUrl';
 
-export function PortalHeader(): JSX.Element {
+export function PortalHeader() {
   const router = useRouter();
   const [rawCode, setRawCode] = useState<string>('');
   const [codeError, setCodeError] = useState<string | null>(null);
@@ -36,7 +36,7 @@ export function PortalHeader(): JSX.Element {
   };
 
   return (
-    <header className="relative z-40 border-b border-borderWarm bg-surface/90 backdrop-blur-sm">
+    <header className="relative z-40 border-b border-borderWarm bg-surface/90 backdrop-blur-xs">
       <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-8">
         <div className="flex items-center gap-3">
           <span className="relative shrink-0">

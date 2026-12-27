@@ -49,7 +49,7 @@ export function TournamentLobbyView({
   onUpdateNickname,
   onUpdateSettings,
   onCopied,
-}: TournamentLobbyViewProps): JSX.Element {
+}: TournamentLobbyViewProps) {
   const players = state.participants.filter((p) => p.role === 'player');
   const spectators = state.participants.filter((p) => p.role === 'spectator');
   const me = state.participants.find((p) => p.id === state.me.id);
@@ -98,7 +98,7 @@ export function TournamentLobbyView({
   return (
     <div className="flex-1 overflow-y-auto px-4 py-6 sm:px-6">
       <div className="mx-auto max-w-4xl space-y-5">
-        <div className="rounded-3xl border border-borderWarm bg-surface p-5 shadow-sm sm:p-6">
+        <div className="rounded-3xl border border-borderWarm bg-surface p-5 shadow-xs sm:p-6">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
               <div className="flex flex-wrap items-center gap-2">
@@ -240,7 +240,7 @@ export function TournamentLobbyView({
         </div>
 
         <div className="grid gap-5 md:grid-cols-2">
-          <div className="rounded-3xl border border-borderWarm bg-surface p-5 shadow-sm">
+          <div className="rounded-3xl border border-borderWarm bg-surface p-5 shadow-xs">
             <div className="mb-3 flex items-center justify-between">
               <h2 className="flex items-center gap-2 font-serif text-lg font-semibold text-textPrimary">
                 <Users className="h-4 w-4 text-olive" />
@@ -305,7 +305,7 @@ export function TournamentLobbyView({
           </div>
 
           <div className="space-y-5">
-            <div className="rounded-3xl border border-borderWarm bg-surface p-5 shadow-sm">
+            <div className="rounded-3xl border border-borderWarm bg-surface p-5 shadow-xs">
               <h2 className="mb-3 flex items-center gap-2 font-serif text-lg font-semibold text-textPrimary">
                 <Eye className="h-4 w-4 text-terracotta" />
                 Наглядачі та глядачі ({spectators.length})

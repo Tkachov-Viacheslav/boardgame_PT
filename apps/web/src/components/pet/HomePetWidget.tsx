@@ -8,7 +8,7 @@ import { PET_CATALOG } from './petCatalog';
 import { PET_DRAW_SIZE_DESKTOP } from './petTypes';
 import { usePetCanvas } from './usePetCanvas';
 
-export function HomePetWidget(): JSX.Element {
+export function HomePetWidget() {
   const { profile, selectedPet } = useAuth();
   const [isAdmin, setIsAdmin] = useState<boolean>(false);
   const petConfig = PET_CATALOG[selectedPet];
@@ -31,7 +31,12 @@ export function HomePetWidget(): JSX.Element {
     canvasRef,
     hitboxRef,
     snapshot,
+    isDragging,
     handlePetClick,
+    handlePetPointerDown,
+    handlePetPointerMove,
+    handlePetPointerUp,
+    handlePetPointerCancel,
     triggerAdminCommand,
     toggleAutoBehavior,
   } = usePetCanvas(isAdmin, selectedPet);
@@ -47,10 +52,16 @@ export function HomePetWidget(): JSX.Element {
         type="button"
         data-pet-hitbox="true"
         onClick={handlePetClick}
-        aria-label={`Погладити: ${petConfig.nameUk}`}
-        title={`Погладити: ${petConfig.nameUk}`}
+        onPointerDown={handlePetPointerDown}
+        onPointerMove={handlePetPointerMove}
+        onPointerUp={handlePetPointerUp}
+        onPointerCancel={handlePetPointerCancel}
+        aria-label={`Погладити або перетягнути: ${petConfig.nameUk}`}
+        title={`Погладити або перетягнути: ${petConfig.nameUk}`}
         style={{ width: PET_DRAW_SIZE_DESKTOP, height: PET_DRAW_SIZE_DESKTOP }}
-        className="pointer-events-auto absolute left-0 top-0 cursor-pointer rounded-full bg-transparent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracotta/60"
+        className={`pointer-events-auto absolute left-0 top-0 touch-none rounded-full bg-transparent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-terracotta/60 ${
+          isDragging ? 'cursor-grabbing' : 'cursor-grab'
+        }`}
       />
       {isAdmin && (
         <PetAdminPanel
@@ -60,6 +71,8 @@ export function HomePetWidget(): JSX.Element {
           canBow={petConfig.canBow}
           canPlayGuitar={petConfig.canPlayGuitar}
           canShred={petConfig.canShred}
+          canGnaw={petConfig.canGnaw}
+          canBuildDam={petConfig.canBuildDam}
           onCommand={triggerAdminCommand}
           onToggleAuto={toggleAutoBehavior}
         />

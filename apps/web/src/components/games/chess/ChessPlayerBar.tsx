@@ -33,14 +33,14 @@ const PIECE_SORT_ORDER: Readonly<Record<ChessPieceType, number>> = {
   king: 8,
 };
 
-function PieceColorChip({ color }: { color: ChessColor }): JSX.Element {
+function PieceColorChip({ color }: { color: ChessColor }) {
   const isWhite = color === 'white';
   return (
     <span
       aria-label={isWhite ? 'Білі фігури' : 'Чорні фігури'}
       title={isWhite ? 'Білі' : 'Чорні'}
       className={cn(
-        'inline-block h-3.5 w-3.5 shrink-0 rounded-full border shadow-sm',
+        'inline-block h-3.5 w-3.5 shrink-0 rounded-full border shadow-xs',
         isWhite
           ? 'border-[#3A2C20]/60 bg-[#FFFDF8] dark:border-[#A69276] dark:bg-[#E8DEC8]'
           : 'border-[#1E150E] bg-[#3A2C20] dark:border-[#785E49]',
@@ -59,7 +59,7 @@ function CapturedPiecesTray({
   ownerColor: ChessColor;
   variant: ChessVariant;
   materialAdvantage: number;
-}): JSX.Element | null {
+}): React.JSX.Element | null {
   if (pieces.length === 0 && materialAdvantage <= 0) {
     return null;
   }
@@ -107,7 +107,7 @@ export function ChessPlayerBar({
   isActiveTurn,
   isOnline,
   isMe,
-}: ChessPlayerBarProps): JSX.Element {
+}: ChessPlayerBarProps) {
   return (
     <div className="relative flex max-w-full items-center justify-center">
       <div

@@ -6,7 +6,7 @@ import { NEW_YEAR_THEME_ENABLED } from '@/lib/seasonalTheme';
  * Компактна шапка Санти точно на голові сови в емблемі хедера.
  * Повторює темний контур і червоний відтінок шарфика `pixel-table-emblem.png`.
  */
-export function NewYearSantaHat(): JSX.Element | null {
+export function NewYearSantaHat(): React.JSX.Element | null {
   if (!NEW_YEAR_THEME_ENABLED) {
     return null;
   }

@@ -89,6 +89,10 @@ function getDateFrom(range: '24h' | '7d' | '30d'): string {
   return '-30d';
 }
 
+const POSTHOG_TIMEOUT_MS = 8_000;
+const TRAFFIC_CACHE_TTL_MS = 45_000;
+const trafficStatsCache = new Map<string, { expiresAtMs: number; value: AdminTrafficStats }>();
+
 async function runPostHogQuery<T>(
   config: PostHogConfig,
   queryPayload: Record<string, unknown>,
@@ -102,6 +106,7 @@ async function runPostHogQuery<T>(
         Authorization: `Bearer ${config.apiKey}`,
       },
       body: JSON.stringify({ query: queryPayload }),
+      signal: AbortSignal.timeout(POSTHOG_TIMEOUT_MS),
     },
   );
   if (!response.ok) {
@@ -305,14 +310,27 @@ export async function updatePostHogIssueStatus(
     return { ok: false, statusCode: 400, errorUk: 'PostHog не налаштовано на сервері' };
   }
   const url = `${config.host}/api/projects/${encodeURIComponent(config.projectId)}/error_tracking/issues/${encodeURIComponent(issueId)}/`;
-  const response = await fetch(url, {
-    method: 'PATCH',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${config.apiKey}`,
-    },
-    body: JSON.stringify({ status }),
-  });
+  let response: Response;
+  try {
+    response = await fetch(url, {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${config.apiKey}`,
+      },
+      body: JSON.stringify({ status }),
+      signal: AbortSignal.timeout(POSTHOG_TIMEOUT_MS),
+    });
+  } catch (err) {
+    return {
+      ok: false,
+      statusCode: 502,
+      errorUk:
+        err instanceof Error && err.name === 'TimeoutError'
+          ? 'Перевищено час очікування відповіді PostHog'
+          : 'Не вдалося звернутися до PostHog API',
+    };
+  }
 
   if (response.status === 403) {
     return {
@@ -328,6 +346,7 @@ export async function updatePostHogIssueStatus(
       errorUk: `PostHog повернув помилку (${response.status})`,
     };
   }
+  trafficStatsCache.clear();
   return { ok: true, status };
 }
 
@@ -353,6 +372,12 @@ export async function fetchPostHogTrafficStats(
       osList: [],
       recentErrors: [],
     };
+  }
+
+  const cacheKey = `${config.projectId}:${range}:${errorStatus}`;
+  const cached = trafficStatsCache.get(cacheKey);
+  if (cached && cached.expiresAtMs > Date.now()) {
+    return cached.value;
   }
 
   const interval = getIntervalSql(range);
@@ -409,7 +434,7 @@ export async function fetchPostHogTrafficStats(
     ]);
 
     const totals = totalsRows[0] ?? [0, 0];
-    return {
+    const result: AdminTrafficStats = {
       configured: true,
       range,
       pageviews: Number(totals[0] ?? 0),
@@ -424,6 +449,8 @@ export async function fetchPostHogTrafficStats(
       osList: toBuckets(osRows, 'Невідомо'),
       recentErrors,
     };
+    trafficStatsCache.set(cacheKey, { expiresAtMs: Date.now() + TRAFFIC_CACHE_TTL_MS, value: result });
+    return result;
   } catch (err: unknown) {
     return {
       configured: true,

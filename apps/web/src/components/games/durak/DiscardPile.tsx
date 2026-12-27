@@ -13,7 +13,7 @@ export function DiscardPile({
   discardCount,
   isHighlighted = false,
   className,
-}: DiscardPileProps): JSX.Element {
+}: DiscardPileProps) {
   return (
     <div
       aria-label={`Колода відбою: ${discardCount} карт`}

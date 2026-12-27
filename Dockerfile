@@ -20,7 +20,7 @@ COPY apps/server ./apps/server
 # Збираємо спільний пакет та сервер, після чого формуємо мінімальний prod-дистрибутив
 RUN pnpm --filter @boardgame/shared build \
   && pnpm --filter @boardgame/server build \
-  && pnpm --filter @boardgame/server --prod deploy /prod/server \
+  && pnpm --filter @boardgame/server --prod --legacy deploy /prod/server \
   && rm -rf /prod/server/dist /prod/server/src /prod/server/tsconfig.json /prod/server/node_modules/@boardgame/shared/src \
   && cp -r /app/apps/server/dist /prod/server/dist \
   && cp -r /app/apps/server/data /prod/server/data \

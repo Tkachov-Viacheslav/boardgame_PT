@@ -58,7 +58,7 @@ export class GameErrorBoundary extends Component<
 
     return (
       <div className="flex flex-1 flex-col items-center justify-center p-6 text-center">
-        <div className="max-w-md rounded-2xl border border-terracotta/30 bg-surface p-6 shadow-sm">
+        <div className="max-w-md rounded-2xl border border-terracotta/30 bg-surface p-6 shadow-xs">
           <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl bg-terracotta/15 text-terracotta">
             <AlertTriangle className="h-5 w-5" />
           </div>

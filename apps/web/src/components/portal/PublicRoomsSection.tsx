@@ -14,11 +14,11 @@ import {
 } from '@/lib/gameCatalog';
 import { resolveActiveServerUrl } from '@/lib/serverUrl';
 
-function PublicRoomSkeleton(): JSX.Element {
+function PublicRoomSkeleton() {
   return (
     <div
       aria-hidden="true"
-      className="flex animate-pulse items-center justify-between gap-3 rounded-2xl border border-borderWarm bg-surface px-4 py-3 shadow-sm"
+      className="flex animate-pulse items-center justify-between gap-3 rounded-2xl border border-borderWarm bg-surface px-4 py-3 shadow-xs"
     >
       <div className="flex min-w-0 flex-1 items-center gap-3">
         <div className="h-10 w-10 shrink-0 rounded-xl bg-table" />
@@ -39,12 +39,12 @@ function PublicRoomSkeleton(): JSX.Element {
   );
 }
 
-function PublicRoomCard({ room }: { room: PublicRoomSummary }): JSX.Element {
+function PublicRoomCard({ room }: { room: PublicRoomSummary }) {
   const game = CATALOG_GAMES[room.gameId];
   const badges = getRoomModeBadgesUk(room.gameId, room.gameConfig);
 
   return (
-    <div className="flex items-center justify-between gap-3 rounded-2xl border border-borderWarm bg-surface px-4 py-3 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-textMuted/45 hover:shadow-md">
+    <div className="flex items-center justify-between gap-3 rounded-2xl border border-borderWarm bg-surface px-4 py-3 shadow-xs transition duration-200 hover:-translate-y-0.5 hover:border-textMuted/45 hover:shadow-md">
       <div className="flex min-w-0 items-center gap-3">
         <AdaptiveImage
           src={GAME_ICON_SRC[room.gameId]}
@@ -93,30 +93,48 @@ function PublicRoomCard({ room }: { room: PublicRoomSummary }): JSX.Element {
   );
 }
 
-export function PublicRoomsSection(): JSX.Element {
-  const [rooms, setRooms] = useState<PublicRoomSummary[]>([]);
-  const [loading, setLoading] = useState<boolean>(true);
-  const [failed, setFailed] = useState<boolean>(false);
+export interface PublicRoomsSectionProps {
+  rooms?: PublicRoomSummary[];
+  loading?: boolean;
+  failed?: boolean;
+  onReload?: () => Promise<void>;
+}
+
+export function PublicRoomsSection(props: PublicRoomsSectionProps = {}) {
+  const isControlled = props.rooms !== undefined;
+  const [internalRooms, setInternalRooms] = useState<PublicRoomSummary[]>([]);
+  const [internalLoading, setInternalLoading] = useState<boolean>(!isControlled);
+  const [internalFailed, setInternalFailed] = useState<boolean>(false);
 
   const loadRooms = useCallback(async (): Promise<void> => {
-    setLoading(true);
-    setFailed(false);
+    if (props.onReload) {
+      await props.onReload();
+      return;
+    }
+    setInternalLoading(true);
+    setInternalFailed(false);
     try {
       const serverUrl = await resolveActiveServerUrl();
       const res = await fetch(`${serverUrl}/rooms/public`);
       if (!res.ok) throw new Error('Failed to load');
       const data = (await res.json()) as { rooms?: PublicRoomSummary[] };
-      setRooms(Array.isArray(data.rooms) ? data.rooms : []);
+      setInternalRooms(Array.isArray(data.rooms) ? data.rooms : []);
     } catch {
-      setFailed(true);
+      setInternalFailed(true);
     } finally {
-      setLoading(false);
+      setInternalLoading(false);
     }
-  }, []);
+  }, [props.onReload]);
 
   useEffect(() => {
-    void loadRooms();
-  }, [loadRooms]);
+    if (!isControlled) {
+      void loadRooms();
+    }
+  }, [isControlled, loadRooms]);
+
+  const rooms = isControlled ? (props.rooms ?? []) : internalRooms;
+  const loading = isControlled ? Boolean(props.loading) : internalLoading;
+  const failed = isControlled ? Boolean(props.failed) : internalFailed;
 
   return (
     <section className="mt-12 w-full max-w-5xl">

@@ -59,7 +59,7 @@ function JoinTournamentModal({
   isSubmitting: boolean;
   serverErrorUk: string | null;
   onSubmit: (nickname: string, preferredRole: ParticipantRole) => Promise<void>;
-}): JSX.Element {
+}) {
   const { profile } = useAuth();
   const [nickname, setNickname] = useState<string>(
     () => profile?.displayName ?? getStoredNickname(),
@@ -153,7 +153,7 @@ function JoinTournamentModal({
   );
 }
 
-export default function TournamentPage(): JSX.Element {
+export default function TournamentPage() {
   const params = useParams<{ code: string }>();
   const router = useRouter();
   const rawCode = typeof params?.code === 'string' ? params.code : '';

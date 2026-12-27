@@ -108,6 +108,11 @@ export class SnowPile {
 
   draw(ctx: CanvasRenderingContext2D, dark: boolean): void {
     ctx.clearRect(0, 0, this.width, this.height);
+    this.drawFrontDrift(ctx, dark);
+    this.drawParticles(ctx, dark);
+  }
+
+  private drawFrontDrift(ctx: CanvasRenderingContext2D, dark: boolean): void {
     ctx.beginPath();
     ctx.moveTo(0, this.height);
     for (let i = 0; i < this.heights.length; i += 1) {
@@ -115,23 +120,46 @@ export class SnowPile {
     }
     ctx.lineTo(this.width, this.height);
     ctx.closePath();
-    ctx.fillStyle = dark ? 'rgba(236, 229, 214, 0.82)' : '#f7fbff';
+
+    const grad = ctx.createLinearGradient(0, this.height - MAX_HEIGHT, 0, this.height);
+    if (dark) {
+      grad.addColorStop(0, '#e9f2fb');
+      grad.addColorStop(0.55, '#cadceb');
+      grad.addColorStop(1, '#9ab3cc');
+    } else {
+      grad.addColorStop(0, '#ffffff');
+      grad.addColorStop(1, '#e8f2fc');
+    }
+    ctx.fillStyle = grad;
     ctx.fill();
-    ctx.strokeStyle = dark ? 'rgba(255, 255, 255, 0.35)' : '#b4cde3';
-    ctx.lineWidth = 1.2;
+
+    ctx.save();
+    ctx.beginPath();
+    for (let i = 0; i < this.heights.length; i += 1) {
+      const x = i * COLUMN_WIDTH;
+      const y = this.height - (this.heights[i] ?? 0);
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.strokeStyle = dark ? '#ffffff' : '#b4cde3';
+    ctx.lineWidth = dark ? 1.8 : 1.2;
+    if (dark) {
+      ctx.shadowColor = 'rgba(210, 232, 255, 0.5)';
+      ctx.shadowBlur = 6;
+    }
     ctx.stroke();
-    this.drawParticles(ctx, dark);
+    ctx.restore();
   }
 
   private drawParticles(ctx: CanvasRenderingContext2D, dark: boolean): void {
-    ctx.fillStyle = dark ? '#f6f0e3' : '#ffffff';
-    ctx.strokeStyle = 'rgba(120, 160, 200, 0.55)';
+    ctx.fillStyle = '#ffffff';
+    ctx.strokeStyle = dark ? 'rgba(154, 179, 204, 0.65)' : 'rgba(120, 160, 200, 0.55)';
     ctx.lineWidth = 0.8;
     for (const p of this.particles) {
       ctx.beginPath();
       ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
       ctx.fill();
-      if (!dark) ctx.stroke();
+      ctx.stroke();
     }
   }
 }

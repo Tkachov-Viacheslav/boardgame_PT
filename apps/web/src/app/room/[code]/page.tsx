@@ -30,7 +30,7 @@ const GameRulesModal = dynamic(
   { ssr: false },
 );
 
-function RoomErrorScreen({ messageUk }: { messageUk: string }): JSX.Element {
+function RoomErrorScreen({ messageUk }: { messageUk: string }) {
   return (
     <div className="flex flex-1 items-center justify-center p-4">
       <div className="w-full max-w-md rounded-3xl border border-borderWarm bg-surface p-7 text-center shadow-[0_18px_46px_-18px_rgba(58,44,32,0.18)] dark:shadow-[0_18px_46px_-18px_rgba(0,0,0,0.55)]">
@@ -58,7 +58,7 @@ function RoomKickedScreen({
 }: {
   messageUk: string;
   onRetryJoin: () => void;
-}): JSX.Element {
+}) {
   return (
     <div className="flex flex-1 items-center justify-center p-4">
       <div className="w-full max-w-md rounded-3xl border border-borderWarm bg-surface p-7 text-center shadow-[0_18px_46px_-18px_rgba(58,44,32,0.18)] dark:shadow-[0_18px_46px_-18px_rgba(0,0,0,0.55)]">
@@ -90,7 +90,7 @@ function RoomKickedScreen({
   );
 }
 
-function RoomLoadingScreen({ code }: { code: string }): JSX.Element {
+function RoomLoadingScreen({ code }: { code: string }) {
   return (
     <div className="flex flex-1 flex-col items-center justify-center gap-3 p-4 text-center">
       <Loader2 className="h-7 w-7 animate-spin text-terracotta" />
@@ -101,7 +101,7 @@ function RoomLoadingScreen({ code }: { code: string }): JSX.Element {
   );
 }
 
-export default function RoomPage(): JSX.Element {
+export default function RoomPage() {
   const params = useParams<{ code: string }>();
   const router = useRouter();
   const rawCode = typeof params?.code === 'string' ? params.code : '';

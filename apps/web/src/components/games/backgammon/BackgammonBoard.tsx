@@ -36,7 +36,7 @@ function CheckerDisc({
   extraCount: number;
   isHighlighted: boolean;
   isSelected: boolean;
-}): JSX.Element {
+}) {
   return (
     <span
       className={cn(
@@ -87,7 +87,7 @@ function BoardPoint({
   isLegalTarget: boolean;
   isInteractive: boolean;
   onClick: () => void;
-}): JSX.Element {
+}) {
   const isEven = index % 2 === 0;
   const visibleCount = Math.min(point.count, MAX_VISIBLE_DISCS);
   const canClick = isInteractive && (isLegalSource || isLegalTarget || isSelected);
@@ -99,7 +99,7 @@ function BoardPoint({
       onClick={onClick}
       aria-label={`Пункт ${index + 1}`}
       className={cn(
-        'group relative flex h-full min-w-0 flex-1 flex-col items-center py-1 transition focus:outline-none',
+        'group relative flex h-full min-w-0 flex-1 flex-col items-center py-1 transition focus:outline-hidden',
         isTop ? 'justify-start' : 'justify-end',
         canClick ? 'cursor-pointer' : 'cursor-default',
         isLegalTarget && 'bg-olive/20 ring-1 ring-inset ring-olive/85',
@@ -165,7 +165,7 @@ function PointNumbersRow({
 }: {
   leftIndices: readonly number[];
   rightIndices: readonly number[];
-}): JSX.Element {
+}) {
   const renderNums = (indices: readonly number[]) => (
     <div className="flex flex-1 items-center">
       {indices.map((idx) => (
@@ -199,7 +199,7 @@ function CenterBar({
   selectedFrom: number | 'bar' | null;
   canSelectBar: boolean;
   onBarClick: () => void;
-}): JSX.Element {
+}) {
   return (
     <button
       type="button"
@@ -212,7 +212,7 @@ function CenterBar({
         selectedFrom === 'bar' && 'ring-2 ring-inset ring-[#FFFDF8]',
       )}
     >
-      <span className="h-3 w-4 rounded-sm border border-[#92703A] bg-gradient-to-b from-[#E0C387] to-[#9E7B42] shadow-sm sm:w-5" />
+      <span className="h-3 w-4 rounded-xs border border-[#92703A] bg-gradient-to-b from-[#E0C387] to-[#9E7B42] shadow-xs sm:w-5" />
       <div className="flex flex-col items-center gap-1">
         {bar.black > 0 && (
           <CheckerDisc
@@ -236,7 +236,7 @@ function CenterBar({
           />
         )}
       </div>
-      <span className="h-3 w-4 rounded-sm border border-[#92703A] bg-gradient-to-b from-[#E0C387] to-[#9E7B42] shadow-sm sm:w-5" />
+      <span className="h-3 w-4 rounded-xs border border-[#92703A] bg-gradient-to-b from-[#E0C387] to-[#9E7B42] shadow-xs sm:w-5" />
     </button>
   );
 }
@@ -247,7 +247,7 @@ function BearOffStack({
 }: {
   color: BackgammonColor;
   count: number;
-}): JSX.Element {
+}) {
   return (
     <div className="flex flex-col items-center gap-[2px]">
       {Array.from({ length: Math.min(count, 15) }, (_, idx) => (
@@ -275,7 +275,7 @@ function BearOffTray({
   myColor: BackgammonColor | null;
   canBearOffSelected: boolean;
   onBearOffClick: () => void;
-}): JSX.Element {
+}) {
   return (
     <button
       type="button"
@@ -297,7 +297,7 @@ function BearOffTray({
       </div>
 
       {canBearOffSelected && (
-        <span className="rounded-md bg-[#FFFDF8]/95 px-1 py-0.5 text-[8px] font-extrabold uppercase tracking-tight text-[#3A2C20] shadow-sm dark:bg-surface/95 dark:text-textPrimary sm:text-[9px]">
+        <span className="rounded-md bg-[#FFFDF8]/95 px-1 py-0.5 text-[8px] font-extrabold uppercase tracking-tight text-[#3A2C20] shadow-xs dark:bg-surface/95 dark:text-textPrimary sm:text-[9px]">
           Вивести
         </span>
       )}
@@ -317,7 +317,7 @@ function BearOffTray({
   );
 }
 
-export function BackgammonBoard(props: BackgammonBoardProps): JSX.Element {
+export function BackgammonBoard(props: BackgammonBoardProps) {
   const renderRow = (indices: readonly number[], isTop: boolean) =>
     indices.map((idx) => (
       <BoardPoint

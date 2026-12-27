@@ -44,7 +44,7 @@ export function SmishnoClassicStage({
   isBusy: boolean;
   onSelectVote: (entryId: string) => void;
   onAction: (move: SmishnoMove) => void;
-}): JSX.Element {
+}) {
   const hostName = view.players.find((p) => p.id === view.hostPlayerId)?.nickname ?? 'Ведучий';
   const statusTitle = getClassicStatusTitle(view, hostName);
   const needsBottomPad = view.myHand.length === 0 ? 'pb-16 sm:pb-5' : 'pb-4';
@@ -211,7 +211,7 @@ export function SmishnoClassicStage({
                 type="button"
                 disabled={!selectedVoteId || isBusy}
                 onClick={() => selectedVoteId && onAction({ type: 'cast_vote', entryId: selectedVoteId })}
-                className="inline-flex items-center gap-2 rounded-xl bg-terracotta px-5 py-2.5 text-sm font-bold text-onAccent shadow-sm transition hover:bg-terracottaHover disabled:cursor-not-allowed disabled:opacity-50"
+                className="inline-flex items-center gap-2 rounded-xl bg-terracotta px-5 py-2.5 text-sm font-bold text-onAccent shadow-xs transition hover:bg-terracottaHover disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <Vote className="h-4 w-4" />
                 {selectedVoteId ? 'Проголосувати' : 'Оберіть картку вище'}

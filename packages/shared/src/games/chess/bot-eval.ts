@@ -343,11 +343,12 @@ export function sortChessMoves(
   killer1 = 0,
   killer2 = 0,
 ): ResolvedChessMove[] {
-  return [...moves].sort(
-    (a, b) =>
-      orderChessMoveScore(b, boardSize, ttMoveCode, killer1, killer2) -
-      orderChessMoveScore(a, boardSize, ttMoveCode, killer1, killer2),
-  );
+  const scored = moves.map((move) => ({
+    move,
+    score: orderChessMoveScore(move, boardSize, ttMoveCode, killer1, killer2),
+  }));
+  scored.sort((a, b) => b.score - a.score);
+  return scored.map((entry) => entry.move);
 }
 
 export function isCenterSquare(pos: ChessPos, boardSize: number): boolean {

@@ -1,8 +1,20 @@
 import { z } from 'zod';
 import { BOT_DIFFICULTIES } from './bot-types';
 import {
+  AuthTokenSchema,
+  EmptyEventObjectSchema,
+  MovePayloadSchema,
+  NicknameSchema,
+  ParticipantRoleSchema,
+  RespondDrawPayloadSchema,
+  SessionTokenSchema,
+  TurnTimerOptionSchema,
+  createRequiredIdSchema,
+  createSixCharCodeSchema,
+  type MovePayload,
+} from './protocol-common';
+import {
   GAME_IDS,
-  PARTICIPANT_ROLES,
   REACTION_EMOJIS,
   type GameId,
   type ReactionEmoji,
@@ -46,63 +58,27 @@ import {
 } from './tournament/protocol';
 import type { TournamentStateView } from './tournament/types';
 
-export const NicknameSchema = z
-  .string({ required_error: 'Введіть нікнейм', invalid_type_error: 'Нікнейм має бути рядком' })
-  .trim()
-  .min(1, 'Введіть нікнейм')
-  .max(24, 'Нікнейм може містити щонайбільше 24 символи');
+export {
+  AuthTokenSchema,
+  NicknameSchema,
+  ParticipantRoleSchema,
+  SessionTokenSchema,
+  TurnTimerOptionSchema,
+};
 
-export const RoomCodeSchema = z
-  .string({
-    required_error: 'Введіть код кімнати',
-    invalid_type_error: 'Код кімнати має бути рядком',
-  })
-  .trim()
-  .transform((val) => val.toUpperCase())
-  .pipe(
-    z
-      .string()
-      .length(6, 'Код кімнати має містити рівно 6 символів')
-      .regex(/^[A-Z0-9]{6}$/, 'Код кімнати може містити лише латинські літери та цифри'),
-  );
+export const RoomCodeSchema = createSixCharCodeSchema('кімнати', 'Код кімнати');
 
 export const GameIdSchema = z.enum(GAME_IDS, {
-  errorMap: () => ({ message: 'Невідома гра' }),
-});
-
-export const TurnTimerOptionSchema = z.union(
-  [z.literal(0), z.literal(30), z.literal(60), z.literal(90)],
-  { errorMap: () => ({ message: 'Оберіть коректний таймер ходу (0, 30, 60 або 90 с)' }) },
-);
-
-export const ParticipantRoleSchema = z.enum(PARTICIPANT_ROLES, {
-  errorMap: () => ({ message: 'Некоректна роль учасника' }),
+  error: 'Невідома гра',
 });
 
 export const BotDifficultySchema = z.enum(BOT_DIFFICULTIES, {
-  errorMap: () => ({ message: 'Оберіть коректну складність бота' }),
+  error: 'Оберіть коректну складність бота',
 });
 
 export const ReactionEmojiSchema = z.enum(REACTION_EMOJIS, {
-  errorMap: () => ({ message: 'Непідтримувана реакція' }),
+  error: 'Непідтримувана реакція',
 });
-
-export const SessionTokenSchema = z
-  .string({ invalid_type_error: 'Токен сесії має бути рядком' })
-  .trim()
-  .min(1, 'Токен сесії не може бути порожнім')
-  .max(128, 'Токен сесії занадто довгий');
-
-export const AuthTokenSchema = z
-  .string({ invalid_type_error: 'Токен авторизації має бути рядком' })
-  .trim()
-  .min(1, 'Токен авторизації не може бути порожнім')
-  .max(4096, 'Токен авторизації занадто довгий');
-
-const EmptyEventObjectSchema = z
-  .object({}, { invalid_type_error: 'Очікувався обʼєкт параметрів' })
-  .optional()
-  .transform(() => ({}));
 
 export const RoomCreatePayloadSchema = z.object({
   nickname: NicknameSchema,
@@ -147,20 +123,9 @@ export const GameRespondRematchPayloadSchema = z.object({
 });
 export type GameRespondRematchPayload = z.infer<typeof GameRespondRematchPayloadSchema>;
 
-export interface GameMovePayload {
-  move: unknown;
-}
+export type GameMovePayload = MovePayload;
 
-export const GameMovePayloadSchema: z.ZodType<GameMovePayload, z.ZodTypeDef, unknown> = z
-  .object(
-    { move: z.unknown() },
-    { invalid_type_error: 'Некоректний формат запиту ходу' },
-  )
-  .refine((val) => val.move !== undefined, {
-    message: 'Не вказано дані ходу',
-    path: ['move'],
-  })
-  .transform((val): GameMovePayload => ({ move: val.move }));
+export const GameMovePayloadSchema = MovePayloadSchema;
 export const GameMoveSchema = GameMovePayloadSchema;
 
 export const HostTogglePausePayloadSchema = EmptyEventObjectSchema;
@@ -172,29 +137,20 @@ export const HostForceSkipSchema = HostForceSkipPayloadSchema;
 export type HostForceSkipPayload = z.input<typeof HostForceSkipPayloadSchema>;
 
 export const HostSetRolePayloadSchema = z.object({
-  targetPlayerId: z
-    .string({ required_error: 'Не вказано гравця' })
-    .trim()
-    .min(1, 'Не вказано гравця'),
+  targetPlayerId: createRequiredIdSchema('Не вказано гравця'),
   role: ParticipantRoleSchema,
 });
 export const HostSetRoleSchema = HostSetRolePayloadSchema;
 export type HostSetRolePayload = z.infer<typeof HostSetRolePayloadSchema>;
 
 export const HostTransferHostPayloadSchema = z.object({
-  targetPlayerId: z
-    .string({ required_error: 'Не вказано нового хоста' })
-    .trim()
-    .min(1, 'Не вказано нового хоста'),
+  targetPlayerId: createRequiredIdSchema('Не вказано нового хоста'),
 });
 export const HostTransferHostSchema = HostTransferHostPayloadSchema;
 export type HostTransferHostPayload = z.infer<typeof HostTransferHostPayloadSchema>;
 
 export const HostKickParticipantPayloadSchema = z.object({
-  targetPlayerId: z
-    .string({ required_error: 'Не вказано учасника для виключення' })
-    .trim()
-    .min(1, 'Не вказано учасника для виключення'),
+  targetPlayerId: createRequiredIdSchema('Не вказано учасника для виключення'),
 });
 export const HostKickParticipantSchema = HostKickParticipantPayloadSchema;
 export type HostKickParticipantPayload = z.infer<typeof HostKickParticipantPayloadSchema>;
@@ -218,11 +174,7 @@ export interface HostUpdateSettingsPayload {
   isPublic?: boolean;
 }
 
-export const HostUpdateSettingsPayloadSchema: z.ZodType<
-  HostUpdateSettingsPayload,
-  z.ZodTypeDef,
-  unknown
-> = z.object({
+export const HostUpdateSettingsPayloadSchema: z.ZodType<HostUpdateSettingsPayload> = z.object({
   gameId: GameIdSchema.optional(),
   turnTimerSec: TurnTimerOptionSchema.optional(),
   gameConfig: z.unknown().optional(),
@@ -235,14 +187,12 @@ export type GameResignPayload = z.input<typeof GameResignPayloadSchema>;
 export const GameOfferDrawPayloadSchema = EmptyEventObjectSchema;
 export type GameOfferDrawPayload = z.input<typeof GameOfferDrawPayloadSchema>;
 
-export const GameRespondDrawPayloadSchema = z.object({
-  accept: z.boolean(),
-});
+export const GameRespondDrawPayloadSchema = RespondDrawPayloadSchema;
 export type GameRespondDrawPayload = z.infer<typeof GameRespondDrawPayloadSchema>;
 
 export const RoomSelectTeamPayloadSchema = z.object({
   teamIndex: z.union([z.literal(0), z.literal(1)], {
-    errorMap: () => ({ message: 'Оберіть Команду 1 або Команду 2' }),
+    error: 'Оберіть Команду 1 або Команду 2',
   }),
 });
 export type RoomSelectTeamPayload = z.infer<typeof RoomSelectTeamPayloadSchema>;
@@ -264,21 +214,18 @@ export const HostAddBotPayloadSchema = z.object({
   difficulty: BotDifficultySchema.default('medium'),
   teamIndex: z
     .union([z.literal(0), z.literal(1)], {
-      errorMap: () => ({ message: 'Оберіть Команду 1 або Команду 2' }),
+      error: 'Оберіть Команду 1 або Команду 2',
     })
     .optional(),
 });
 export type HostAddBotPayload = z.infer<typeof HostAddBotPayloadSchema>;
 
 export const HostUpdateBotPayloadSchema = z.object({
-  targetPlayerId: z
-    .string({ required_error: 'Не вказано бота' })
-    .trim()
-    .min(1, 'Не вказано бота'),
+  targetPlayerId: createRequiredIdSchema('Не вказано бота'),
   difficulty: BotDifficultySchema.optional(),
   teamIndex: z
     .union([z.literal(0), z.literal(1)], {
-      errorMap: () => ({ message: 'Оберіть Команду 1 або Команду 2' }),
+      error: 'Оберіть Команду 1 або Команду 2',
     })
     .optional(),
 });

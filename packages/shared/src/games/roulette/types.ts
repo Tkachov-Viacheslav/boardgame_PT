@@ -8,10 +8,9 @@ export const ROULETTE_MAX_ROUNDS = 50;
 export const ROULETTE_SPIN_DURATION_MS = 3000;
 
 export const RouletteConfigSchema = z
-  .object({
+  .looseObject({
     rounds: z.number().int().min(ROULETTE_MIN_ROUNDS, 'Мінімум 2 раунди').max(ROULETTE_MAX_ROUNDS, 'Максимум 50 раундів').default(ROULETTE_ROUNDS),
-  }, { invalid_type_error: 'Некоректні налаштування рулетки' })
-  .passthrough()
+  }, { error: 'Некоректні налаштування рулетки' })
   .optional()
   .transform((config) => ({ rounds: config?.rounds ?? ROULETTE_ROUNDS }));
 export type RouletteConfig = z.infer<typeof RouletteConfigSchema>;

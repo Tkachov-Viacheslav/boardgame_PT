@@ -214,6 +214,7 @@ export class ParticipantRoster {
     record.sockets.clear();
     const wasHost = record.id === this.hostId;
     this.participants.delete(playerId);
+    this.reactions.clearPlayer(playerId);
 
     if (wasHost) {
       this.clearHostTimer();

@@ -6,9 +6,10 @@ import {
 } from '../../bot-types';
 import type { RngFn, TimeoutOrSkipOutcome } from '../../types';
 import { getHeadPointIndex, getOpponentColor, toLongStep } from './board';
-import { getLegalBackgammonMoves } from './moves';
+import { applySingleCheckerMove, getLegalBackgammonMoves } from './moves';
 import { applyBackgammonMove } from './rules';
 import {
+  CHECKERS_PER_PLAYER,
   POINT_COUNT,
   type BackgammonColor,
   type BackgammonLegalMove,
@@ -42,44 +43,51 @@ function boardSignature(state: BackgammonState): string {
   return parts.join('|');
 }
 
-function collectTurnPlans(
-  originColor: BackgammonColor,
-  playerId: string,
-  current: BackgammonState,
+const MAX_PLAN_VISITS = 450;
+
+function recordTurnPlanIfNew(
+  state: BackgammonState,
   firstMove: BackgammonLegalMove | null,
   visited: Set<string>,
   acc: TurnPlan[],
 ): void {
-  if (acc.length >= MAX_TURN_STATES) return;
+  if (!firstMove) return;
+  const sig = boardSignature(state);
+  if (!visited.has(sig)) {
+    visited.add(sig);
+    acc.push({ firstMove, finalState: state });
+  }
+}
+
+function collectTurnPlans(
+  originColor: BackgammonColor,
+  current: BackgammonState,
+  firstMove: BackgammonLegalMove | null,
+  visited: Set<string>,
+  acc: TurnPlan[],
+  budget: { visits: number } = { visits: 0 },
+): void {
+  budget.visits += 1;
+  if (acc.length >= MAX_TURN_STATES || budget.visits > MAX_PLAN_VISITS) return;
 
   if (
     current.result !== null ||
+    current.borneOff[originColor] >= CHECKERS_PER_PLAYER ||
+    current.remainingDice.length === 0 ||
     current.turnColor !== originColor ||
     current.phase !== 'move'
   ) {
-    if (firstMove) {
-      const sig = boardSignature(current);
-      if (!visited.has(sig)) {
-        visited.add(sig);
-        acc.push({ firstMove, finalState: current });
-      }
-    }
+    recordTurnPlanIfNew(current, firstMove, visited, acc);
     return;
   }
 
   const legal = getLegalBackgammonMoves(current);
   if (legal.length === 0) {
-    if (firstMove) {
-      const sig = boardSignature(current);
-      if (!visited.has(sig)) {
-        visited.add(sig);
-        acc.push({ firstMove, finalState: current });
-      }
-    }
+    recordTurnPlanIfNew(current, firstMove, visited, acc);
     return;
   }
 
-  // Дедуплікація кроків із однаковим (from, to) на одному рівні
+  // Дедуплікація кроків із однаковим (from, to, die) на одному рівні
   const seenSteps = new Set<string>();
   for (const move of legal) {
     if (acc.length >= MAX_TURN_STATES) break;
@@ -87,13 +95,8 @@ function collectTurnPlans(
     if (seenSteps.has(stepKey)) continue;
     seenSteps.add(stepKey);
 
-    const next = applyBackgammonMove(current, playerId, {
-      type: 'move',
-      from: move.from,
-      to: move.to,
-      die: move.die,
-    });
-    collectTurnPlans(originColor, playerId, next, firstMove ?? move, visited, acc);
+    const next = applySingleCheckerMove(current, move);
+    collectTurnPlans(originColor, next, firstMove ?? move, visited, acc, budget);
   }
 }
 
@@ -279,6 +282,9 @@ export function evaluateBackgammonState(
   if (state.result !== null) {
     return state.result.winnerId === myId ? 100_000 : -100_000;
   }
+  if (state.borneOff[color] >= CHECKERS_PER_PLAYER) {
+    return 100_000;
+  }
   return state.variant === 'long'
     ? evaluateLongBackgammon(state, color)
     : evaluateShortBackgammon(state, color);
@@ -288,6 +294,9 @@ function evaluateBasicBackgammon(
   state: BackgammonState,
   color: BackgammonColor,
 ): number {
+  if (state.borneOff[color] >= CHECKERS_PER_PLAYER) {
+    return 100_000;
+  }
   const opp = getOpponentColor(color);
   const myPips = computePipCount(state, color);
   const oppPips = computePipCount(state, opp);
@@ -303,7 +312,6 @@ function evaluateBasicBackgammon(
 
 function chooseBestFirstMove(
   state: BackgammonState,
-  playerId: string,
   difficulty: BotDifficulty,
   rng: RngFn,
 ): BackgammonLegalMove | null {
@@ -316,12 +324,7 @@ function chooseBestFirstMove(
     let best = legal[0]!;
     let bestScore = -Infinity;
     for (const step of legal) {
-      const next = applyBackgammonMove(state, playerId, {
-        type: 'move',
-        from: step.from,
-        to: step.to,
-        die: step.die,
-      });
+      const next = applySingleCheckerMove(state, step);
       const sc = evaluateBasicBackgammon(next, state.turnColor) + botNoise(95, rng);
       if (sc > bestScore) {
         bestScore = sc;
@@ -332,7 +335,7 @@ function chooseBestFirstMove(
   }
 
   const plans: TurnPlan[] = [];
-  collectTurnPlans(state.turnColor, playerId, state, null, new Set(), plans);
+  collectTurnPlans(state.turnColor, state, null, new Set(), plans);
   if (plans.length === 0) {
     return legal[0]!;
   }
@@ -368,7 +371,7 @@ export function chooseBackgammonBotTurn(
       delayMs: 620,
     };
   }
-  const chosen = chooseBestFirstMove(state, botId, difficulty, rng);
+  const chosen = chooseBestFirstMove(state, difficulty, rng);
   if (!chosen) return null;
   return {
     move: {
@@ -421,7 +424,7 @@ export function applyBackgammonTimeoutOrSkip(
     current.turnColor === activePlayer.color &&
     current.phase === 'move'
   ) {
-    const chosen = chooseBestFirstMove(current, targetPlayerId, 'medium', () => 0.5);
+    const chosen = chooseBestFirstMove(current, 'medium', () => 0.5);
     if (!chosen) {
       break;
     }

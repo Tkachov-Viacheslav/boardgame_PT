@@ -16,7 +16,7 @@ export function AdminControlsBar({
   busy,
   onToggleMaintenance,
   onSendBroadcast,
-}: AdminControlsBarProps): JSX.Element {
+}: AdminControlsBarProps) {
   const [messageUk, setMessageUk] = useState('');
   const [severity, setSeverity] = useState<NoticeSeverity>('warning');
 
@@ -30,7 +30,7 @@ export function AdminControlsBar({
 
   return (
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-      <div className="flex flex-col justify-between rounded-2xl border border-borderWarm bg-surface p-4 shadow-sm">
+      <div className="flex flex-col justify-between rounded-2xl border border-borderWarm bg-surface p-4 shadow-xs">
         <div>
           <p className="text-sm font-semibold text-textPrimary">Режим обслуговування</p>
           <p className="mt-1 text-xs text-textMuted">
@@ -63,7 +63,7 @@ export function AdminControlsBar({
 
       <form
         onSubmit={(e) => void handleSubmit(e)}
-        className="rounded-2xl border border-borderWarm bg-surface p-4 shadow-sm lg:col-span-2"
+        className="rounded-2xl border border-borderWarm bg-surface p-4 shadow-xs lg:col-span-2"
       >
         <p className="text-sm font-semibold text-textPrimary">Оголошення в усі активні кімнати</p>
         <div className="mt-2 flex flex-col gap-2 sm:flex-row">
@@ -73,12 +73,12 @@ export function AdminControlsBar({
             onChange={(e) => setMessageUk(e.target.value)}
             maxLength={300}
             placeholder="Наприклад: Перезапуск сервера через 5 хвилин"
-            className="flex-1 rounded-xl border border-borderWarm bg-canvas px-3 py-2 text-sm text-textPrimary placeholder:text-textMuted focus:outline-none focus:ring-2 focus:ring-terracotta/40"
+            className="flex-1 rounded-xl border border-borderWarm bg-canvas px-3 py-2 text-sm text-textPrimary placeholder:text-textMuted focus:outline-hidden focus:ring-2 focus:ring-terracotta/40"
           />
           <select
             value={severity}
             onChange={(e) => setSeverity(e.target.value as NoticeSeverity)}
-            className="rounded-xl border border-borderWarm bg-canvas px-3 py-2 text-sm text-textPrimary focus:outline-none"
+            className="rounded-xl border border-borderWarm bg-canvas px-3 py-2 text-sm text-textPrimary focus:outline-hidden"
           >
             <option value="info">Інфо</option>
             <option value="warning">Увага</option>

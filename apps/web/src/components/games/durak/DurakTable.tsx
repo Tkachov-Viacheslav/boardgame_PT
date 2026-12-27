@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { DurakCard, DurakMove, ParticipantView } from '@boardgame/shared';
 import type { GameTableSlotProps } from '@/components/games/GameTableSlot';
 import { playCardFlip } from '@/lib/sound';
@@ -9,7 +9,8 @@ import { DeckPile } from './DeckPile';
 import { DiscardPile } from './DiscardPile';
 import { DurakActionBar } from './DurakActionBar';
 import { OpponentStrip } from './OpponentStrip';
-import { TableBoutArea } from './TableBoutArea';
+import type { CardDropPayload } from './PlayerHandFan';
+import { TableBoutArea, type DurakDropTarget } from './TableBoutArea';
 import { useDurakBoutTransition } from './useDurakBoutTransition';
 
 export function DurakTable({
@@ -17,11 +18,14 @@ export function DurakTable({
   onMove,
   activeReactions,
   isMuted,
-}: GameTableSlotProps): JSX.Element {
+}: GameTableSlotProps) {
   const [selectedCardId, setSelectedCardId] = useState<string | null>(null);
+  const [draggingCardId, setDraggingCardId] = useState<string | null>(null);
+  const [hoveredDropTarget, setHoveredDropTarget] = useState<DurakDropTarget | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorUk, setErrorUk] = useState<string | null>(null);
   const [cheatBannerUk, setCheatBannerUk] = useState<string | null>(null);
+  const lastDragHitTestAtRef = useRef<number>(0);
 
   const view = isDurakView(roomState.gameView) ? roomState.gameView : null;
   const isSpectator = roomState.me.role === 'spectator';
@@ -29,6 +33,8 @@ export function DurakTable({
 
   useEffect(() => {
     setSelectedCardId(null);
+    setDraggingCardId(null);
+    setHoveredDropTarget(null);
   }, [view?.phase, view?.tablePairs.length, view?.activePlayerId]);
 
   useEffect(() => {
@@ -86,12 +92,23 @@ export function DurakTable({
   );
   const activeSelectedId =
     selectedCardId && playableCardIds.has(selectedCardId) ? selectedCardId : null;
+  const activeDraggingId =
+    draggingCardId && playableCardIds.has(draggingCardId) ? draggingCardId : null;
+  const highlightedCardId = activeDraggingId ?? activeSelectedId;
   const canTransferSelected = Boolean(
     activeSelectedId && view.phase === 'defending' && transferableCardIds.has(activeSelectedId),
   );
-  const targetablePairIndices = new Set(
+  const canTransferHighlighted = Boolean(
+    highlightedCardId && view.phase === 'defending' && transferableCardIds.has(highlightedCardId),
+  );
+  const selectedDefendPairs =
     activeSelectedId && view.phase === 'defending'
       ? (view.legalActions.defendablePairsByCardId[activeSelectedId] ?? [])
+      : [];
+  const singleDefendPairIndex = selectedDefendPairs.length === 1 ? selectedDefendPairs[0] : null;
+  const targetablePairIndices = new Set(
+    highlightedCardId && view.phase === 'defending'
+      ? (view.legalActions.defendablePairsByCardId[highlightedCardId] ?? [])
       : [],
   );
 
@@ -100,8 +117,8 @@ export function DurakTable({
     roomState.me.id,
     isSpectator,
     roomState.isPaused,
-    Boolean(activeSelectedId),
-    canTransferSelected,
+    Boolean(highlightedCardId),
+    canTransferHighlighted,
   );
 
   async function submitMove(
@@ -140,11 +157,6 @@ export function DurakTable({
     if (view?.phase === 'defending') {
       const targets = view.legalActions.defendablePairsByCardId[card.id] ?? [];
       const canTransfer = transferableCardIds.has(card.id);
-      if (canTransfer && targets.length === 0) {
-        setSelectedCardId(null);
-        void submitMove({ type: 'transfer', cardId: card.id }, true);
-        return;
-      }
       if (canTransfer || targets.length > 1) {
         setSelectedCardId((prev) => (prev === card.id ? null : card.id));
         return;
@@ -175,6 +187,106 @@ export function DurakTable({
     const cardId = activeSelectedId;
     setSelectedCardId(null);
     void submitMove({ type: 'transfer', cardId }, true);
+  }
+
+  function resolveDropTarget(
+    pointX: number,
+    pointY: number,
+    cardId: string,
+  ): DurakDropTarget | null {
+    if (typeof document === 'undefined' || !view) {
+      return null;
+    }
+    const clientX = pointX - window.scrollX;
+    const clientY = pointY - window.scrollY;
+    const elements = document.elementsFromPoint(clientX, clientY);
+    if (view.phase === 'defending') {
+      const canTransfer = transferableCardIds.has(cardId);
+      const validPairs = new Set(view.legalActions.defendablePairsByCardId[cardId] ?? []);
+      for (const el of elements) {
+        if (canTransfer && el.closest('[data-drop-transfer="true"]')) {
+          return { type: 'transfer' };
+        }
+        const defendEl = el.closest<HTMLElement>('[data-drop-defend]');
+        if (defendEl) {
+          const idx = Number(defendEl.dataset.dropDefend);
+          if (Number.isInteger(idx) && validPairs.has(idx)) {
+            return { type: 'defend', pairIndex: idx };
+          }
+        }
+      }
+      return null;
+    }
+    for (const el of elements) {
+      if (el.closest('[data-drop-attack="true"]')) {
+        return { type: 'attack' };
+      }
+    }
+    return null;
+  }
+
+  function handleCardDragStart(card: DurakCard): void {
+    if (isDisabled || !playableCardIds.has(card.id)) {
+      return;
+    }
+    setDraggingCardId(card.id);
+    setHoveredDropTarget(null);
+  }
+
+  function handleCardDragMove(card: DurakCard, pointX: number, pointY: number): void {
+    if (isDisabled || !playableCardIds.has(card.id)) {
+      return;
+    }
+    const now = performance.now();
+    if (now - lastDragHitTestAtRef.current < 40) {
+      return;
+    }
+    lastDragHitTestAtRef.current = now;
+    const next = resolveDropTarget(pointX, pointY, card.id);
+    setHoveredDropTarget((prev) => {
+      if (prev === next) return prev;
+      if (
+        prev?.type === next?.type &&
+        (prev?.type !== 'defend' ||
+          (next?.type === 'defend' && prev.pairIndex === next.pairIndex))
+      ) {
+        return prev;
+      }
+      return next;
+    });
+  }
+
+  function handleCardDragEnd({
+    card,
+    pointX,
+    pointY,
+    offsetY,
+    velocityY,
+  }: CardDropPayload): void {
+    setDraggingCardId(null);
+    setHoveredDropTarget(null);
+    if (isDisabled || !playableCardIds.has(card.id)) {
+      return;
+    }
+    const target = resolveDropTarget(pointX, pointY, card.id);
+    if (target?.type === 'transfer') {
+      setSelectedCardId(null);
+      void submitMove({ type: 'transfer', cardId: card.id }, true);
+      return;
+    }
+    if (target?.type === 'defend') {
+      setSelectedCardId(null);
+      void submitMove({ type: 'defend', cardId: card.id, pairIndex: target.pairIndex }, true);
+      return;
+    }
+    if (target?.type === 'attack') {
+      setSelectedCardId(null);
+      void submitMove({ type: 'attack', cardId: card.id }, true);
+      return;
+    }
+    if (offsetY < -60 || velocityY < -420) {
+      handleCardTap(card);
+    }
   }
 
   function handleCatchCheat(pairIndex: number, slot: 'attack' | 'defense'): void {
@@ -227,7 +339,7 @@ export function DurakTable({
             {modeBadges.map((badge) => (
               <span
                 key={badge.label}
-                className={`rounded-full border bg-surface/90 px-2 py-0.5 text-[10px] font-bold tracking-wide shadow-sm sm:px-2.5 sm:text-[11px] ${badge.tone}`}
+                className={`rounded-full border bg-surface/90 px-2 py-0.5 text-[10px] font-bold tracking-wide shadow-xs sm:px-2.5 sm:text-[11px] ${badge.tone}`}
               >
                 {badge.label}
               </span>
@@ -255,11 +367,14 @@ export function DurakTable({
             tablePairs={view.tablePairs}
             trumpSuit={view.trumpSuit}
             targetablePairIndices={targetablePairIndices}
+            canTransfer={canTransferHighlighted}
+            hoveredDropTarget={hoveredDropTarget}
             statusMessage={statusMessage}
             settlingBout={settlingBout}
             myId={roomState.me.id}
             canCatchCheat={!isDisabled && view.cheatMode && targetablePairIndices.size === 0}
             onSelectTargetPair={handleSelectTargetPair}
+            onTransfer={handleTransferSelected}
             onCatchCheat={handleCatchCheat}
           />
 
@@ -273,7 +388,7 @@ export function DurakTable({
         {!isSpectator && (
           <div
             aria-label={`Карт у вас на руках: ${view.myHand.length}`}
-            className="pointer-events-none absolute bottom-2 right-2.5 z-20 inline-flex items-center gap-1.5 rounded-full border border-borderWarm bg-surface/90 px-2.5 py-1 text-[11px] font-semibold text-textMuted shadow-sm sm:bottom-3 sm:right-5"
+            className="pointer-events-none absolute bottom-2 right-2.5 z-20 inline-flex items-center gap-1.5 rounded-full border border-borderWarm bg-surface/90 px-2.5 py-1 text-[11px] font-semibold text-textMuted shadow-xs sm:bottom-3 sm:right-5"
           >
             <span>Карт:</span>
             <span className="inline-flex items-center gap-1 rounded-full bg-[#3A2C20] px-1.5 py-0.5 text-[10px] font-bold leading-none text-[#FFFDF8] dark:border dark:border-borderWarm dark:bg-[#201A15] dark:text-[#F5EFE2]">
@@ -309,15 +424,20 @@ export function DurakTable({
         playableCardIds={playableCardIds}
         transferableCardIds={transferableCardIds}
         selectedCardId={activeSelectedId}
+        canTransferSelected={canTransferSelected}
+        singleDefendPairIndex={singleDefendPairIndex}
         isInteractive={!isDisabled}
         passLabel={view.legalActions.passLabelUk ?? 'Бито'}
         canPass={!isDisabled && view.legalActions.canPass}
         canTake={!isDisabled && view.legalActions.canTake}
-        canTransferSelected={canTransferSelected}
         onCardTap={handleCardTap}
         onPass={() => void submitMove({ type: 'pass' }, false)}
         onTake={() => void submitMove({ type: 'take' }, false)}
         onTransfer={handleTransferSelected}
+        onDefendSingle={handleSelectTargetPair}
+        onCardDragStart={handleCardDragStart}
+        onCardDragMove={handleCardDragMove}
+        onCardDragEnd={handleCardDragEnd}
       />
     </div>
   );

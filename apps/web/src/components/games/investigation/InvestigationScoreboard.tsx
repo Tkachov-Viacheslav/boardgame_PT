@@ -29,7 +29,7 @@ function PlayerScoreRow({
   targetScore: number;
   onAwardClue: (delta: 0.5 | -0.5) => void;
   onMarkSolved: () => void;
-}): JSX.Element {
+}) {
   return (
     <li
       className={cn(
@@ -109,7 +109,7 @@ export function InvestigationScoreboard({
   meId,
   onAwardClue,
   onMarkSolved,
-}: InvestigationScoreboardProps): JSX.Element {
+}: InvestigationScoreboardProps) {
   const canLeaderAward = view.isMeLeader && view.phase === 'investigating' && view.result === null;
   const sortedPlayers = [...view.players].sort(
     (a, b) => Number(b.isLeader) - Number(a.isLeader) || b.score - a.score,

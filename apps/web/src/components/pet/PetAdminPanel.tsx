@@ -4,9 +4,11 @@ import { useState } from 'react';
 import {
   BookOpen,
   ChevronDown,
+  Cookie,
   Crosshair,
   Crown,
   Footprints,
+  Hammer,
   Heart,
   Moon,
   MousePointerClick,
@@ -17,6 +19,7 @@ import {
   Snowflake,
   Sparkles,
   Target,
+  Trees,
   Wrench,
 } from 'lucide-react';
 import type { PetAdminCommand, PetBehavior, PetSnapshot } from './petTypes';
@@ -29,6 +32,8 @@ interface PetAdminPanelProps {
   canBow: boolean;
   canPlayGuitar: boolean;
   canShred: boolean;
+  canGnaw: boolean;
+  canBuildDam: boolean;
   onCommand: (command: PetAdminCommand) => void;
   onToggleAuto: () => void;
 }
@@ -46,7 +51,11 @@ const BEHAVIOR_LABELS_UK: Record<PetBehavior, string> = {
   guitar: 'Грає на гітарі',
   read: 'Читає книгу',
   shred: 'Дере картку',
+  gnaw: 'Гризе картку',
+  buildDam: 'Будує греблю',
+  fetchTreat: 'Біжить за ласощами',
   snowPlay: 'Грається в снігу',
+  drag: 'Перетягують',
 };
 
 const BASE_COMMAND_BUTTONS: Array<{
@@ -60,6 +69,7 @@ const BASE_COMMAND_BUTTONS: Array<{
   { command: 'chase', label: 'За курсором', Icon: MousePointerClick },
   { command: 'happy', label: 'Радіти', Icon: Heart },
   { command: 'sleep', label: 'Спати', Icon: Moon },
+  { command: 'treat', label: 'Ласощі', Icon: Cookie },
   { command: 'summon', label: 'Сюди', Icon: Crosshair },
 ];
 
@@ -70,9 +80,11 @@ export function PetAdminPanel({
   canBow,
   canPlayGuitar,
   canShred,
+  canGnaw,
+  canBuildDam,
   onCommand,
   onToggleAuto,
-}: PetAdminPanelProps): JSX.Element {
+}: PetAdminPanelProps) {
   const [open, setOpen] = useState<boolean>(false);
 
   if (!open) {
@@ -190,6 +202,26 @@ export function PetAdminPanel({
           >
             <Scissors className="h-3.5 w-3.5 shrink-0" />
             <span>Драти картку</span>
+          </button>
+        )}
+        {canGnaw && (
+          <button
+            type="button"
+            onClick={() => onCommand('gnaw')}
+            className="flex items-center gap-1.5 rounded-xl border border-terracotta/50 bg-terracotta/10 px-2.5 py-1.5 font-semibold text-terracotta transition hover:bg-terracotta/20"
+          >
+            <Trees className="h-3.5 w-3.5 shrink-0" />
+            <span className="truncate">Гризти</span>
+          </button>
+        )}
+        {canBuildDam && (
+          <button
+            type="button"
+            onClick={() => onCommand('buildDam')}
+            className="flex items-center gap-1.5 rounded-xl border border-olive/50 bg-olive/10 px-2.5 py-1.5 font-semibold text-olive transition hover:bg-olive/20"
+          >
+            <Hammer className="h-3.5 w-3.5 shrink-0" />
+            <span className="truncate">Гребля</span>
           </button>
         )}
       </div>

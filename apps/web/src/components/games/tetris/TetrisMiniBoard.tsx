@@ -21,11 +21,11 @@ export function TetrisMiniBoard({
   avatarUrl,
   isLeader = false,
   compact = false,
-}: TetrisMiniBoardProps): JSX.Element {
+}: TetrisMiniBoardProps) {
   return (
     <div
       className={cn(
-        'flex flex-col rounded-xl border bg-surface/90 p-2 shadow-sm transition',
+        'flex flex-col rounded-xl border bg-surface/90 p-2 shadow-xs transition',
         isLeader
           ? 'border-terracotta/60 ring-1 ring-terracotta/25'
           : 'border-borderWarm',

@@ -16,9 +16,9 @@ function formatTime(ts: number): string {
   });
 }
 
-export function AdminActivityPanel({ events }: { events: AdminActivityEvent[] }): JSX.Element {
+export function AdminActivityPanel({ events }: { events: AdminActivityEvent[] }) {
   return (
-    <section className="rounded-2xl border border-borderWarm bg-surface p-4 shadow-sm">
+    <section className="rounded-2xl border border-borderWarm bg-surface p-4 shadow-xs">
       <h2 className="font-serif text-lg font-bold text-textPrimary">
         Останні події в RAM ({events.length})
       </h2>

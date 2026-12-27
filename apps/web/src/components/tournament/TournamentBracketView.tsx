@@ -1,8 +1,7 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  AlertTriangle,
   Check,
   Clock,
   Crown,
@@ -20,6 +19,7 @@ import type {
   TournamentStateView,
 } from '@boardgame/shared';
 import { AvatarBadge } from '@/components/ui/AvatarBadge';
+import { DisconnectCountdown } from './DisconnectCountdown';
 import { cn } from '@/lib/cn';
 import {
   buildTournamentResultSharePayload,
@@ -56,7 +56,7 @@ function MatchPlayerRow({
   isWinner: boolean;
   isByeSlot: boolean;
   isMe: boolean;
-}): JSX.Element {
+}) {
   return (
     <div
       className={cn(
@@ -106,7 +106,6 @@ function BracketMatchCard({
   meId,
   isHost,
   canWatch,
-  nowMs,
   onWatch,
   onForfeit,
 }: {
@@ -115,24 +114,18 @@ function BracketMatchCard({
   meId: string;
   isHost: boolean;
   canWatch: boolean;
-  nowMs: number;
   onWatch: () => void;
   onForfeit: (winnerId: string) => void;
-}): JSX.Element {
+}) {
   const [showForfeitMenu, setShowForfeitMenu] = useState<boolean>(false);
   const playerA = match.playerAId ? participantsMap.get(match.playerAId) ?? null : null;
   const playerB = match.playerBId ? participantsMap.get(match.playerBId) ?? null : null;
   const isPlaying = match.status === 'playing';
 
-  const disconnectLeftSec =
-    match.disconnectDeadlineMs !== null
-      ? Math.max(0, Math.ceil((match.disconnectDeadlineMs - nowMs) / 1000))
-      : null;
-
   return (
     <div
       className={cn(
-        'w-64 shrink-0 rounded-2xl border bg-surface p-3 shadow-sm transition',
+        'w-64 shrink-0 rounded-2xl border bg-surface p-3 shadow-xs transition',
         isPlaying ? 'border-olive shadow-md' : 'border-borderWarm',
       )}
     >
@@ -183,11 +176,8 @@ function BracketMatchCard({
         />
       </div>
 
-      {isPlaying && disconnectLeftSec !== null && (
-        <div className="mt-2 flex items-center gap-1.5 rounded-lg bg-terracotta/10 px-2 py-1 text-[11px] font-medium text-terracotta">
-          <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
-          <span>Офлайн: автопоразка через {disconnectLeftSec} с</span>
-        </div>
+      {isPlaying && match.disconnectDeadlineMs !== null && (
+        <DisconnectCountdown deadlineMs={match.disconnectDeadlineMs} />
       )}
 
       {isPlaying && (canWatch || isHost) && (
@@ -258,26 +248,33 @@ export function TournamentBracketView({
   onStartNextStage,
   onRestart,
   onShared,
-}: TournamentBracketViewProps): JSX.Element {
-  const [nowMs, setNowMs] = useState<number>(() => Date.now());
+}: TournamentBracketViewProps) {
   const [isSharing, setIsSharing] = useState<boolean>(false);
   const [shareFeedback, setShareFeedback] = useState<ShareResultOutcome | 'idle'>('idle');
   const shareResetTimerRef = useRef<number | null>(null);
-  const participantsMap = getParticipantMap(state.participants);
+  const participantsMap = useMemo(
+    () => getParticipantMap(state.participants),
+    [state.participants],
+  );
   const champion = state.championId ? participantsMap.get(state.championId) ?? null : null;
 
-  const readyMatches = state.rounds.flatMap((round) =>
-    round.matches
-      .filter((m) => m.status === 'pending' && m.playerAId !== null && m.playerBId !== null)
-      .map((match) => ({ match, roundTitleUk: round.titleUk })),
-  );
-  const activeMatchesCount = state.rounds.reduce(
-    (sum, round) => sum + round.matches.filter((m) => m.status === 'playing').length,
-    0,
-  );
-  const readyRoundTitles = Array.from(new Set(readyMatches.map((item) => item.roundTitleUk)));
-  const nextStageTitleUk =
-    readyRoundTitles.length === 1 ? readyRoundTitles[0]! : 'Наступний етап';
+  const { readyMatches, activeMatchesCount, nextStageTitleUk } = useMemo(() => {
+    const ready = state.rounds.flatMap((round) =>
+      round.matches
+        .filter((m) => m.status === 'pending' && m.playerAId !== null && m.playerBId !== null)
+        .map((match) => ({ match, roundTitleUk: round.titleUk })),
+    );
+    const activeCount = state.rounds.reduce(
+      (sum, round) => sum + round.matches.filter((m) => m.status === 'playing').length,
+      0,
+    );
+    const titles = Array.from(new Set(ready.map((item) => item.roundTitleUk)));
+    return {
+      readyMatches: ready,
+      activeMatchesCount: activeCount,
+      nextStageTitleUk: titles.length === 1 ? titles[0]! : 'Наступний етап',
+    };
+  }, [state.rounds]);
 
   useEffect(() => {
     return () => {
@@ -323,22 +320,13 @@ export function TournamentBracketView({
     }
   };
 
-  useEffect(() => {
-    const hasTimer = state.rounds.some((r) =>
-      r.matches.some((m) => m.disconnectDeadlineMs !== null),
-    );
-    if (!hasTimer) return;
-    const id = setInterval(() => setNowMs(Date.now()), 1_000);
-    return () => clearInterval(id);
-  }, [state.rounds]);
-
   return (
     <div className="flex-1 overflow-auto px-4 py-6 sm:px-6">
       <div className="mx-auto max-w-6xl space-y-6">
         {state.status === 'running' && readyMatches.length > 0 && (
-          <div className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-olive/40 bg-olive/10 p-4 shadow-sm sm:p-5">
+          <div className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-olive/40 bg-olive/10 p-4 shadow-xs sm:p-5">
             <div className="flex items-center gap-3.5">
-              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-olive text-onAccent shadow-sm">
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-olive text-onAccent shadow-xs">
                 {state.me.isHost ? <Play className="h-5 w-5" /> : <Clock className="h-5 w-5" />}
               </div>
               <div>
@@ -364,7 +352,7 @@ export function TournamentBracketView({
               <button
                 type="button"
                 onClick={onStartNextStage}
-                className="inline-flex items-center gap-2 rounded-xl bg-olive px-5 py-2.5 text-sm font-semibold text-onAccent shadow-sm transition hover:bg-oliveHover"
+                className="inline-flex items-center gap-2 rounded-xl bg-olive px-5 py-2.5 text-sm font-semibold text-onAccent shadow-xs transition hover:bg-oliveHover"
               >
                 <Play className="h-4 w-4" />
                 {readyMatches.length === 1
@@ -376,7 +364,7 @@ export function TournamentBracketView({
         )}
 
         {state.status === 'finished' && (
-          <div className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-terracotta/40 bg-terracotta/10 p-5 shadow-sm sm:p-6">
+          <div className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-terracotta/40 bg-terracotta/10 p-5 shadow-xs sm:p-6">
             <div className="flex items-center gap-4">
               <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-terracotta text-onAccent shadow-md">
                 <Trophy className="h-7 w-7" />
@@ -464,7 +452,6 @@ export function TournamentBracketView({
                     meId={state.me.id}
                     isHost={state.me.isHost}
                     canWatch={canWatchMatches}
-                    nowMs={nowMs}
                     onWatch={() => onWatchMatch(match.id)}
                     onForfeit={(winnerId) => onHostForfeit(match.id, winnerId)}
                   />

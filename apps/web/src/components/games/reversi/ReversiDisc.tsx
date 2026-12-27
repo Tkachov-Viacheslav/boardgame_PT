@@ -1,7 +1,7 @@
 'use client';
 
 import type { ReversiColor } from '@boardgame/shared';
-import { motion, useReducedMotion } from 'framer-motion';
+import { motion, useReducedMotion } from 'motion/react';
 import { cn } from '@/lib/cn';
 
 export interface ReversiDiscProps {
@@ -32,7 +32,7 @@ export function ReversiDisc({
   isJustFlipped,
   isPreviewFlipped,
   flipDelayIndex = 0,
-}: ReversiDiscProps): JSX.Element {
+}: ReversiDiscProps) {
   const isWhite = color === 'white';
   const prefersReducedMotion = useReducedMotion();
   const delay = isJustFlipped && !prefersReducedMotion ? Math.min(flipDelayIndex * 0.035, 0.24) : 0;
@@ -74,7 +74,7 @@ export function ReversiDisc({
         <span
           aria-hidden="true"
           className={cn(
-            'relative z-10 h-[22%] w-[22%] rounded-full shadow-sm',
+            'relative z-10 h-[22%] w-[22%] rounded-full shadow-xs',
             isWhite ? 'bg-terracotta/90' : 'bg-amber-300/90',
           )}
         />

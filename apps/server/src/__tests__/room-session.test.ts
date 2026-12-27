@@ -609,6 +609,8 @@ describe('RoomSession & RoomManager', () => {
         teamMode: false,
         neighborsOnly: false,
         jokers: true,
+        cheatMode: false,
+        cheatPenalty: 'return',
       });
 
       expect(
@@ -626,6 +628,8 @@ describe('RoomSession & RoomManager', () => {
         teamMode: false,
         neighborsOnly: false,
         jokers: false,
+        cheatMode: false,
+        cheatPenalty: 'return',
       });
       expect(afterReset.turnTimerSec).toBe(30);
       expect(afterReset.isPublic).toBe(true);

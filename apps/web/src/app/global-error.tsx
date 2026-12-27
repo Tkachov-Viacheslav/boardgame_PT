@@ -8,7 +8,7 @@ interface GlobalErrorProps {
   reset: () => void;
 }
 
-export default function GlobalError({ error, reset }: GlobalErrorProps): JSX.Element {
+export default function GlobalError({ error, reset }: GlobalErrorProps) {
   useEffect(() => {
     captureClientException(error, { digest: error.digest, boundary: 'global' });
   }, [error]);
@@ -16,7 +16,7 @@ export default function GlobalError({ error, reset }: GlobalErrorProps): JSX.Ele
   return (
     <html lang="uk">
       <body className="flex min-h-screen items-center justify-center bg-canvas p-6 text-textPrimary">
-        <div className="max-w-md rounded-2xl border border-borderWarm bg-surface p-6 text-center shadow-sm">
+        <div className="max-w-md rounded-2xl border border-borderWarm bg-surface p-6 text-center shadow-xs">
           <h2 className="font-serif text-xl font-bold">Сталася непередбачена помилка</h2>
           <p className="mt-2 text-sm text-textMuted">
             Ми вже отримали звіт про помилку. Спробуйте оновити сторінку.

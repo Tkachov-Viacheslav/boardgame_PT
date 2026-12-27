@@ -33,7 +33,7 @@ function SpectatorChip({
   canKick: boolean;
   onUpdateNickname: (nickname: string) => Promise<AckResponse>;
   onKickParticipant: (targetPlayerId: string) => void;
-}): JSX.Element {
+}) {
   const isQueued = Boolean(spec.wantsNextGame);
 
   return (
@@ -95,7 +95,7 @@ export function LobbySpectatorsSection({
   onDraftNextPlayers,
   onUpdateNickname,
   onKickParticipant,
-}: LobbySpectatorsSectionProps): JSX.Element | null {
+}: LobbySpectatorsSectionProps): React.JSX.Element | null {
   if (spectators.length === 0) {
     return null;
   }
@@ -133,7 +133,7 @@ export function LobbySpectatorsSection({
               className={cn(
                 'inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition active:scale-95',
                 myQueued
-                  ? 'border-olive bg-olive text-onAccent shadow-sm hover:bg-oliveHover'
+                  ? 'border-olive bg-olive text-onAccent shadow-xs hover:bg-oliveHover'
                   : 'border-borderWarm bg-canvas text-textPrimary hover:bg-table',
               )}
             >
@@ -146,7 +146,7 @@ export function LobbySpectatorsSection({
             <button
               type="button"
               onClick={onDraftNextPlayers}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-terracotta px-3 py-1.5 text-xs font-semibold text-onAccent shadow-sm transition hover:bg-terracottaHover active:scale-95"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-terracotta px-3 py-1.5 text-xs font-semibold text-onAccent shadow-xs transition hover:bg-terracottaHover active:scale-95"
             >
               <Dices className="h-3.5 w-3.5" />
               Випадковий вибір ({connectedQueuedCount})

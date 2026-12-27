@@ -17,7 +17,7 @@ function formatSecondsSimple(totalSeconds: number): string {
   return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
 }
 
-export function TurnTimerBadge({ roomState }: { roomState: RoomStateView }): JSX.Element {
+export function TurnTimerBadge({ roomState }: { roomState: RoomStateView }) {
   const isInvestigation = roomState.gameId === 'investigation';
   const investigationCaseSec = isInvestigation
     ? readInvestigationCaseTimerSec(roomState.gameConfig)

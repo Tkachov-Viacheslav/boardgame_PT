@@ -2,7 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import { ReactionPlugin } from '../reaction-plugin';
 import type { ParticipantSocket } from '../room-types';
-import { bindValidatedEvent, type TypedSocket } from '../socket-handler-utils';
+import { bindValidatedEvent, withVerifiedAuthUser, type TypedSocket } from '../socket-handler-utils';
+import type { SupabaseBackendService } from '../supabase-service';
 
 function createMockParticipantSocket(id: string): ParticipantSocket & {
   emitted: Array<{ event: string; payload: unknown }>;
@@ -136,5 +137,54 @@ describe('bindValidatedEvent', () => {
           (e.payload as { code?: string }).code === 'RATE_LIMITED',
       ),
     ).toBe(true);
+  });
+});
+
+describe('withVerifiedAuthUser', () => {
+  it('verifies token when provided and rejects disconnected sockets', async () => {
+    const socket = { id: 'sock-auth', connected: true } as unknown as TypedSocket;
+    const verifyAuthToken = vi.fn(async () => ({
+      userId: 'user-1',
+      avatarUrl: 'https://example.com/a.png',
+    }));
+    const supabase = { verifyAuthToken } as unknown as SupabaseBackendService;
+
+    const noTokenRes = await withVerifiedAuthUser(socket, undefined, supabase, (user) => {
+      expect(user).toBeNull();
+      return { ok: true };
+    });
+    expect(noTokenRes.ok).toBe(true);
+    expect(verifyAuthToken).not.toHaveBeenCalled();
+
+    const verifiedRes = await withVerifiedAuthUser(socket, 'tok-123', supabase, (user) => {
+      expect(user?.userId).toBe('user-1');
+      return { ok: true };
+    });
+    expect(verifiedRes.ok).toBe(true);
+    expect(verifyAuthToken).toHaveBeenCalledWith('tok-123');
+
+    const disconnectingSocket = { id: 'sock-drop', connected: true } as TypedSocket & {
+      connected: boolean;
+    };
+    const slowSupabase = {
+      verifyAuthToken: vi.fn(async () => {
+        disconnectingSocket.connected = false;
+        return { userId: 'user-2', avatarUrl: null };
+      }),
+    } as unknown as SupabaseBackendService;
+
+    const handler = vi.fn(() => ({ ok: true as const }));
+    const droppedRes = await withVerifiedAuthUser(
+      disconnectingSocket,
+      'tok-slow',
+      slowSupabase,
+      handler,
+    );
+    expect(droppedRes).toEqual({
+      ok: false,
+      code: 'SOCKET_DISCONNECTED',
+      errorUk: 'Зʼєднання перервано',
+    });
+    expect(handler).not.toHaveBeenCalled();
   });
 });

@@ -21,7 +21,7 @@ function formatGamesCountUk(count: number): string {
 export function ProfileStatsTab({
   stats,
   trophiesCount,
-}: ProfileStatsTabProps): JSX.Element {
+}: ProfileStatsTabProps) {
   const totalGames = stats.reduce((acc, s) => acc + s.gamesPlayed, 0);
   const totalWins = stats.reduce((acc, s) => acc + s.wins, 0);
   const bestStreak = stats.reduce((max, s) => Math.max(max, s.bestStreak), 0);

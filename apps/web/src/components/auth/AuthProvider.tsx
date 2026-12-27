@@ -10,8 +10,8 @@ import {
   type ReactNode,
 } from 'react';
 import type { Session, User } from '@supabase/supabase-js';
-import type { GameId } from '@boardgame/shared';
 import { DEFAULT_PET_ID, isValidPetId, type PetId } from '@/components/pet/petCatalog';
+import { setCurrentAuthToken } from '@/lib/authToken';
 import {
   getStoredNickname,
   getStoredPetId,
@@ -19,10 +19,18 @@ import {
   setStoredPetId,
 } from '@/lib/session';
 import {
-  getSupabaseBrowserClient,
+  hasStoredSupabaseSession,
   isSupabaseConfigured,
-  setCurrentAuthToken,
-} from '@/lib/supabaseClient';
+  loadSupabaseBrowserClient,
+} from '@/lib/supabaseLazy';
+import {
+  useProfileStats,
+  type MatchHistoryItem,
+  type PlayerGameStat,
+  type TournamentTrophy,
+} from './useProfileStats';
+
+export type { MatchHistoryItem, PlayerGameStat, TournamentTrophy };
 
 export interface UserProfile {
   id: string;
@@ -30,36 +38,6 @@ export interface UserProfile {
   displayName: string;
   avatarUrl: string | null;
   selectedPet: PetId;
-}
-
-export interface PlayerGameStat {
-  gameId: GameId;
-  gamesPlayed: number;
-  wins: number;
-  losses: number;
-  draws: number;
-  currentStreak: number;
-  bestStreak: number;
-}
-
-export interface MatchHistoryItem {
-  id: number;
-  gameId: GameId;
-  outcome: 'win' | 'loss' | 'draw';
-  source: 'room' | 'tournament';
-  roomCode: string | null;
-  opponents: string[];
-  reasonUk: string | null;
-  playedAt: string;
-}
-
-export interface TournamentTrophy {
-  id: number;
-  gameId: GameId;
-  tournamentCode: string;
-  playersCount: number;
-  bestOf: 1 | 3 | 5;
-  wonAt: string;
 }
 
 export interface AuthContextValue {
@@ -111,13 +89,22 @@ function fallbackProfileFromUser(user: User): UserProfile {
   };
 }
 
-export function AuthProvider({ children }: { children: ReactNode }): JSX.Element {
+export function AuthProvider({ children }: { children: ReactNode }) {
   const configured = isSupabaseConfigured();
   const [isLoading, setIsLoading] = useState<boolean>(configured);
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [guestNickname, setGuestNickname] = useState<string>('');
   const [localPet, setLocalPet] = useState<PetId>(DEFAULT_PET_ID);
-  const [stats, setStats] = useState<PlayerGameStat[]>([]);
+  const [authErrorUk, setAuthErrorUk] = useState<string | null>(null);
+
+  const {
+    stats,
+    matchHistory,
+    trophies,
+    statsLoading,
+    loadStatsForUser,
+    resetStats,
+  } = useProfileStats();
 
   useEffect(() => {
     setGuestNickname(getStoredNickname());
@@ -126,119 +113,19 @@ export function AuthProvider({ children }: { children: ReactNode }): JSX.Element
       setLocalPet(storedPet);
     }
   }, []);
-  const [matchHistory, setMatchHistory] = useState<MatchHistoryItem[]>([]);
-  const [trophies, setTrophies] = useState<TournamentTrophy[]>([]);
-  const [statsLoading, setStatsLoading] = useState<boolean>(false);
-  const [authErrorUk, setAuthErrorUk] = useState<string | null>(null);
-
-  const loadStatsForUser = useCallback(async (userId: string): Promise<void> => {
-    const client = getSupabaseBrowserClient();
-    if (!client) return;
-    setStatsLoading(true);
-    try {
-      const [statsRes, historyRes, trophiesRes] = await Promise.all([
-        client
-          .from('player_game_stats')
-          .select('game_id, games_played, wins, losses, draws, current_streak, best_streak')
-          .eq('user_id', userId)
-          .order('games_played', { ascending: false }),
-        client
-          .from('player_match_history')
-          .select('id, game_id, outcome, source, room_code, opponents, reason_uk, played_at')
-          .eq('user_id', userId)
-          .order('played_at', { ascending: false })
-          .limit(25),
-        client
-          .from('player_tournament_trophies')
-          .select('id, game_id, tournament_code, players_count, best_of, won_at')
-          .eq('user_id', userId)
-          .order('won_at', { ascending: false })
-          .limit(50),
-      ]);
-
-      if (!statsRes.error && Array.isArray(statsRes.data)) {
-        setStats(
-          statsRes.data.map((row) => ({
-            gameId: row.game_id as GameId,
-            gamesPlayed: Number(row.games_played ?? 0),
-            wins: Number(row.wins ?? 0),
-            losses: Number(row.losses ?? 0),
-            draws: Number(row.draws ?? 0),
-            currentStreak: Number(row.current_streak ?? 0),
-            bestStreak: Number(row.best_streak ?? 0),
-          })),
-        );
-      } else if (statsRes.error) {
-        const legacy = await client
-          .from('player_game_stats')
-          .select('game_id, games_played, wins, losses, draws')
-          .eq('user_id', userId)
-          .order('games_played', { ascending: false });
-        if (!legacy.error && Array.isArray(legacy.data)) {
-          setStats(
-            legacy.data.map((row) => ({
-              gameId: row.game_id as GameId,
-              gamesPlayed: Number(row.games_played ?? 0),
-              wins: Number(row.wins ?? 0),
-              losses: Number(row.losses ?? 0),
-              draws: Number(row.draws ?? 0),
-              currentStreak: 0,
-              bestStreak: 0,
-            })),
-          );
-        }
-      }
-
-      if (!historyRes.error && Array.isArray(historyRes.data)) {
-        setMatchHistory(
-          historyRes.data.map((row) => ({
-            id: Number(row.id),
-            gameId: row.game_id as GameId,
-            outcome: (row.outcome === 'win' || row.outcome === 'loss' || row.outcome === 'draw'
-              ? row.outcome
-              : 'loss'),
-            source: row.source === 'tournament' ? 'tournament' : 'room',
-            roomCode: typeof row.room_code === 'string' ? row.room_code : null,
-            opponents: Array.isArray(row.opponents)
-              ? row.opponents.filter((v): v is string => typeof v === 'string')
-              : [],
-            reasonUk: typeof row.reason_uk === 'string' ? row.reason_uk : null,
-            playedAt: String(row.played_at ?? ''),
-          })),
-        );
-      }
-
-      if (!trophiesRes.error && Array.isArray(trophiesRes.data)) {
-        setTrophies(
-          trophiesRes.data.map((row) => ({
-            id: Number(row.id),
-            gameId: row.game_id as GameId,
-            tournamentCode: String(row.tournament_code ?? ''),
-            playersCount: Number(row.players_count ?? 2),
-            bestOf: row.best_of === 3 || row.best_of === 5 ? row.best_of : 1,
-            wonAt: String(row.won_at ?? ''),
-          })),
-        );
-      }
-    } finally {
-      setStatsLoading(false);
-    }
-  }, []);
 
   const syncSession = useCallback(
     async (session: Session | null): Promise<void> => {
       setCurrentAuthToken(session?.access_token ?? null);
       if (!session?.user) {
         setProfile(null);
-        setStats([]);
-        setMatchHistory([]);
-        setTrophies([]);
+        resetStats();
         setIsLoading(false);
         return;
       }
 
       const fallback = fallbackProfileFromUser(session.user);
-      const client = getSupabaseBrowserClient();
+      const client = await loadSupabaseBrowserClient();
       let resolvedProfile = fallback;
 
       if (client) {
@@ -286,38 +173,47 @@ export function AuthProvider({ children }: { children: ReactNode }): JSX.Element
       setIsLoading(false);
       await loadStatsForUser(session.user.id);
     },
-    [loadStatsForUser],
+    [loadStatsForUser, resetStats],
   );
 
   useEffect(() => {
-    const client = getSupabaseBrowserClient();
-    if (!client) {
+    if (!configured || !hasStoredSupabaseSession()) {
       setIsLoading(false);
       return;
     }
 
     let active = true;
-    void client.auth.getSession().then(({ data }) => {
-      if (active) {
-        void syncSession(data.session);
-      }
-    });
+    let unsubscribe: (() => void) | null = null;
 
-    const { data: subscription } = client.auth.onAuthStateChange((_event, session) => {
-      if (active) {
-        void syncSession(session);
+    void loadSupabaseBrowserClient().then((client) => {
+      if (!active || !client) {
+        if (active) setIsLoading(false);
+        return;
       }
+
+      void client.auth.getSession().then(({ data }) => {
+        if (active) {
+          void syncSession(data.session);
+        }
+      });
+
+      const { data: subscription } = client.auth.onAuthStateChange((_event, session) => {
+        if (active) {
+          void syncSession(session);
+        }
+      });
+      unsubscribe = () => subscription.subscription.unsubscribe();
     });
 
     return () => {
       active = false;
-      subscription.subscription.unsubscribe();
+      unsubscribe?.();
     };
-  }, [syncSession]);
+  }, [configured, syncSession]);
 
   const signInWithDiscord = useCallback(async (): Promise<void> => {
     setAuthErrorUk(null);
-    const client = getSupabaseBrowserClient();
+    const client = await loadSupabaseBrowserClient();
     if (!client) {
       setAuthErrorUk(
         'Вхід через Discord не налаштовано: додайте NEXT_PUBLIC_SUPABASE_URL та NEXT_PUBLIC_SUPABASE_ANON_KEY.',
@@ -341,15 +237,13 @@ export function AuthProvider({ children }: { children: ReactNode }): JSX.Element
   }, []);
 
   const signOut = useCallback(async (): Promise<void> => {
-    const client = getSupabaseBrowserClient();
+    const client = await loadSupabaseBrowserClient();
     if (!client) return;
     await client.auth.signOut();
     setCurrentAuthToken(null);
     setProfile(null);
-    setStats([]);
-    setMatchHistory([]);
-    setTrophies([]);
-  }, []);
+    resetStats();
+  }, [resetStats]);
 
   const updateDisplayName = useCallback(
     async (rawName: string): Promise<{ ok: boolean; errorUk?: string }> => {
@@ -365,7 +259,7 @@ export function AuthProvider({ children }: { children: ReactNode }): JSX.Element
         setGuestNickname(trimmed);
         return { ok: true };
       }
-      const client = getSupabaseBrowserClient();
+      const client = await loadSupabaseBrowserClient();
       if (!client) {
         return { ok: false, errorUk: 'Потрібна авторизація' };
       }
@@ -394,7 +288,7 @@ export function AuthProvider({ children }: { children: ReactNode }): JSX.Element
         setStoredPetId(petId);
         return { ok: true };
       }
-      const client = getSupabaseBrowserClient();
+      const client = await loadSupabaseBrowserClient();
       if (!client) {
         return { ok: false, errorUk: 'Потрібна авторизація' };
       }

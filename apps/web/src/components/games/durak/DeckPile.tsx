@@ -13,7 +13,7 @@ export interface DeckPileProps {
   className?: string;
 }
 
-function EmptyDeckTrumpWatermark({ trumpSuit }: { trumpSuit: DurakSuit }): JSX.Element {
+function EmptyDeckTrumpWatermark({ trumpSuit }: { trumpSuit: DurakSuit }) {
   const suitMeta = SUIT_META[trumpSuit];
   return (
     <div
@@ -41,7 +41,7 @@ export function DeckPile({
   trumpSuit,
   trumpCard,
   className,
-}: DeckPileProps): JSX.Element {
+}: DeckPileProps) {
   const suitMeta = SUIT_META[trumpSuit];
 
   return (

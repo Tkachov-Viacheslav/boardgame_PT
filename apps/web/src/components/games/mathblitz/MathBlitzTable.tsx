@@ -45,7 +45,7 @@ export function MathBlitzTable({
   roomState,
   onMove,
   activeReactions,
-}: GameTableSlotProps): JSX.Element {
+}: GameTableSlotProps) {
   const view = roomState.gameView as MathBlitzView | null;
   const countdown = useTurnCountdown(roomState.timer, roomState.turnTimerSec);
 
@@ -291,7 +291,7 @@ export function MathBlitzTable({
         {/* Основна ігрова зона */}
         <div className="flex flex-col gap-3">
           {/* Верхній статус-бар */}
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-borderWarm bg-surface/95 px-4 py-2.5 shadow-sm">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-borderWarm bg-surface/95 px-4 py-2.5 shadow-xs">
             <div className="flex items-center gap-2">
               <span className="rounded-lg bg-terracotta/12 px-2.5 py-1 text-xs font-bold text-terracotta">
                 {view.mode === 'sprint'
@@ -354,7 +354,7 @@ export function MathBlitzTable({
           )}
 
           {/* Картка прикладу */}
-          <div className="relative flex flex-col items-center justify-center rounded-3xl border border-borderWarm bg-surface px-4 py-6 text-center shadow-sm sm:py-8">
+          <div className="relative flex flex-col items-center justify-center rounded-3xl border border-borderWarm bg-surface px-4 py-6 text-center shadow-xs sm:py-8">
             {view.myProblem && !isFinished ? (
               <>
                 <span className="mb-2 text-xs font-semibold uppercase tracking-wider text-textMuted">

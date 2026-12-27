@@ -103,7 +103,7 @@ export function getPhaseStatusMessage(
     if (view.phase === 'defending') {
       if (hasSelectedCard) {
         return canTransferSelected
-          ? 'Оберіть карту для захисту або натисніть «Перевести»'
+          ? 'Побийте карту на столі або покладіть у слот «⇄ Перевести»'
           : 'Оберіть карту на столі, яку хочете побити';
       }
       if (view.transferable && view.legalActions.transferableCardIds.length > 0) {

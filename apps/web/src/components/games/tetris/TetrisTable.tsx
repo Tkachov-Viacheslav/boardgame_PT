@@ -1,5 +1,6 @@
 'use client';
 
+import { useMemo } from 'react';
 import {
   ArrowDown,
   ArrowDownToLine,
@@ -33,9 +34,9 @@ function StatTile({
   label: string;
   value: string;
   accent?: boolean;
-}): JSX.Element {
+}) {
   return (
-    <div className="rounded-xl border border-borderWarm bg-surface/90 px-2.5 py-2 text-center shadow-sm">
+    <div className="rounded-xl border border-borderWarm bg-surface/90 px-2.5 py-2 text-center shadow-xs">
       <span className="block text-[10px] font-semibold uppercase tracking-wide text-textMuted">
         {label}
       </span>
@@ -61,7 +62,7 @@ function ControlButton({
   onClick: () => void;
   children: React.ReactNode;
   accent?: boolean;
-}): JSX.Element {
+}) {
   return (
     <button
       type="button"
@@ -70,7 +71,7 @@ function ControlButton({
       className={cn(
         'flex h-11 min-w-[44px] flex-1 items-center justify-center rounded-xl border text-sm font-semibold active:scale-95 transition select-none touch-manipulation',
         accent
-          ? 'border-terracotta bg-terracotta text-onAccent shadow-sm'
+          ? 'border-terracotta bg-terracotta text-onAccent shadow-xs'
           : 'border-borderWarm bg-surface text-textPrimary hover:bg-table',
       )}
     >
@@ -84,7 +85,7 @@ export function TetrisTable({
   onMove,
   activeReactions,
   isMuted,
-}: GameTableSlotProps): JSX.Element {
+}: GameTableSlotProps) {
   const view = roomState.gameView as TetrisView | null;
   const countdown = useTurnCountdown(roomState.timer, roomState.turnTimerSec);
   const myPlayer =
@@ -101,6 +102,19 @@ export function TetrisTable({
     onMove,
   });
 
+  const avatarByPlayerId = useMemo(
+    () => new Map(roomState.participants.map((p) => [p.id, p.avatarUrl])),
+    [roomState.participants],
+  );
+  const leaderId = useMemo(() => {
+    if (!view) return undefined;
+    return [...view.players].sort((a, b) =>
+      view.config.mode === 'sprint'
+        ? b.lines - a.lines || b.score - a.score
+        : b.score - a.score || b.lines - a.lines,
+    )[0]?.id;
+  }, [view]);
+
   if (!view) {
     return (
       <div className="flex flex-1 items-center justify-center p-6 text-sm text-textMuted">
@@ -109,15 +123,7 @@ export function TetrisTable({
     );
   }
 
-  const avatarByPlayerId = new Map(
-    roomState.participants.map((p) => [p.id, p.avatarUrl]),
-  );
   const opponents = view.players.filter((p) => p.id !== myPlayer?.id);
-  const leaderId = [...view.players].sort((a, b) =>
-    view.config.mode === 'sprint'
-      ? b.lines - a.lines || b.score - a.score
-      : b.score - a.score || b.lines - a.lines,
-  )[0]?.id;
 
   // Режим спостерігача: показуємо всі живі поля сіткою
   if (!myPlayer) {
@@ -253,7 +259,7 @@ export function TetrisTable({
 
         {/* Права колонка: Наступні фігури + Підказки клавіш + Суперники */}
         <aside className="flex w-full flex-col gap-2.5 md:w-52 lg:w-60">
-          <div className="hidden rounded-2xl border border-borderWarm bg-surface/90 p-3 shadow-sm md:block">
+          <div className="hidden rounded-2xl border border-borderWarm bg-surface/90 p-3 shadow-xs md:block">
             <div className="mb-1.5 flex items-center justify-between text-[11px] font-semibold uppercase tracking-wide text-textMuted">
               <span className="inline-flex items-center gap-1">
                 <Layers className="h-3.5 w-3.5" />
@@ -271,7 +277,7 @@ export function TetrisTable({
           </div>
 
           {opponents.length > 0 && (
-            <div className="rounded-2xl border border-borderWarm bg-surface/80 p-2.5 shadow-sm">
+            <div className="rounded-2xl border border-borderWarm bg-surface/80 p-2.5 shadow-xs">
               <div className="mb-2 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-textMuted">
                 <Trophy className="h-3.5 w-3.5 text-terracotta" />
                 Суперники ({opponents.length})

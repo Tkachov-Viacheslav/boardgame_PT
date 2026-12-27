@@ -10,7 +10,7 @@ import type {
   TournamentStatus,
 } from '@boardgame/shared';
 import { resolveActiveServerUrl } from '@/lib/serverUrl';
-import { getCurrentAuthToken } from '@/lib/supabaseClient';
+import { getCurrentAuthToken } from '@/lib/authToken';
 
 export interface AdminActivityEvent {
   id: number;

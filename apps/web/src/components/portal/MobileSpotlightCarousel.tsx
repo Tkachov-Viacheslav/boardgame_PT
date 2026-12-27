@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import type { GameId } from '@boardgame/shared';
 import { BookOpen, Trophy } from 'lucide-react';
 import { AdaptiveImage } from '@/components/ui/AdaptiveImage';
@@ -15,41 +15,55 @@ export interface MobileSpotlightCarouselProps {
   onOpenTournament: () => void;
 }
 
+const WHEEL_COOLDOWN_MS = 160;
+const WHEEL_DELTA_THRESHOLD = 16;
+
 function wrapIndex(index: number, total: number): number {
   return ((index % total) + total) % total;
 }
 
-function PeekCardButton({
-  src,
-  title,
-  side,
-  onClick,
-}: {
-  src: string;
-  title: string;
-  side: 'left' | 'right';
-  onClick: () => void;
-}): JSX.Element {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-label={`Перемкнути на ${title}`}
-      className={cn(
-        'absolute top-1/2 z-10 h-[116px] w-[116px] -translate-y-1/2 scale-75 rounded-2xl border border-borderWarm bg-surface p-2 opacity-45 shadow-sm transition hover:opacity-70 active:scale-90 sm:h-[144px] sm:w-[144px]',
-        side === 'left' ? '-left-8 sm:left-5' : '-right-8 sm:right-5',
-      )}
-    >
-      <AdaptiveImage
-        src={src}
-        alt={title}
-        width={144}
-        height={144}
-        sizes="(max-width: 640px) 116px, 144px"
-        className="h-full w-full rounded-xl object-contain"
-      />
-    </button>
-  );
+function getCircularOffset(index: number, activeIndex: number, total: number): number {
+  let offset = index - activeIndex;
+  if (offset > total / 2) {
+    offset -= total;
+  } else if (offset < -total / 2) {
+    offset += total;
+  }
+  return offset;
+}
+
+function getArcCardStyle(offset: number): CSSProperties {
+  const abs = Math.abs(offset);
+  const sign = offset < 0 ? -1 : 1;
+
+  if (abs === 0) {
+    return {
+      transform: 'translate3d(0px, 0px, 0) rotate(0deg) scale(1)',
+      opacity: 1,
+      zIndex: 30,
+    };
+  }
+  if (abs === 1) {
+    return {
+      transform: `translate3d(calc(${sign} * var(--arc-x1)), var(--arc-y1), 0) rotate(${sign * 13}deg) scale(0.74)`,
+      opacity: 0.72,
+      zIndex: 20,
+    };
+  }
+  if (abs === 2) {
+    return {
+      transform: `translate3d(calc(${sign} * var(--arc-x2)), var(--arc-y2), 0) rotate(${sign * 25}deg) scale(0.54)`,
+      opacity: 0.34,
+      zIndex: 10,
+    };
+  }
+
+  return {
+    transform: `translate3d(calc(${sign} * var(--arc-x3)), var(--arc-y3), 0) rotate(${sign * 34}deg) scale(0.4)`,
+    opacity: 0,
+    zIndex: 0,
+    pointerEvents: 'none',
+  };
 }
 
 export function MobileSpotlightCarousel({
@@ -58,34 +72,32 @@ export function MobileSpotlightCarousel({
   onSelectGame,
   onOpenRules,
   onOpenTournament,
-}: MobileSpotlightCarouselProps): JSX.Element | null {
+}: MobileSpotlightCarouselProps): React.JSX.Element | null {
   const [activeIndex, setActiveIndex] = useState<number>(0);
-  const [direction, setDirection] = useState<number>(1);
-  const [hasInteracted, setHasInteracted] = useState<boolean>(false);
   const touchStartX = useRef<number | null>(null);
+  const stageRef = useRef<HTMLDivElement | null>(null);
+  const lastWheelAtRef = useRef<number>(0);
 
   const total = gameIds.length;
   const idsKey = gameIds.join(',');
 
   useEffect(() => {
     setActiveIndex(0);
-    setHasInteracted(false);
   }, [idsKey]);
 
   const safeIndex = total > 0 ? wrapIndex(activeIndex, total) : 0;
   const activeId = gameIds[safeIndex] ?? 'checkers';
-  const prevId = total > 1 ? (gameIds[wrapIndex(safeIndex - 1, total)] ?? activeId) : activeId;
-  const nextId = total > 1 ? (gameIds[wrapIndex(safeIndex + 1, total)] ?? activeId) : activeId;
-
   const activeGame = CATALOG_GAMES[activeId];
-  const prevGame = CATALOG_GAMES[prevId];
-  const nextGame = CATALOG_GAMES[nextId];
 
-  const goTo = (nextIdx: number, dir: number): void => {
-    setHasInteracted(true);
-    setDirection(dir);
-    setActiveIndex(wrapIndex(nextIdx, total));
-  };
+  const stepBy = useCallback(
+    (delta: number): void => {
+      if (total <= 1) {
+        return;
+      }
+      setActiveIndex((prev) => wrapIndex(prev + delta, total));
+    },
+    [total],
+  );
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent): void => {
@@ -102,18 +114,43 @@ export function MobileSpotlightCarousel({
         return;
       }
       if (event.key === 'ArrowRight') {
-        setHasInteracted(true);
-        setDirection(1);
-        setActiveIndex((prev) => wrapIndex(prev + 1, total));
+        stepBy(1);
       } else if (event.key === 'ArrowLeft') {
-        setHasInteracted(true);
-        setDirection(-1);
-        setActiveIndex((prev) => wrapIndex(prev - 1, total));
+        stepBy(-1);
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [total]);
+  }, [stepBy]);
+
+  useEffect(() => {
+    const el = stageRef.current;
+    if (!el || total <= 1) {
+      return;
+    }
+
+    const handleWheel = (event: WheelEvent): void => {
+      if (document.querySelector('[role="dialog"]')) {
+        return;
+      }
+      const primaryDelta =
+        Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY;
+      if (Math.abs(primaryDelta) < WHEEL_DELTA_THRESHOLD) {
+        return;
+      }
+
+      event.preventDefault();
+      const now = performance.now();
+      if (now - lastWheelAtRef.current < WHEEL_COOLDOWN_MS) {
+        return;
+      }
+      lastWheelAtRef.current = now;
+      stepBy(primaryDelta > 0 ? 1 : -1);
+    };
+
+    el.addEventListener('wheel', handleWheel, { passive: false });
+    return () => el.removeEventListener('wheel', handleWheel);
+  }, [stepBy, total]);
 
   const handleTouchStart = (x: number): void => {
     touchStartX.current = x;
@@ -128,11 +165,7 @@ export function MobileSpotlightCarousel({
     if (Math.abs(delta) < 40) {
       return;
     }
-    if (delta < 0) {
-      goTo(activeIndex + 1, 1);
-    } else {
-      goTo(activeIndex - 1, -1);
-    }
+    stepBy(delta < 0 ? 1 : -1);
   };
 
   const scrollToList = (): void => {
@@ -150,50 +183,55 @@ export function MobileSpotlightCarousel({
       onTouchEnd={(e) => handleTouchEnd(e.changedTouches[0]?.clientX ?? 0)}
       className="flex flex-col items-center pb-3 pt-1 select-none"
     >
-      <div className="relative flex h-[210px] w-full max-w-[560px] items-center justify-center overflow-x-clip overflow-y-visible sm:h-[260px]">
+      <div
+        ref={stageRef}
+        className="relative flex h-[230px] w-full max-w-[820px] items-center justify-center overflow-x-clip overflow-y-visible [--arc-x1:118px] [--arc-x2:204px] [--arc-x3:265px] [--arc-y1:26px] [--arc-y2:74px] [--arc-y3:120px] sm:h-[296px] sm:[--arc-x1:168px] sm:[--arc-x2:292px] sm:[--arc-x3:375px] sm:[--arc-y1:32px] sm:[--arc-y2:88px] sm:[--arc-y3:142px]"
+      >
         <div
           aria-hidden="true"
           className="pointer-events-none absolute h-40 w-40 rounded-full bg-terracotta/12 blur-2xl sm:h-52 sm:w-52"
         />
 
-        {total > 1 && (
-          <PeekCardButton
-            src={gameIconSrc[prevId]}
-            title={prevGame.titleUk}
-            side="left"
-            onClick={() => goTo(safeIndex - 1, -1)}
-          />
-        )}
+        {gameIds.map((id, idx) => {
+          const offset = getCircularOffset(idx, safeIndex, total);
+          const isCurrent = offset === 0;
+          const isVisible = Math.abs(offset) <= 2;
+          const game = CATALOG_GAMES[id];
 
-        <button
-          key={activeGame.id}
-          type="button"
-          onClick={() => onSelectGame(activeGame.id)}
-          className={cn(
-            'relative z-20 h-[176px] w-[176px] rounded-[26px] border-2 border-borderWarm bg-surface p-2.5 shadow-[0_18px_42px_-12px_rgba(58,44,32,0.22)] active:scale-[0.98] dark:shadow-[0_18px_42px_-12px_rgba(0,0,0,0.55)] sm:h-[216px] sm:w-[216px]',
-            hasInteracted &&
-              (direction >= 0 ? 'animate-spotlight-next' : 'animate-spotlight-prev'),
-          )}
-        >
-          <AdaptiveImage
-            src={gameIconSrc[activeGame.id]}
-            alt={activeGame.titleUk}
-            width={216}
-            height={216}
-            sizes="(max-width: 640px) 176px, 216px"
-            priority
-            className="h-full w-full rounded-[18px] object-contain"
-          />
-        </button>
-
-        {total > 1 && (
-          <PeekCardButton
-            src={gameIconSrc[nextId]}
-            title={nextGame.titleUk}
-            side="right"
-            onClick={() => goTo(safeIndex + 1, 1)}
-          />
-        )}
+          return (
+            <button
+              key={id}
+              type="button"
+              tabIndex={isVisible ? 0 : -1}
+              aria-hidden={!isVisible}
+              aria-label={isCurrent ? `Грати в ${game.titleUk}` : `Перемкнути на ${game.titleUk}`}
+              onClick={() => {
+                if (isCurrent) {
+                  onSelectGame(id);
+                } else {
+                  setActiveIndex(idx);
+                }
+              }}
+              style={getArcCardStyle(offset)}
+              className={cn(
+                'absolute left-1/2 top-1/2 -ml-[86px] -mt-[86px] h-[172px] w-[172px] rounded-[26px] border-2 border-borderWarm bg-surface p-2.5 will-change-transform transition-[transform,opacity,box-shadow,border-color] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none sm:-ml-[106px] sm:-mt-[106px] sm:h-[212px] sm:w-[212px]',
+                isCurrent
+                  ? 'shadow-[0_18px_42px_-12px_rgba(58,44,32,0.24)] active:scale-[0.98] dark:shadow-[0_18px_42px_-12px_rgba(0,0,0,0.58)]'
+                  : 'shadow-xs hover:border-textMuted/50',
+              )}
+            >
+              <AdaptiveImage
+                src={gameIconSrc[id]}
+                alt={game.titleUk}
+                width={212}
+                height={212}
+                sizes="(max-width: 640px) 172px, 212px"
+                priority={isCurrent}
+                className="h-full w-full rounded-[18px] object-contain"
+              />
+            </button>
+          );
+        })}
       </div>
 
       <div className="mt-3 flex flex-col items-center px-3 text-center">
@@ -223,7 +261,7 @@ export function MobileSpotlightCarousel({
             <button
               type="button"
               onClick={() => onOpenRules(activeGame.id)}
-              className="inline-flex items-center gap-1.5 rounded-2xl border border-borderWarm bg-surface px-4 py-3 text-sm font-bold uppercase tracking-wider text-textPrimary shadow-sm transition hover:bg-table active:scale-[0.98]"
+              className="inline-flex items-center gap-1.5 rounded-2xl border border-borderWarm bg-surface px-4 py-3 text-sm font-bold uppercase tracking-wider text-textPrimary shadow-xs transition hover:bg-table active:scale-[0.98]"
             >
               <BookOpen className="h-4 w-4 text-textMuted" />
               <span>ПРАВИЛА</span>
@@ -258,7 +296,7 @@ export function MobileSpotlightCarousel({
                   key={id}
                   type="button"
                   aria-label={CATALOG_GAMES[id].titleUk}
-                  onClick={() => goTo(idx, idx >= safeIndex ? 1 : -1)}
+                  onClick={() => setActiveIndex(idx)}
                   className={cn(
                     'h-2 rounded-full transition-all duration-200',
                     isCurrent ? 'w-7 bg-terracotta' : 'w-2 bg-borderWarm hover:bg-textMuted/50',

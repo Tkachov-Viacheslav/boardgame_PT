@@ -25,7 +25,7 @@ function HandTrayHeader({
   isExpanded: boolean;
   onToggle: () => void;
   onSubmitSelected: () => void;
-}): JSX.Element {
+}) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-2">
       <span className="text-xs font-bold uppercase tracking-wider text-textMuted">
@@ -40,7 +40,7 @@ function HandTrayHeader({
             type="button"
             disabled={!selectedCard || isBusy}
             onClick={onSubmitSelected}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-terracotta px-4 py-1.5 text-xs font-bold text-onAccent shadow-sm transition hover:bg-terracottaHover disabled:cursor-not-allowed disabled:opacity-50 sm:text-sm"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-terracotta px-4 py-1.5 text-xs font-bold text-onAccent shadow-xs transition hover:bg-terracottaHover disabled:cursor-not-allowed disabled:opacity-50 sm:text-sm"
           >
             <Send className="h-3.5 w-3.5" />
             {selectedCard ? 'Подати обрану картку' : 'Оберіть картку нижче'}
@@ -88,7 +88,7 @@ export function SmishnoHandTray({
   isBusy: boolean;
   onSelectCard: (cardId: string) => void;
   onSubmitCard: (cardId: string) => void;
-}): JSX.Element | null {
+}): React.JSX.Element | null {
   const [isExpanded, setIsExpanded] = useState<boolean>(canSubmit);
 
   useEffect(() => {

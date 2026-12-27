@@ -18,13 +18,12 @@ export interface BackgammonConfig {
 }
 
 export const BackgammonConfigSchema = z
-  .object(
+  .looseObject(
     {
       variant: z.enum(BACKGAMMON_VARIANTS).optional(),
     },
-    { invalid_type_error: 'Некоректні налаштування гри Нарди' },
+    { error: 'Некоректні налаштування гри Нарди' },
   )
-  .passthrough()
   .optional()
   .transform((val): BackgammonConfig => ({
     variant: val?.variant ?? 'short',

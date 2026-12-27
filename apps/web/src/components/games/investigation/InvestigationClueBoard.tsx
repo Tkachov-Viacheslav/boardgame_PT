@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, type FormEvent } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, motion } from 'motion/react';
 import { Flame, HelpCircle, Send } from 'lucide-react';
 import type { InvestigationQuestion, InvestigationVerdict, InvestigationView } from '@boardgame/shared';
 import { cn } from '@/lib/cn';
@@ -51,7 +51,7 @@ function QuestionRow({
   isLeader: boolean;
   isInvestigating: boolean;
   onAnswer: (verdict: InvestigationVerdict) => void;
-}): JSX.Element {
+}) {
   const verdictInfo = question.verdict ? VERDICT_META[question.verdict] : null;
 
   return (
@@ -61,7 +61,7 @@ function QuestionRow({
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: -6 }}
       transition={{ duration: 0.22 }}
-      className="rounded-2xl border border-borderWarm bg-surface px-3.5 py-2.5 shadow-sm"
+      className="rounded-2xl border border-borderWarm bg-surface px-3.5 py-2.5 shadow-xs"
     >
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
@@ -114,7 +114,7 @@ export function InvestigationClueBoard({
   canAct,
   onAskQuestion,
   onAnswerQuestion,
-}: InvestigationClueBoardProps): JSX.Element {
+}: InvestigationClueBoardProps) {
   const [draft, setDraft] = useState<string>('');
   const [sending, setSending] = useState<boolean>(false);
   const isInvestigating = view.phase === 'investigating';
@@ -172,7 +172,7 @@ export function InvestigationClueBoard({
             maxLength={240}
             onChange={(e) => setDraft(e.currentTarget.value)}
             placeholder="Поставте запитання ведучому (так/ні)…"
-            className="min-w-0 flex-1 rounded-xl border border-borderWarm bg-surface px-3 py-2 text-sm text-textPrimary placeholder:text-textMuted focus:border-terracotta focus:outline-none"
+            className="min-w-0 flex-1 rounded-xl border border-borderWarm bg-surface px-3 py-2 text-sm text-textPrimary placeholder:text-textMuted focus:border-terracotta focus:outline-hidden"
           />
           <button
             type="submit"

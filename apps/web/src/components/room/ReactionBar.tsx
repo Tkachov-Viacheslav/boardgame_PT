@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, motion } from 'motion/react';
 import { X } from 'lucide-react';
 import type {
   ReactionEmoji,
@@ -72,7 +72,7 @@ function assignReactionLanes(
 
 function useDismissOnOutsideOrEscape(
   isOpen: boolean,
-  ref: RefObject<HTMLDivElement>,
+  ref: RefObject<HTMLDivElement | null>,
   onClose: () => void,
 ): void {
   useEffect(() => {
@@ -102,7 +102,7 @@ function FloatingReactionLayer({
   reactionFeed,
 }: {
   reactionFeed: RoomReactionEvent[];
-}): JSX.Element {
+}) {
   const laneByIdRef = useRef<Map<string, number>>(new Map());
   const laneCursorRef = useRef<number>(0);
 
@@ -143,7 +143,7 @@ function FloatingReactionLayer({
                 sizes="(max-width: 640px) 80px, 96px"
                 className="h-20 w-20 object-contain drop-shadow-[0_10px_18px_rgba(58,44,32,0.28)] dark:drop-shadow-[0_10px_18px_rgba(0,0,0,0.55)] sm:h-24 sm:w-24"
               />
-              <span className="max-w-[130px] truncate rounded-full border border-borderWarm/80 bg-surface/85 px-2.5 py-0.5 text-[11px] font-semibold text-textPrimary shadow-sm backdrop-blur-sm">
+              <span className="max-w-[130px] truncate rounded-full border border-borderWarm/80 bg-surface/85 px-2.5 py-0.5 text-[11px] font-semibold text-textPrimary shadow-xs backdrop-blur-xs">
                 {item.nickname}
               </span>
             </motion.div>
@@ -162,7 +162,7 @@ function PackTabButton({
   pack: StickerPackMeta;
   isActive: boolean;
   onSelect: (packId: StickerPackId) => void;
-}): JSX.Element {
+}) {
   return (
     <button
       type="button"
@@ -196,7 +196,7 @@ function StickerPackTabs({
 }: {
   activePackMeta: StickerPackMeta;
   onSelectPack: (pack: StickerPackId) => void;
-}): JSX.Element {
+}) {
   return (
     <div className="mb-2 border-b border-borderWarm/70 pb-1.5">
       <div
@@ -228,7 +228,7 @@ function StickerGrid({
   pack: StickerPackMeta;
   isCoolingDown: boolean;
   onTrigger: (emoji: ReactionEmoji) => void;
-}): JSX.Element {
+}) {
   return (
     <div
       role="tabpanel"
@@ -271,7 +271,7 @@ function StickerGrid({
 export function ReactionBar({
   reactionFeed,
   onSendReaction,
-}: ReactionBarProps): JSX.Element {
+}: ReactionBarProps) {
   const [cooldownUntil, setCooldownUntil] = useState<number>(0);
   const [isCoolingDown, setIsCoolingDown] = useState<boolean>(false);
   const [isOpen, setIsOpen] = useState<boolean>(false);
@@ -326,7 +326,7 @@ export function ReactionBar({
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: 8, scale: 0.92 }}
               transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
-              className="mb-2 w-[292px] max-w-[calc(100vw-1.25rem)] rounded-2xl border border-borderWarm bg-surface/95 p-2.5 shadow-[0_14px_34px_rgba(58,44,32,0.22)] backdrop-blur-sm dark:shadow-[0_14px_34px_rgba(0,0,0,0.55)] sm:w-[336px] sm:p-3"
+              className="mb-2 w-[292px] max-w-[calc(100vw-1.25rem)] rounded-2xl border border-borderWarm bg-surface/95 p-2.5 shadow-[0_14px_34px_rgba(58,44,32,0.22)] backdrop-blur-xs dark:shadow-[0_14px_34px_rgba(0,0,0,0.55)] sm:w-[336px] sm:p-3"
             >
               <StickerPackTabs
                 activePackMeta={activePackMeta}

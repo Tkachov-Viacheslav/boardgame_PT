@@ -18,7 +18,7 @@ export interface ProfilePetTabProps {
 export function ProfilePetTab({
   selectedPet,
   onUpdateSelectedPet,
-}: ProfilePetTabProps): JSX.Element {
+}: ProfilePetTabProps) {
   const [savingPet, setSavingPet] = useState<PetId | null>(null);
   const [petMessage, setPetMessage] = useState<{ ok: boolean; text: string } | null>(null);
 
@@ -54,7 +54,7 @@ export function ProfilePetTab({
               className={cn(
                 'flex items-center gap-2.5 rounded-2xl border p-2.5 text-left transition',
                 isSelected
-                  ? 'border-terracotta bg-terracotta/10 shadow-sm'
+                  ? 'border-terracotta bg-terracotta/10 shadow-xs'
                   : 'border-borderWarm bg-canvas/75 hover:border-terracotta/40 hover:bg-table/60',
               )}
             >

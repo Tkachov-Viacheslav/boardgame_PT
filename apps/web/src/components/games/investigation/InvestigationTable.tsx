@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
-import { motion } from 'framer-motion';
+import { motion } from 'motion/react';
 import { ArrowRight, Eye, Flag, Shuffle } from 'lucide-react';
 import type { InvestigationVerdict, InvestigationView } from '@boardgame/shared';
 import type { GameTableSlotProps } from '../GameTableSlot';
@@ -14,7 +14,7 @@ export function InvestigationTable({
   roomState,
   isMuted,
   onMove,
-}: GameTableSlotProps): JSX.Element {
+}: GameTableSlotProps) {
   const view = roomState.gameView as InvestigationView | null;
   const lastAudioStateRef = useRef<{
     phase: string;
@@ -95,7 +95,7 @@ export function InvestigationTable({
                 <button
                   type="button"
                   onClick={() => void sendMove({ type: 'next_case' })}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-olive px-4 py-2 text-xs font-bold text-onAccent shadow-sm transition hover:opacity-90 sm:text-sm"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-olive px-4 py-2 text-xs font-bold text-onAccent shadow-xs transition hover:opacity-90 sm:text-sm"
                 >
                   Наступна справа
                   <ArrowRight className="h-4 w-4" />

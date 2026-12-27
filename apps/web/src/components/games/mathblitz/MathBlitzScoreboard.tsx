@@ -16,7 +16,7 @@ export function MathBlitzScoreboard({
   viewerId,
   mode,
   activeReactions,
-}: MathBlitzScoreboardProps): JSX.Element {
+}: MathBlitzScoreboardProps) {
   const sorted = [...players].sort((a, b) => {
     if (b.score !== a.score) return b.score - a.score;
     if (b.solvedCount !== a.solvedCount) return b.solvedCount - a.solvedCount;
@@ -24,7 +24,7 @@ export function MathBlitzScoreboard({
   });
 
   return (
-    <div className="rounded-2xl border border-borderWarm bg-surface/95 p-3 shadow-sm">
+    <div className="rounded-2xl border border-borderWarm bg-surface/95 p-3 shadow-xs">
       <div className="mb-2 flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-textMuted">
         <span className="inline-flex items-center gap-1.5">
           <Trophy className="h-3.5 w-3.5 text-terracotta" />

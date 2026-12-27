@@ -66,7 +66,7 @@ function CellGlyph({
 }: {
   cell: BattleshipCellView;
   isLastShot: boolean;
-}): JSX.Element | null {
+}): React.JSX.Element | null {
   if (cell === 'miss') {
     return (
       <span
@@ -97,7 +97,7 @@ function CellGlyph({
   return null;
 }
 
-function GridHeader({ title, subtitle }: { title?: string; subtitle?: string }): JSX.Element | null {
+function GridHeader({ title, subtitle }: { title?: string; subtitle?: string }): React.JSX.Element | null {
   if (!title && !subtitle) {
     return null;
   }
@@ -127,7 +127,7 @@ export function BattleshipGrid({
   compact = false,
   onCellClick,
   onCellHover,
-}: BattleshipGridProps): JSX.Element {
+}: BattleshipGridProps) {
   return (
     <div
       className={cn(
@@ -177,7 +177,7 @@ export function BattleshipGrid({
                     onClick={() => canClick && onCellClick?.(rowIdx, colIdx)}
                     onMouseEnter={() => onCellHover?.({ row: rowIdx, col: colIdx })}
                     className={cn(
-                      'group relative flex aspect-square w-full items-center justify-center rounded-[4px] border border-[#C6D5D8] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-terracotta dark:border-[#2C424E]',
+                      'group relative flex aspect-square w-full items-center justify-center rounded-[4px] border border-[#C6D5D8] transition-colors focus:outline-hidden focus-visible:ring-2 focus-visible:ring-terracotta dark:border-[#2C424E]',
                       getCellSurfaceClass(
                         cell,
                         (rowIdx + colIdx) % 2 === 1,

@@ -17,7 +17,7 @@ function DiceStageHeader({
   view: SmishnoView;
   winnerId: string | null;
   showingTiePreview: boolean;
-}): JSX.Element {
+}) {
   return (
     <div className="text-center">
       <span
@@ -67,7 +67,7 @@ function DicePlayerCard({
   hasWinner: boolean;
   dimmed: boolean;
   dieKeySuffix: string;
-}): JSX.Element {
+}) {
   const total = roll ? roll[0] + roll[1] : null;
 
   return (
@@ -77,10 +77,10 @@ function DicePlayerCard({
         isWinner
           ? 'animate-dice-winner border-2 border-olive bg-[#F4F9F0] ring-2 ring-olive/35 dark:bg-[#232F1F]'
           : isTieContender
-            ? 'border-2 border-terracotta/70 bg-[#FFF7F3] shadow-sm dark:bg-[#33221C]'
+            ? 'border-2 border-terracotta/70 bg-[#FFF7F3] shadow-xs dark:bg-[#33221C]'
             : dimmed
               ? 'scale-[0.98] border-borderWarm/60 bg-canvas/60 opacity-50'
-              : 'border-borderWarm bg-surface shadow-sm',
+              : 'border-borderWarm bg-surface shadow-xs',
         isMe && !hasWinner && !isTieContender && player.isDiceContender && 'ring-1 ring-terracotta/50',
       )}
     >
@@ -157,7 +157,7 @@ export function SmishnoDiceStage({
   winnerId?: string | null;
   onRollDice: () => void;
   onContinue?: () => void;
-}): JSX.Element {
+}) {
   const [showingTiePreview, setShowingTiePreview] = useState(false);
   const prevRoundRef = useRef<number>(view.diceRound);
 

@@ -18,7 +18,7 @@ export function MathBlitzQuickChoices({
   canSkip,
   onSelect,
   onSkip,
-}: MathBlitzQuickChoicesProps): JSX.Element {
+}: MathBlitzQuickChoicesProps) {
   const preventFocus = (event: MouseEvent<HTMLButtonElement>): void => {
     event.preventDefault();
   };
@@ -39,7 +39,7 @@ export function MathBlitzQuickChoices({
               disabled={disabled}
               onMouseDown={preventFocus}
               onClick={() => onSelect(btn.value)}
-              className="flex h-16 flex-col items-center justify-center rounded-2xl border-2 border-borderWarm bg-surface text-textPrimary shadow-sm transition hover:border-terracotta hover:bg-table active:scale-95 disabled:pointer-events-none disabled:opacity-45"
+              className="flex h-16 flex-col items-center justify-center rounded-2xl border-2 border-borderWarm bg-surface text-textPrimary shadow-xs transition hover:border-terracotta hover:bg-table active:scale-95 disabled:pointer-events-none disabled:opacity-45"
             >
               <span className="font-mono text-2xl font-bold leading-none">{btn.label}</span>
               <span className="mt-1 text-[11px] font-medium text-textMuted">{btn.hint}</span>
@@ -54,7 +54,7 @@ export function MathBlitzQuickChoices({
             disabled={disabled}
             onMouseDown={preventFocus}
             onClick={() => onSelect(1)}
-            className="flex h-16 items-center justify-center gap-2 rounded-2xl border-2 border-olive/40 bg-olive/15 text-base font-bold text-olive shadow-sm transition hover:bg-olive hover:text-onAccent active:scale-95 disabled:pointer-events-none disabled:opacity-45"
+            className="flex h-16 items-center justify-center gap-2 rounded-2xl border-2 border-olive/40 bg-olive/15 text-base font-bold text-olive shadow-xs transition hover:bg-olive hover:text-onAccent active:scale-95 disabled:pointer-events-none disabled:opacity-45"
           >
             <Check className="h-5 w-5" />
             Правда
@@ -65,7 +65,7 @@ export function MathBlitzQuickChoices({
             disabled={disabled}
             onMouseDown={preventFocus}
             onClick={() => onSelect(0)}
-            className="flex h-16 items-center justify-center gap-2 rounded-2xl border-2 border-terracotta/40 bg-terracotta/12 text-base font-bold text-terracotta shadow-sm transition hover:bg-terracotta hover:text-onAccent active:scale-95 disabled:pointer-events-none disabled:opacity-45"
+            className="flex h-16 items-center justify-center gap-2 rounded-2xl border-2 border-terracotta/40 bg-terracotta/12 text-base font-bold text-terracotta shadow-xs transition hover:bg-terracotta hover:text-onAccent active:scale-95 disabled:pointer-events-none disabled:opacity-45"
           >
             <X className="h-5 w-5" />
             Хиба

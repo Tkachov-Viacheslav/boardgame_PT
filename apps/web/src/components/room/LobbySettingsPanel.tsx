@@ -42,7 +42,7 @@ export function LobbySettingsPanel({
   gameConfig,
   isPublic = false,
   onUpdateSettings,
-}: LobbySettingsPanelProps): JSX.Element {
+}: LobbySettingsPanelProps) {
   const [pending, setPending] = useState<PendingSettings>({});
   const requestSeqRef = useRef<number>(0);
 
@@ -140,7 +140,7 @@ export function LobbySettingsPanel({
                   className={cn(
                     'rounded-lg px-2 py-1.5 text-xs font-semibold transition active:scale-95',
                     active
-                      ? 'bg-terracotta text-onAccent shadow-sm'
+                      ? 'bg-terracotta text-onAccent shadow-xs'
                       : 'text-textMuted hover:bg-canvas hover:text-textPrimary',
                   )}
                 >
@@ -188,7 +188,7 @@ export function LobbySettingsPanel({
         >
           <span
             className={cn(
-              'pointer-events-none inline-block h-4 w-4 rounded-full bg-onAccent shadow-sm transition-transform',
+              'pointer-events-none inline-block h-4 w-4 rounded-full bg-onAccent shadow-xs transition-transform',
               effectiveIsPublic ? 'translate-x-5' : 'translate-x-1 bg-textMuted/60',
             )}
           />

@@ -9,7 +9,7 @@ interface AppErrorProps {
   reset: () => void;
 }
 
-export default function AppError({ error, reset }: AppErrorProps): JSX.Element {
+export default function AppError({ error, reset }: AppErrorProps) {
   useEffect(() => {
     console.error('[AppError]', error);
   }, [error]);
@@ -30,7 +30,7 @@ export default function AppError({ error, reset }: AppErrorProps): JSX.Element {
           <button
             type="button"
             onClick={reset}
-            className="inline-flex items-center gap-2 rounded-xl bg-terracotta px-4 py-2.5 text-sm font-bold text-onAccent shadow-sm transition hover:bg-terracottaHover"
+            className="inline-flex items-center gap-2 rounded-xl bg-terracotta px-4 py-2.5 text-sm font-bold text-onAccent shadow-xs transition hover:bg-terracottaHover"
           >
             <RotateCcw className="h-4 w-4" />
             Спробувати ще раз

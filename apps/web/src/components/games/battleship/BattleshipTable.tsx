@@ -64,7 +64,7 @@ function MobileBoardTabs({
   leftLabel,
   rightLabel,
   onSelect,
-}: MobileBoardTabsProps): JSX.Element {
+}: MobileBoardTabsProps) {
   return (
     <div className="mx-auto grid w-full max-w-[340px] shrink-0 grid-cols-2 gap-1 rounded-full border border-borderWarm bg-table/70 p-1 md:hidden">
       <button
@@ -73,7 +73,7 @@ function MobileBoardTabs({
         className={cn(
           'inline-flex items-center justify-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold transition',
           activeTab === 'right'
-            ? 'bg-surface text-terracotta shadow-sm'
+            ? 'bg-surface text-terracotta shadow-xs'
             : 'text-textMuted hover:text-textPrimary',
         )}
       >
@@ -86,7 +86,7 @@ function MobileBoardTabs({
         className={cn(
           'inline-flex items-center justify-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold transition',
           activeTab === 'left'
-            ? 'bg-surface text-olive shadow-sm'
+            ? 'bg-surface text-olive shadow-xs'
             : 'text-textMuted hover:text-textPrimary',
         )}
       >
@@ -121,7 +121,7 @@ function DualBoardsLayout({
   mobileTab,
   onMobileTabChange,
   onShoot,
-}: DualBoardsLayoutProps): JSX.Element {
+}: DualBoardsLayoutProps) {
   return (
     <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-2">
       <MobileBoardTabs
@@ -187,7 +187,7 @@ export function BattleshipTable({
   onMove,
   activeReactions,
   isMuted,
-}: GameTableSlotProps): JSX.Element {
+}: GameTableSlotProps) {
   const view = isBattleshipView(roomState.gameView) ? roomState.gameView : null;
   const [mobileTab, setMobileTab] = useState<'left' | 'right'>('right');
   const [isShooting, setIsShooting] = useState(false);

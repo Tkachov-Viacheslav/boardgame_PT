@@ -1,3 +1,4 @@
+import { isCardCurrentlyGnawed } from './petCardGnawer';
 import { isCardCurrentlyShredded } from './petCardShredder';
 import {
   PET_PADDING_BOTTOM,
@@ -18,6 +19,14 @@ export interface ShredTargetCard {
   startX: number;
   startY: number;
   endY: number;
+}
+
+export interface GnawTargetCard {
+  element: HTMLElement;
+  side: 'left' | 'right';
+  biteRatioY: number;
+  standX: number;
+  standY: number;
 }
 
 const PERCH_SELECTOR = [
@@ -217,6 +226,64 @@ export function pickGameCardToShred(
     }
 
     candidates.push({ element: el, clawRatioX, startX, startY, endY });
+  }
+
+  if (candidates.length === 0) return null;
+  return candidates[Math.floor(Math.random() * candidates.length)];
+}
+
+export function pickGameCardToGnaw(
+  fromX: number,
+  fromY: number,
+  bounds: PetWorldBounds,
+  preferViewport: boolean,
+  ignoreDistance = false,
+): GnawTargetCard | null {
+  const cards = document.querySelectorAll('[data-game-card="true"], main article');
+  const candidates: GnawTargetCard[] = [];
+  const viewTop = window.scrollY + Math.max(0, bounds.headerBottom - window.scrollY);
+  const viewBottom = window.scrollY + window.innerHeight;
+  const edgeOffset = Math.round(bounds.drawSize * 0.34);
+
+  for (let i = 0; i < cards.length; i++) {
+    const el = cards[i];
+    if (!(el instanceof HTMLElement) || isCardCurrentlyGnawed(el) || isCardCurrentlyShredded(el)) {
+      continue;
+    }
+
+    const rect = el.getBoundingClientRect();
+    if (rect.width < 120 || rect.height < 90) continue;
+
+    const docLeft = rect.left + window.scrollX;
+    const docRight = docLeft + rect.width;
+    const docTop = rect.top + window.scrollY;
+    const docBottom = docTop + rect.height;
+
+    if (docTop + 36 < bounds.headerBottom + 16) continue;
+    if (preferViewport && (docBottom < viewTop + 20 || docTop > viewBottom - 20)) continue;
+
+    const biteRatioY = 0.35 + Math.random() * 0.35;
+    const preferRight = docLeft - edgeOffset < PET_PADDING_X;
+    const preferLeft = docRight + edgeOffset > bounds.width - PET_PADDING_X;
+    const side: 'left' | 'right' = preferRight
+      ? 'right'
+      : preferLeft
+        ? 'left'
+        : Math.random() < 0.5
+          ? 'left'
+          : 'right';
+
+    const rawX = side === 'left' ? docLeft - edgeOffset : docRight + edgeOffset;
+    const standX = Math.max(PET_PADDING_X, Math.min(bounds.width - PET_PADDING_X, rawX));
+    const standY = Math.max(
+      bounds.minY,
+      Math.min(bounds.height - PET_PADDING_BOTTOM, docTop + rect.height * biteRatioY + bounds.drawSize * 0.36),
+    );
+
+    if (!preferViewport && !ignoreDistance && Math.hypot(standX - fromX, standY - fromY) > 680) {
+      continue;
+    }
+    candidates.push({ element: el, side, biteRatioY, standX, standY });
   }
 
   if (candidates.length === 0) return null;

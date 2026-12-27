@@ -1,5 +1,20 @@
 import type { ParticipantRole } from '../../types';
-import type { InvestigationPlayerView, InvestigationState, InvestigationView } from './types';
+import type {
+  InvestigationConfig,
+  InvestigationPlayerView,
+  InvestigationState,
+  InvestigationView,
+} from './types';
+
+export function sanitizeInvestigationConfig(config: InvestigationConfig): InvestigationConfig {
+  const customCardsCount = config.customCards?.length ?? config.customCardsCount ?? 0;
+  return {
+    targetScore: config.targetScore,
+    caseTimerSec: config.caseTimerSec,
+    deckMode: customCardsCount > 0 ? config.deckMode : 'default',
+    customCardsCount,
+  };
+}
 
 export function getInvestigationView(
   state: InvestigationState,
@@ -26,7 +41,7 @@ export function getInvestigationView(
     }));
 
   return {
-    config: state.config,
+    config: sanitizeInvestigationConfig(state.config),
     phase: state.phase,
     revealReason: state.revealReason,
     caseNumber: state.caseNumber,

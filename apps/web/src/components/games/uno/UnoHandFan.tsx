@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type TouchEvent } from 'react';
 import type { UnoCard as UnoCardModel } from '@boardgame/shared';
-import { motion, type PanInfo } from 'framer-motion';
+import { motion, type PanInfo } from 'motion/react';
 import { Eye } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { UnoCard } from './UnoCard';
@@ -70,7 +70,7 @@ function ActionControls({
   canCallUno: boolean;
   onCallUno: () => void;
   fullWidth?: boolean;
-}): JSX.Element {
+}) {
   const toneClass =
     action.tone === 'terracotta'
       ? action.enabled
@@ -100,7 +100,7 @@ function ActionControls({
         disabled={!action.enabled}
         onClick={action.onClick}
         className={cn(
-          'min-h-[44px] rounded-xl px-4 py-2 text-sm font-bold text-onAccent shadow-sm transition active:scale-[0.98] sm:min-w-[144px] sm:px-5 sm:text-base',
+          'min-h-[44px] rounded-xl px-4 py-2 text-sm font-bold text-onAccent shadow-xs transition active:scale-[0.98] sm:min-w-[144px] sm:px-5 sm:text-base',
           toneClass,
           fullWidth && 'flex-1',
         )}
@@ -123,7 +123,7 @@ function computeOverlapPx(containerWidth: number, cardCount: number): number {
   return Math.max(0, Math.round(cardWidth - step));
 }
 
-function useMeasuredWidth(): { ref: React.RefObject<HTMLDivElement>; width: number } {
+function useMeasuredWidth(): { ref: React.RefObject<HTMLDivElement | null>; width: number } {
   const ref = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState<number>(360);
 
@@ -170,7 +170,7 @@ function UnoHandCardButton({
   onPeek,
   onClick,
   onDragEnd,
-}: UnoHandCardButtonProps): JSX.Element {
+}: UnoHandCardButtonProps) {
   const isClickable = isPlayable || isJumpIn;
   const { rotate, translateY } = getHandFanTransform(index, total);
   const restY = isPeeked
@@ -210,7 +210,7 @@ function UnoHandCardButton({
         marginLeft: index > 0 ? `-${overlapPx}px` : undefined,
       }}
       className={cn(
-        'relative shrink-0 touch-none rounded-[12px] focus:outline-none focus-visible:ring-2 focus-visible:ring-terracotta',
+        'relative shrink-0 touch-none rounded-[12px] focus:outline-hidden focus-visible:ring-2 focus-visible:ring-terracotta',
         isClickable ? 'cursor-pointer' : 'cursor-default',
       )}
     >
@@ -238,7 +238,7 @@ function HandCardsRow({
   drawnPlayableCardId,
   isInteractive,
   onCardTap,
-}: HandCardsRowProps): JSX.Element {
+}: HandCardsRowProps) {
   const { ref, width } = useMeasuredWidth();
   const lastDragThrowRef = useRef<{ cardId: string; at: number } | null>(null);
   const [peekIndex, setPeekIndex] = useState<number | null>(null);
@@ -314,7 +314,7 @@ function HandCardsRow({
   );
 }
 
-export function UnoHandFan(props: UnoHandFanProps): JSX.Element {
+export function UnoHandFan(props: UnoHandFanProps) {
   if (props.isSpectator) {
     return (
       <div className="mt-1.5 flex shrink-0 items-center justify-center gap-2 rounded-2xl border border-borderWarm bg-surface/85 px-4 py-2.5 text-xs font-semibold text-textMuted sm:mt-2.5 sm:text-sm">

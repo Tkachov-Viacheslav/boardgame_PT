@@ -2,7 +2,7 @@
 
 import { useEffect } from 'react';
 import type { ParticipantView, UnoPlayerView } from '@boardgame/shared';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, motion } from 'motion/react';
 import { ArrowLeftRight, X } from 'lucide-react';
 import { AvatarBadge } from '@/components/ui/AvatarBadge';
 
@@ -20,7 +20,7 @@ export function UnoSwapPickerModal({
   participantsById,
   onSelectTarget,
   onClose,
-}: UnoSwapPickerModalProps): JSX.Element {
+}: UnoSwapPickerModalProps) {
   useEffect(() => {
     if (!isOpen) {
       return;

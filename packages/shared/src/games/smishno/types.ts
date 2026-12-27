@@ -39,15 +39,24 @@ export const SmishnoMoveSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('draw_black') }),
   z.object({
     type: z.literal('submit_white'),
-    cardId: z.string().min(1, 'Оберіть білу картку'),
+    cardId: z
+      .string()
+      .min(1, 'Оберіть білу картку')
+      .max(128, 'Некоректний ідентифікатор картки'),
   }),
   z.object({
     type: z.literal('reveal_entry'),
-    entryId: z.string().min(1, 'Не вказано картку для відкриття'),
+    entryId: z
+      .string()
+      .min(1, 'Не вказано картку для відкриття')
+      .max(128, 'Некоректний ідентифікатор запису'),
   }),
   z.object({
     type: z.literal('cast_vote'),
-    entryId: z.string().min(1, 'Оберіть варіант для голосування'),
+    entryId: z
+      .string()
+      .min(1, 'Оберіть варіант для голосування')
+      .max(128, 'Некоректний ідентифікатор запису'),
   }),
   z.object({ type: z.literal('next_round') }),
   z.object({

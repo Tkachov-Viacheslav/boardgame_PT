@@ -15,7 +15,7 @@ export const ReversiConfigSchema = z
   .object({
     anti: z.boolean().default(false),
   })
-  .default({});
+  .default({ anti: false });
 
 export type ReversiConfig = z.infer<typeof ReversiConfigSchema>;
 

@@ -27,7 +27,7 @@ interface PendingSwap {
   moveType: 'play' | 'jump_in';
 }
 
-function UnoModeBadges({ view }: { view: UnoView }): JSX.Element | null {
+function UnoModeBadges({ view }: { view: UnoView }): React.JSX.Element | null {
   const badges: string[] = [];
   if (view.stacking) badges.push('+2/+4 стек');
   if (view.sevenZero) badges.push('7–0');
@@ -42,7 +42,7 @@ function UnoModeBadges({ view }: { view: UnoView }): JSX.Element | null {
       {badges.map((label) => (
         <span
           key={label}
-          className="rounded-full border border-[#D8B894] bg-surface/90 px-2 py-0.5 text-[10px] font-bold tracking-wide text-[#8F5A2B] shadow-sm dark:border-[#8F5A2B]/60 dark:text-[#E5B887] sm:text-[11px]"
+          className="rounded-full border border-[#D8B894] bg-surface/90 px-2 py-0.5 text-[10px] font-bold tracking-wide text-[#8F5A2B] shadow-xs dark:border-[#8F5A2B]/60 dark:text-[#E5B887] sm:text-[11px]"
         >
           {label}
         </span>
@@ -56,7 +56,7 @@ export function UnoTable({
   onMove,
   activeReactions,
   isMuted,
-}: GameTableSlotProps): JSX.Element {
+}: GameTableSlotProps) {
   const [pendingWildCard, setPendingWildCard] = useState<UnoCardModel | null>(null);
   const [pendingSwap, setPendingSwap] = useState<PendingSwap | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -202,7 +202,7 @@ export function UnoTable({
         {!isSpectator && (
           <div
             aria-label={`Карт у вас на руках: ${view.myHand.length}`}
-            className="pointer-events-none absolute bottom-2 right-2.5 z-20 inline-flex items-center gap-1.5 rounded-full border border-borderWarm bg-surface/90 px-2.5 py-1 text-[11px] font-semibold text-textMuted shadow-sm sm:bottom-3 sm:right-5"
+            className="pointer-events-none absolute bottom-2 right-2.5 z-20 inline-flex items-center gap-1.5 rounded-full border border-borderWarm bg-surface/90 px-2.5 py-1 text-[11px] font-semibold text-textMuted shadow-xs sm:bottom-3 sm:right-5"
           >
             <span>Карт:</span>
             <span className="inline-flex items-center gap-1 rounded-full bg-[#3A2C20] px-1.5 py-0.5 text-[10px] font-bold leading-none text-[#FFFDF8] dark:border dark:border-borderWarm dark:bg-[#201A15] dark:text-[#F5EFE2]">

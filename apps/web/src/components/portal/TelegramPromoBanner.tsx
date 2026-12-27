@@ -5,7 +5,7 @@ export const TELEGRAM_CHANNEL_URL = 'https://t.me/pixel_table_space_dnu';
 export const TELEGRAM_CHANNEL_HANDLE = '@pixel_table_space_dnu';
 export const TELEGRAM_AVATAR_SRC = '/telegram-pts-avatar.png';
 
-function TelegramIcon({ className }: { className?: string }): JSX.Element {
+function TelegramIcon({ className }: { className?: string }) {
   return (
     <svg
       viewBox="0 0 24 24"
@@ -20,7 +20,7 @@ function TelegramIcon({ className }: { className?: string }): JSX.Element {
   );
 }
 
-export function TelegramPromoBanner(): JSX.Element {
+export function TelegramPromoBanner() {
   return (
     <section
       aria-label="Telegram-канал Pixel Table Space"
@@ -46,7 +46,7 @@ export function TelegramPromoBanner(): JSX.Element {
               height={52}
               sizes="(max-width: 640px) 48px, 52px"
               priority
-              className="h-12 w-12 rounded-xl border border-borderWarm bg-[#16161A] object-cover shadow-sm transition duration-200 group-hover:scale-[1.03] motion-reduce:transition-none sm:h-[52px] sm:w-[52px]"
+              className="h-12 w-12 rounded-xl border border-borderWarm bg-[#16161A] object-cover shadow-xs transition duration-200 group-hover:scale-[1.03] motion-reduce:transition-none sm:h-[52px] sm:w-[52px]"
             />
             <span
               aria-hidden="true"
