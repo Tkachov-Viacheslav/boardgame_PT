@@ -18,6 +18,7 @@ export interface PetRenderCamera {
 export interface PetPropSprites {
   guitar: HTMLImageElement | null;
   snow: HTMLImageElement | null;
+  drag: HTMLImageElement | null;
 }
 
 function isImgReady(img: HTMLImageElement | null): img is HTMLImageElement {
@@ -36,7 +37,13 @@ function drawShadow(
   let ry = 4.5;
   let alpha = isDark ? 0.34 : 0.16;
 
-  if (pet.behavior === 'sit' || (pet.behavior === 'read' && pet.perchedOn)) {
+  if (pet.behavior === 'drag') {
+    sy = pet.y + 18 * pet.dragLift;
+    const scale = 1 - 0.36 * pet.dragLift;
+    rx *= scale;
+    ry *= scale;
+    alpha *= 1 - 0.52 * pet.dragLift;
+  } else if (pet.behavior === 'sit' || (pet.behavior === 'read' && pet.perchedOn)) {
     rx = 16;
     ry = 3;
     alpha *= 0.85;
@@ -216,8 +223,18 @@ export function drawPetScene(
     let row = isChasePausedAtCursor ? BEHAVIOR_ROW.idle : BEHAVIOR_ROW[pet.behavior];
     if (!hasJumpRow && pet.behavior === 'jump') {
       row = BEHAVIOR_ROW.happy;
+    } else if (!hasJumpRow && pet.behavior === 'drag') {
+      row = BEHAVIOR_ROW.walk;
     }
-    const frameCol = isChasePausedAtCursor ? 0 : pet.frameIndex;
+    const hasDragSprite = pet.behavior === 'drag' && isImgReady(props.drag);
+    let frameCol = isChasePausedAtCursor ? 0 : pet.frameIndex;
+    if (pet.behavior === 'drag') {
+      if (hasDragSprite) {
+        frameCol = pet.frameIndex % 2 === 0 ? 0 : 3;
+      } else if (hasJumpRow) {
+        frameCol = pet.frameIndex % 2 === 0 ? 1 : 2;
+      }
+    }
     const sx = frameCol * SPRITE_CELL_SIZE;
     const sy = row * SPRITE_CELL_SIZE;
     const isSittingPose =
@@ -235,7 +252,16 @@ export function drawPetScene(
     ctx.imageSmoothingQuality = 'high';
     ctx.translate(pet.x, pet.y);
 
-    if (isGuitarWindup) {
+    if (pet.behavior === 'drag') {
+      const liftY = -10 * pet.dragLift;
+      const pivotY = -drawSize * 0.78;
+      const stretchX = hasDragSprite ? 1 : 1 - 0.06 * pet.dragLift;
+      const stretchY = hasDragSprite ? 1 : 1 + 0.08 * pet.dragLift;
+      ctx.translate(0, liftY + pivotY);
+      ctx.rotate(pet.dragTilt);
+      ctx.scale(stretchX, stretchY);
+      ctx.translate(0, -pivotY);
+    } else if (isGuitarWindup) {
       const p = pet.guitarElapsedMs / 320;
       ctx.scale(1 + 0.12 * Math.sin(p * Math.PI), 1 - 0.12 * Math.sin(p * Math.PI));
     } else if (isGuitarOutro) {
@@ -253,7 +279,19 @@ export function drawPetScene(
       ctx.scale(-1, 1);
     }
 
-    if (pet.behavior === 'snowPlay' && isImgReady(props.snow)) {
+    if (hasDragSprite && props.drag) {
+      ctx.drawImage(
+        props.drag,
+        sx,
+        0,
+        SPRITE_CELL_SIZE,
+        SPRITE_CELL_SIZE,
+        -drawSize / 2,
+        drawY - pet.y,
+        drawSize,
+        drawSize,
+      );
+    } else if (pet.behavior === 'snowPlay' && isImgReady(props.snow)) {
       ctx.drawImage(
         props.snow,
         sx,

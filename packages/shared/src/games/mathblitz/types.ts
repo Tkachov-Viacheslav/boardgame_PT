@@ -68,7 +68,7 @@ export const MathBlitzConfigSchema = z
         message: 'Тривалість спринту має бути 45, 60 або 90 секунд',
       })
       .default(60),
-    topics: z.array(z.enum(MATHBLITZ_TOPICS)).default([]),
+    topics: z.array(z.enum(MATHBLITZ_TOPICS)).max(MATHBLITZ_TOPICS.length).default([]),
   })
   .default({
     mode: 'rounds',

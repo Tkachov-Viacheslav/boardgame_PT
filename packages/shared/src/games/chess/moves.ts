@@ -1,5 +1,5 @@
 import { isSquareAttacked } from './attacks';
-import { cloneBoard, findKingPos, getOpponentColor, isInBounds, samePos } from './board';
+import { findKingPos, getOpponentColor, isInBounds, samePos } from './board';
 import {
   OWL_PAWN_MAX_FIRST_STEP,
   type CastlingRights,
@@ -63,30 +63,35 @@ function makeMove(
   };
 }
 
-function generatePawnMoves(
+function pushPawnMoves(
   board: ChessBoard,
   from: ChessPos,
   piece: ChessPiece,
   enPassantTarget: ChessPos | null,
   variant: ChessVariant,
-): ResolvedChessMove[] {
+  tacticalOnly: boolean,
+  out: ResolvedChessMove[],
+): void {
   const size = board.length;
-  const moves: ResolvedChessMove[] = [];
   const dir = piece.color === 'white' ? -1 : 1;
   const startRow = piece.color === 'white' ? size - 2 : 1;
   const promoRow = piece.color === 'white' ? 0 : size - 1;
-  const maxForward = from.row === startRow ? (variant === 'owl' ? OWL_PAWN_MAX_FIRST_STEP : 2) : 1;
 
-  for (let step = 1; step <= maxForward; step += 1) {
-    const nextRow = from.row + dir * step;
-    if (!isInBounds(nextRow, from.col, size) || board[nextRow]?.[from.col] !== null) {
-      break;
+  if (!tacticalOnly || from.row + dir === promoRow) {
+    const maxForward = from.row === startRow ? (variant === 'owl' ? OWL_PAWN_MAX_FIRST_STEP : 2) : 1;
+    for (let step = 1; step <= maxForward; step += 1) {
+      const nextRow = from.row + dir * step;
+      if (!isInBounds(nextRow, from.col, size) || board[nextRow]?.[from.col] !== null) {
+        break;
+      }
+      if (!tacticalOnly || nextRow === promoRow) {
+        out.push(
+          makeMove(from, { row: nextRow, col: from.col }, piece, {
+            requiresPromotion: nextRow === promoRow,
+          }),
+        );
+      }
     }
-    moves.push(
-      makeMove(from, { row: nextRow, col: from.col }, piece, {
-        requiresPromotion: nextRow === promoRow,
-      }),
-    );
   }
 
   const attackRow = from.row + dir;
@@ -96,7 +101,7 @@ function generatePawnMoves(
     const target: ChessPos = { row: attackRow, col: targetCol };
     const occupant = board[attackRow]?.[targetCol];
     if (occupant && occupant.color !== piece.color) {
-      moves.push(
+      out.push(
         makeMove(from, target, piece, {
           captured: occupant.type,
           capturedPos: target,
@@ -107,29 +112,29 @@ function generatePawnMoves(
     } else if (variant === 'classic' && enPassantTarget && samePos(target, enPassantTarget)) {
       const sidePiece = board[from.row]?.[targetCol];
       if (sidePiece && sidePiece.color !== piece.color && sidePiece.type === 'pawn') {
-        moves.push(makeMove(from, target, piece, { captured: 'pawn', isCapture: true, isEnPassant: true }));
+        out.push(makeMove(from, target, piece, { captured: 'pawn', isCapture: true, isEnPassant: true }));
       }
     }
   }
-  return moves;
 }
 
-function generateStepMoves(
+function pushStepMoves(
   board: ChessBoard,
   from: ChessPos,
   piece: ChessPiece,
   steps: readonly (readonly [number, number])[],
-): ResolvedChessMove[] {
+  tacticalOnly: boolean,
+  out: ResolvedChessMove[],
+): void {
   const size = board.length;
-  const moves: ResolvedChessMove[] = [];
   for (const [dRow, dCol] of steps) {
     const row = from.row + dRow;
     const col = from.col + dCol;
     if (!isInBounds(row, col, size)) continue;
     const occupant = board[row]?.[col];
-    if (occupant && occupant.color === piece.color) continue;
+    if (occupant ? occupant.color === piece.color : tacticalOnly) continue;
     const to: ChessPos = { row, col };
-    moves.push(
+    out.push(
       makeMove(from, to, piece, {
         captured: occupant?.type,
         ...(occupant ? { capturedPos: to } : {}),
@@ -137,28 +142,30 @@ function generateStepMoves(
       }),
     );
   }
-  return moves;
 }
 
-function generateSlidingMoves(
+function pushSlidingMoves(
   board: ChessBoard,
   from: ChessPos,
   piece: ChessPiece,
   directions: readonly (readonly [number, number])[],
-): ResolvedChessMove[] {
+  tacticalOnly: boolean,
+  out: ResolvedChessMove[],
+): void {
   const size = board.length;
-  const moves: ResolvedChessMove[] = [];
   for (const [dRow, dCol] of directions) {
     let row = from.row + dRow;
     let col = from.col + dCol;
     while (isInBounds(row, col, size)) {
       const occupant = board[row]?.[col];
-      const to: ChessPos = { row, col };
       if (!occupant) {
-        moves.push(makeMove(from, to, piece));
+        if (!tacticalOnly) {
+          out.push(makeMove(from, { row, col }, piece));
+        }
       } else {
         if (occupant.color !== piece.color) {
-          moves.push(
+          const to: ChessPos = { row, col };
+          out.push(
             makeMove(from, to, piece, {
               captured: occupant.type,
               capturedPos: to,
@@ -172,30 +179,32 @@ function generateSlidingMoves(
       col += dCol;
     }
   }
-  return moves;
 }
 
-function generateSotnykMoves(
+function pushSotnykMoves(
   board: ChessBoard,
   from: ChessPos,
   piece: ChessPiece,
   directions: readonly (readonly [number, number])[],
-): ResolvedChessMove[] {
+  tacticalOnly: boolean,
+  out: ResolvedChessMove[],
+): void {
   const size = board.length;
-  const moves: ResolvedChessMove[] = [];
   for (const [dRow, dCol] of directions) {
     let row = from.row + dRow;
     let col = from.col + dCol;
     let capturedHit: { pos: ChessPos; type: ChessPiece['type'] } | null = null;
     while (isInBounds(row, col, size)) {
       const occupant = board[row]?.[col];
-      const to: ChessPos = { row, col };
       if (!capturedHit) {
         if (!occupant) {
-          moves.push(makeMove(from, to, piece));
+          if (!tacticalOnly) {
+            out.push(makeMove(from, { row, col }, piece));
+          }
         } else if (occupant.color !== piece.color) {
+          const to: ChessPos = { row, col };
           capturedHit = { pos: to, type: occupant.type };
-          moves.push(
+          out.push(
             makeMove(from, to, piece, {
               captured: capturedHit.type,
               capturedPos: capturedHit.pos,
@@ -207,8 +216,8 @@ function generateSotnykMoves(
         }
       } else {
         if (occupant) break;
-        moves.push(
-          makeMove(from, to, piece, {
+        out.push(
+          makeMove(from, { row, col }, piece, {
             captured: capturedHit.type,
             capturedPos: capturedHit.pos,
             isCapture: true,
@@ -219,22 +228,21 @@ function generateSotnykMoves(
       col += dCol;
     }
   }
-  return moves;
 }
 
-function generateCastlingMoves(
+function pushCastlingMoves(
   board: ChessBoard,
   from: ChessPos,
   piece: ChessPiece,
   rights: CastlingRights,
-): ResolvedChessMove[] {
+  out: ResolvedChessMove[],
+): void {
   const homeRow = piece.color === 'white' ? 7 : 0;
   const opponent = getOpponentColor(piece.color);
   if (from.row !== homeRow || from.col !== 4 || isSquareAttacked(board, from, opponent)) {
-    return [];
+    return;
   }
 
-  const moves: ResolvedChessMove[] = [];
   const canKing = piece.color === 'white' ? rights.whiteKingSide : rights.blackKingSide;
   const canQueen = piece.color === 'white' ? rights.whiteQueenSide : rights.blackQueenSide;
 
@@ -244,7 +252,7 @@ function generateCastlingMoves(
       !isSquareAttacked(board, { row: homeRow, col: 5 }, opponent) &&
       !isSquareAttacked(board, { row: homeRow, col: 6 }, opponent);
     if (empty && safe) {
-      moves.push(makeMove(from, { row: homeRow, col: 6 }, piece, { isCastle: true, castleSide: 'king' }));
+      out.push(makeMove(from, { row: homeRow, col: 6 }, piece, { isCastle: true, castleSide: 'king' }));
     }
   }
 
@@ -254,45 +262,51 @@ function generateCastlingMoves(
       !isSquareAttacked(board, { row: homeRow, col: 3 }, opponent) &&
       !isSquareAttacked(board, { row: homeRow, col: 2 }, opponent);
     if (empty && safe) {
-      moves.push(makeMove(from, { row: homeRow, col: 2 }, piece, { isCastle: true, castleSide: 'queen' }));
+      out.push(makeMove(from, { row: homeRow, col: 2 }, piece, { isCastle: true, castleSide: 'queen' }));
     }
   }
-
-  return moves;
 }
 
-function generatePseudoMovesForPiece(
+function collectPseudoMovesForPiece(
   board: ChessBoard,
   from: ChessPos,
   piece: ChessPiece,
   castlingRights: CastlingRights,
   enPassantTarget: ChessPos | null,
   variant: ChessVariant,
-): ResolvedChessMove[] {
+  tacticalOnly: boolean,
+  out: ResolvedChessMove[],
+): void {
   switch (piece.type) {
     case 'pawn':
-      return generatePawnMoves(board, from, piece, enPassantTarget, variant);
+      pushPawnMoves(board, from, piece, enPassantTarget, variant, tacticalOnly, out);
+      return;
     case 'knight':
-      return generateStepMoves(board, from, piece, variant === 'owl' ? OWL_KNIGHT_STEPS : KNIGHT_STEPS);
+      pushStepMoves(board, from, piece, variant === 'owl' ? OWL_KNIGHT_STEPS : KNIGHT_STEPS, tacticalOnly, out);
+      return;
     case 'jumper':
-      return generateStepMoves(board, from, piece, JUMPER_STEPS);
+      pushStepMoves(board, from, piece, JUMPER_STEPS, tacticalOnly, out);
+      return;
     case 'bishop':
-      return generateSlidingMoves(board, from, piece, BISHOP_DIRS);
+      pushSlidingMoves(board, from, piece, BISHOP_DIRS, tacticalOnly, out);
+      return;
     case 'rook':
-      return generateSlidingMoves(board, from, piece, ROOK_DIRS);
+      pushSlidingMoves(board, from, piece, ROOK_DIRS, tacticalOnly, out);
+      return;
     case 'sotnykRook':
-      return generateSotnykMoves(board, from, piece, ROOK_DIRS);
+      pushSotnykMoves(board, from, piece, ROOK_DIRS, tacticalOnly, out);
+      return;
     case 'sotnykBishop':
-      return generateSotnykMoves(board, from, piece, BISHOP_DIRS);
+      pushSotnykMoves(board, from, piece, BISHOP_DIRS, tacticalOnly, out);
+      return;
     case 'queen':
-      return generateSlidingMoves(board, from, piece, QUEEN_DIRS);
+      pushSlidingMoves(board, from, piece, QUEEN_DIRS, tacticalOnly, out);
+      return;
     case 'king':
-      return variant === 'classic'
-        ? [
-            ...generateStepMoves(board, from, piece, KING_STEPS),
-            ...generateCastlingMoves(board, from, piece, castlingRights),
-          ]
-        : generateStepMoves(board, from, piece, KING_STEPS);
+      pushStepMoves(board, from, piece, KING_STEPS, tacticalOnly, out);
+      if (!tacticalOnly && variant === 'classic') {
+        pushCastlingMoves(board, from, piece, castlingRights, out);
+      }
   }
 }
 
@@ -301,7 +315,7 @@ export function applyMoveToBoard(
   move: ResolvedChessMove,
   promotion: ChessPromotionPiece = 'queen',
 ): ChessBoard {
-  const next = cloneBoard(board);
+  const next = board.map((row) => row.slice());
   const placedType = move.requiresPromotion ? promotion : move.piece.type;
   next[move.from.row]![move.from.col] = null;
   if (move.capturedPos) {
@@ -338,7 +352,7 @@ function isMoveLegalOnScratchBoard(
   scratch[move.from.row]![move.from.col] = null;
   if (hasSeparateCap) scratch[move.capturedPos!.row]![move.capturedPos!.col] = null;
   if (move.isEnPassant) scratch[move.from.row]![move.to.col] = null;
-  scratch[move.to.row]![move.to.col] = { color: move.piece.color, type: move.piece.type };
+  scratch[move.to.row]![move.to.col] = move.piece;
   if (castleCols) {
     scratch[move.from.row]![castleCols[1]!] = prevRook;
     scratch[move.from.row]![castleCols[0]!] = null;
@@ -360,28 +374,40 @@ function isMoveLegalOnScratchBoard(
   return isLegal;
 }
 
-export function getLegalMovesForColor(
+const NO_CASTLING: CastlingRights = {
+  whiteKingSide: false,
+  whiteQueenSide: false,
+  blackKingSide: false,
+  blackQueenSide: false,
+};
+
+function collectLegalMovesForColor(
   board: ChessBoard,
   color: ChessColor,
   castlingRights: CastlingRights,
   enPassantTarget: ChessPos | null,
-  variant: ChessVariant = 'classic',
+  variant: ChessVariant,
+  tacticalOnly: boolean,
 ): ResolvedChessMove[] {
   const size = board.length;
-  const scratch = cloneBoard(board);
+  const scratch = board.map((row) => row.slice());
   const kingPos = findKingPos(scratch, color);
   const legal: ResolvedChessMove[] = [];
+  const candidates: ResolvedChessMove[] = [];
   for (let row = 0; row < size; row += 1) {
     for (let col = 0; col < size; col += 1) {
       const piece = board[row]?.[col];
       if (!piece || piece.color !== color) continue;
-      const candidates = generatePseudoMovesForPiece(
+      candidates.length = 0;
+      collectPseudoMovesForPiece(
         board,
         { row, col },
         piece,
         castlingRights,
         enPassantTarget,
         variant,
+        tacticalOnly,
+        candidates,
       );
       for (const candidate of candidates) {
         if (isMoveLegalOnScratchBoard(scratch, candidate, color, kingPos, variant)) {
@@ -393,6 +419,25 @@ export function getLegalMovesForColor(
   return legal;
 }
 
+export function getLegalMovesForColor(
+  board: ChessBoard,
+  color: ChessColor,
+  castlingRights: CastlingRights,
+  enPassantTarget: ChessPos | null,
+  variant: ChessVariant = 'classic',
+): ResolvedChessMove[] {
+  return collectLegalMovesForColor(board, color, castlingRights, enPassantTarget, variant, false);
+}
+
+export function getLegalTacticalMovesForColor(
+  board: ChessBoard,
+  color: ChessColor,
+  enPassantTarget: ChessPos | null,
+  variant: ChessVariant = 'classic',
+): ResolvedChessMove[] {
+  return collectLegalMovesForColor(board, color, NO_CASTLING, enPassantTarget, variant, true);
+}
+
 export function hasAnyLegalMove(
   board: ChessBoard,
   color: ChessColor,
@@ -401,19 +446,23 @@ export function hasAnyLegalMove(
   variant: ChessVariant = 'classic',
 ): boolean {
   const size = board.length;
-  const scratch = cloneBoard(board);
+  const scratch = board.map((row) => row.slice());
   const kingPos = findKingPos(scratch, color);
+  const candidates: ResolvedChessMove[] = [];
   for (let row = 0; row < size; row += 1) {
     for (let col = 0; col < size; col += 1) {
       const piece = board[row]?.[col];
       if (!piece || piece.color !== color) continue;
-      const candidates = generatePseudoMovesForPiece(
+      candidates.length = 0;
+      collectPseudoMovesForPiece(
         board,
         { row, col },
         piece,
         castlingRights,
         enPassantTarget,
         variant,
+        false,
+        candidates,
       );
       for (const candidate of candidates) {
         if (isMoveLegalOnScratchBoard(scratch, candidate, color, kingPos, variant)) {

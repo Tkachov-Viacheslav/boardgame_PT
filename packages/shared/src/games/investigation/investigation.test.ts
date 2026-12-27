@@ -187,6 +187,11 @@ describe('investigation plugin', () => {
     expect(sanitized.customCardsCount).toBe(2);
     expect(sanitized.customCards).toBeUndefined();
 
+    const customState = createInitialInvestigationState(PLAYERS, customCfg, () => 0);
+    const customView = getInvestigationView(customState, 'p2', 'player');
+    expect(customView.config.customCardsCount).toBe(2);
+    expect(customView.config.customCards).toBeUndefined();
+
     const afterMatch = investigationPlugin.onMatchEndedConfig!(customCfg);
     expect(afterMatch.customCards).toBeUndefined();
     expect(afterMatch.deckMode).toBe('default');

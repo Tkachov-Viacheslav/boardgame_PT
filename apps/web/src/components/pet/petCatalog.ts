@@ -7,6 +7,7 @@ export interface PetCatalogEntry {
   spriteSrc: string;
   previewSrc: string;
   snowSpriteSrc?: string;
+  dragSpriteSrc?: string;
   canRead: boolean;
   canShoot: boolean;
   canBow: boolean;
@@ -35,6 +36,7 @@ export const PET_CATALOG: Record<PetId, PetCatalogEntry> = {
     spriteSrc: '/pet/owl-sprites.png?v=4',
     previewSrc: '/pet/snowy-owl-preview.png?v=2',
     snowSpriteSrc: '/pet/snowy-owl-snow.png?v=1',
+    dragSpriteSrc: '/pet/snowy-owl-drag.png?v=1',
     canRead: true,
     canShoot: false,
     canBow: false,
@@ -50,6 +52,7 @@ export const PET_CATALOG: Record<PetId, PetCatalogEntry> = {
     spriteSrc: '/pet/royal-owl-sprites.png?v=5',
     previewSrc: '/pet/royal-owl-preview.png?v=2',
     snowSpriteSrc: '/pet/royal-owl-snow.png?v=1',
+    dragSpriteSrc: '/pet/royal-owl-drag.png?v=1',
     canRead: false,
     canShoot: true,
     canBow: true,
@@ -65,6 +68,7 @@ export const PET_CATALOG: Record<PetId, PetCatalogEntry> = {
     spriteSrc: '/pet/beaver-sprites.png?v=4',
     previewSrc: '/pet/beaver-preview.png?v=2',
     snowSpriteSrc: '/pet/beaver-snow.png?v=1',
+    dragSpriteSrc: '/pet/beaver-drag.png?v=1',
     canRead: false,
     canShoot: false,
     canBow: false,
@@ -80,6 +84,7 @@ export const PET_CATALOG: Record<PetId, PetCatalogEntry> = {
     spriteSrc: '/pet/horse-sprites.png?v=3',
     previewSrc: '/pet/horse-preview.png?v=2',
     snowSpriteSrc: '/pet/horse-snow.png?v=1',
+    dragSpriteSrc: '/pet/horse-drag.png?v=1',
     canRead: false,
     canShoot: false,
     canBow: false,
@@ -95,6 +100,7 @@ export const PET_CATALOG: Record<PetId, PetCatalogEntry> = {
     descriptionUk: 'Унікальне: чіпляється кігтями за картки ігор і рве їх на клапті, як штори',
     spriteSrc: '/pet/cat-sprites.png?v=3',
     previewSrc: '/pet/cat-preview.png?v=1',
+    dragSpriteSrc: '/pet/cat-drag.png?v=1',
     canRead: false,
     canShoot: false,
     canBow: false,

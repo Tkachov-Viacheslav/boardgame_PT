@@ -1,5 +1,6 @@
 'use client';
 
+import { useMemo } from 'react';
 import type { GameId } from '@boardgame/shared';
 import { BookOpen } from 'lucide-react';
 import { AdaptiveImage } from '@/components/ui/AdaptiveImage';
@@ -15,12 +16,14 @@ function GameGridCard({
   game,
   disabled,
   maintenanceMode,
+  priority,
   onSelectGame,
   onOpenRules,
 }: {
   game: CatalogGameItem;
   disabled: boolean;
   maintenanceMode: boolean;
+  priority: boolean;
   onSelectGame: (gameId: GameId) => void;
   onOpenRules: (gameId: GameId) => void;
 }): JSX.Element {
@@ -40,6 +43,7 @@ function GameGridCard({
           width={52}
           height={52}
           sizes="52px"
+          priority={priority}
           className="h-12 w-12 shrink-0 rounded-xl border border-borderWarm/70 bg-canvas object-contain p-1 transition duration-200 group-hover:scale-[1.03] sm:h-[52px] sm:w-[52px]"
         />
         <div className="min-w-0 flex-1">
@@ -102,7 +106,7 @@ export function CatalogCards({
   onOpenRules,
   onOpenTournament,
 }: CatalogCardsProps): JSX.Element {
-  const disabledSet = new Set(disabledGames);
+  const disabledSet = useMemo(() => new Set(disabledGames), [disabledGames]);
 
   return (
     <section
@@ -123,12 +127,13 @@ export function CatalogCards({
         id="mobile-all-games"
         className="mt-6 grid grid-cols-1 gap-3 sm:mt-8 sm:grid-cols-2 lg:grid-cols-3"
       >
-        {CATALOG_GAME_ORDER.map((gameId) => (
+        {CATALOG_GAME_ORDER.map((gameId, index) => (
           <GameGridCard
             key={`card-${gameId}`}
             game={CATALOG_GAMES[gameId]}
             disabled={disabledSet.has(gameId)}
             maintenanceMode={maintenanceMode}
+            priority={index < 3}
             onSelectGame={onSelectGame}
             onOpenRules={onOpenRules}
           />

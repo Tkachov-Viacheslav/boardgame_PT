@@ -97,8 +97,24 @@ export function useTournamentSocket(rawCode: string): UseTournamentSocketResult 
   const hasJoinedRef = useRef<boolean>(false);
   const lastNicknameRef = useRef<string | undefined>(undefined);
   const lastPreferredRoleRef = useRef<ParticipantRole | undefined>(undefined);
+  const toastTimersRef = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
+
+  useEffect(() => {
+    const timers = toastTimersRef.current;
+    return () => {
+      for (const timerId of timers.values()) {
+        clearTimeout(timerId);
+      }
+      timers.clear();
+    };
+  }, []);
 
   const dismissToast = useCallback((id: string) => {
+    const timerId = toastTimersRef.current.get(id);
+    if (timerId !== undefined) {
+      clearTimeout(timerId);
+      toastTimersRef.current.delete(id);
+    }
     setToasts((prev) => prev.filter((t) => t.id !== id));
   }, []);
 
@@ -119,9 +135,11 @@ export function useTournamentSocket(rawCode: string): UseTournamentSocketResult 
         return [...pinned, ...regular, nextItem];
       });
       if (!fromAdmin) {
-        setTimeout(() => {
+        const timerId = setTimeout(() => {
+          toastTimersRef.current.delete(id);
           setToasts((prev) => prev.filter((t) => t.id !== id));
         }, 4_500);
+        toastTimersRef.current.set(id, timerId);
       }
     },
     [],

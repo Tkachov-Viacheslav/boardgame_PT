@@ -1,14 +1,17 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { NEW_YEAR_THEME_ENABLED } from '@/lib/seasonalTheme';
 import { clearAllShreddedCards, updateShreddedCards } from './petCardShredder';
 import { PET_CATALOG, type PetId } from './petCatalog';
 import {
   clampPetToBounds,
   createInitialPet,
+  endPetDrag,
+  movePetDrag,
   resumePetAutoBehavior,
   runPetAdminCommand,
+  startPetDrag,
   stepPet,
   triggerPetHappy,
 } from './petEngine';
@@ -41,14 +44,29 @@ function measureWorldBounds(): PetWorldBounds {
   };
 }
 
+const DRAG_THRESHOLD_PX = 6;
+
+interface DragSession {
+  pointerId: number;
+  startClientX: number;
+  startClientY: number;
+  grabOffsetX: number;
+  grabOffsetY: number;
+  active: boolean;
+}
+
 export function usePetCanvas(enableSnapshot: boolean, petId: PetId) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const hitboxRef = useRef<HTMLButtonElement | null>(null);
   const petRef = useRef<PetEntity | null>(null);
+  const dragSessionRef = useRef<DragSession | null>(null);
+  const suppressNextClickRef = useRef<boolean>(false);
+  const [isDragging, setIsDragging] = useState<boolean>(false);
   const spriteRef = useRef<HTMLImageElement | null>(null);
   const propsRef = useRef<PetPropSprites>({
     guitar: null,
     snow: null,
+    drag: null,
   });
   const pointerRef = useRef<PetPointerState | null>(null);
   const isDarkRef = useRef<boolean>(false);
@@ -92,6 +110,7 @@ export function usePetCanvas(enableSnapshot: boolean, petId: PetId) {
         NEW_YEAR_THEME_ENABLED && config.snowSpriteSrc
           ? loadProp(config.snowSpriteSrc)
           : null,
+      drag: config.dragSpriteSrc ? loadProp(config.dragSpriteSrc) : null,
     };
   }, [petId]);
 
@@ -168,6 +187,11 @@ export function usePetCanvas(enableSnapshot: boolean, petId: PetId) {
     let boundsRefreshTimer = 0;
 
     const loop = (now: number): void => {
+      if (document.visibilityState === 'hidden') {
+        lastTime = now;
+        rafId = window.requestAnimationFrame(loop);
+        return;
+      }
       const dtMs = Math.min(now - lastTime, 100);
       lastTime = now;
       boundsRefreshTimer += dtMs;
@@ -247,20 +271,94 @@ export function usePetCanvas(enableSnapshot: boolean, petId: PetId) {
     const interval = window.setInterval(() => {
       const pet = petRef.current;
       if (!pet) return;
-      setSnapshot({
-        behavior: pet.behavior,
-        x: Math.round(pet.x),
-        y: Math.round(pet.y),
-        isPerched: Boolean(pet.perchedOn),
-        autoBehavior: autoBehaviorRef.current,
-      });
+      const nextX = Math.round(pet.x);
+      const nextY = Math.round(pet.y);
+      const nextPerched = Boolean(pet.perchedOn);
+      const nextAuto = autoBehaviorRef.current;
+      setSnapshot((prev) =>
+        prev.behavior === pet.behavior &&
+        prev.x === nextX &&
+        prev.y === nextY &&
+        prev.isPerched === nextPerched &&
+        prev.autoBehavior === nextAuto
+          ? prev
+          : {
+              behavior: pet.behavior,
+              x: nextX,
+              y: nextY,
+              isPerched: nextPerched,
+              autoBehavior: nextAuto,
+            },
+      );
     }, 220);
     return () => window.clearInterval(interval);
   }, [enableSnapshot]);
 
   const handlePetClick = useCallback(() => {
+    if (suppressNextClickRef.current) {
+      suppressNextClickRef.current = false;
+      return;
+    }
     if (petRef.current) {
       triggerPetHappy(petRef.current);
+    }
+  }, []);
+
+  const handlePetPointerDown = useCallback((e: ReactPointerEvent<HTMLButtonElement>) => {
+    if (e.button !== 0) return;
+    const pet = petRef.current;
+    if (!pet) return;
+    const docX = e.clientX + window.scrollX;
+    const docY = e.clientY + window.scrollY;
+    dragSessionRef.current = {
+      pointerId: e.pointerId,
+      startClientX: e.clientX,
+      startClientY: e.clientY,
+      grabOffsetX: pet.x - docX,
+      grabOffsetY: pet.y - docY,
+      active: false,
+    };
+    e.currentTarget.setPointerCapture(e.pointerId);
+  }, []);
+
+  const handlePetPointerMove = useCallback((e: ReactPointerEvent<HTMLButtonElement>) => {
+    const session = dragSessionRef.current;
+    const pet = petRef.current;
+    if (!session || !pet || session.pointerId !== e.pointerId) return;
+
+    const docX = e.clientX + window.scrollX;
+    const docY = e.clientY + window.scrollY;
+    const targetX = docX + session.grabOffsetX;
+    const targetY = docY + session.grabOffsetY;
+
+    if (!session.active) {
+      const moved = Math.hypot(
+        e.clientX - session.startClientX,
+        e.clientY - session.startClientY,
+      );
+      if (moved < DRAG_THRESHOLD_PX) return;
+      session.active = true;
+      setIsDragging(true);
+      startPetDrag(pet, targetX, targetY, measureWorldBounds());
+      return;
+    }
+
+    movePetDrag(pet, targetX, targetY, measureWorldBounds());
+  }, []);
+
+  const finishDragSession = useCallback((e: ReactPointerEvent<HTMLButtonElement>) => {
+    const session = dragSessionRef.current;
+    if (!session || session.pointerId !== e.pointerId) return;
+    dragSessionRef.current = null;
+    if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    }
+    if (session.active) {
+      suppressNextClickRef.current = true;
+      setIsDragging(false);
+      if (petRef.current) {
+        endPetDrag(petRef.current, measureWorldBounds());
+      }
     }
   }, []);
 
@@ -293,7 +391,12 @@ export function usePetCanvas(enableSnapshot: boolean, petId: PetId) {
     canvasRef,
     hitboxRef,
     snapshot,
+    isDragging,
     handlePetClick,
+    handlePetPointerDown,
+    handlePetPointerMove,
+    handlePetPointerUp: finishDragSession,
+    handlePetPointerCancel: finishDragSession,
     triggerAdminCommand,
     toggleAutoBehavior,
   };

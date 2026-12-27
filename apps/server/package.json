@@ -13,6 +13,7 @@
   },
   "dependencies": {
     "@boardgame/shared": "workspace:*",
+    "@fastify/compress": "^9.4.3",
     "@fastify/cors": "^10.0.2",
     "@supabase/supabase-js": "^2.120.0",
     "fastify": "^5.2.0",

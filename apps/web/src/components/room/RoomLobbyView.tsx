@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
   ArrowLeftRight,
   Clock,
@@ -95,10 +95,13 @@ export function RoomLobbyView({
     roomState.gameConfig !== null &&
     typeof roomState.gameConfig === 'object' &&
     Boolean((roomState.gameConfig as Record<string, unknown>).teamMode);
-  const players = roomState.participants
-    .filter((p) => p.role === 'player')
-    .sort((a, b) => (a.seatIndex ?? 99) - (b.seatIndex ?? 99));
-  const spectators = roomState.participants.filter((p) => p.role === 'spectator');
+  const { players, spectators } = useMemo(() => {
+    const sortedPlayers = roomState.participants
+      .filter((p) => p.role === 'player')
+      .sort((a, b) => (a.seatIndex ?? 99) - (b.seatIndex ?? 99));
+    const specs = roomState.participants.filter((p) => p.role === 'spectator');
+    return { players: sortedPlayers, spectators: specs };
+  }, [roomState.participants]);
   const minPlayers = getEffectiveMinPlayers(roomState.gameId, roomState.gameConfig);
   const maxSeats = isDurakTeamMode ? 4 : game.maxPlayers;
   const team0Count = players.filter((p) => p.teamIndex === 0).length;

@@ -101,17 +101,17 @@ export const InvestigationMoveSchema = z.discriminatedUnion('type', [
   }),
   z.object({
     type: z.literal('answer_question'),
-    questionId: z.string().min(1),
+    questionId: z.string().min(1).max(128),
     verdict: z.enum(INVESTIGATION_VERDICTS),
   }),
   z.object({
     type: z.literal('award_clue'),
-    playerId: z.string().min(1),
+    playerId: z.string().min(1).max(128),
     delta: z.union([z.literal(0.5), z.literal(-0.5)]),
   }),
   z.object({
     type: z.literal('mark_solved'),
-    solverId: z.string().min(1),
+    solverId: z.string().min(1).max(128),
   }),
   z.object({
     type: z.literal('give_up'),

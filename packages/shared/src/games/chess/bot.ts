@@ -7,7 +7,7 @@ import {
 import type { RngFn, TimeoutOrSkipOutcome } from '../../types';
 import { isKingInCheck } from './attacks';
 import { getOpponentColor } from './board';
-import { evaluateChessBoard, sortChessMoves } from './bot-eval';
+import { evaluateChessBoard, orderChessMoveScore, sortChessMoves } from './bot-eval';
 import { pickOpeningBookMove, toChessMove } from './bot-opening';
 import {
   ChessTranspositionTable,
@@ -16,8 +16,13 @@ import {
   TT_UPPER,
   computeZobristHash,
   encodeMoveCode,
+  type ZobristHash,
 } from './bot-tt';
-import { applyMoveToBoard, getLegalMovesForColor, getLegalMovesForState } from './moves';
+import {
+  getLegalMovesForColor,
+  getLegalMovesForState,
+  getLegalTacticalMovesForColor,
+} from './moves';
 import {
   applyResolvedChessMove,
   buildPositionKey,
@@ -28,8 +33,10 @@ import {
   REPETITION_DRAW_COUNT,
   type CastlingRights,
   type ChessBoard,
+  type ChessCell,
   type ChessColor,
   type ChessMove,
+  type ChessPiece,
   type ChessPos,
   type ChessState,
   type ChessVariant,
@@ -39,6 +46,8 @@ import {
 const BOT_NOTICE_UK = 'Час вийшов або хід пропущено — зроблено автоматичний хід';
 const MATE_SCORE = 100_000;
 const MAX_KILLER_PLY = 16;
+const WHITE_QUEEN: ChessPiece = { color: 'white', type: 'queen' };
+const BLACK_QUEEN: ChessPiece = { color: 'black', type: 'queen' };
 
 interface SearchBudget {
   readonly deadlineMs: number;
@@ -46,7 +55,8 @@ interface SearchBudget {
   readonly killers1: Int32Array;
   readonly killers2: Int32Array;
   readonly basePositionCounts: Readonly<Record<string, number>>;
-  readonly pathPositionCounts: Map<string, number>;
+  readonly pathHi: Int32Array;
+  readonly pathLo: Int32Array;
   allowAbort: boolean;
   nodes: number;
   aborted: boolean;
@@ -54,10 +64,23 @@ interface SearchBudget {
 
 interface SearchNode {
   readonly board: ChessBoard;
-  readonly turnColor: ChessColor;
-  readonly castlingRights: CastlingRights;
-  readonly enPassantTarget: ChessPos | null;
   readonly variant: ChessVariant;
+  turnColor: ChessColor;
+  castlingRights: CastlingRights;
+  enPassantTarget: ChessPos | null;
+}
+
+interface SearchUndo {
+  readonly prevTurn: ChessColor;
+  readonly prevRights: CastlingRights;
+  readonly prevEp: ChessPos | null;
+  readonly prevFrom: ChessCell;
+  readonly prevTo: ChessCell;
+  readonly prevCap: ChessCell;
+  readonly hasSeparateCap: boolean;
+  readonly prevEpCell: ChessCell;
+  readonly castleCols: readonly [number, number] | null;
+  readonly prevRook: ChessCell;
 }
 
 function checkBudget(budget: SearchBudget, isOwl = false): boolean {
@@ -72,18 +95,91 @@ function checkBudget(budget: SearchBudget, isOwl = false): boolean {
   return budget.aborted;
 }
 
-function stepNode(node: SearchNode, move: ResolvedChessMove): SearchNode {
-  const promotion = move.requiresPromotion ? 'queen' : undefined;
-  return {
-    board: applyMoveToBoard(node.board, move, promotion),
-    turnColor: getOpponentColor(node.turnColor),
-    castlingRights: updateCastlingRights(node.castlingRights, move, node.variant),
-    enPassantTarget: computeEnPassantTarget(move, node.variant),
-    variant: node.variant,
+function makeSearchMove(
+  node: SearchNode,
+  move: ResolvedChessMove,
+  updateTurnMeta: boolean,
+): SearchUndo {
+  const board = node.board;
+  const row = move.from.row;
+  const prevFrom = board[row]![move.from.col] ?? null;
+  const prevTo = board[move.to.row]![move.to.col] ?? null;
+  const hasSeparateCap = Boolean(
+    move.capturedPos &&
+      (move.capturedPos.row !== move.to.row || move.capturedPos.col !== move.to.col),
+  );
+  const prevCap = hasSeparateCap
+    ? (board[move.capturedPos!.row]![move.capturedPos!.col] ?? null)
+    : null;
+  const prevEpCell = move.isEnPassant ? (board[row]![move.to.col] ?? null) : null;
+  const castleCols = move.isCastle
+    ? ((move.castleSide === 'king' ? [7, 5] : [0, 3]) as readonly [number, number])
+    : null;
+  const prevRook = castleCols ? (board[row]![castleCols[0]] ?? null) : null;
+
+  const undo: SearchUndo = {
+    prevTurn: node.turnColor,
+    prevRights: node.castlingRights,
+    prevEp: node.enPassantTarget,
+    prevFrom,
+    prevTo,
+    prevCap,
+    hasSeparateCap,
+    prevEpCell,
+    castleCols,
+    prevRook,
   };
+
+  board[row]![move.from.col] = null;
+  if (hasSeparateCap) {
+    board[move.capturedPos!.row]![move.capturedPos!.col] = null;
+  }
+  if (move.isEnPassant) {
+    board[row]![move.to.col] = null;
+  }
+  board[move.to.row]![move.to.col] = move.requiresPromotion
+    ? (move.piece.color === 'white' ? WHITE_QUEEN : BLACK_QUEEN)
+    : prevFrom;
+  if (castleCols) {
+    board[row]![castleCols[1]] = prevRook;
+    board[row]![castleCols[0]] = null;
+  }
+
+  node.turnColor = getOpponentColor(node.turnColor);
+  if (updateTurnMeta) {
+    node.castlingRights = updateCastlingRights(node.castlingRights, move, node.variant);
+    node.enPassantTarget = computeEnPassantTarget(move, node.variant);
+  } else {
+    node.enPassantTarget = null;
+  }
+  return undo;
 }
 
-function getRepetitionCount(node: SearchNode, budget: SearchBudget): { key: string; count: number } {
+function unmakeSearchMove(
+  node: SearchNode,
+  move: ResolvedChessMove,
+  undo: SearchUndo,
+): void {
+  const board = node.board;
+  const row = move.from.row;
+  if (undo.castleCols) {
+    board[row]![undo.castleCols[0]] = undo.prevRook;
+    board[row]![undo.castleCols[1]] = null;
+  }
+  board[move.to.row]![move.to.col] = undo.prevTo;
+  if (move.isEnPassant) {
+    board[row]![move.to.col] = undo.prevEpCell;
+  }
+  if (undo.hasSeparateCap) {
+    board[move.capturedPos!.row]![move.capturedPos!.col] = undo.prevCap;
+  }
+  board[row]![move.from.col] = undo.prevFrom;
+  node.turnColor = undo.prevTurn;
+  node.castlingRights = undo.prevRights;
+  node.enPassantTarget = undo.prevEp;
+}
+
+function getRepetitionCount(node: SearchNode, budget: SearchBudget): number {
   const key = buildPositionKey(
     node.board,
     node.turnColor,
@@ -91,9 +187,69 @@ function getRepetitionCount(node: SearchNode, budget: SearchBudget): { key: stri
     node.enPassantTarget,
     node.variant,
   );
-  const count =
-    (budget.basePositionCounts[key] ?? 0) + (budget.pathPositionCounts.get(key) ?? 0);
-  return { key, count };
+  return budget.basePositionCounts[key] ?? 0;
+}
+
+function isRepetitionDraw(
+  node: SearchNode,
+  ply: number,
+  hash: ZobristHash,
+  budget: SearchBudget,
+): boolean {
+  if (ply <= 0 || node.variant !== 'classic') {
+    return false;
+  }
+  const pathLimit = Math.min(ply, MAX_KILLER_PLY);
+  for (let i = 1; i < pathLimit; i += 1) {
+    if (budget.pathHi[i] === hash.hi && budget.pathLo[i] === hash.lo) {
+      return true;
+    }
+  }
+  return ply <= 2 && getRepetitionCount(node, budget) + 1 >= REPETITION_DRAW_COUNT;
+}
+
+function recordKillerMove(
+  budget: SearchBudget,
+  ply: number,
+  move: ResolvedChessMove,
+): void {
+  if (move.isCapture || ply >= MAX_KILLER_PLY) {
+    return;
+  }
+  const code = encodeMoveCode(move.from, move.to);
+  if (budget.killers1[ply] !== code) {
+    budget.killers2[ply] = budget.killers1[ply]!;
+    budget.killers1[ply] = code;
+  }
+}
+
+function selectTopTacticalMoves(
+  moves: ResolvedChessMove[],
+  boardSize: number,
+  limit: number,
+): number {
+  const count = Math.min(moves.length, limit);
+  const scores = new Int32Array(moves.length);
+  for (let i = 0; i < moves.length; i += 1) {
+    scores[i] = orderChessMoveScore(moves[i]!, boardSize);
+  }
+  for (let i = 0; i < count; i += 1) {
+    let bestIdx = i;
+    let bestScore = scores[i]!;
+    for (let j = i + 1; j < moves.length; j += 1) {
+      if (scores[j]! > bestScore) {
+        bestScore = scores[j]!;
+        bestIdx = j;
+      }
+    }
+    if (bestIdx !== i) {
+      const tmpMove = moves[i]!;
+      moves[i] = moves[bestIdx]!;
+      moves[bestIdx] = tmpMove;
+      scores[bestIdx] = scores[i]!;
+    }
+  }
+  return count;
 }
 
 function quiescence(
@@ -116,20 +272,28 @@ function quiescence(
     return bestAlpha;
   }
 
-  const allMoves = getLegalMovesForColor(
+  const tactical = getLegalTacticalMovesForColor(
     node.board,
     node.turnColor,
-    node.castlingRights,
     node.enPassantTarget,
     node.variant,
   );
-  const tactical = sortChessMoves(
-    allMoves.filter((m) => m.isCapture || m.requiresPromotion),
-    node.board.length,
-  ).slice(0, node.variant === 'owl' ? 5 : 6);
+  if (tactical.length === 0) {
+    return bestAlpha;
+  }
 
-  for (const move of tactical) {
-    const score = -quiescence(stepNode(node, move), -beta, -bestAlpha, qDepth - 1, budget);
+  const limit = node.variant === 'owl' ? 5 : 6;
+  const tacticalCount = selectTopTacticalMoves(tactical, node.board.length, limit);
+
+  for (let i = 0; i < tacticalCount; i += 1) {
+    const move = tactical[i]!;
+    const undo = makeSearchMove(node, move, false);
+    let score: number;
+    try {
+      score = -quiescence(node, -beta, -bestAlpha, qDepth - 1, budget);
+    } finally {
+      unmakeSearchMove(node, move, undo);
+    }
     if (budget.aborted) {
       return bestAlpha;
     }
@@ -157,24 +321,17 @@ function negamax(
     return evaluateChessBoard(node.board, node.turnColor, node.variant);
   }
 
-  let repKey: string | null = null;
-  if (ply > 0 && node.variant === 'classic') {
-    const rep = getRepetitionCount(node, budget);
-    if (
-      rep.count + 1 >= REPETITION_DRAW_COUNT ||
-      (budget.pathPositionCounts.get(rep.key) ?? 0) >= 1
-    ) {
-      return 0;
-    }
-    repKey = rep.key;
-  }
-
   const hash = computeZobristHash(
     node.board,
     node.turnColor,
     node.castlingRights,
     node.enPassantTarget,
   );
+
+  if (isRepetitionDraw(node, ply, hash, budget)) {
+    return 0;
+  }
+
   const ttEntry = budget.tt.get(hash);
   const origAlpha = alpha;
   let bestAlpha = alpha;
@@ -211,8 +368,9 @@ function negamax(
       : evaluateChessBoard(node.board, node.turnColor, node.variant);
   }
 
-  if (repKey !== null) {
-    budget.pathPositionCounts.set(repKey, (budget.pathPositionCounts.get(repKey) ?? 0) + 1);
+  if (ply > 0 && ply < MAX_KILLER_PLY && node.variant === 'classic') {
+    budget.pathHi[ply] = hash.hi;
+    budget.pathLo[ply] = hash.lo;
   }
 
   const k1 = ply < MAX_KILLER_PLY ? budget.killers1[ply]! : 0;
@@ -230,11 +388,13 @@ function negamax(
   let bestScore = -MATE_SCORE * 2;
   let bestMoveCode = 0;
 
-  try {
-    for (let i = 0; i < Math.min(ordered.length, moveCap); i += 1) {
-      const move = ordered[i]!;
-      const score = -negamax(
-        stepNode(node, move),
+  for (let i = 0; i < Math.min(ordered.length, moveCap); i += 1) {
+    const move = ordered[i]!;
+    const undo = makeSearchMove(node, move, true);
+    let score: number;
+    try {
+      score = -negamax(
+        node,
         depth - 1,
         ply + 1,
         -bestBeta,
@@ -242,32 +402,22 @@ function negamax(
         maxQDepth,
         budget,
       );
-      if (budget.aborted) {
-        return bestAlpha;
-      }
-      if (score > bestScore) {
-        bestScore = score;
-        bestMoveCode = encodeMoveCode(move.from, move.to);
-      }
-      if (score > bestAlpha) {
-        bestAlpha = score;
-      }
-      if (bestAlpha >= bestBeta) {
-        if (!move.isCapture && ply < MAX_KILLER_PLY) {
-          const code = encodeMoveCode(move.from, move.to);
-          if (budget.killers1[ply] !== code) {
-            budget.killers2[ply] = budget.killers1[ply]!;
-            budget.killers1[ply] = code;
-          }
-        }
-        break;
-      }
+    } finally {
+      unmakeSearchMove(node, move, undo);
     }
-  } finally {
-    if (repKey !== null) {
-      const prev = budget.pathPositionCounts.get(repKey) ?? 0;
-      if (prev <= 1) budget.pathPositionCounts.delete(repKey);
-      else budget.pathPositionCounts.set(repKey, prev - 1);
+    if (budget.aborted) {
+      return bestAlpha;
+    }
+    if (score > bestScore) {
+      bestScore = score;
+      bestMoveCode = encodeMoveCode(move.from, move.to);
+    }
+    if (score > bestAlpha) {
+      bestAlpha = score;
+    }
+    if (bestAlpha >= bestBeta) {
+      recordKillerMove(budget, ply, move);
+      break;
     }
   }
 
@@ -316,11 +466,11 @@ export function chooseBestChessBotMove(
   const params = getSearchParams(difficulty, variant);
   const ordered = sortChessMoves(legalMoves, state.board.length);
   const rootNode: SearchNode = {
-    board: state.board,
+    board: state.board.map((row) => row.slice()),
+    variant,
     turnColor: state.turnColor,
     castlingRights: state.castlingRights,
     enPassantTarget: state.enPassantTarget,
-    variant,
   };
 
   const budget: SearchBudget = {
@@ -329,7 +479,8 @@ export function chooseBestChessBotMove(
     killers1: new Int32Array(MAX_KILLER_PLY),
     killers2: new Int32Array(MAX_KILLER_PLY),
     basePositionCounts: state.positionCounts ?? {},
-    pathPositionCounts: new Map<string, number>(),
+    pathHi: new Int32Array(MAX_KILLER_PLY),
+    pathLo: new Int32Array(MAX_KILLER_PLY),
     allowAbort: false,
     nodes: 0,
     aborted: false,
@@ -349,16 +500,21 @@ export function chooseBestChessBotMove(
 
     for (let i = 0; i < rootCap; i += 1) {
       const move = ordered[i]!;
-      const next = stepNode(rootNode, move);
-      const rawScore = -negamax(
-        next,
-        depth - 1,
-        1,
-        -beta,
-        usePruning ? -alpha : beta,
-        iterQDepth,
-        budget,
-      );
+      const undo = makeSearchMove(rootNode, move, true);
+      let rawScore: number;
+      try {
+        rawScore = -negamax(
+          rootNode,
+          depth - 1,
+          1,
+          -beta,
+          usePruning ? -alpha : beta,
+          iterQDepth,
+          budget,
+        );
+      } finally {
+        unmakeSearchMove(rootNode, move, undo);
+      }
       if (budget.aborted) {
         break;
       }

@@ -4,6 +4,7 @@ import type { SupabaseBackendService } from './supabase-service';
 import type { TournamentManager } from './tournament-manager';
 import {
   bindValidatedEvent,
+  withVerifiedAuthUser,
   type TypedServer,
   type TypedSocket,
 } from './socket-handler-utils';
@@ -22,15 +23,10 @@ export function registerSocketHandlers(
         socket,
         'room:create',
         CLIENT_EVENT_SCHEMAS['room:create'],
-        async (payload) => {
-          const authUser = payload.authToken
-            ? await supabaseService?.verifyAuthToken(payload.authToken)
-            : null;
-          if (!socket.connected) {
-            return { ok: false, code: 'SOCKET_DISCONNECTED', errorUk: 'Зʼєднання перервано' };
-          }
-          return roomManager.createRoom(socket, payload, authUser);
-        },
+        (payload) =>
+          withVerifiedAuthUser(socket, payload.authToken, supabaseService, (authUser) =>
+            roomManager.createRoom(socket, payload, authUser),
+          ),
       ),
     );
 
@@ -40,15 +36,10 @@ export function registerSocketHandlers(
         socket,
         'room:join',
         CLIENT_EVENT_SCHEMAS['room:join'],
-        async (payload) => {
-          const authUser = payload.authToken
-            ? await supabaseService?.verifyAuthToken(payload.authToken)
-            : null;
-          if (!socket.connected) {
-            return { ok: false, code: 'SOCKET_DISCONNECTED', errorUk: 'Зʼєднання перервано' };
-          }
-          return roomManager.joinRoom(socket, payload, authUser);
-        },
+        (payload) =>
+          withVerifiedAuthUser(socket, payload.authToken, supabaseService, (authUser) =>
+            roomManager.joinRoom(socket, payload, authUser),
+          ),
       ),
     );
 

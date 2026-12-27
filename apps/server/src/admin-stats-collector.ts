@@ -90,16 +90,30 @@ export class AdminStatsCollector {
     ) {
       return;
     }
+    const roomsDelta = this.pendingRoomsCreated;
+    const tournamentsDelta = this.pendingTournamentsCreated;
     const payload = {
       hourBucket: this.currentBucket,
       peakSockets: this.peakSockets,
       peakRooms: this.peakRooms,
-      roomsCreated: this.pendingRoomsCreated,
-      tournamentsCreated: this.pendingTournamentsCreated,
+      roomsCreated: roomsDelta,
+      tournamentsCreated: tournamentsDelta,
     };
     this.pendingRoomsCreated = 0;
     this.pendingTournamentsCreated = 0;
-    await this.supabaseService.recordHourlyServerStat(payload);
+    try {
+      await this.supabaseService.recordHourlyServerStat(payload);
+    } catch (err) {
+      this.pendingRoomsCreated += roomsDelta;
+      this.pendingTournamentsCreated += tournamentsDelta;
+      console.warn(
+        JSON.stringify({
+          severity: 'WARNING',
+          message: 'Failed to flush hourly server stats',
+          errorMessage: err instanceof Error ? err.message.slice(0, 200) : 'Unknown error',
+        }),
+      );
+    }
   }
 
   public dispose(): void {

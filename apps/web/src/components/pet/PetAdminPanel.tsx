@@ -47,6 +47,7 @@ const BEHAVIOR_LABELS_UK: Record<PetBehavior, string> = {
   read: 'Читає книгу',
   shred: 'Дере картку',
   snowPlay: 'Грається в снігу',
+  drag: 'Перетягують',
 };
 
 const BASE_COMMAND_BUTTONS: Array<{

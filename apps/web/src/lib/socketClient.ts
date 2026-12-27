@@ -21,7 +21,7 @@ import {
   resolveActiveServerUrl,
   resolveServerUrl,
 } from '@/lib/serverUrl';
-import { getCurrentAuthToken } from '@/lib/supabaseClient';
+import { getCurrentAuthToken } from '@/lib/authToken';
 
 export { SERVER_URL, resolveActiveServerUrl, resolveServerUrl };
 export type TypedRoomSocket = Socket<ServerToClientEvents, ClientToServerEvents>;

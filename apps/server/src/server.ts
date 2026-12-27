@@ -1,3 +1,4 @@
+import compress from '@fastify/compress';
 import cors from '@fastify/cors';
 import Fastify, { type FastifyInstance } from 'fastify';
 import { Server as SocketIOServer } from 'socket.io';
@@ -15,6 +16,7 @@ import { AdminActivityLog } from './admin-activity-log';
 import { AdminErrorLog } from './admin-error-log';
 import { registerAdminRoutes } from './admin-routes';
 import { AdminStatsCollector } from './admin-stats-collector';
+import { registerHttpRateLimit } from './http-rate-limit';
 import { loadInvestigationDeckFromDisk } from './investigation-deck';
 import { RoomManager, type RoomManagerOptions } from './room-manager';
 import { loadSmishnoDeckFromDisk } from './smishno-deck';
@@ -82,6 +84,8 @@ export async function createServer(
 
   const fastify = Fastify({ logger: false });
   await fastify.register(cors, { origin: corsOrigin });
+  await fastify.register(compress, { threshold: 1024 });
+  registerHttpRateLimit(fastify);
 
   const supabaseService = options.supabaseService ?? createSupabaseBackendService();
   const activityLog = new AdminActivityLog();
@@ -102,6 +106,8 @@ export async function createServer(
     });
   });
 
+  let statsCollectorRef: AdminStatsCollector | null = null;
+
   const roomManager = new RoomManager({
     emptyRoomTtlMs: options.emptyRoomTtlMs,
     hostTransferDelayMs: options.hostTransferDelayMs,
@@ -109,6 +115,7 @@ export async function createServer(
     maxRooms: options.maxRooms,
     supabaseService,
     activityLog,
+    onRoomCreated: () => statsCollectorRef?.recordRoomCreated(),
   });
 
   const tournamentManager = new TournamentManager({
@@ -118,23 +125,32 @@ export async function createServer(
     nextGameDelayMs: options.tournamentNextGameDelayMs,
     supabaseService,
     activityLog,
+    onTournamentCreated: () => statsCollectorRef?.recordTournamentCreated(),
   });
 
-  fastify.get('/health', async () => ({
-    status: 'ok',
-    activeRooms: roomManager.getActiveRoomCount(),
-    activeTournaments: tournamentManager.getActiveCount(),
-    maintenanceMode: roomManager.isMaintenanceMode(),
-    disabledGames: roomManager.getDisabledGames(),
-    revision: process.env.K_REVISION ?? 'local',
-    protocolGames: GAME_IDS,
-    registeredGames: listGameMetas().map((game) => game.id),
-    timestamp: new Date().toISOString(),
-  }));
+  fastify.get('/health', async (_request, reply) => {
+    reply.header('Cache-Control', 'public, max-age=3, stale-while-revalidate=5');
+    return {
+      status: 'ok',
+      activeRooms: roomManager.getActiveRoomCount(),
+      activeTournaments: tournamentManager.getActiveCount(),
+      maintenanceMode: roomManager.isMaintenanceMode(),
+      disabledGames: roomManager.getDisabledGames(),
+      revision: process.env.K_REVISION ?? 'local',
+      protocolGames: GAME_IDS,
+      registeredGames: listGameMetas().map((game) => game.id),
+      timestamp: new Date().toISOString(),
+    };
+  });
 
-  fastify.get('/rooms/public', async () => ({
-    rooms: roomManager.listPublicRooms(),
-  }));
+  fastify.get('/rooms/public', async (_request, reply) => {
+    reply.header('Cache-Control', 'public, max-age=3, stale-while-revalidate=5');
+    return {
+      rooms: roomManager.listPublicRooms(),
+      maintenanceMode: roomManager.isMaintenanceMode(),
+      disabledGames: roomManager.getDisabledGames(),
+    };
+  });
 
   fastify.get<{ Params: { code: string } }>('/rooms/:code/status', async (request, reply) => {
     const parsed = RoomCodeSchema.safeParse(request.params.code);
@@ -178,6 +194,7 @@ export async function createServer(
     getActiveRooms: () => roomManager.getActiveRoomCount(),
     supabaseService,
   });
+  statsCollectorRef = statsCollector;
 
   registerAdminRoutes({
     fastify,

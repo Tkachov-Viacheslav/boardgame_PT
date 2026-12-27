@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   BookOpen,
   Check,
@@ -75,6 +75,15 @@ export function RoomTopBar({
   onTogglePause,
 }: RoomTopBarProps): JSX.Element {
   const [copied, setCopied] = useState<boolean>(false);
+  const copiedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (copiedTimerRef.current !== null) {
+        clearTimeout(copiedTimerRef.current);
+      }
+    };
+  }, []);
   const gameTitle = CATALOG_GAMES[roomState.gameId].titleUk;
   const modeBadges = getRoomModeBadgesUk(roomState.gameId, roomState.gameConfig);
   const isSpectator = roomState.me.role === 'spectator';
@@ -94,7 +103,8 @@ export function RoomTopBar({
     if (copiedOk) {
       setCopied(true);
       onCopiedCode();
-      setTimeout(() => setCopied(false), 1_800);
+      if (copiedTimerRef.current !== null) clearTimeout(copiedTimerRef.current);
+      copiedTimerRef.current = setTimeout(() => setCopied(false), 1_800);
     }
   };
 

@@ -4,17 +4,23 @@ import {
   CLIENT_EVENT_SCHEMAS,
   GAME_REGISTRY,
   GameMovePayloadSchema,
+  HostKickParticipantPayloadSchema,
   HostSetRolePayloadSchema,
   HostTransferHostPayloadSchema,
+  HostUpdateBotPayloadSchema,
   REACTION_EMOJIS,
   RoomCreatePayloadSchema,
   RoomJoinPayloadSchema,
   RoomLeavePayloadSchema,
   RoomReactionPayloadSchema,
   RoomSelectTeamPayloadSchema,
+  SmishnoMoveSchema,
   TURN_TIMER_OPTIONS,
   TournamentCreatePayloadSchema,
+  TournamentHostForfeitMatchPayloadSchema,
   TournamentJoinPayloadSchema,
+  TournamentKickParticipantPayloadSchema,
+  TournamentSetRolePayloadSchema,
   getGamePlugin,
   listGameMetas,
   registerGamePlugin,
@@ -273,5 +279,25 @@ describe('Tournament protocol schemas', () => {
         winnerId: 'p1',
       }).success,
     ).toBe(true);
+  });
+
+  it('enforces max length limits on string ID fields in room, tournament, and smishno schemas', () => {
+    const over128 = 'x'.repeat(129);
+    const over32 = 'm'.repeat(33);
+
+    expect(HostSetRolePayloadSchema.safeParse({ targetPlayerId: over128, role: 'player' }).success).toBe(false);
+    expect(HostTransferHostPayloadSchema.safeParse({ targetPlayerId: over128 }).success).toBe(false);
+    expect(HostKickParticipantPayloadSchema.safeParse({ targetPlayerId: over128 }).success).toBe(false);
+    expect(HostUpdateBotPayloadSchema.safeParse({ targetPlayerId: over128, difficulty: 'easy' }).success).toBe(false);
+
+    expect(TournamentSetRolePayloadSchema.safeParse({ targetPlayerId: over128, role: 'player' }).success).toBe(false);
+    expect(TournamentKickParticipantPayloadSchema.safeParse({ targetPlayerId: over128 }).success).toBe(false);
+    expect(TournamentHostForfeitMatchPayloadSchema.safeParse({ matchId: over32, winnerId: 'p1' }).success).toBe(false);
+    expect(TournamentHostForfeitMatchPayloadSchema.safeParse({ matchId: 'r0-m0', winnerId: over128 }).success).toBe(false);
+
+    expect(SmishnoMoveSchema.safeParse({ type: 'submit_white', cardId: over128 }).success).toBe(false);
+    expect(SmishnoMoveSchema.safeParse({ type: 'reveal_entry', entryId: over128 }).success).toBe(false);
+    expect(SmishnoMoveSchema.safeParse({ type: 'cast_vote', entryId: over128 }).success).toBe(false);
+    expect(SmishnoMoveSchema.safeParse({ type: 'submit_white', cardId: 'w-1' }).success).toBe(true);
   });
 });

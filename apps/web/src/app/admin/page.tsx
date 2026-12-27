@@ -86,8 +86,21 @@ export default function AdminPage(): JSX.Element {
       return;
     }
     void loadOverview('initial');
-    const timer = setInterval(() => void loadOverview('silent'), REFRESH_INTERVAL_MS);
-    return () => clearInterval(timer);
+    const timer = setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        void loadOverview('silent');
+      }
+    }, REFRESH_INTERVAL_MS);
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        void loadOverview('silent');
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+    };
   }, [authLoading, profile, loadOverview]);
 
   if (denied) {

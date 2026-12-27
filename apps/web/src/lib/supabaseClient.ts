@@ -1,9 +1,9 @@
 'use client';
 
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+export { getCurrentAuthToken, setCurrentAuthToken } from './authToken';
 
 let browserClient: SupabaseClient | null = null;
-let currentAccessToken: string | null = null;
 
 export function isSupabaseConfigured(): boolean {
   return Boolean(
@@ -32,13 +32,4 @@ export function getSupabaseBrowserClient(): SupabaseClient | null {
     });
   }
   return browserClient;
-}
-
-export function getCurrentAuthToken(): string | null {
-  return currentAccessToken;
-}
-
-export function setCurrentAuthToken(token: string | null): void {
-  const normalized = token?.trim() ?? '';
-  currentAccessToken = normalized.length > 0 ? normalized : null;
 }

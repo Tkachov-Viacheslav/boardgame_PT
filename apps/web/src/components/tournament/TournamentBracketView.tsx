@@ -1,8 +1,7 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  AlertTriangle,
   Check,
   Clock,
   Crown,
@@ -20,6 +19,7 @@ import type {
   TournamentStateView,
 } from '@boardgame/shared';
 import { AvatarBadge } from '@/components/ui/AvatarBadge';
+import { DisconnectCountdown } from './DisconnectCountdown';
 import { cn } from '@/lib/cn';
 import {
   buildTournamentResultSharePayload,
@@ -106,7 +106,6 @@ function BracketMatchCard({
   meId,
   isHost,
   canWatch,
-  nowMs,
   onWatch,
   onForfeit,
 }: {
@@ -115,7 +114,6 @@ function BracketMatchCard({
   meId: string;
   isHost: boolean;
   canWatch: boolean;
-  nowMs: number;
   onWatch: () => void;
   onForfeit: (winnerId: string) => void;
 }): JSX.Element {
@@ -123,11 +121,6 @@ function BracketMatchCard({
   const playerA = match.playerAId ? participantsMap.get(match.playerAId) ?? null : null;
   const playerB = match.playerBId ? participantsMap.get(match.playerBId) ?? null : null;
   const isPlaying = match.status === 'playing';
-
-  const disconnectLeftSec =
-    match.disconnectDeadlineMs !== null
-      ? Math.max(0, Math.ceil((match.disconnectDeadlineMs - nowMs) / 1000))
-      : null;
 
   return (
     <div
@@ -183,11 +176,8 @@ function BracketMatchCard({
         />
       </div>
 
-      {isPlaying && disconnectLeftSec !== null && (
-        <div className="mt-2 flex items-center gap-1.5 rounded-lg bg-terracotta/10 px-2 py-1 text-[11px] font-medium text-terracotta">
-          <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
-          <span>Офлайн: автопоразка через {disconnectLeftSec} с</span>
-        </div>
+      {isPlaying && match.disconnectDeadlineMs !== null && (
+        <DisconnectCountdown deadlineMs={match.disconnectDeadlineMs} />
       )}
 
       {isPlaying && (canWatch || isHost) && (
@@ -259,25 +249,32 @@ export function TournamentBracketView({
   onRestart,
   onShared,
 }: TournamentBracketViewProps): JSX.Element {
-  const [nowMs, setNowMs] = useState<number>(() => Date.now());
   const [isSharing, setIsSharing] = useState<boolean>(false);
   const [shareFeedback, setShareFeedback] = useState<ShareResultOutcome | 'idle'>('idle');
   const shareResetTimerRef = useRef<number | null>(null);
-  const participantsMap = getParticipantMap(state.participants);
+  const participantsMap = useMemo(
+    () => getParticipantMap(state.participants),
+    [state.participants],
+  );
   const champion = state.championId ? participantsMap.get(state.championId) ?? null : null;
 
-  const readyMatches = state.rounds.flatMap((round) =>
-    round.matches
-      .filter((m) => m.status === 'pending' && m.playerAId !== null && m.playerBId !== null)
-      .map((match) => ({ match, roundTitleUk: round.titleUk })),
-  );
-  const activeMatchesCount = state.rounds.reduce(
-    (sum, round) => sum + round.matches.filter((m) => m.status === 'playing').length,
-    0,
-  );
-  const readyRoundTitles = Array.from(new Set(readyMatches.map((item) => item.roundTitleUk)));
-  const nextStageTitleUk =
-    readyRoundTitles.length === 1 ? readyRoundTitles[0]! : 'Наступний етап';
+  const { readyMatches, activeMatchesCount, nextStageTitleUk } = useMemo(() => {
+    const ready = state.rounds.flatMap((round) =>
+      round.matches
+        .filter((m) => m.status === 'pending' && m.playerAId !== null && m.playerBId !== null)
+        .map((match) => ({ match, roundTitleUk: round.titleUk })),
+    );
+    const activeCount = state.rounds.reduce(
+      (sum, round) => sum + round.matches.filter((m) => m.status === 'playing').length,
+      0,
+    );
+    const titles = Array.from(new Set(ready.map((item) => item.roundTitleUk)));
+    return {
+      readyMatches: ready,
+      activeMatchesCount: activeCount,
+      nextStageTitleUk: titles.length === 1 ? titles[0]! : 'Наступний етап',
+    };
+  }, [state.rounds]);
 
   useEffect(() => {
     return () => {
@@ -322,15 +319,6 @@ export function TournamentBracketView({
       setIsSharing(false);
     }
   };
-
-  useEffect(() => {
-    const hasTimer = state.rounds.some((r) =>
-      r.matches.some((m) => m.disconnectDeadlineMs !== null),
-    );
-    if (!hasTimer) return;
-    const id = setInterval(() => setNowMs(Date.now()), 1_000);
-    return () => clearInterval(id);
-  }, [state.rounds]);
 
   return (
     <div className="flex-1 overflow-auto px-4 py-6 sm:px-6">
@@ -464,7 +452,6 @@ export function TournamentBracketView({
                     meId={state.me.id}
                     isHost={state.me.isHost}
                     canWatch={canWatchMatches}
-                    nowMs={nowMs}
                     onWatch={() => onWatchMatch(match.id)}
                     onForfeit={(winnerId) => onHostForfeit(match.id, winnerId)}
                   />

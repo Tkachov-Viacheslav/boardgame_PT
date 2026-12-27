@@ -16,7 +16,7 @@ import {
   type InvestigationState,
   type InvestigationView,
 } from './types';
-import { getInvestigationView } from './view';
+import { getInvestigationView, sanitizeInvestigationConfig } from './view';
 
 export const INVESTIGATION_META: GameMeta = {
   id: 'investigation',
@@ -36,15 +36,7 @@ export const investigationPlugin: GamePlugin<
   meta: INVESTIGATION_META,
   configSchema: InvestigationConfigSchema,
   moveSchema: InvestigationMoveSchema,
-  sanitizeConfigForClient(config: InvestigationConfig) {
-    const customCardsCount = config.customCards?.length ?? 0;
-    return {
-      targetScore: config.targetScore,
-      caseTimerSec: config.caseTimerSec,
-      deckMode: customCardsCount > 0 ? config.deckMode : 'default',
-      customCardsCount,
-    };
-  },
+  sanitizeConfigForClient: sanitizeInvestigationConfig,
   onMatchEndedConfig(config: InvestigationConfig): InvestigationConfig {
     return {
       targetScore: config.targetScore,

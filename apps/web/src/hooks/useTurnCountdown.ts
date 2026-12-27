@@ -57,8 +57,15 @@ export function useTurnCountdown(
     }
 
     const intervalId = setInterval(() => {
-      setRemainingMs(computeSnapshotRemainingMs(timer, offsetRef.current));
-    }, 100);
+      const nextMs = computeSnapshotRemainingMs(timer, offsetRef.current);
+      setRemainingMs((prev) => {
+        if (nextMs === 0 && prev === 0) return prev;
+        if (Math.ceil(nextMs / 1000) === Math.ceil(prev / 1000) && (nextMs > 0) === (prev > 0)) {
+          return prev;
+        }
+        return nextMs;
+      });
+    }, 250);
 
     return () => {
       clearInterval(intervalId);

@@ -117,7 +117,17 @@ export function registerAdminRoutes(deps: AdminRoutesDeps): void {
       return null;
     }
     if (tokenCache.size >= TOKEN_CACHE_MAX_ENTRIES) {
-      tokenCache.clear();
+      for (const [entryKey, entry] of tokenCache.entries()) {
+        if (entry.expiresAtMs <= now) {
+          tokenCache.delete(entryKey);
+        }
+      }
+      if (tokenCache.size >= TOKEN_CACHE_MAX_ENTRIES) {
+        const oldestKey = tokenCache.keys().next().value;
+        if (oldestKey !== undefined) {
+          tokenCache.delete(oldestKey);
+        }
+      }
     }
     tokenCache.set(key, { userId: verified.userId, expiresAtMs: now + TOKEN_CACHE_TTL_MS });
     return verified.userId;

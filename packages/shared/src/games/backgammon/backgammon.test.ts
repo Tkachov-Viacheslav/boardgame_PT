@@ -207,4 +207,27 @@ describe('backgammon plugin', () => {
     expect(rolled.turnColor).toBe('black');
     expect(rolled.phase).toBe('roll');
   });
+
+  it('hard bot prefers winning bear-off plan when last checker can bear off', () => {
+    const points = createEmptyBoard();
+    points[1] = { owner: 'white', count: 1 };
+    points[20] = { owner: 'black', count: 3 };
+
+    const state: BackgammonState = {
+      ...createInitialBackgammonState(PLAYERS, { variant: 'short' }, () => 0.2),
+      points,
+      borneOff: { white: 14, black: 12 },
+      phase: 'move',
+      dice: [2, 1],
+      remainingDice: [2, 1],
+    };
+
+    const action = backgammonPlugin.chooseBotMove!({
+      state,
+      botId: 'p1',
+      difficulty: 'hard',
+      rng: () => 0.5,
+    });
+    expect(action?.move).toEqual({ type: 'move', from: 1, to: 'off', die: 2 });
+  });
 });

@@ -1,5 +1,6 @@
 'use client';
 
+import { useMemo } from 'react';
 import {
   ArrowDown,
   ArrowDownToLine,
@@ -101,6 +102,19 @@ export function TetrisTable({
     onMove,
   });
 
+  const avatarByPlayerId = useMemo(
+    () => new Map(roomState.participants.map((p) => [p.id, p.avatarUrl])),
+    [roomState.participants],
+  );
+  const leaderId = useMemo(() => {
+    if (!view) return undefined;
+    return [...view.players].sort((a, b) =>
+      view.config.mode === 'sprint'
+        ? b.lines - a.lines || b.score - a.score
+        : b.score - a.score || b.lines - a.lines,
+    )[0]?.id;
+  }, [view]);
+
   if (!view) {
     return (
       <div className="flex flex-1 items-center justify-center p-6 text-sm text-textMuted">
@@ -109,15 +123,7 @@ export function TetrisTable({
     );
   }
 
-  const avatarByPlayerId = new Map(
-    roomState.participants.map((p) => [p.id, p.avatarUrl]),
-  );
   const opponents = view.players.filter((p) => p.id !== myPlayer?.id);
-  const leaderId = [...view.players].sort((a, b) =>
-    view.config.mode === 'sprint'
-      ? b.lines - a.lines || b.score - a.score
-      : b.score - a.score || b.lines - a.lines,
-  )[0]?.id;
 
   // Режим спостерігача: показуємо всі живі поля сіткою
   if (!myPlayer) {

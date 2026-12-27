@@ -44,6 +44,7 @@ export class RoomMatch {
   private isTransitionPaused = false;
   private transitionTimeout: ReturnType<typeof setTimeout> | null = null;
   private rematchOffer: DrawOfferInternal | null = null;
+  private consecutiveTimerFailures = 0;
 
   public constructor(params: {
     plugin: GamePlugin;
@@ -487,16 +488,27 @@ export class RoomMatch {
     try {
       const target = this.plugin.getTimerTargetPlayerId(this.gameState) ?? expiredTargetId;
       const outcome = this.plugin.applyTimeoutOrSkip(this.gameState, target);
+      this.consecutiveTimerFailures = 0;
       this.applyState(outcome.nextState);
       this.callbacks.emitNotice('warning', outcome.noticeUk);
       this.callbacks.onStateChanged();
     } catch {
+      this.consecutiveTimerFailures += 1;
+      const maxRetries = 3;
       const targetId = this.plugin.getTimerTargetPlayerId(this.gameState);
       const retryDurationMs = this.resolveTimerDurationMs(this.gameState);
-      if (retryDurationMs > 0 && targetId) {
+      if (this.consecutiveTimerFailures < maxRetries && retryDurationMs > 0 && targetId) {
         this.turnTimer.start(targetId, retryDurationMs);
+      } else {
+        this.turnTimer.stop();
+        this.isPaused = true;
       }
-      this.callbacks.emitNotice('warning', 'Не вдалося виконати автохід за таймером');
+      this.callbacks.emitNotice(
+        'warning',
+        this.consecutiveTimerFailures < maxRetries
+          ? 'Не вдалося виконати автохід за таймером'
+          : 'Таймер зупинено через повторювану помилку автоходу — поставте партію на паузу або перезапустіть її',
+      );
       this.callbacks.onStateChanged();
     }
   }

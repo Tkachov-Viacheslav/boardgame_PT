@@ -11,7 +11,8 @@ export type PetBehavior =
   | 'guitar'
   | 'read'
   | 'shred'
-  | 'snowPlay';
+  | 'snowPlay'
+  | 'drag';
 
 export type PetFacing = 'left' | 'right';
 
@@ -144,6 +145,13 @@ export interface PetEntity {
   targetPerch: PetPerchRef | null;
   perchedOn: PetPerchRef | null;
   jump: PetJumpState | null;
+  dragTargetX: number;
+  dragTargetY: number;
+  dragVx: number;
+  dragVy: number;
+  dragTilt: number;
+  dragTiltVel: number;
+  dragLift: number;
 }
 
 export const SPRITE_CELL_SIZE = 192;
@@ -171,6 +179,7 @@ export const BEHAVIOR_ROW: Record<PetBehavior, number> = {
   read: 6,
   shred: 6,
   snowPlay: 0,
+  drag: 5,
 };
 
 export const BEHAVIOR_FRAME_MS: Record<PetBehavior, number> = {
@@ -187,4 +196,5 @@ export const BEHAVIOR_FRAME_MS: Record<PetBehavior, number> = {
   read: 520,
   shred: 170,
   snowPlay: 195,
+  drag: 340,
 };

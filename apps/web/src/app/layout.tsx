@@ -86,7 +86,7 @@ export default function RootLayout({
         <SpeedInsights />
         <Analytics />
         {posthogSnippet && (
-          <Script id="posthog-init" strategy="afterInteractive">
+          <Script id="posthog-init" strategy="lazyOnload">
             {posthogSnippet}
           </Script>
         )}

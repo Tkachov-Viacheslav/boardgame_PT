@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   ArrowLeftRight,
@@ -64,6 +64,15 @@ function DrawerInviteCard({
   onCopied?: (messageUk: string) => void;
 }): JSX.Element {
   const [copiedType, setCopiedType] = useState<'code' | 'link' | null>(null);
+  const copyTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+    };
+  }, []);
 
   const handleCopy = async (type: 'code' | 'link'): Promise<void> => {
     const value =
@@ -72,7 +81,8 @@ function DrawerInviteCard({
     if (!ok) return;
     setCopiedType(type);
     onCopied?.(type === 'code' ? 'Код скопійовано' : 'Посилання скопійовано');
-    window.setTimeout(() => setCopiedType(null), 1800);
+    if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
+    copyTimerRef.current = window.setTimeout(() => setCopiedType(null), 1800);
   };
 
   const handleShare = async (): Promise<void> => {

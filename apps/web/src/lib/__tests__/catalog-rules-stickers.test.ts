@@ -191,7 +191,7 @@ describe('reactionStickers', () => {
       expect(info.src).toBeTruthy();
     }
     expect(getStickerPackMeta('beaver').id).toBe('beaver');
-    expect(STICKER_PACKS.length).toBe(4);
+    expect(STICKER_PACKS.length).toBe(5);
 
     // SSR fallback when window is undefined
     expect(getStoredStickerPack()).toBe('owls');

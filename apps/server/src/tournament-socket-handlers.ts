@@ -1,7 +1,11 @@
 import { CLIENT_EVENT_SCHEMAS } from '@boardgame/shared';
 import type { SupabaseBackendService } from './supabase-service';
 import type { TournamentManager } from './tournament-manager';
-import { bindValidatedEvent, type TypedSocket } from './socket-handler-utils';
+import {
+  bindValidatedEvent,
+  withVerifiedAuthUser,
+  type TypedSocket,
+} from './socket-handler-utils';
 
 export function registerTournamentSocketEvents(
   socket: TypedSocket,
@@ -14,15 +18,10 @@ export function registerTournamentSocketEvents(
       socket,
       'tournament:create',
       CLIENT_EVENT_SCHEMAS['tournament:create'],
-      async (payload) => {
-        const authUser = payload.authToken
-          ? await supabaseService?.verifyAuthToken(payload.authToken)
-          : null;
-        if (!socket.connected) {
-          return { ok: false, code: 'SOCKET_DISCONNECTED', errorUk: 'Зʼєднання перервано' };
-        }
-        return tournamentManager.createTournament(socket, payload, authUser);
-      },
+      (payload) =>
+        withVerifiedAuthUser(socket, payload.authToken, supabaseService, (authUser) =>
+          tournamentManager.createTournament(socket, payload, authUser),
+        ),
     ),
   );
 
@@ -32,15 +31,10 @@ export function registerTournamentSocketEvents(
       socket,
       'tournament:join',
       CLIENT_EVENT_SCHEMAS['tournament:join'],
-      async (payload) => {
-        const authUser = payload.authToken
-          ? await supabaseService?.verifyAuthToken(payload.authToken)
-          : null;
-        if (!socket.connected) {
-          return { ok: false, code: 'SOCKET_DISCONNECTED', errorUk: 'Зʼєднання перервано' };
-        }
-        return tournamentManager.joinTournament(socket, payload, authUser);
-      },
+      (payload) =>
+        withVerifiedAuthUser(socket, payload.authToken, supabaseService, (authUser) =>
+          tournamentManager.joinTournament(socket, payload, authUser),
+        ),
     ),
   );
 

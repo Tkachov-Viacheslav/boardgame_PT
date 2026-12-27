@@ -45,11 +45,12 @@ function collectTurnSequences(
   playerId: string,
   firstMove: CheckersMove | null,
   acc: TurnSequence[],
+  precomputed?: ReturnType<typeof getLegalResolvedMoves>,
 ): void {
   if (acc.length >= MAX_TURN_SEQUENCES) {
     return;
   }
-  const { moves } = getLegalResolvedMoves(currentState);
+  const { moves } = precomputed ?? getLegalResolvedMoves(currentState);
   for (const resolved of moves) {
     if (acc.length >= MAX_TURN_SEQUENCES) {
       break;
@@ -173,27 +174,30 @@ function negamaxCheckers(
   }
   if (depth <= 0) {
     // Quiescence для обовʼязкових биттів (прибирає horizon effect на парних/непарних глибинах)
-    if (qDepth > 0 && getLegalResolvedMoves(state).hasCapture) {
-      const activePlayer = state.players[state.turnColor];
-      const capSeqs: TurnSequence[] = [];
-      collectTurnSequences(state.turnColor, state, activePlayer.id, null, capSeqs);
-      if (capSeqs.length > 0) {
-        let bestQ = alpha;
-        for (const seq of capSeqs) {
-          const score = -negamaxCheckers(
-            seq.finalState,
-            0,
-            ply + 1,
-            -beta,
-            -bestQ,
-            qDepth - 1,
-            budget,
-          );
-          if (budget.aborted) return bestQ;
-          if (score >= beta) return beta;
-          if (score > bestQ) bestQ = score;
+    if (qDepth > 0) {
+      const legal = getLegalResolvedMoves(state);
+      if (legal.hasCapture) {
+        const activePlayer = state.players[state.turnColor];
+        const capSeqs: TurnSequence[] = [];
+        collectTurnSequences(state.turnColor, state, activePlayer.id, null, capSeqs, legal);
+        if (capSeqs.length > 0) {
+          let bestQ = alpha;
+          for (const seq of capSeqs) {
+            const score = -negamaxCheckers(
+              seq.finalState,
+              0,
+              ply + 1,
+              -beta,
+              -bestQ,
+              qDepth - 1,
+              budget,
+            );
+            if (budget.aborted) return bestQ;
+            if (score >= beta) return beta;
+            if (score > bestQ) bestQ = score;
+          }
+          return bestQ;
         }
-        return bestQ;
       }
     }
     return evaluateCheckersState(state, state.turnColor);

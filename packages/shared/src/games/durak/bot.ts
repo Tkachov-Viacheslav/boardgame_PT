@@ -124,7 +124,14 @@ export function pickLowestAttackCard(
   hand: readonly DurakCard[],
   trumpSuit: DurakSuit,
 ): DurakCard | undefined {
-  return hand.map((c) => ({ ...c })).sort((a, b) => compareDurakCards(a, b, trumpSuit))[0];
+  let lowest = hand[0];
+  for (let i = 1; i < hand.length; i += 1) {
+    const candidate = hand[i]!;
+    if (!lowest || compareDurakCards(candidate, lowest, trumpSuit) < 0) {
+      lowest = candidate;
+    }
+  }
+  return lowest ? { ...lowest } : undefined;
 }
 
 function cardStrategicCost(
@@ -195,7 +202,14 @@ function findOptimalDefensePlan(
     return cost;
   };
 
+  const MAX_DEFENSE_NODES = 1_500;
+  let visitedNodes = 0;
+
   const backtrack = (pos: number, costSoFar: number, highTrump: boolean): void => {
+    visitedNodes += 1;
+    if (visitedNodes > MAX_DEFENSE_NODES) {
+      return;
+    }
     if (bestPlan && costSoFar >= bestPlan.totalCost) {
       return;
     }
@@ -329,10 +343,14 @@ function chooseDefenseMove(
   const exactOpp =
     difficulty === 'hard' ? deduceOpponentCardsForEndgame(state, botId, hand) : null;
   const knownAttackerRanks = exactOpp ? new Set(exactOpp.map((c) => c.rank)) : undefined;
-  const plan = findOptimalDefensePlan(state, hand, knownAttackerRanks);
+  const plan =
+    difficulty === 'easy'
+      ? null
+      : findOptimalDefensePlan(state, hand, knownAttackerRanks);
 
   // 1. Перевіряємо перевід із урахуванням командного режиму 2×2
   if (legal.transferableCardIds.length > 0 && actor) {
+    const transferableIdSet = new Set(legal.transferableCardIds);
     const transferTarget = getTransferTargetDefender(state, actor);
     const transfersToTeammate =
       state.teamMode &&
@@ -341,7 +359,7 @@ function chooseDefenseMove(
       transferTarget.teamIndex === actor.teamIndex;
 
     const transferCards = hand
-      .filter((c) => legal.transferableCardIds.includes(c.id))
+      .filter((c) => transferableIdSet.has(c.id))
       .sort(
         (a, b) =>
           cardStrategicCost(a, state.trumpSuit, state.deck.length) -
