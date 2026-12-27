@@ -82,12 +82,12 @@ function ChartTooltip({
 }: {
   point: AdminHourlyStatPoint;
   xPct: number;
-}): React.JSX.Element {
+}) {
   const alignRight = xPct > 65;
   return (
     <div
       style={{ left: `${xPct}%` }}
-      className={`pointer-events-none absolute top-2 z-20 min-w-[168px] rounded-xl border border-borderWarm bg-surface/95 px-3 py-2 text-xs shadow-md backdrop-blur-sm ${
+      className={`pointer-events-none absolute top-2 z-20 min-w-[168px] rounded-xl border border-borderWarm bg-surface/95 px-3 py-2 text-xs shadow-md backdrop-blur-xs ${
         alignRight ? '-translate-x-[calc(100%+10px)]' : 'translate-x-[10px]'
       }`}
     >
@@ -122,7 +122,7 @@ function ChartTooltip({
   );
 }
 
-export function AdminOnlineChart({ points, range }: AdminOnlineChartProps): React.JSX.Element {
+export function AdminOnlineChart({ points, range }: AdminOnlineChartProps) {
   const [showSockets, setShowSockets] = useState(true);
   const [showRooms, setShowRooms] = useState(true);
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);

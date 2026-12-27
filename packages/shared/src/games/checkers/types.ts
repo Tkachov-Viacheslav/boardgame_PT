@@ -31,7 +31,7 @@ export interface CheckersConfig {
 }
 
 export const CheckersConfigSchema = z
-  .object(
+  .looseObject(
     {
       giveaway: z
         .boolean({ error: 'Прапорець режиму «Піддавки» має бути булевим' })
@@ -39,7 +39,6 @@ export const CheckersConfigSchema = z
     },
     { error: 'Некоректні налаштування гри Шашки' },
   )
-  .passthrough()
   .optional()
   .transform((val): CheckersConfig => ({
     giveaway: val?.giveaway ?? false,

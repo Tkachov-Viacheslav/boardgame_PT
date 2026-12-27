@@ -27,7 +27,7 @@ function formatDate(iso: string): string {
   });
 }
 
-export function AdminUsersPanel(): React.JSX.Element {
+export function AdminUsersPanel() {
   const [query, setQuery] = useState('');
   const [users, setUsers] = useState<AdminUserSearchItem[] | null>(null);
   const [loading, setLoading] = useState(false);
@@ -71,7 +71,7 @@ export function AdminUsersPanel(): React.JSX.Element {
   }
 
   return (
-    <section className="rounded-2xl border border-borderWarm bg-surface p-4 shadow-sm">
+    <section className="rounded-2xl border border-borderWarm bg-surface p-4 shadow-xs">
       <h2 className="font-serif text-lg font-bold text-textPrimary">Пошук гравців (Supabase)</h2>
       <p className="mt-1 text-xs text-textMuted">
         Запит до бази виконується лише по натисканню «Знайти» або при кліку на гравця.
@@ -83,7 +83,7 @@ export function AdminUsersPanel(): React.JSX.Element {
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Нікнейм або Discord (порожньо — усі гравці)"
-          className="flex-1 rounded-xl border border-borderWarm bg-canvas px-3 py-2 text-sm text-textPrimary placeholder:text-textMuted focus:outline-none focus:ring-2 focus:ring-terracotta/40"
+          className="flex-1 rounded-xl border border-borderWarm bg-canvas px-3 py-2 text-sm text-textPrimary placeholder:text-textMuted focus:outline-hidden focus:ring-2 focus:ring-terracotta/40"
         />
         <button
           type="submit"

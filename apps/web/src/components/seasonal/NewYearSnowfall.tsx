@@ -19,7 +19,7 @@ const CRYSTAL_ARMS: readonly number[] = [0, 60, 120, 180, 240, 300];
 const FLAKE_COUNT = 44;
 const PARALLAX_PX = 22;
 
-function CrystalIcon({ spin }: { spin: string }): React.JSX.Element {
+function CrystalIcon({ spin }: { spin: string }) {
   return (
     <svg
       viewBox="-10 -10 20 20"
@@ -97,7 +97,7 @@ export function NewYearSnowfall({
   count = FLAKE_COUNT,
 }: {
   count?: number;
-}): React.JSX.Element {
+}) {
   const layerRef = useRef<HTMLDivElement>(null);
   useSnowParallax(layerRef);
 

@@ -37,7 +37,7 @@ export function CornersBoard({
   myColor,
   canInteract,
   onCellClick,
-}: CornersBoardProps): React.JSX.Element {
+}: CornersBoardProps) {
   const flipped = myColor === 'black';
 
   const movableFromSet = useMemo(() => {
@@ -111,7 +111,7 @@ export function CornersBoard({
                   aria-label={`${fileLabel}${rankLabel}`}
                   onClick={() => onCellClick(row, col)}
                   className={cn(
-                    'relative flex items-center justify-center transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-terracotta',
+                    'relative flex items-center justify-center transition-colors focus:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-terracotta',
                     isDarkSquare ? 'bg-boardDark' : 'bg-boardLight',
                     inWhiteCorner && 'shadow-[inset_0_0_0_1px_rgba(246,239,226,0.35)]',
                     inBlackCorner && 'shadow-[inset_0_0_0_1px_rgba(45,36,30,0.35)]',
@@ -177,8 +177,8 @@ export function CornersBoard({
                       className={cn(
                         'pointer-events-none z-10 rounded-full transition-transform',
                         targetMove.isJump
-                          ? 'h-5 w-5 border-2 border-terracotta bg-terracotta/30 shadow-sm sm:h-6 sm:w-6'
-                          : 'h-3.5 w-3.5 bg-terracotta/75 shadow-sm sm:h-4 sm:w-4',
+                          ? 'h-5 w-5 border-2 border-terracotta bg-terracotta/30 shadow-xs sm:h-6 sm:w-6'
+                          : 'h-3.5 w-3.5 bg-terracotta/75 shadow-xs sm:h-4 sm:w-4',
                       )}
                     />
                   )}

@@ -56,7 +56,7 @@ function MatchPlayerRow({
   isWinner: boolean;
   isByeSlot: boolean;
   isMe: boolean;
-}): React.JSX.Element {
+}) {
   return (
     <div
       className={cn(
@@ -116,7 +116,7 @@ function BracketMatchCard({
   canWatch: boolean;
   onWatch: () => void;
   onForfeit: (winnerId: string) => void;
-}): React.JSX.Element {
+}) {
   const [showForfeitMenu, setShowForfeitMenu] = useState<boolean>(false);
   const playerA = match.playerAId ? participantsMap.get(match.playerAId) ?? null : null;
   const playerB = match.playerBId ? participantsMap.get(match.playerBId) ?? null : null;
@@ -125,7 +125,7 @@ function BracketMatchCard({
   return (
     <div
       className={cn(
-        'w-64 shrink-0 rounded-2xl border bg-surface p-3 shadow-sm transition',
+        'w-64 shrink-0 rounded-2xl border bg-surface p-3 shadow-xs transition',
         isPlaying ? 'border-olive shadow-md' : 'border-borderWarm',
       )}
     >
@@ -248,7 +248,7 @@ export function TournamentBracketView({
   onStartNextStage,
   onRestart,
   onShared,
-}: TournamentBracketViewProps): React.JSX.Element {
+}: TournamentBracketViewProps) {
   const [isSharing, setIsSharing] = useState<boolean>(false);
   const [shareFeedback, setShareFeedback] = useState<ShareResultOutcome | 'idle'>('idle');
   const shareResetTimerRef = useRef<number | null>(null);
@@ -324,9 +324,9 @@ export function TournamentBracketView({
     <div className="flex-1 overflow-auto px-4 py-6 sm:px-6">
       <div className="mx-auto max-w-6xl space-y-6">
         {state.status === 'running' && readyMatches.length > 0 && (
-          <div className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-olive/40 bg-olive/10 p-4 shadow-sm sm:p-5">
+          <div className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-olive/40 bg-olive/10 p-4 shadow-xs sm:p-5">
             <div className="flex items-center gap-3.5">
-              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-olive text-onAccent shadow-sm">
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-olive text-onAccent shadow-xs">
                 {state.me.isHost ? <Play className="h-5 w-5" /> : <Clock className="h-5 w-5" />}
               </div>
               <div>
@@ -352,7 +352,7 @@ export function TournamentBracketView({
               <button
                 type="button"
                 onClick={onStartNextStage}
-                className="inline-flex items-center gap-2 rounded-xl bg-olive px-5 py-2.5 text-sm font-semibold text-onAccent shadow-sm transition hover:bg-oliveHover"
+                className="inline-flex items-center gap-2 rounded-xl bg-olive px-5 py-2.5 text-sm font-semibold text-onAccent shadow-xs transition hover:bg-oliveHover"
               >
                 <Play className="h-4 w-4" />
                 {readyMatches.length === 1
@@ -364,7 +364,7 @@ export function TournamentBracketView({
         )}
 
         {state.status === 'finished' && (
-          <div className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-terracotta/40 bg-terracotta/10 p-5 shadow-sm sm:p-6">
+          <div className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-terracotta/40 bg-terracotta/10 p-5 shadow-xs sm:p-6">
             <div className="flex items-center gap-4">
               <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-terracotta text-onAccent shadow-md">
                 <Trophy className="h-7 w-7" />

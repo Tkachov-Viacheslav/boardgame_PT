@@ -37,7 +37,7 @@ function bulbAt(segment: number, slot: number): BulbSpec {
   };
 }
 
-function GarlandSegment({ segment }: { segment: number }): React.JSX.Element {
+function GarlandSegment({ segment }: { segment: number }) {
   return (
     <svg viewBox="0 0 100 44" width="100" height="44" className="shrink-0">
       <path
@@ -73,7 +73,7 @@ export function NewYearGarland({
   compact = false,
 }: {
   compact?: boolean;
-}): React.JSX.Element {
+}) {
   const wrapper = compact
     ? 'pointer-events-none absolute inset-x-0 top-0 z-10 flex h-8 select-none overflow-hidden'
     : 'pointer-events-none relative z-30 -mb-8 flex h-11 w-full select-none overflow-hidden';

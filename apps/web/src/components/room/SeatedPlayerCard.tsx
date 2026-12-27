@@ -37,13 +37,13 @@ export function SeatedPlayerCard({
   onUpdateNickname,
   onKickParticipant,
   onUpdateBotDifficulty,
-}: SeatedPlayerCardProps): React.JSX.Element {
+}: SeatedPlayerCardProps) {
   const botDifficulty: BotDifficulty = player.botDifficulty ?? 'medium';
 
   return (
     <div
       className={cn(
-        'flex flex-col gap-2 rounded-2xl border px-3.5 py-2.5 shadow-sm transition-colors',
+        'flex flex-col gap-2 rounded-2xl border px-3.5 py-2.5 shadow-xs transition-colors',
         isMe
           ? 'border-terracotta/45 bg-terracotta/[0.04] ring-1 ring-terracotta/20 dark:bg-terracotta/[0.08]'
           : 'border-borderWarm bg-surface',
@@ -155,8 +155,8 @@ export function SeatedPlayerCard({
                   'flex-1 rounded-lg py-1 text-[11px] font-semibold transition',
                   active
                     ? level === 'hard'
-                      ? 'bg-terracotta text-onAccent shadow-sm'
-                      : 'bg-olive text-onAccent shadow-sm'
+                      ? 'bg-terracotta text-onAccent shadow-xs'
+                      : 'bg-olive text-onAccent shadow-xs'
                     : 'bg-canvas text-textMuted hover:bg-table hover:text-textPrimary',
                 )}
               >

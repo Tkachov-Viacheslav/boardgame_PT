@@ -24,7 +24,7 @@ export function BinaryModeSelector({
   isRightActive: boolean;
   onSelectLeft: () => void;
   onSelectRight: () => void;
-}): React.JSX.Element {
+}) {
   return (
     <div>
       <span className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-textMuted">
@@ -53,7 +53,7 @@ export function RoundsInputSelector({
   onSelectPreset: (value: number) => void;
   onEnableCustom: () => void;
   onChangeCustom: (value: number) => void;
-}): React.JSX.Element {
+}) {
   return (
     <div>
       <span className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-textMuted">
@@ -89,7 +89,7 @@ export function RoundsInputSelector({
   );
 }
 
-export function MemoryModeSelector({ opts, onPatch }: SelectorProps): React.JSX.Element {
+export function MemoryModeSelector({ opts, onPatch }: SelectorProps) {
   return (
     <div className="space-y-3">
       <div>
@@ -129,7 +129,7 @@ export function MemoryModeSelector({ opts, onPatch }: SelectorProps): React.JSX.
   );
 }
 
-export function YahtzeeModeSelector({ opts, onPatch }: SelectorProps): React.JSX.Element {
+export function YahtzeeModeSelector({ opts, onPatch }: SelectorProps) {
   return (
     <div className="space-y-3">
       <div>
@@ -199,7 +199,7 @@ export function YahtzeeModeSelector({ opts, onPatch }: SelectorProps): React.JSX
   );
 }
 
-export function TetrisModeSelector({ opts, onPatch }: SelectorProps): React.JSX.Element {
+export function TetrisModeSelector({ opts, onPatch }: SelectorProps) {
   return (
     <div className="space-y-3">
       <div>

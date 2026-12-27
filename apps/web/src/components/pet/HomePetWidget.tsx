@@ -8,7 +8,7 @@ import { PET_CATALOG } from './petCatalog';
 import { PET_DRAW_SIZE_DESKTOP } from './petTypes';
 import { usePetCanvas } from './usePetCanvas';
 
-export function HomePetWidget(): React.JSX.Element {
+export function HomePetWidget() {
   const { profile, selectedPet } = useAuth();
   const [isAdmin, setIsAdmin] = useState<boolean>(false);
   const petConfig = PET_CATALOG[selectedPet];
@@ -59,7 +59,7 @@ export function HomePetWidget(): React.JSX.Element {
         aria-label={`Погладити або перетягнути: ${petConfig.nameUk}`}
         title={`Погладити або перетягнути: ${petConfig.nameUk}`}
         style={{ width: PET_DRAW_SIZE_DESKTOP, height: PET_DRAW_SIZE_DESKTOP }}
-        className={`pointer-events-auto absolute left-0 top-0 touch-none rounded-full bg-transparent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracotta/60 ${
+        className={`pointer-events-auto absolute left-0 top-0 touch-none rounded-full bg-transparent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-terracotta/60 ${
           isDragging ? 'cursor-grabbing' : 'cursor-grab'
         }`}
       />
@@ -71,6 +71,8 @@ export function HomePetWidget(): React.JSX.Element {
           canBow={petConfig.canBow}
           canPlayGuitar={petConfig.canPlayGuitar}
           canShred={petConfig.canShred}
+          canGnaw={petConfig.canGnaw}
+          canBuildDam={petConfig.canBuildDam}
           onCommand={triggerAdminCommand}
           onToggleAuto={toggleAutoBehavior}
         />

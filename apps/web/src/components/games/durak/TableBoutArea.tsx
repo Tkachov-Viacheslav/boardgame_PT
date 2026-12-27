@@ -1,7 +1,7 @@
 'use client';
 
 import type { DurakSuit, DurakTablePair } from '@boardgame/shared';
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { cn } from '@/lib/cn';
 import { PlayingCard } from './PlayingCard';
 import type { SettlingBoutState } from './useDurakBoutTransition';
@@ -48,7 +48,7 @@ function BoutPairItem({
   compact,
   onSelect,
   onCatchCheat,
-}: BoutPairItemProps): React.JSX.Element {
+}: BoutPairItemProps) {
   const cardSize = compact ? 'sm' : 'md';
   const catchable = canCatchCheat && !isTargetable && Boolean(onCatchCheat);
   const content = (
@@ -99,7 +99,7 @@ function BoutPairItem({
       </AnimatePresence>
 
       {isTargetable && (
-        <span className="pointer-events-none absolute -bottom-1 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-olive px-2 py-0.5 text-[10px] font-bold text-onAccent shadow-sm">
+        <span className="pointer-events-none absolute -bottom-1 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-olive px-2 py-0.5 text-[10px] font-bold text-onAccent shadow-xs">
           Побити
         </span>
       )}
@@ -138,7 +138,7 @@ function TransferDropSlot({
   compact,
   isDropHovered,
   onTransfer,
-}: TransferDropSlotProps): React.JSX.Element {
+}: TransferDropSlotProps) {
   const sizeClass = compact
     ? 'h-[74px] w-[54px] sm:h-[88px] sm:w-[62px] md:h-[108px] md:w-[78px] lg:h-[120px] lg:w-[86px]'
     : 'h-[96px] w-[68px] sm:h-[108px] sm:w-[76px] md:h-[128px] md:w-[92px] lg:h-[144px] lg:w-[104px]';
@@ -200,7 +200,7 @@ export function TableBoutArea({
   onSelectTargetPair,
   onTransfer,
   onCatchCheat,
-}: TableBoutAreaProps): React.JSX.Element {
+}: TableBoutAreaProps) {
   const reducedMotion = Boolean(useReducedMotion());
   const showingSettling = tablePairs.length === 0 && settlingBout !== null;
   const displayedPairs = showingSettling ? settlingBout.bout.pairs : tablePairs;
@@ -221,7 +221,7 @@ export function TableBoutArea({
           transition={{ duration: 0.2 }}
           role="status"
           className={cn(
-            'mb-1.5 max-w-[92%] rounded-full px-3.5 py-1 text-center text-[11px] font-bold text-onAccent shadow-sm sm:mb-3 sm:px-4 sm:text-xs',
+            'mb-1.5 max-w-[92%] rounded-full px-3.5 py-1 text-center text-[11px] font-bold text-onAccent shadow-xs sm:mb-3 sm:px-4 sm:text-xs',
             settlingBout.bout.outcome === 'bito' ? 'bg-olive' : 'bg-terracotta',
           )}
         >
@@ -231,7 +231,7 @@ export function TableBoutArea({
         </motion.div>
       ) : (
         statusMessage && (
-          <div className="mb-1.5 max-w-[92%] rounded-full border border-borderWarm bg-surface/90 px-3 py-1 text-center text-[11px] font-semibold text-textPrimary shadow-sm backdrop-blur-[2px] sm:mb-3 sm:px-4 sm:text-xs">
+          <div className="mb-1.5 max-w-[92%] rounded-full border border-borderWarm bg-surface/90 px-3 py-1 text-center text-[11px] font-semibold text-textPrimary shadow-xs backdrop-blur-[2px] sm:mb-3 sm:px-4 sm:text-xs">
             {statusMessage}
           </div>
         )

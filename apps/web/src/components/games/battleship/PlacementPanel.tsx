@@ -26,7 +26,7 @@ interface ShipDockProps {
   onSelectSize: (size: ShipSize) => void;
 }
 
-function ShipDock({ remaining, selectedSize, onSelectSize }: ShipDockProps): React.JSX.Element {
+function ShipDock({ remaining, selectedSize, onSelectSize }: ShipDockProps) {
   return (
     <div className="grid grid-cols-4 gap-1.5">
       {SHIP_SIZES.map((size) => {
@@ -86,7 +86,7 @@ function PlacementActions({
   onRandom,
   onClear,
   onConfirmReady,
-}: PlacementActionsProps): React.JSX.Element {
+}: PlacementActionsProps) {
   return (
     <div className="flex flex-col gap-1.5">
       <div className="grid grid-cols-3 gap-1.5">
@@ -127,7 +127,7 @@ function PlacementActions({
         type="button"
         disabled={isBusy || !canReady}
         onClick={onConfirmReady}
-        className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-olive px-4 py-2 text-sm font-semibold text-onAccent shadow-sm transition hover:bg-oliveHover disabled:cursor-not-allowed disabled:opacity-50"
+        className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-olive px-4 py-2 text-sm font-semibold text-onAccent shadow-xs transition hover:bg-oliveHover disabled:cursor-not-allowed disabled:opacity-50"
       >
         <Check className="h-4 w-4" />
         <span>Готово до бою</span>
@@ -142,7 +142,7 @@ export function PlacementPanel({
   isPaused,
   isMuted,
   onMove,
-}: PlacementPanelProps): React.JSX.Element {
+}: PlacementPanelProps) {
   const draft = usePlacementDraft({
     serverShips,
     isReady: myBoard.ready,

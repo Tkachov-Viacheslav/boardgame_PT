@@ -10,7 +10,7 @@ function isKregView(value: unknown): value is KregView {
   return value !== null && typeof value === 'object' && 'currentCombination' in value && 'totalRounds' in value;
 }
 
-export function KregTable({ roomState, onMove, isMuted }: GameTableSlotProps): React.JSX.Element {
+export function KregTable({ roomState, onMove, isMuted }: GameTableSlotProps) {
   const view = isKregView(roomState.gameView) ? roomState.gameView : null;
   const [submitting, setSubmitting] = useState(false);
   const [errorUk, setErrorUk] = useState<string | null>(null);
@@ -53,7 +53,7 @@ export function KregTable({ roomState, onMove, isMuted }: GameTableSlotProps): R
   const combination = view.currentCombination ? KREG_COMBINATION_LABELS_UK[view.currentCombination] : 'Киньте кубики, щоб побачити комбінацію';
   return (
     <div className="flex h-full w-full flex-col items-center overflow-y-auto bg-table px-2 pb-14 pt-2 sm:px-5 sm:pb-4">
-      <div className="mx-auto flex w-full max-w-6xl flex-col gap-3 rounded-[28px] border-[4px] border-borderWarm bg-felt p-3 shadow-sm sm:gap-4 sm:rounded-[36px] sm:p-5">
+      <div className="mx-auto flex w-full max-w-6xl flex-col gap-3 rounded-[28px] border-[4px] border-borderWarm bg-felt p-3 shadow-xs sm:gap-4 sm:rounded-[36px] sm:p-5">
         <header className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-[#172018] px-4 py-3 text-white">
           <div><p className="text-xs font-bold uppercase tracking-wider">Гральні кістки · Креґ</p><p className="mt-1 text-[11px] text-white/70">Три кубики · один повторний кидок</p></div>
           <span className="rounded-full bg-white/10 px-3 py-1 text-sm font-bold">Раунд {view.round} / {view.totalRounds}</span>

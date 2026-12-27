@@ -25,7 +25,7 @@ function MarkGlyph({
   mark: TicTacToeMark;
   isGomoku: boolean;
   isGhost?: boolean;
-}): React.JSX.Element {
+}) {
   const strokeWidth = isGomoku ? 3.2 : 2.8;
   if (mark === 'X') {
     return (
@@ -71,7 +71,7 @@ export function TicTacToeBoard({
   canInteract,
   myMark,
   onCellClick,
-}: TicTacToeBoardProps): React.JSX.Element {
+}: TicTacToeBoardProps) {
   const isGomoku = boardSize > 3;
   const winKeys = new Set(winningLine.map((c) => coordKey(c.row, c.col)));
   const lastKey = lastMove ? coordKey(lastMove.row, lastMove.col) : null;
@@ -109,7 +109,7 @@ export function TicTacToeBoard({
                 onClick={() => clickable && onCellClick(row, col)}
                 aria-label={`Рядок ${row + 1}, стовпець ${col + 1}${cell ? `, ${cell}` : ', вільно'}`}
                 className={cn(
-                  'group relative flex aspect-square items-center justify-center border transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-terracotta',
+                  'group relative flex aspect-square items-center justify-center border transition-colors focus:outline-hidden focus-visible:ring-2 focus-visible:ring-terracotta',
                   isGomoku ? 'rounded-[3px]' : 'rounded-xl',
                   isWin
                     ? 'border-olive bg-olive/20 ring-2 ring-olive/70 dark:bg-olive/30'

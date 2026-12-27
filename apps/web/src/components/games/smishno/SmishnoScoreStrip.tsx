@@ -40,7 +40,7 @@ export function SmishnoScoreStrip({
   targetScore?: number | null;
   fortunePlayerId: string | null;
   activeReactions: Record<string, RoomReactionEvent>;
-}): React.JSX.Element {
+}) {
   return (
     <div className="flex w-full gap-2 overflow-x-auto px-0.5 pb-1 pt-2">
       {players.map((player) => {
@@ -58,7 +58,7 @@ export function SmishnoScoreStrip({
               player.removed
                 ? 'border-borderWarm/60 bg-canvas/40 opacity-50'
                 : player.isHost || isActiveFortune
-                  ? 'border-terracotta/55 bg-surface shadow-sm'
+                  ? 'border-terracotta/55 bg-surface shadow-xs'
                   : 'border-borderWarm bg-surface/85',
               isMe && 'ring-1 ring-olive/40',
             )}

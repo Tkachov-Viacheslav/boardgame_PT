@@ -26,7 +26,7 @@ const RANGES: Array<{ id: AdminStatsRange; label: string }> = [
   { id: 'all', label: 'Весь час' },
 ];
 
-export function AdminStatsPanel(): React.JSX.Element {
+export function AdminStatsPanel() {
   const [range, setRange] = useState<AdminStatsRange>('24h');
   const [errorFilter, setErrorFilter] = useState<AdminErrorStatusFilter>('active');
   const [points, setPoints] = useState<AdminHourlyStatPoint[]>([]);
@@ -98,7 +98,7 @@ export function AdminStatsPanel(): React.JSX.Element {
 
   return (
     <div className="space-y-4">
-      <section className="rounded-2xl border border-borderWarm bg-surface p-4 shadow-sm">
+      <section className="rounded-2xl border border-borderWarm bg-surface p-4 shadow-xs">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="font-serif text-lg font-bold text-textPrimary">

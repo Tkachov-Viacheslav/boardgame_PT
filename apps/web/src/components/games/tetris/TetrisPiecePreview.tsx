@@ -17,7 +17,7 @@ export function TetrisPiecePreview({
   piece,
   size = 'md',
   dimmed = false,
-}: TetrisPiecePreviewProps): React.JSX.Element {
+}: TetrisPiecePreviewProps) {
   const cellSize = size === 'sm' ? 'h-3.5 w-3.5' : 'h-4 w-4 sm:h-5 sm:w-5';
 
   if (!piece) {

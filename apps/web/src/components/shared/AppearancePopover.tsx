@@ -12,7 +12,7 @@ export interface AppearancePopoverProps {
 
 export function AppearancePopover({
   buttonClassName,
-}: AppearancePopoverProps): React.JSX.Element {
+}: AppearancePopoverProps) {
   const [isOpen, setIsOpen] = useState<boolean>(false);
   const containerRef = useRef<HTMLDivElement>(null);
 

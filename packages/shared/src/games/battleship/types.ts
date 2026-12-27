@@ -41,8 +41,7 @@ export interface BattleshipShip {
 export type BattleshipConfig = Record<string, never>;
 
 export const BattleshipConfigSchema = z
-  .object({}, { error: 'Некоректні налаштування гри Морський бій' })
-  .passthrough()
+  .looseObject({}, { error: 'Некоректні налаштування гри Морський бій' })
   .optional()
   .transform((): BattleshipConfig => ({}));
 

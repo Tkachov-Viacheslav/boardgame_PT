@@ -30,7 +30,7 @@ export function MathBlitzMistakesPanel({
   const ordered = [...mistakes].reverse();
 
   return (
-    <div className="rounded-2xl border border-borderWarm bg-surface/95 p-3 shadow-sm">
+    <div className="rounded-2xl border border-borderWarm bg-surface/95 p-3 shadow-xs">
       <button
         type="button"
         onClick={() => setOpen((prev) => !prev)}

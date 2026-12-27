@@ -1,6 +1,6 @@
 'use client';
 
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, motion } from 'motion/react';
 import type { GameId } from '@boardgame/shared';
 import { CATALOG_GAMES } from '@/lib/gameCatalog';
 import { CreateRoomDialogCard } from './create-room/CreateRoomDialogCard';
@@ -10,7 +10,7 @@ export interface CreateRoomModalProps {
   onClose: () => void;
 }
 
-export function CreateRoomModal({ gameId, onClose }: CreateRoomModalProps): React.JSX.Element {
+export function CreateRoomModal({ gameId, onClose }: CreateRoomModalProps) {
   const game = gameId ? CATALOG_GAMES[gameId] : null;
   return (
     <AnimatePresence>

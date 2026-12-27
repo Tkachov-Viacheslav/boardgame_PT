@@ -27,7 +27,7 @@ function PlayerPill({
   nickname: string;
   isActive: boolean;
   isMe: boolean;
-}): React.JSX.Element {
+}) {
   const isX = mark === 'X';
   return (
     <div
@@ -35,8 +35,8 @@ function PlayerPill({
         'flex items-center gap-2 rounded-2xl border px-3 py-1.5 text-xs font-semibold transition sm:px-3.5 sm:py-2 sm:text-sm',
         isActive
           ? isX
-            ? 'border-terracotta bg-terracotta/12 text-textPrimary shadow-sm'
-            : 'border-olive bg-olive/12 text-textPrimary shadow-sm'
+            ? 'border-terracotta bg-terracotta/12 text-textPrimary shadow-xs'
+            : 'border-olive bg-olive/12 text-textPrimary shadow-xs'
           : 'border-borderWarm bg-surface/85 text-textMuted',
       )}
     >
@@ -62,7 +62,7 @@ export function TicTacToeTable({
   roomState,
   isMuted,
   onMove,
-}: GameTableSlotProps): React.JSX.Element {
+}: GameTableSlotProps) {
   const view = isTicTacToeView(roomState.gameView) ? roomState.gameView : null;
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [errorUk, setErrorUk] = useState<string | null>(null);

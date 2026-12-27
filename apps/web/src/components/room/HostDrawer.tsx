@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, motion } from 'motion/react';
 import {
   ArrowLeftRight,
   Bot,
@@ -62,7 +62,7 @@ function DrawerInviteCard({
   code: string;
   gameTitle: string;
   onCopied?: (messageUk: string) => void;
-}): React.JSX.Element {
+}) {
   const [copiedType, setCopiedType] = useState<'code' | 'link' | null>(null);
   const copyTimerRef = useRef<number | null>(null);
 
@@ -166,7 +166,7 @@ function ParticipantRow({
   onSetRole,
   onTransferHost,
   onKickParticipant,
-}: ParticipantRowProps): React.JSX.Element {
+}: ParticipantRowProps) {
   const [confirmKick, setConfirmKick] = useState<boolean>(false);
   const nextRole: ParticipantRole =
     participant.role === 'player' ? 'spectator' : 'player';
@@ -319,7 +319,7 @@ export function HostDrawer({
   onRespondDraw,
   onResign,
   onCopied,
-}: HostDrawerProps): React.JSX.Element {
+}: HostDrawerProps) {
   const [confirmResign, setConfirmResign] = useState<boolean>(false);
 
   useEffect(() => {
@@ -404,7 +404,7 @@ export function HostDrawer({
                     onJoinActiveGame();
                     onClose();
                   }}
-                  className="flex w-full items-center justify-center gap-2 rounded-xl bg-olive py-2.5 text-sm font-semibold text-onAccent shadow-sm transition hover:bg-oliveHover"
+                  className="flex w-full items-center justify-center gap-2 rounded-xl bg-olive py-2.5 text-sm font-semibold text-onAccent shadow-xs transition hover:bg-oliveHover"
                 >
                   <UserPlus className="h-4 w-4" />
                   Вступити в гру
@@ -417,7 +417,7 @@ export function HostDrawer({
                   aria-pressed={meWantsNextGame}
                   onClick={onToggleNextGameQueue}
                   className={cn(
-                    'flex w-full items-center justify-center gap-2 rounded-xl border py-2.5 text-sm font-semibold shadow-sm transition',
+                    'flex w-full items-center justify-center gap-2 rounded-xl border py-2.5 text-sm font-semibold shadow-xs transition',
                     meWantsNextGame
                       ? 'border-olive bg-olive text-onAccent hover:bg-oliveHover'
                       : 'border-borderWarm bg-surface text-textPrimary hover:bg-table',
@@ -468,7 +468,7 @@ export function HostDrawer({
                     <button
                       type="button"
                       onClick={() => onOfferDraw()}
-                      className="flex w-full items-center justify-center gap-2 rounded-xl border border-borderWarm bg-surface py-2.5 text-sm font-semibold text-textPrimary shadow-sm transition hover:bg-table"
+                      className="flex w-full items-center justify-center gap-2 rounded-xl border border-borderWarm bg-surface py-2.5 text-sm font-semibold text-textPrimary shadow-xs transition hover:bg-table"
                     >
                       <Handshake className="h-4 w-4 text-olive" />
                       Запропонувати нічию
@@ -484,7 +484,7 @@ export function HostDrawer({
                           setConfirmResign(false);
                           onClose();
                         }}
-                        className="flex-1 rounded-xl bg-terracotta py-2.5 text-xs font-bold text-onAccent shadow-sm transition hover:bg-terracottaHover"
+                        className="flex-1 rounded-xl bg-terracotta py-2.5 text-xs font-bold text-onAccent shadow-xs transition hover:bg-terracottaHover"
                       >
                         Підтвердити здачу
                       </button>
@@ -516,7 +516,7 @@ export function HostDrawer({
                       <button
                         type="button"
                         onClick={onTogglePause}
-                        className="flex w-full items-center justify-center gap-2 rounded-xl border border-borderWarm bg-surface py-2.5 text-sm font-semibold text-textPrimary shadow-sm transition hover:bg-table"
+                        className="flex w-full items-center justify-center gap-2 rounded-xl border border-borderWarm bg-surface py-2.5 text-sm font-semibold text-textPrimary shadow-xs transition hover:bg-table"
                       >
                         {roomState.isPaused ? (
                           <>
@@ -534,7 +534,7 @@ export function HostDrawer({
                       <button
                         type="button"
                         onClick={onForceSkip}
-                        className="flex w-full items-center justify-center gap-2 rounded-xl border border-borderWarm bg-surface py-2.5 text-sm font-semibold text-textPrimary shadow-sm transition hover:bg-table"
+                        className="flex w-full items-center justify-center gap-2 rounded-xl border border-borderWarm bg-surface py-2.5 text-sm font-semibold text-textPrimary shadow-xs transition hover:bg-table"
                       >
                         <SkipForward className="h-4 w-4 text-terracotta" />
                         Пропустити хід
@@ -546,7 +546,7 @@ export function HostDrawer({
                     <button
                       type="button"
                       onClick={onRestartGame}
-                      className="flex w-full items-center justify-center gap-2 rounded-xl bg-terracotta py-2.5 text-sm font-semibold text-onAccent shadow-sm transition hover:bg-terracottaHover"
+                      className="flex w-full items-center justify-center gap-2 rounded-xl bg-terracotta py-2.5 text-sm font-semibold text-onAccent shadow-xs transition hover:bg-terracottaHover"
                     >
                       <Undo2 className="h-4 w-4" />
                       Повернутися в лобі

@@ -14,14 +14,14 @@ export interface CheckersPlayerBarProps {
   reaction?: RoomReactionEvent;
 }
 
-function PieceColorChip({ color }: { color: CheckersPlayerSummary['color'] }): React.JSX.Element {
+function PieceColorChip({ color }: { color: CheckersPlayerSummary['color'] }) {
   const isWhite = color === 'white';
   return (
     <span
       aria-label={isWhite ? 'Білі шашки' : 'Чорні шашки'}
       title={isWhite ? 'Білі' : 'Чорні'}
       className={cn(
-        'inline-block h-3.5 w-3.5 shrink-0 rounded-full border shadow-sm',
+        'inline-block h-3.5 w-3.5 shrink-0 rounded-full border shadow-xs',
         isWhite
           ? 'border-[#C4AE8E] bg-[#F5EBDC] dark:border-[#A69276] dark:bg-[#E8DEC8]'
           : 'border-[#25170E] bg-[#3E2A1D] dark:border-[#6E523E]',
@@ -35,7 +35,7 @@ export function CheckersPlayerBar({
   isActiveTurn,
   isOnline,
   isMe,
-}: CheckersPlayerBarProps): React.JSX.Element {
+}: CheckersPlayerBarProps) {
   return (
     <div className="relative flex items-center justify-center">
       <div

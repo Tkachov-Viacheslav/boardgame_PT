@@ -42,7 +42,7 @@ function ActionButton({
   tone,
   fullFlex = false,
   onClick,
-}: ActionButtonProps): React.JSX.Element {
+}: ActionButtonProps) {
   const toneClass =
     tone === 'olive'
       ? enabled
@@ -62,7 +62,7 @@ function ActionButton({
       disabled={!enabled}
       onClick={onClick}
       className={cn(
-        'min-h-[44px] rounded-xl px-5 py-2.5 text-sm font-bold text-onAccent shadow-sm transition active:scale-[0.98] sm:min-w-[144px] sm:text-base',
+        'min-h-[44px] rounded-xl px-5 py-2.5 text-sm font-bold text-onAccent shadow-xs transition active:scale-[0.98] sm:min-w-[144px] sm:text-base',
         toneClass,
         fullFlex && 'flex-1',
       )}
@@ -117,7 +117,7 @@ export function DurakActionBar({
   onCardDragStart,
   onCardDragMove,
   onCardDragEnd,
-}: DurakActionBarProps): React.JSX.Element {
+}: DurakActionBarProps) {
   if (isSpectator) {
     return (
       <div className="mt-1.5 flex shrink-0 items-center justify-center gap-2 rounded-2xl border border-borderWarm bg-surface/85 px-4 py-2.5 text-xs font-semibold text-textMuted sm:mt-2.5 sm:text-sm">

@@ -44,7 +44,7 @@ export function YahtzeeScorecard({
   onHoverCategory,
   onSelectCategory,
   onResetInspectToSelf,
-}: YahtzeeScorecardProps): React.JSX.Element {
+}: YahtzeeScorecardProps) {
   const [confirmZeroCat, setConfirmZeroCat] = useState<YahtzeeCategory | null>(null);
 
   useEffect(() => {

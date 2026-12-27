@@ -36,8 +36,13 @@
 }
 
 html.dark .ny-snowflake {
-  background: radial-gradient(circle at 35% 35%, #ffffff 0%, #f5efe4 75%, rgba(242, 234, 222, 0.45) 100%);
-  box-shadow: 0 0 8px rgba(255, 244, 214, 0.42);
+  background: radial-gradient(
+    circle at 35% 35%,
+    rgba(255, 255, 255, 0.92) 0%,
+    rgba(214, 232, 250, 0.7) 70%,
+    rgba(185, 212, 240, 0.18) 100%
+  );
+  box-shadow: 0 0 6px rgba(195, 222, 250, 0.32);
 }
 
 .ny-frost {
@@ -131,8 +136,8 @@ html.ny-theme [data-lobby-card]::before {
 
 html.dark.ny-theme [data-game-card]::before,
 html.dark.ny-theme [data-lobby-card]::before {
-  opacity: 0.8;
-  filter: none;
+  opacity: 0.92;
+  filter: drop-shadow(0 1px 2px rgba(150, 185, 220, 0.35));
 }
 
 /* Кристалічні сніжинки */
@@ -166,8 +171,8 @@ html.dark .ny-snowflake-crystal {
 }
 
 html.dark .ny-crystal-icon {
-  color: #fff4d8;
-  filter: drop-shadow(0 0 4px rgba(255, 244, 214, 0.55));
+  color: rgba(220, 236, 252, 0.85);
+  filter: drop-shadow(0 0 3px rgba(185, 216, 248, 0.4));
 }
 
 /* Святковий фетр картярських столів і Рулетки (атрибут data-felt-table) */

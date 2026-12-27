@@ -14,7 +14,7 @@ export interface DominoOpponentStripProps {
   activeReactions: Record<string, RoomReactionEvent>;
 }
 
-function OpponentStats({ player }: { player: DominoPlayerView }): React.JSX.Element {
+function OpponentStats({ player }: { player: DominoPlayerView }) {
   return (
     <div className="mt-0.5 flex items-center gap-1">
       <span
@@ -45,7 +45,7 @@ function OpponentCard({
   player: DominoPlayerView;
   participant?: ParticipantView;
   compact: boolean;
-}): React.JSX.Element {
+}) {
   const isActive = player.isActiveTurn && !player.isRemoved;
 
   return (
@@ -77,7 +77,7 @@ function OpponentCard({
 export function DominoOpponentStrip({
   opponents,
   participantsById,
-}: DominoOpponentStripProps): React.JSX.Element {
+}: DominoOpponentStripProps) {
   const compact = opponents.length >= 3;
 
   return (

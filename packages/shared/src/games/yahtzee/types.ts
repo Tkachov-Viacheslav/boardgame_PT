@@ -91,7 +91,7 @@ export interface KregConfig {
 export type DiceGameConfig = YahtzeeModeConfig | KregConfig;
 
 export const YahtzeeConfigSchema = z
-  .object(
+  .looseObject(
     {
       gameMode: z.enum(DICE_GAME_MODES).optional(),
       variant: z.enum(YAHTZEE_VARIANTS).optional(),
@@ -100,7 +100,6 @@ export const YahtzeeConfigSchema = z
     },
     { error: 'Некоректні налаштування гри «Гральні кістки»' },
   )
-  .passthrough()
   .optional()
   .transform(
     (val): DiceGameConfig => val?.gameMode === 'kreg'

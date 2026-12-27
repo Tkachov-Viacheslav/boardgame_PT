@@ -41,12 +41,12 @@ export function AdminRoomsTable({
   onCloseTournament,
   onKickParticipant,
   onTransferHost,
-}: AdminRoomsTableProps): React.JSX.Element {
+}: AdminRoomsTableProps) {
   const [expandedCode, setExpandedCode] = useState<string | null>(null);
 
   return (
     <div className="space-y-6">
-      <section className="rounded-2xl border border-borderWarm bg-surface p-4 shadow-sm">
+      <section className="rounded-2xl border border-borderWarm bg-surface p-4 shadow-xs">
         <h2 className="font-serif text-lg font-bold text-textPrimary">
           Кімнати ({rooms.length})
         </h2>
@@ -186,7 +186,7 @@ export function AdminRoomsTable({
         )}
       </section>
 
-      <section className="rounded-2xl border border-borderWarm bg-surface p-4 shadow-sm">
+      <section className="rounded-2xl border border-borderWarm bg-surface p-4 shadow-xs">
         <h2 className="font-serif text-lg font-bold text-textPrimary">
           Турніри ({tournaments.length})
         </h2>

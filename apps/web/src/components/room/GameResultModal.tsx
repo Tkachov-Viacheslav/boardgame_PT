@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, motion } from 'motion/react';
 import { Check, Eye, Hand, Loader2, RotateCcw, Share2, Trophy, Undo2, X } from 'lucide-react';
 import type { RematchOfferView, RoomStateView } from '@boardgame/shared';
 import { AvatarBadge } from '@/components/ui/AvatarBadge';
@@ -81,7 +81,7 @@ function RematchOfferBox({
   myId: string;
   isPlayer: boolean;
   onRespondRematch?: (accept: boolean) => void;
-}): React.JSX.Element {
+}) {
   const alreadyAccepted = offer.acceptedByIds.includes(myId);
 
   return (
@@ -391,7 +391,7 @@ export function GameResultModal({
               className={cn(
                 'mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl border py-2.5 text-sm font-semibold transition',
                 meWantsNextGame
-                  ? 'border-olive bg-olive text-onAccent shadow-sm hover:bg-oliveHover'
+                  ? 'border-olive bg-olive text-onAccent shadow-xs hover:bg-oliveHover'
                   : 'border-borderWarm bg-canvas text-textPrimary hover:bg-table',
               )}
             >

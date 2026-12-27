@@ -19,7 +19,7 @@ export function ScoreActionButton({
   isConfirmingZero,
   compact = false,
   onClick,
-}: ScoreActionButtonProps): React.JSX.Element {
+}: ScoreActionButtonProps) {
   const isZero = potential === 0;
   return (
     <button
@@ -32,7 +32,7 @@ export function ScoreActionButton({
           ? 'h-7 min-w-[40px] px-1.5'
           : 'h-8 min-w-[48px] px-2 sm:min-w-[54px] sm:text-sm',
         isConfirmingZero
-          ? 'border-terracotta bg-terracotta text-onAccent shadow-sm'
+          ? 'border-terracotta bg-terracotta text-onAccent shadow-xs'
           : isZero
             ? 'border-dashed border-borderWarm bg-canvas/75 text-textMuted hover:border-terracotta/60 hover:bg-terracotta/10 hover:text-terracotta'
             : isBestOption

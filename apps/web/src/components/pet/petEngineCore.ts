@@ -1,3 +1,4 @@
+import { finishCardGnaw } from './petCardGnawer';
 import { finishCardShredTearing } from './petCardShredder';
 import { resolvePerchCoords } from './petPerches';
 import {
@@ -23,6 +24,10 @@ export const BOW_DURATION_MS = 2100;
 export const GUITAR_DURATION_MS = 4400;
 export const READ_DURATION_MS = 5800;
 export const SHRED_DURATION_MS = 2350;
+export const GNAW_DURATION_MS = 2500;
+export const DAM_BUILD_DURATION_MS = 5200;
+export const DAM_STAND_DURATION_MS = 16_000;
+export const DAM_FADE_DURATION_MS = 1600;
 export const SNOW_PLAY_DURATION_MS = 3120;
 export const SNOW_PLAY_CYCLE_MS = 780;
 export const ARROW_SPEED_PX_PER_SEC = 540;
@@ -79,16 +84,16 @@ export function spawnParticle(
     return;
   }
 
-  if (kind === 'shred') {
+  if (kind === 'shred' || kind === 'woodchip') {
     pet.particles.push({
       id: pet.nextParticleId++,
       kind,
       x: pet.x + offsetX,
-      y: pet.y - Math.round(drawSize * 0.45) + randomRange(-12, 12),
-      vx: randomRange(-36, 36),
-      vy: randomRange(22, 65),
+      y: pet.y - Math.round(drawSize * 0.42) + randomRange(-12, 10),
+      vx: kind === 'woodchip' ? randomRange(-75, 75) : randomRange(-36, 36),
+      vy: kind === 'woodchip' ? randomRange(-95, -25) : randomRange(22, 65),
       ageMs: 0,
-      maxAgeMs: randomRange(850, 1300),
+      maxAgeMs: kind === 'woodchip' ? randomRange(650, 1050) : randomRange(850, 1300),
     });
     return;
   }
@@ -148,6 +153,52 @@ export function releaseActiveShred(pet: PetEntity): void {
   pet.activeShred = null;
 }
 
+export function releaseActiveGnaw(pet: PetEntity): void {
+  if (!pet.activeGnaw) return;
+  finishCardGnaw(pet.activeGnaw.element);
+  pet.activeGnaw = null;
+}
+
+export function releaseBuildingDam(pet: PetEntity): void {
+  if (pet.dam && pet.dam.phase === 'building') {
+    pet.dam.phase = 'fading';
+    pet.dam.fadeElapsedMs = 0;
+  }
+}
+
+export function updatePetDam(pet: PetEntity, dtMs: number): void {
+  const dam = pet.dam;
+  if (!dam || dam.phase === 'building') return;
+  if (dam.phase === 'standing') {
+    dam.ageMs += dtMs;
+    if (dam.ageMs >= DAM_STAND_DURATION_MS) {
+      dam.phase = 'fading';
+      dam.fadeElapsedMs = 0;
+    }
+  } else {
+    dam.fadeElapsedMs += dtMs;
+    if (dam.fadeElapsedMs >= DAM_FADE_DURATION_MS) {
+      pet.dam = null;
+    }
+  }
+}
+
+export function showPetSpeech(pet: PetEntity, text: string, maxAgeMs = 2600): void {
+  pet.speech = { text, ageMs: 0, maxAgeMs };
+}
+
+export function updatePetSpeechAndTreat(pet: PetEntity, dtMs: number): void {
+  if (pet.speech) {
+    pet.speech.ageMs += dtMs;
+    if (pet.speech.ageMs >= pet.speech.maxAgeMs) {
+      pet.speech = null;
+    }
+  }
+  if (pet.treat) {
+    pet.treat.ageMs += dtMs;
+  }
+}
+
 
 export function syncActivePerch(pet: PetEntity, bounds: PetWorldBounds): void {
   if (!pet.perchedOn) return;
@@ -175,6 +226,8 @@ export function updateParticlesAndArrows(pet: PetEntity, dtMs: number, bounds: P
     p.ageMs += dtMs;
     if (p.kind === 'shred') {
       p.vy += 120 * dtSec;
+    } else if (p.kind === 'woodchip') {
+      p.vy += 240 * dtSec;
     } else if (p.kind === 'snow') {
       p.vy += 185 * dtSec;
     }

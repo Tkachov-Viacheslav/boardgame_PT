@@ -2,7 +2,7 @@
 
 import { useEffect } from 'react';
 import { UNO_COLORS, type UnoColor } from '@boardgame/shared';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, motion } from 'motion/react';
 import { X } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { UNO_COLOR_META } from './unoMeta';
@@ -19,7 +19,7 @@ export function UnoColorPickerModal({
   isWildFour,
   onSelectColor,
   onClose,
-}: UnoColorPickerModalProps): React.JSX.Element {
+}: UnoColorPickerModalProps) {
   useEffect(() => {
     if (!isOpen) {
       return;
@@ -82,7 +82,7 @@ export function UnoColorPickerModal({
                     type="button"
                     onClick={() => onSelectColor(color)}
                     className={cn(
-                      'flex min-h-[56px] items-center justify-center gap-2 rounded-2xl border-2 border-[#FFFDF8]/70 px-3 py-3 text-sm font-bold text-onAccent shadow-sm transition active:scale-[0.97] dark:border-white/25',
+                      'flex min-h-[56px] items-center justify-center gap-2 rounded-2xl border-2 border-[#FFFDF8]/70 px-3 py-3 text-sm font-bold text-onAccent shadow-xs transition active:scale-[0.97] dark:border-white/25',
                       meta.buttonBg,
                       meta.buttonHover,
                     )}

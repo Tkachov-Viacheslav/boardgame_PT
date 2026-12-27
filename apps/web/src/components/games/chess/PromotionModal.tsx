@@ -6,7 +6,7 @@ import {
   type ChessPromotionPiece,
   type ChessVariant,
 } from '@boardgame/shared';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, motion } from 'motion/react';
 import { useEffect } from 'react';
 import { cn } from '@/lib/cn';
 import { ChessPieceIcon, getChessPieceLabel } from './ChessPieceIcon';
@@ -25,7 +25,7 @@ export function PromotionModal({
   variant,
   onSelect,
   onCancel,
-}: PromotionModalProps): React.JSX.Element {
+}: PromotionModalProps) {
   const pieces = getAllowedPromotionPieces(variant);
   const isOwl = variant === 'owl';
   useEffect(() => {
@@ -79,7 +79,7 @@ export function PromotionModal({
                   key={piece}
                   type="button"
                   onClick={() => onSelect(piece)}
-                  className="flex flex-col items-center justify-center gap-1 rounded-xl border border-borderWarm bg-table/60 px-2 py-2.5 transition-all hover:border-terracotta hover:bg-table focus:outline-none focus-visible:ring-2 focus-visible:ring-terracotta active:scale-95"
+                  className="flex flex-col items-center justify-center gap-1 rounded-xl border border-borderWarm bg-table/60 px-2 py-2.5 transition-all hover:border-terracotta hover:bg-table focus:outline-hidden focus-visible:ring-2 focus-visible:ring-terracotta active:scale-95"
                 >
                   <ChessPieceIcon
                     type={piece}

@@ -12,14 +12,14 @@ export interface CornersPlayerBarProps {
   reaction?: RoomReactionEvent;
 }
 
-function PieceColorDot({ color }: { color: CornersColor }): React.JSX.Element {
+function PieceColorDot({ color }: { color: CornersColor }) {
   const isWhite = color === 'white';
   return (
     <span
       aria-label={isWhite ? 'Білі фішки' : 'Чорні фішки'}
       title={isWhite ? 'Білі' : 'Чорні'}
       className={cn(
-        'inline-block h-3.5 w-3.5 shrink-0 rounded-full border shadow-sm',
+        'inline-block h-3.5 w-3.5 shrink-0 rounded-full border shadow-xs',
         isWhite
           ? 'border-[#C4AE8E] bg-[#F6EFE2] dark:border-[#A69276] dark:bg-[#EAE0CE]'
           : 'border-[#181614] bg-[#2D241E] dark:border-[#6A635B]',
@@ -33,7 +33,7 @@ export function CornersPlayerBar({
   isActiveTurn,
   isOnline,
   isMe,
-}: CornersPlayerBarProps): React.JSX.Element {
+}: CornersPlayerBarProps) {
   return (
     <div className="relative flex items-center justify-center">
       <div

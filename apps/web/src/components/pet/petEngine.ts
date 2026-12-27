@@ -1,5 +1,7 @@
 import { NEW_YEAR_THEME_ENABLED } from '@/lib/seasonalTheme';
+import type { PetId } from './petCatalog';
 import { pickNearestPerchSpot } from './petPerches';
+import { pickPetSpeech, pickPetTreatEmoji } from './petSpeech';
 import {
   BEHAVIOR_FRAME_MS,
   SPRITE_COLS,
@@ -19,6 +21,8 @@ import {
   startShoot,
   startWalkToPerch,
   tryApproachPerch,
+  tryJumpToBuildDam,
+  tryJumpToGnawCard,
   tryJumpToShredCard,
   tryJumpToSnowPlay,
 } from './petBehaviors';
@@ -28,16 +32,24 @@ import {
   clampY,
   DRAG_PERCH_SNAP_PX,
   randomRange,
+  releaseActiveGnaw,
   releaseActiveShred,
+  releaseBuildingDam,
   setBehavior,
+  showPetSpeech,
   spawnParticle,
   syncActivePerch,
   updateParticlesAndArrows,
+  updatePetDam,
+  updatePetSpeechAndTreat,
 } from './petEngineCore';
 import {
   stepBow,
+  stepBuildDam,
   stepChase,
   stepDrag,
+  stepFetchTreat,
+  stepGnaw,
   stepGuitar,
   stepJump,
   stepRead,
@@ -85,6 +97,18 @@ export function createInitialPet(bounds: PetWorldBounds): PetEntity {
     shredParticleCooldownMs: 0,
     targetShred: null,
     activeShred: null,
+    gnawCooldownMs: 6000,
+    gnawElapsedMs: 0,
+    gnawParticleCooldownMs: 0,
+    targetGnaw: null,
+    activeGnaw: null,
+    damCooldownMs: 9000,
+    damElapsedMs: 0,
+    damParticleCooldownMs: 0,
+    targetBuildDam: false,
+    dam: null,
+    speech: null,
+    treat: null,
     snowPlayCooldownMs: 7000,
     snowPlayElapsedMs: 0,
     snowPlayBaseY: startY,
@@ -121,6 +145,9 @@ export function resumePetAutoBehavior(pet: PetEntity): void {
     pet.behavior !== 'guitar' &&
     pet.behavior !== 'read' &&
     pet.behavior !== 'shred' &&
+    pet.behavior !== 'gnaw' &&
+    pet.behavior !== 'buildDam' &&
+    pet.behavior !== 'fetchTreat' &&
     pet.behavior !== 'snowPlay' &&
     pet.behavior !== 'drag'
   ) {
@@ -128,15 +155,53 @@ export function resumePetAutoBehavior(pet: PetEntity): void {
   }
 }
 
-export function triggerPetHappy(pet: PetEntity): void {
+export function triggerPetHappy(pet: PetEntity, petId?: PetId): void {
   if (pet.jump || pet.behavior === 'drag') return;
   releaseActiveShred(pet);
+  releaseActiveGnaw(pet);
+  releaseBuildingDam(pet);
   pet.targetShred = null;
+  pet.targetGnaw = null;
+  pet.targetBuildDam = false;
   pet.targetSnowPlay = false;
   pet.targetPerch = null;
+  pet.treat = null;
   setBehavior(pet, 'happy', 1750);
   spawnParticle(pet, 'heart', -12);
   spawnParticle(pet, 'heart', 10);
+  if (petId) {
+    showPetSpeech(pet, pickPetSpeech(petId, 'click'));
+  }
+}
+
+export function throwPetTreat(
+  pet: PetEntity,
+  petId: PetId,
+  x: number,
+  y: number,
+  bounds: PetWorldBounds,
+): void {
+  if (pet.behavior === 'drag') return;
+  releaseActiveShred(pet);
+  releaseActiveGnaw(pet);
+  releaseBuildingDam(pet);
+  pet.targetShred = null;
+  pet.targetGnaw = null;
+  pet.targetBuildDam = false;
+  pet.targetSnowPlay = false;
+  pet.targetPerch = null;
+  pet.perchedOn = null;
+  pet.jump = null;
+
+  const tx = clampX(x, bounds);
+  const ty = clampY(y, bounds);
+  pet.treat = { x: tx, y: ty, emoji: pickPetTreatEmoji(petId), ageMs: 0 };
+  pet.targetX = tx;
+  pet.targetY = ty;
+  if (Math.abs(tx - pet.x) > 4) {
+    pet.facing = tx >= pet.x ? 'right' : 'left';
+  }
+  setBehavior(pet, 'fetchTreat', 9000);
 }
 
 export function startPetDrag(
@@ -144,10 +209,16 @@ export function startPetDrag(
   x: number,
   y: number,
   bounds: PetWorldBounds,
+  petId?: PetId,
 ): void {
   releaseActiveShred(pet);
+  releaseActiveGnaw(pet);
+  releaseBuildingDam(pet);
   pet.targetShred = null;
+  pet.targetGnaw = null;
+  pet.targetBuildDam = false;
   pet.targetSnowPlay = false;
+  pet.treat = null;
   pet.targetPerch = null;
   pet.perchedOn = null;
   pet.jump = null;
@@ -161,6 +232,9 @@ export function startPetDrag(
   setBehavior(pet, 'drag', 0);
   spawnParticle(pet, 'sparkle', -12, bounds.drawSize);
   spawnParticle(pet, 'sparkle', 12, bounds.drawSize);
+  if (petId) {
+    showPetSpeech(pet, pickPetSpeech(petId, 'drag'), 2200);
+  }
 }
 
 export function movePetDrag(
@@ -217,6 +291,7 @@ export function endPetDrag(pet: PetEntity, bounds: PetWorldBounds): void {
 
 export function runPetAdminCommand(
   pet: PetEntity,
+  petId: PetId,
   command: PetAdminCommand,
   bounds: PetWorldBounds,
   pointer: PetPointerState | null,
@@ -225,12 +300,26 @@ export function runPetAdminCommand(
   canBow: boolean,
   canPlayGuitar: boolean,
   canShred: boolean,
+  canGnaw: boolean,
+  canBuildDam: boolean,
 ): void {
   releaseActiveShred(pet);
+  releaseActiveGnaw(pet);
+  releaseBuildingDam(pet);
   pet.targetShred = null;
+  pet.targetGnaw = null;
+  pet.targetBuildDam = false;
   pet.targetSnowPlay = false;
+  pet.treat = null;
   pet.jump = null;
   pet.targetPerch = null;
+
+  if (command === 'treat') {
+    const tx = clampX(window.scrollX + window.innerWidth * (0.3 + Math.random() * 0.4), bounds);
+    const ty = clampY(window.scrollY + window.innerHeight * 0.65, bounds);
+    throwPetTreat(pet, petId, tx, ty, bounds);
+    return;
+  }
 
   if (command === 'summon') {
     const viewCenterX = clampX(window.scrollX + window.innerWidth / 2, bounds);
@@ -278,6 +367,20 @@ export function runPetAdminCommand(
     return;
   }
 
+  if (command === 'gnaw' && canGnaw) {
+    pet.gnawCooldownMs = 0;
+    if (!tryJumpToGnawCard(pet, bounds, true, true)) {
+      tryJumpToGnawCard(pet, bounds, false, true);
+    }
+    return;
+  }
+
+  if (command === 'buildDam' && canBuildDam) {
+    pet.damCooldownMs = 0;
+    tryJumpToBuildDam(pet, bounds);
+    return;
+  }
+
   if (command === 'perchWalk') {
     const nearest = pickNearestPerchSpot(pet.x, pet.y, bounds, pet.perchedOn?.element ?? null);
     if (nearest) {
@@ -307,7 +410,7 @@ export function runPetAdminCommand(
   }
 
   if (command === 'happy') {
-    triggerPetHappy(pet);
+    triggerPetHappy(pet, petId);
     return;
   }
 
@@ -322,6 +425,7 @@ export function runPetAdminCommand(
 
 export function stepPet(
   pet: PetEntity,
+  petId: PetId,
   dtMs: number,
   bounds: PetWorldBounds,
   pointer: PetPointerState | null,
@@ -333,8 +437,12 @@ export function stepPet(
   canBow: boolean,
   canPlayGuitar: boolean,
   canShred: boolean,
+  canGnaw: boolean,
+  canBuildDam: boolean,
 ): void {
   updateParticlesAndArrows(pet, dtMs, bounds);
+  updatePetDam(pet, dtMs);
+  updatePetSpeechAndTreat(pet, dtMs);
   if (pet.chaseCooldownMs > 0) {
     pet.chaseCooldownMs = Math.max(0, pet.chaseCooldownMs - dtMs);
   }
@@ -356,6 +464,12 @@ export function stepPet(
   if (pet.shredCooldownMs > 0) {
     pet.shredCooldownMs = Math.max(0, pet.shredCooldownMs - dtMs);
   }
+  if (pet.gnawCooldownMs > 0) {
+    pet.gnawCooldownMs = Math.max(0, pet.gnawCooldownMs - dtMs);
+  }
+  if (pet.damCooldownMs > 0) {
+    pet.damCooldownMs = Math.max(0, pet.damCooldownMs - dtMs);
+  }
   if (pet.snowPlayCooldownMs > 0) {
     pet.snowPlayCooldownMs = Math.max(0, pet.snowPlayCooldownMs - dtMs);
   }
@@ -367,9 +481,17 @@ export function stepPet(
 
   if (reducedMotion) {
     releaseActiveShred(pet);
+    releaseActiveGnaw(pet);
+    releaseBuildingDam(pet);
     pet.targetSnowPlay = false;
+    pet.targetBuildDam = false;
     pet.behavior = pet.perchedOn ? 'sit' : 'idle';
     pet.frameIndex = 0;
+    return;
+  }
+
+  if (pet.behavior === 'fetchTreat') {
+    stepFetchTreat(pet, petId, dtMs, bounds);
     return;
   }
 
@@ -385,6 +507,26 @@ export function stepPet(
       return;
     }
     stepShred(pet, dtMs, bounds);
+    return;
+  }
+
+  if (pet.behavior === 'gnaw') {
+    if (!canGnaw) {
+      releaseActiveGnaw(pet);
+      setBehavior(pet, pet.perchedOn ? 'sit' : 'idle', 1200);
+      return;
+    }
+    stepGnaw(pet, dtMs, bounds);
+    return;
+  }
+
+  if (pet.behavior === 'buildDam') {
+    if (!canBuildDam) {
+      releaseBuildingDam(pet);
+      setBehavior(pet, pet.perchedOn ? 'sit' : 'idle', 1200);
+      return;
+    }
+    stepBuildDam(pet, dtMs, bounds);
     return;
   }
 
@@ -478,6 +620,8 @@ export function stepPet(
         canBow,
         canPlayGuitar,
         canShred,
+        canGnaw,
+        canBuildDam,
       );
     }
   }

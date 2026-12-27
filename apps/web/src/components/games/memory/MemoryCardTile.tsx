@@ -18,7 +18,7 @@ export interface MemoryCardTileProps {
   onFlip: (index: number) => void;
 }
 
-function CardBackOrnament({ compact }: { compact: boolean }): React.JSX.Element {
+function CardBackOrnament({ compact }: { compact: boolean }) {
   return (
     <div
       className={cn(
@@ -52,12 +52,12 @@ function CardBackOrnament({ compact }: { compact: boolean }): React.JSX.Element 
   );
 }
 
-function MatchedBadge({ compact }: { compact: boolean }): React.JSX.Element {
+function MatchedBadge({ compact }: { compact: boolean }) {
   return (
     <span
       aria-hidden="true"
       className={cn(
-        'absolute right-1 top-1 flex items-center justify-center rounded-full bg-olive text-onAccent shadow-sm',
+        'absolute right-1 top-1 flex items-center justify-center rounded-full bg-olive text-onAccent shadow-xs',
         compact ? 'h-3.5 w-3.5 sm:h-4 sm:w-4' : 'h-4 w-4 sm:right-1.5 sm:top-1.5 sm:h-5 sm:w-5',
       )}
     >
@@ -82,7 +82,7 @@ function CardFrontOwl({
   owlId: number;
   isMatched: boolean;
   compact: boolean;
-}): React.JSX.Element {
+}) {
   const owlName = MEMORY_OWL_NAMES_UK[owlId] ?? 'Сова';
 
   return (
@@ -128,7 +128,7 @@ export function MemoryCardTile({
   canFlip,
   compact,
   onFlip,
-}: MemoryCardTileProps): React.JSX.Element {
+}: MemoryCardTileProps) {
   const owlName =
     displayOwlId !== null ? (MEMORY_OWL_NAMES_UK[displayOwlId] ?? 'Сова') : null;
   const ariaLabel = isFaceUp && owlName
@@ -144,7 +144,7 @@ export function MemoryCardTile({
       title={isFaceUp && owlName ? owlName : undefined}
       onClick={() => onFlip(card.index)}
       className={cn(
-        'memory-card-perspective relative aspect-square h-full w-full rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracotta sm:rounded-2xl',
+        'memory-card-perspective relative aspect-square h-full w-full rounded-xl focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-terracotta sm:rounded-2xl',
         !isFaceUp && canFlip && 'cursor-pointer hover:-translate-y-0.5 active:scale-95 transition-transform duration-150',
         !isFaceUp && !canFlip && 'cursor-default opacity-95',
         isLastMatched && 'animate-memory-match',
@@ -170,7 +170,7 @@ export function MemoryCardTile({
             isMismatchPeek &&
               'border-terracotta bg-[#FFF8F5] ring-2 ring-terracotta/30 shadow-md dark:bg-[#F0D8D1]',
             card.isMatched &&
-              'border-olive/70 bg-[#F3F8F0] shadow-sm dark:border-olive/80 dark:bg-[#D6E2D0]',
+              'border-olive/70 bg-[#F3F8F0] shadow-xs dark:border-olive/80 dark:bg-[#D6E2D0]',
             isLastMatched && 'ring-2 ring-olive/50 dark:ring-olive/70',
           )}
         >

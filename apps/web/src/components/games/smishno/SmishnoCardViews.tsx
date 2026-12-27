@@ -22,7 +22,7 @@ export function DieFace({
   value: number;
   rolling?: boolean;
   size?: 'sm' | 'md';
-}): React.JSX.Element {
+}) {
   const pips = PIP_LAYOUTS[value] ?? [4];
   return (
     <div
@@ -79,7 +79,7 @@ export function BlackCardView({
   remainingCount?: number;
   labelUk?: string;
   compact?: boolean;
-}): React.JSX.Element {
+}) {
   return (
     <div
       className={cn(
@@ -149,7 +149,7 @@ export function WhiteCardView({
   voteCount = null,
   actionHintUk = null,
   onClick,
-}: WhiteCardViewProps): React.JSX.Element {
+}: WhiteCardViewProps) {
   const isInteractive = Boolean(onClick) && !disabled;
 
   if (!revealed || !card) {
@@ -162,7 +162,7 @@ export function WhiteCardView({
           onClick?.();
         }}
         className={cn(
-          'group relative flex min-h-[132px] w-full flex-col items-center justify-center rounded-2xl border-2 border-[#D7C6AC] bg-[#EFE3CE] p-4 text-center shadow-sm transition dark:border-borderWarm dark:bg-table',
+          'group relative flex min-h-[132px] w-full flex-col items-center justify-center rounded-2xl border-2 border-[#D7C6AC] bg-[#EFE3CE] p-4 text-center shadow-xs transition dark:border-borderWarm dark:bg-table',
           isInteractive
             ? 'cursor-pointer border-terracotta/60 hover:-translate-y-1 hover:border-terracotta hover:shadow-md'
             : 'cursor-default opacity-90',
@@ -194,7 +194,7 @@ export function WhiteCardView({
             ? 'border-terracotta bg-[#FFF7F3] shadow-[0_10px_22px_-8px_rgba(196,93,62,0.4)] -translate-y-0.5 dark:bg-[#F7E9E2] dark:shadow-[0_10px_22px_-8px_rgba(0,0,0,0.55)]'
             : focused && !dimmed
               ? 'border-terracotta/70 shadow-md animate-spotlight-next'
-              : 'border-[#E2D6C1] shadow-sm dark:border-[#CBBBA0] dark:shadow-[0_6px_16px_rgba(0,0,0,0.38)]',
+              : 'border-[#E2D6C1] shadow-xs dark:border-[#CBBBA0] dark:shadow-[0_6px_16px_rgba(0,0,0,0.38)]',
         isInteractive && !selected && 'cursor-pointer hover:-translate-y-0.5 hover:border-terracotta/70 hover:shadow-md',
         !isInteractive && 'cursor-default',
         dimmed && 'opacity-45 saturate-50 bg-[#EFE8DA] dark:bg-[#D8CFC0]',

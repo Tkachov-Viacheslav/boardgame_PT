@@ -171,7 +171,7 @@ export function ChessTable({
   onMove,
   activeReactions,
   isMuted,
-}: GameTableSlotProps): React.JSX.Element {
+}: GameTableSlotProps) {
   const [isLegendOpen, setIsLegendOpen] = useState(false);
   const view = isChessView(roomState.gameView) ? roomState.gameView : null;
   const isMyTurn =
@@ -249,7 +249,7 @@ export function ChessTable({
             </span>
           )}
           {isOwl && selectedPiece && selectedOwlMeta && (
-            <span className="inline-flex max-w-[min(78vw,420px)] items-center gap-1.5 rounded-full border border-borderWarm bg-surface/95 px-2.5 py-0.5 text-[11px] text-textPrimary shadow-sm">
+            <span className="inline-flex max-w-[min(78vw,420px)] items-center gap-1.5 rounded-full border border-borderWarm bg-surface/95 px-2.5 py-0.5 text-[11px] text-textPrimary shadow-xs">
               <ChessPieceIcon
                 type={selectedPiece.type}
                 color={selectedPiece.color}

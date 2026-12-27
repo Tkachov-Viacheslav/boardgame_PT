@@ -18,7 +18,7 @@ export function SmishnoFortuneStage({
   view: SmishnoView;
   isBusy: boolean;
   onAction: (move: SmishnoMove) => void;
-}): React.JSX.Element {
+}) {
   const [questionDraft, setQuestionDraft] = useState('');
   const activePlayer = view.players.find((p) => p.id === view.fortunePlayerId);
   const drawnCount = view.fortuneDrawnCards.length;
@@ -151,7 +151,7 @@ export function SmishnoFortuneStage({
                   type="button"
                   disabled={isBusy}
                   onClick={() => onAction({ type: 'fortune_next' })}
-                  className="inline-flex items-center gap-2 rounded-2xl bg-olive px-5 py-2.5 text-sm font-bold text-onAccent shadow-sm transition hover:bg-oliveHover disabled:opacity-60"
+                  className="inline-flex items-center gap-2 rounded-2xl bg-olive px-5 py-2.5 text-sm font-bold text-onAccent shadow-xs transition hover:bg-oliveHover disabled:opacity-60"
                 >
                   <ArrowRight className="h-4 w-4" />
                   Наступне питання

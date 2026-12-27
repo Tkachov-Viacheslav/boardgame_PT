@@ -62,7 +62,7 @@ function ScoreTableCategoryRow({
   lastScored: YahtzeeLastScoredAction | null;
   onHoverCategory: (category: YahtzeeCategory | null) => void;
   onCategoryClick: (category: YahtzeeCategory, potential: number) => void;
-}): React.JSX.Element {
+}) {
   return (
     <tr
       onMouseEnter={() => onHoverCategory(cat)}
@@ -155,7 +155,7 @@ function ScoreTableCategoryRow({
   );
 }
 
-export function MultiPlayerScoreTable(props: MultiPlayerScoreTableProps): React.JSX.Element {
+export function MultiPlayerScoreTable(props: MultiPlayerScoreTableProps) {
   const {
     orderedPlayers,
     activePlayerId,
@@ -170,7 +170,7 @@ export function MultiPlayerScoreTable(props: MultiPlayerScoreTableProps): React.
   return (
     <div
       className={cn(
-        'min-h-0 w-full flex-1 flex-col overflow-hidden rounded-2xl border border-borderWarm bg-surface shadow-sm sm:rounded-3xl',
+        'min-h-0 w-full flex-1 flex-col overflow-hidden rounded-2xl border border-borderWarm bg-surface shadow-xs sm:rounded-3xl',
         mobileShowAllTable ? 'flex' : 'hidden md:flex',
       )}
     >

@@ -37,7 +37,7 @@ function PlayerChip({
   compact: boolean;
   participant?: ParticipantView;
   onSelect: () => void;
-}): React.JSX.Element {
+}) {
   return (
     <button
       type="button"
@@ -45,7 +45,7 @@ function PlayerChip({
       className={cn(
         'flex shrink-0 items-center gap-1.5 rounded-2xl border px-2 py-1 text-left transition-all sm:gap-2 sm:px-3 sm:py-1.5',
         isActive && !player.isRemoved
-          ? 'border-terracotta bg-surface shadow-sm ring-2 ring-terracotta/25'
+          ? 'border-terracotta bg-surface shadow-xs ring-2 ring-terracotta/25'
           : 'border-borderWarm/90 bg-surface/85',
         selectableOnMobile && isInspected && !isActive && 'border-olive bg-felt/80',
         player.isRemoved && 'opacity-55',
@@ -97,7 +97,7 @@ export function YahtzeePlayerStrip({
   participantsById,
   onInspectPlayer,
   onToggleMobileAllTable,
-}: YahtzeePlayerStripProps): React.JSX.Element {
+}: YahtzeePlayerStripProps) {
   const compact = players.length >= 2;
   const hasMultiplePlayers = players.length >= 2;
   const orderedStripPlayers = [...players].sort((a, b) => {
@@ -132,7 +132,7 @@ export function YahtzeePlayerStrip({
           className={cn(
             'inline-flex shrink-0 items-center gap-1 rounded-xl border px-2.5 py-1.5 text-[11px] font-bold transition md:hidden',
             mobileShowAllTable
-              ? 'border-olive bg-olive text-onAccent shadow-sm'
+              ? 'border-olive bg-olive text-onAccent shadow-xs'
               : 'border-borderWarm bg-surface text-textPrimary',
           )}
         >

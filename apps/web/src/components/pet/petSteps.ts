@@ -1,4 +1,7 @@
+import { setCardGnawProgress } from './petCardGnawer';
 import { setCardShredProgress } from './petCardShredder';
+import type { PetId } from './petCatalog';
+import { pickPetSpeech } from './petSpeech';
 import { resolvePerchCoords } from './petPerches';
 import {
   BEHAVIOR_FRAME_MS,
@@ -10,6 +13,8 @@ import {
 } from './petTypes';
 import {
   landOnPerch,
+  startBuildDam,
+  startGnawOnCard,
   startJumpTo,
   startRandomStroll,
   startShredOnCard,
@@ -22,18 +27,23 @@ import {
   clamp,
   clampX,
   clampY,
+  DAM_BUILD_DURATION_MS,
   DRAG_FOLLOW_RATE,
   DRAG_TILT_DAMPING,
   DRAG_TILT_MAX_RAD,
   DRAG_TILT_SPRING,
+  GNAW_DURATION_MS,
   GUITAR_DURATION_MS,
   isPointerChaseable,
   randomRange,
   READ_DURATION_MS,
+  releaseActiveGnaw,
   releaseActiveShred,
+  releaseBuildingDam,
   setBehavior,
   SHOOT_DURATION_MS,
   SHOOT_FIRE_AT_MS,
+  showPetSpeech,
   SHRED_DURATION_MS,
   SNOW_PLAY_CYCLE_MS,
   SNOW_PLAY_DURATION_MS,
@@ -120,6 +130,140 @@ export function stepShred(pet: PetEntity, dtMs: number, bounds: PetWorldBounds):
     const landX = clampX(pet.x + hopDir * randomRange(60, 120), bounds);
     const landY = clampY(pet.y + randomRange(28, 65), bounds);
     startJumpTo(pet, landX, landY, null, bounds);
+  }
+}
+
+export function stepGnaw(pet: PetEntity, dtMs: number, bounds: PetWorldBounds): void {
+  const target = pet.activeGnaw;
+  if (!target || !target.element.isConnected) {
+    releaseActiveGnaw(pet);
+    setBehavior(pet, 'idle', 900);
+    return;
+  }
+
+  pet.gnawElapsedMs += dtMs;
+  const progress = Math.min(1, pet.gnawElapsedMs / GNAW_DURATION_MS);
+  const rect = target.element.getBoundingClientRect();
+  const docLeft = rect.left + window.scrollX;
+  const docRight = docLeft + rect.width;
+  const docTop = rect.top + window.scrollY;
+  const edgeOffset = Math.round(bounds.drawSize * 0.34);
+  const baseX = clampX(
+    target.side === 'left' ? docLeft - edgeOffset : docRight + edgeOffset,
+    bounds,
+  );
+  const baseY = clampY(
+    docTop + rect.height * target.biteRatioY + bounds.drawSize * 0.36,
+    bounds,
+  );
+
+  const dir = target.side === 'left' ? 1 : -1;
+  pet.facing = target.side === 'left' ? 'right' : 'left';
+  pet.x = baseX;
+  pet.y = baseY;
+
+  const frameDuration = BEHAVIOR_FRAME_MS.gnaw;
+  pet.frameElapsedMs += dtMs;
+  if (pet.frameElapsedMs >= frameDuration) {
+    pet.frameElapsedMs %= frameDuration;
+    pet.frameIndex = (pet.frameIndex + 1) % 6;
+  }
+
+  setCardGnawProgress(target.element, progress);
+
+  pet.gnawParticleCooldownMs -= dtMs;
+  if (pet.gnawParticleCooldownMs <= 0) {
+    spawnParticle(pet, 'woodchip', dir * Math.round(bounds.drawSize * 0.28), bounds.drawSize);
+    pet.gnawParticleCooldownMs = randomRange(105, 180);
+  }
+
+  if (progress >= 1) {
+    releaseActiveGnaw(pet);
+    pet.gnawCooldownMs = randomRange(15_000, 24_000);
+    const hopX = clampX(pet.x - dir * randomRange(55, 110), bounds);
+    const hopY = clampY(pet.y + randomRange(18, 52), bounds);
+    startJumpTo(pet, hopX, hopY, null, bounds);
+  }
+}
+
+export function stepBuildDam(pet: PetEntity, dtMs: number, bounds: PetWorldBounds): void {
+  if (!pet.dam) {
+    setBehavior(pet, 'idle', 900);
+    return;
+  }
+
+  pet.damElapsedMs += dtMs;
+  const progress = Math.min(1, pet.damElapsedMs / DAM_BUILD_DURATION_MS);
+  pet.dam.progress = progress;
+
+  if (progress < 0.78) {
+    const frameDuration = BEHAVIOR_FRAME_MS.buildDam;
+    pet.frameElapsedMs += dtMs;
+    if (pet.frameElapsedMs >= frameDuration) {
+      pet.frameElapsedMs %= frameDuration;
+      pet.frameIndex = (pet.frameIndex + 1) % 4;
+    }
+  } else if (progress < 0.9) {
+    pet.frameIndex = 4;
+  } else {
+    pet.frameIndex = 5;
+  }
+
+  const dir = pet.facing === 'right' ? 1 : -1;
+  pet.damParticleCooldownMs -= dtMs;
+  if (pet.damParticleCooldownMs <= 0) {
+    spawnParticle(pet, 'woodchip', dir * randomRange(14, 34), bounds.drawSize);
+    pet.damParticleCooldownMs = randomRange(190, 310);
+  }
+
+  if (progress >= 1) {
+    pet.dam.phase = 'standing';
+    pet.dam.ageMs = 0;
+    pet.damCooldownMs = randomRange(22_000, 34_000);
+    spawnParticle(pet, 'sparkle', -12, bounds.drawSize);
+    spawnParticle(pet, 'sparkle', 12, bounds.drawSize);
+    setBehavior(pet, 'happy', 1500);
+  }
+}
+
+export function stepFetchTreat(
+  pet: PetEntity,
+  petId: PetId,
+  dtMs: number,
+  bounds: PetWorldBounds,
+): void {
+  const treat = pet.treat;
+  if (!treat) {
+    setBehavior(pet, 'idle', 1000);
+    return;
+  }
+
+  const dx = treat.x - pet.x;
+  const dy = treat.y - pet.y;
+  const dist = Math.hypot(dx, dy);
+
+  if (dist <= CATCH_DISTANCE_PX) {
+    pet.treat = null;
+    setBehavior(pet, 'happy', 1750);
+    spawnParticle(pet, 'heart', -14, bounds.drawSize);
+    spawnParticle(pet, 'heart', 12, bounds.drawSize);
+    spawnParticle(pet, 'sparkle', 0, bounds.drawSize);
+    showPetSpeech(pet, pickPetSpeech(petId, 'treat'));
+    return;
+  }
+
+  const frameDuration = BEHAVIOR_FRAME_MS.fetchTreat;
+  pet.frameElapsedMs += dtMs;
+  if (pet.frameElapsedMs >= frameDuration) {
+    pet.frameElapsedMs %= frameDuration;
+    pet.frameIndex = (pet.frameIndex + 1) % SPRITE_COLS;
+  }
+
+  const step = (CHASE_SPEED_PX_PER_SEC * 1.15 * dtMs) / 1000;
+  pet.x = clampX(pet.x + (dx / dist) * Math.min(step, dist), bounds);
+  pet.y = clampY(pet.y + (dy / dist) * Math.min(step, dist), bounds);
+  if (Math.abs(dx) > 6) {
+    pet.facing = dx >= 0 ? 'right' : 'left';
   }
 }
 
@@ -260,6 +404,19 @@ export function stepJump(
     pet.jump = null;
     if (pet.targetSnowPlay) {
       startSnowPlay(pet, bounds.drawSize);
+      return;
+    }
+    if (pet.targetBuildDam) {
+      startBuildDam(pet, bounds.drawSize);
+      return;
+    }
+    if (pet.targetGnaw) {
+      if (pet.targetGnaw.element.isConnected) {
+        startGnawOnCard(pet, pet.targetGnaw);
+      } else {
+        pet.targetGnaw = null;
+        startRandomStroll(pet, bounds);
+      }
       return;
     }
     if (pet.targetShred) {

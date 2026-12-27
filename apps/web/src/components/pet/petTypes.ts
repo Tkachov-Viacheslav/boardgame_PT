@@ -11,6 +11,9 @@ export type PetBehavior =
   | 'guitar'
   | 'read'
   | 'shred'
+  | 'gnaw'
+  | 'buildDam'
+  | 'fetchTreat'
   | 'snowPlay'
   | 'drag';
 
@@ -22,6 +25,7 @@ export type PetParticleKind =
   | 'sparkle'
   | 'note'
   | 'shred'
+  | 'woodchip'
   | 'snow';
 
 export type PetAdminCommand =
@@ -37,6 +41,9 @@ export type PetAdminCommand =
   | 'guitar'
   | 'read'
   | 'shred'
+  | 'gnaw'
+  | 'buildDam'
+  | 'treat'
   | 'summon'
   | 'snow';
 
@@ -71,6 +78,34 @@ export interface PetShredTarget {
   clawRatioX: number;
   startY: number;
   endY: number;
+}
+
+export interface PetGnawTarget {
+  element: HTMLElement;
+  side: 'left' | 'right';
+  biteRatioY: number;
+}
+
+export interface PetDamState {
+  x: number;
+  y: number;
+  progress: number;
+  phase: 'building' | 'standing' | 'fading';
+  ageMs: number;
+  fadeElapsedMs: number;
+}
+
+export interface PetSpeechBubble {
+  text: string;
+  ageMs: number;
+  maxAgeMs: number;
+}
+
+export interface PetTreat {
+  x: number;
+  y: number;
+  emoji: string;
+  ageMs: number;
 }
 
 export interface PetJumpState {
@@ -137,6 +172,18 @@ export interface PetEntity {
   shredParticleCooldownMs: number;
   targetShred: PetShredTarget | null;
   activeShred: PetShredTarget | null;
+  gnawCooldownMs: number;
+  gnawElapsedMs: number;
+  gnawParticleCooldownMs: number;
+  targetGnaw: PetGnawTarget | null;
+  activeGnaw: PetGnawTarget | null;
+  damCooldownMs: number;
+  damElapsedMs: number;
+  damParticleCooldownMs: number;
+  targetBuildDam: boolean;
+  dam: PetDamState | null;
+  speech: PetSpeechBubble | null;
+  treat: PetTreat | null;
   snowPlayCooldownMs: number;
   snowPlayElapsedMs: number;
   snowPlayBaseY: number;
@@ -178,6 +225,9 @@ export const BEHAVIOR_ROW: Record<PetBehavior, number> = {
   guitar: 0,
   read: 6,
   shred: 6,
+  gnaw: 2,
+  buildDam: 1,
+  fetchTreat: 1,
   snowPlay: 0,
   drag: 5,
 };
@@ -195,6 +245,9 @@ export const BEHAVIOR_FRAME_MS: Record<PetBehavior, number> = {
   guitar: 240,
   read: 520,
   shred: 170,
+  gnaw: 125,
+  buildDam: 130,
+  fetchTreat: 95,
   snowPlay: 195,
   drag: 340,
 };

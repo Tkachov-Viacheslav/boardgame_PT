@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { NEW_YEAR_THEME_ENABLED } from '@/lib/seasonalTheme';
+import { clearAllGnawedCards, updateGnawedCards } from './petCardGnawer';
 import { clearAllShreddedCards, updateShreddedCards } from './petCardShredder';
 import { PET_CATALOG, type PetId } from './petCatalog';
 import {
@@ -13,6 +14,7 @@ import {
   runPetAdminCommand,
   startPetDrag,
   stepPet,
+  throwPetTreat,
   triggerPetHappy,
 } from './petEngine';
 import { drawPetScene, type PetPropSprites } from './petRenderer';
@@ -67,15 +69,20 @@ export function usePetCanvas(enableSnapshot: boolean, petId: PetId) {
     guitar: null,
     snow: null,
     drag: null,
+    gnaw: null,
+    dam: null,
   });
   const pointerRef = useRef<PetPointerState | null>(null);
   const isDarkRef = useRef<boolean>(false);
   const autoBehaviorRef = useRef<boolean>(true);
+  const petIdRef = useRef<PetId>(petId);
   const canReadRef = useRef<boolean>(PET_CATALOG[petId].canRead);
   const canShootRef = useRef<boolean>(PET_CATALOG[petId].canShoot);
   const canBowRef = useRef<boolean>(PET_CATALOG[petId].canBow);
   const canPlayGuitarRef = useRef<boolean>(PET_CATALOG[petId].canPlayGuitar);
   const canShredRef = useRef<boolean>(PET_CATALOG[petId].canShred);
+  const canGnawRef = useRef<boolean>(PET_CATALOG[petId].canGnaw);
+  const canBuildDamRef = useRef<boolean>(PET_CATALOG[petId].canBuildDam);
   const hasJumpRowRef = useRef<boolean>(PET_CATALOG[petId].hasJumpRow);
   const sitDangleRatioRef = useRef<number>(PET_CATALOG[petId].sitDangleRatio);
   const [snapshot, setSnapshot] = useState<PetSnapshot>({
@@ -87,12 +94,15 @@ export function usePetCanvas(enableSnapshot: boolean, petId: PetId) {
   });
 
   useEffect(() => {
+    petIdRef.current = petId;
     const config = PET_CATALOG[petId];
     canReadRef.current = config.canRead;
     canShootRef.current = config.canShoot;
     canBowRef.current = config.canBow;
     canPlayGuitarRef.current = config.canPlayGuitar;
     canShredRef.current = config.canShred;
+    canGnawRef.current = config.canGnaw;
+    canBuildDamRef.current = config.canBuildDam;
     hasJumpRowRef.current = config.hasJumpRow;
     sitDangleRatioRef.current = config.sitDangleRatio;
     const img = new Image();
@@ -111,6 +121,8 @@ export function usePetCanvas(enableSnapshot: boolean, petId: PetId) {
           ? loadProp(config.snowSpriteSrc)
           : null,
       drag: config.dragSpriteSrc ? loadProp(config.dragSpriteSrc) : null,
+      gnaw: config.gnawSpriteSrc ? loadProp(config.gnawSpriteSrc) : null,
+      dam: config.damSpriteSrc ? loadProp(config.damSpriteSrc) : null,
     };
   }, [petId]);
 
@@ -136,11 +148,33 @@ export function usePetCanvas(enableSnapshot: boolean, petId: PetId) {
         lastMoveMs: performance.now(),
       };
     };
+    const onDblClick = (e: MouseEvent): void => {
+      const target = e.target;
+      if (
+        target instanceof Element &&
+        target.closest(
+          'button, a, input, textarea, select, [role="button"], [data-pet-ui="true"], [data-pet-hitbox="true"], header',
+        )
+      ) {
+        return;
+      }
+      const pet = petRef.current;
+      if (!pet) return;
+      throwPetTreat(
+        pet,
+        petIdRef.current,
+        e.clientX + window.scrollX,
+        e.clientY + window.scrollY,
+        measureWorldBounds(),
+      );
+    };
     window.addEventListener('pointermove', onPointer, { passive: true });
     window.addEventListener('pointerdown', onPointer, { passive: true });
+    window.addEventListener('dblclick', onDblClick);
     return () => {
       window.removeEventListener('pointermove', onPointer);
       window.removeEventListener('pointerdown', onPointer);
+      window.removeEventListener('dblclick', onDblClick);
     };
   }, []);
 
@@ -208,6 +242,7 @@ export function usePetCanvas(enableSnapshot: boolean, petId: PetId) {
 
         stepPet(
           pet,
+          petIdRef.current,
           dtMs,
           bounds,
           pointerRef.current,
@@ -219,8 +254,11 @@ export function usePetCanvas(enableSnapshot: boolean, petId: PetId) {
           canBowRef.current,
           canPlayGuitarRef.current,
           canShredRef.current,
+          canGnawRef.current,
+          canBuildDamRef.current,
         );
         updateShreddedCards(dtMs);
+        updateGnawedCards(dtMs);
         drawPetScene(
           ctx,
           {
@@ -263,6 +301,7 @@ export function usePetCanvas(enableSnapshot: boolean, petId: PetId) {
       window.removeEventListener('resize', syncSize);
       mediaQuery.removeEventListener('change', onMotionChange);
       clearAllShreddedCards();
+      clearAllGnawedCards();
     };
   }, []);
 
@@ -300,7 +339,7 @@ export function usePetCanvas(enableSnapshot: boolean, petId: PetId) {
       return;
     }
     if (petRef.current) {
-      triggerPetHappy(petRef.current);
+      triggerPetHappy(petRef.current, petIdRef.current);
     }
   }, []);
 
@@ -339,7 +378,7 @@ export function usePetCanvas(enableSnapshot: boolean, petId: PetId) {
       if (moved < DRAG_THRESHOLD_PX) return;
       session.active = true;
       setIsDragging(true);
-      startPetDrag(pet, targetX, targetY, measureWorldBounds());
+      startPetDrag(pet, targetX, targetY, measureWorldBounds(), petIdRef.current);
       return;
     }
 
@@ -367,6 +406,7 @@ export function usePetCanvas(enableSnapshot: boolean, petId: PetId) {
     if (!pet) return;
     runPetAdminCommand(
       pet,
+      petIdRef.current,
       command,
       measureWorldBounds(),
       pointerRef.current,
@@ -375,6 +415,8 @@ export function usePetCanvas(enableSnapshot: boolean, petId: PetId) {
       canBowRef.current,
       canPlayGuitarRef.current,
       canShredRef.current,
+      canGnawRef.current,
+      canBuildDamRef.current,
     );
   }, []);
 

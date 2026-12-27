@@ -14,11 +14,11 @@ export function ModeChip({
   label,
   tone = 'olive',
   onClick,
-}: ModeChipProps): React.JSX.Element {
+}: ModeChipProps) {
   const activeStyle =
     tone === 'olive'
-      ? 'border-olive bg-olive text-onAccent shadow-sm'
-      : 'border-terracotta bg-terracotta text-onAccent shadow-sm';
+      ? 'border-olive bg-olive text-onAccent shadow-xs'
+      : 'border-terracotta bg-terracotta text-onAccent shadow-xs';
 
   return (
     <button

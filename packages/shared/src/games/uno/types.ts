@@ -53,7 +53,7 @@ export interface UnoConfig {
 }
 
 export const UnoConfigSchema: z.ZodType<UnoConfig> = z
-  .object(
+  .looseObject(
     {
       stacking: z
         .boolean({ error: 'Параметр стакінгу має бути булевим' })
@@ -70,7 +70,6 @@ export const UnoConfigSchema: z.ZodType<UnoConfig> = z
     },
     { error: 'Некоректні налаштування гри UNO' },
   )
-  .passthrough()
   .optional()
   .transform((val): UnoConfig => ({
     stacking: val?.stacking ?? true,

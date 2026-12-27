@@ -13,11 +13,11 @@ export function AdminGamesTogglePanel({
   disabledGames,
   busy,
   onToggleGame,
-}: AdminGamesTogglePanelProps): React.JSX.Element {
+}: AdminGamesTogglePanelProps) {
   const disabledSet = new Set(disabledGames);
 
   return (
-    <section className="rounded-2xl border border-borderWarm bg-surface p-4 shadow-sm">
+    <section className="rounded-2xl border border-borderWarm bg-surface p-4 shadow-xs">
       <h2 className="font-serif text-lg font-bold text-textPrimary">Керування іграми</h2>
       <p className="mt-1 text-xs text-textMuted">
         Вимкнення гри блокує створення нових кімнат і турнірів, не перериваючи поточні партії.

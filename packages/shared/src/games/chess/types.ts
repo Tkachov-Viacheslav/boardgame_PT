@@ -76,13 +76,12 @@ export interface ChessConfig {
 }
 
 export const ChessConfigSchema = z
-  .object(
+  .looseObject(
     {
       variant: z.enum(CHESS_VARIANTS).optional(),
     },
     { error: 'Некоректні налаштування гри Шахи' },
   )
-  .passthrough()
   .optional()
   .transform((val): ChessConfig => ({
     variant: val?.variant ?? 'classic',

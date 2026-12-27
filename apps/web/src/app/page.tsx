@@ -3,7 +3,7 @@ import { PortalHeader } from '@/components/portal/PortalHeader';
 import { TelegramPromoBanner } from '@/components/portal/TelegramPromoBanner';
 import { NewYearDecorations } from '@/components/seasonal/NewYearDecorations';
 
-export default function HomePage(): React.JSX.Element {
+export default function HomePage() {
   return (
     <div className="flex min-h-[100dvh] flex-col">
       <PortalHeader />

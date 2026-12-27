@@ -57,7 +57,7 @@ function MobileScoreTile({
   confirmZeroCat: YahtzeeCategory | null;
   lastScored: YahtzeeLastScoredAction | null;
   onCategoryClick: (category: YahtzeeCategory, potential: number) => void;
-}): React.JSX.Element {
+}) {
   const recorded = player.scores[cat];
   const isPlayable = isSelf && canScore && allowedSet.has(cat);
   const pot = isPlayable ? potentialScores[cat] : undefined;
@@ -119,7 +119,7 @@ export function MobileTwoColumnSheet({
   yahtzeeBonusEnabled,
   onCategoryClick,
   onResetInspectToSelf,
-}: MobileTwoColumnSheetProps): React.JSX.Element {
+}: MobileTwoColumnSheetProps) {
   const bonusEarned = player.upperBonus > 0;
 
   return (
@@ -142,7 +142,7 @@ export function MobileTwoColumnSheet({
 
       {/* Дві симетричні колонки по 7 рядків (6 чисел + Бонус 63+ зліва, 7 комбінацій покеру справа) */}
       <div className="grid grid-cols-2 gap-1.5">
-        <div className="flex flex-col justify-between overflow-hidden rounded-2xl border border-borderWarm bg-surface shadow-sm">
+        <div className="flex flex-col justify-between overflow-hidden rounded-2xl border border-borderWarm bg-surface shadow-xs">
           <div className="divide-y divide-borderWarm/55">
             {YAHTZEE_UPPER_CATEGORIES.map((cat) => (
               <MobileScoreTile
@@ -171,7 +171,7 @@ export function MobileTwoColumnSheet({
           </div>
         </div>
 
-        <div className="overflow-hidden rounded-2xl border border-borderWarm bg-surface shadow-sm">
+        <div className="overflow-hidden rounded-2xl border border-borderWarm bg-surface shadow-xs">
           <div className="divide-y divide-borderWarm/55">
             {YAHTZEE_LOWER_CATEGORIES.map((cat) => (
               <MobileScoreTile
@@ -194,7 +194,7 @@ export function MobileTwoColumnSheet({
       </div>
 
       {/* Компактний підсумковий рядок унизу бланка */}
-      <div className="flex items-center justify-between rounded-2xl border border-borderWarm bg-canvas px-3 py-1.5 shadow-sm">
+      <div className="flex items-center justify-between rounded-2xl border border-borderWarm bg-canvas px-3 py-1.5 shadow-xs">
         <div className="flex items-center gap-2">
           <span className="font-serif text-xs font-bold text-textPrimary">
             Разом · {player.nickname}

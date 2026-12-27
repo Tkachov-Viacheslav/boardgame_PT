@@ -16,7 +16,7 @@ interface SelectorProps {
   onPatch: (patch: Partial<ModeOptionsState>) => void;
 }
 
-export function DurakModeSelector({ opts, onPatch }: SelectorProps): React.JSX.Element {
+export function DurakModeSelector({ opts, onPatch }: SelectorProps) {
   return (
     <div className="space-y-3">
       <div>
@@ -73,7 +73,7 @@ export function DurakModeSelector({ opts, onPatch }: SelectorProps): React.JSX.E
   );
 }
 
-export function UnoModeSelector({ opts, onPatch }: SelectorProps): React.JSX.Element {
+export function UnoModeSelector({ opts, onPatch }: SelectorProps) {
   return (
     <div>
       <span className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-textMuted">
@@ -90,7 +90,7 @@ export function UnoModeSelector({ opts, onPatch }: SelectorProps): React.JSX.Ele
   );
 }
 
-export function SmishnoModeSelector({ opts, onPatch }: SelectorProps): React.JSX.Element {
+export function SmishnoModeSelector({ opts, onPatch }: SelectorProps) {
   return (
     <div className="space-y-3">
       <div>
@@ -148,7 +148,7 @@ export function SmishnoModeSelector({ opts, onPatch }: SelectorProps): React.JSX
   );
 }
 
-export function InvestigationModeSelector({ opts, onPatch }: SelectorProps): React.JSX.Element {
+export function InvestigationModeSelector({ opts, onPatch }: SelectorProps) {
   return (
     <div className="space-y-3">
       <div>

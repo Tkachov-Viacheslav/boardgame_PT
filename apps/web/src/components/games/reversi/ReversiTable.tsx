@@ -24,7 +24,7 @@ export function ReversiTable({
   onMove,
   activeReactions,
   isMuted,
-}: GameTableSlotProps): React.JSX.Element {
+}: GameTableSlotProps) {
   const view = isReversiView(roomState.gameView) ? roomState.gameView : null;
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [errorUk, setErrorUk] = useState<string | null>(null);
@@ -123,7 +123,7 @@ export function ReversiTable({
 
         <div className="flex min-h-5 flex-wrap items-center justify-center gap-1.5">
           {view.anti && (
-            <span className="inline-flex items-center rounded-full border border-amber-700/25 bg-amber-100/80 px-2.5 py-0.5 text-[11px] font-semibold text-amber-900 shadow-sm dark:border-amber-400/30 dark:bg-amber-950/60 dark:text-amber-200">
+            <span className="inline-flex items-center rounded-full border border-amber-700/25 bg-amber-100/80 px-2.5 py-0.5 text-[11px] font-semibold text-amber-900 shadow-xs dark:border-amber-400/30 dark:bg-amber-950/60 dark:text-amber-200">
               Антиреверсі — перемагає менше фішок
             </span>
           )}

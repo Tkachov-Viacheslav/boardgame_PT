@@ -16,7 +16,7 @@ export function RoundsCountChips({
   rounds,
   onChange,
   presets = ROULETTE_ROUND_PRESETS,
-}: RoundsCountChipsProps): React.JSX.Element {
+}: RoundsCountChipsProps) {
   const [isCustom, setIsCustom] = useState(!presets.includes(rounds));
   const [customValue, setCustomValue] = useState(String(rounds));
   const [error, setError] = useState<string | null>(null);

@@ -31,7 +31,7 @@ export function TetrisBoard({
   finishedSprint,
   lastClearLines,
   combo,
-}: TetrisBoardProps): React.JSX.Element {
+}: TetrisBoardProps) {
   const activeCells = new Map<string, TetrisPieceType>();
   const ghostCells = new Map<string, TetrisPieceType>();
 

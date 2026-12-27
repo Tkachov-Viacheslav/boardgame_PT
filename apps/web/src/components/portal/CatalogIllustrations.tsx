@@ -6,7 +6,7 @@ const LIGHT_PIECES: readonly [number, number][] = [
   [5, 2], [6, 1], [6, 3], [6, 5], [7, 0], [7, 4], [7, 6],
 ];
 
-export function CheckersCatalogSvg(): React.JSX.Element {
+export function CheckersCatalogSvg() {
   const cells: React.JSX.Element[] = [];
   for (let row = 0; row < 8; row += 1) {
     for (let col = 0; col < 8; col += 1) {
@@ -51,7 +51,7 @@ export function CheckersCatalogSvg(): React.JSX.Element {
   );
 }
 
-function HeartPath({ cx, cy, scale }: { cx: number; cy: number; scale: number }): React.JSX.Element {
+function HeartPath({ cx, cy, scale }: { cx: number; cy: number; scale: number }) {
   return (
     <path
       transform={`translate(${cx}, ${cy}) scale(${scale})`}
@@ -61,7 +61,7 @@ function HeartPath({ cx, cy, scale }: { cx: number; cy: number; scale: number })
   );
 }
 
-function SpadePath({ cx, cy, scale }: { cx: number; cy: number; scale: number }): React.JSX.Element {
+function SpadePath({ cx, cy, scale }: { cx: number; cy: number; scale: number }) {
   return (
     <path
       transform={`translate(${cx}, ${cy}) scale(${scale})`}
@@ -71,7 +71,7 @@ function SpadePath({ cx, cy, scale }: { cx: number; cy: number; scale: number })
   );
 }
 
-export function DurakCatalogSvg(): React.JSX.Element {
+export function DurakCatalogSvg() {
   return (
     <svg
       viewBox="0 0 220 200"
@@ -104,7 +104,7 @@ const BATTLESHIP_MISSES: readonly [number, number][] = [
   [1, 6], [2, 2], [4, 5], [6, 1], [6, 6], [7, 4],
 ];
 
-export function BattleshipCatalogSvg(): React.JSX.Element {
+export function BattleshipCatalogSvg() {
   const lines: React.JSX.Element[] = [];
   for (let i = 1; i < 8; i += 1) {
     const pos = 20 + i * 20;
@@ -145,7 +145,7 @@ export function BattleshipCatalogSvg(): React.JSX.Element {
   );
 }
 
-export function ChessCatalogSvg(): React.JSX.Element {
+export function ChessCatalogSvg() {
   const squares: React.JSX.Element[] = [];
   for (let row = 0; row < 4; row += 1) {
     for (let col = 0; col < 4; col += 1) {

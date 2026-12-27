@@ -127,7 +127,7 @@ export function BattleshipGrid({
   compact = false,
   onCellClick,
   onCellHover,
-}: BattleshipGridProps): React.JSX.Element {
+}: BattleshipGridProps) {
   return (
     <div
       className={cn(
@@ -177,7 +177,7 @@ export function BattleshipGrid({
                     onClick={() => canClick && onCellClick?.(rowIdx, colIdx)}
                     onMouseEnter={() => onCellHover?.({ row: rowIdx, col: colIdx })}
                     className={cn(
-                      'group relative flex aspect-square w-full items-center justify-center rounded-[4px] border border-[#C6D5D8] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-terracotta dark:border-[#2C424E]',
+                      'group relative flex aspect-square w-full items-center justify-center rounded-[4px] border border-[#C6D5D8] transition-colors focus:outline-hidden focus-visible:ring-2 focus-visible:ring-terracotta dark:border-[#2C424E]',
                       getCellSurfaceClass(
                         cell,
                         (rowIdx + colIdx) % 2 === 1,

@@ -30,9 +30,9 @@ export function MathBlitzNumpad({
   onBackspace,
   onSubmit,
   onSkip,
-}: MathBlitzNumpadProps): React.JSX.Element {
+}: MathBlitzNumpadProps) {
   const keyClass =
-    'flex h-12 sm:h-13 items-center justify-center rounded-xl border border-borderWarm bg-surface text-lg font-bold tabular-nums text-textPrimary shadow-sm transition active:scale-95 hover:bg-table disabled:opacity-45 disabled:pointer-events-none select-none';
+    'flex h-12 sm:h-13 items-center justify-center rounded-xl border border-borderWarm bg-surface text-lg font-bold tabular-nums text-textPrimary shadow-xs transition active:scale-95 hover:bg-table disabled:opacity-45 disabled:pointer-events-none select-none';
   const preventFocus = (event: MouseEvent<HTMLButtonElement>): void => {
     event.preventDefault();
   };
@@ -108,7 +108,7 @@ export function MathBlitzNumpad({
           disabled={disabled || !canSubmit}
           onMouseDown={preventFocus}
           onClick={onSubmit}
-          className="inline-flex h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-terracotta px-4 text-sm font-bold text-onAccent shadow-sm transition hover:bg-terracottaHover active:scale-[0.98] disabled:opacity-45"
+          className="inline-flex h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-terracotta px-4 text-sm font-bold text-onAccent shadow-xs transition hover:bg-terracottaHover active:scale-[0.98] disabled:opacity-45"
         >
           <CornerDownLeft className="h-4 w-4" />
           Відповісти

@@ -15,7 +15,7 @@ export interface AddBotBarProps {
   onAddBot: (difficulty: BotDifficulty) => Promise<AckResponse> | void;
 }
 
-export function AddBotBar({ disabled = false, onAddBot }: AddBotBarProps): React.JSX.Element {
+export function AddBotBar({ disabled = false, onAddBot }: AddBotBarProps) {
   const [difficulty, setDifficulty] = useState<BotDifficulty>('medium');
   const [isAdding, setIsAdding] = useState<boolean>(false);
 
@@ -53,8 +53,8 @@ export function AddBotBar({ disabled = false, onAddBot }: AddBotBarProps): React
                   'rounded-lg px-2.5 py-1 text-[11px] font-semibold transition',
                   active
                     ? level === 'hard'
-                      ? 'bg-terracotta text-onAccent shadow-sm'
-                      : 'bg-olive text-onAccent shadow-sm'
+                      ? 'bg-terracotta text-onAccent shadow-xs'
+                      : 'bg-olive text-onAccent shadow-xs'
                     : 'text-textMuted hover:text-textPrimary',
                 )}
               >
@@ -69,7 +69,7 @@ export function AddBotBar({ disabled = false, onAddBot }: AddBotBarProps): React
         type="button"
         disabled={disabled || isAdding}
         onClick={() => void handleAdd()}
-        className="inline-flex items-center gap-1.5 rounded-xl bg-olive px-3.5 py-1.5 text-xs font-semibold text-onAccent shadow-sm transition hover:bg-oliveHover active:scale-95 disabled:cursor-not-allowed disabled:opacity-50"
+        className="inline-flex items-center gap-1.5 rounded-xl bg-olive px-3.5 py-1.5 text-xs font-semibold text-onAccent shadow-xs transition hover:bg-oliveHover active:scale-95 disabled:cursor-not-allowed disabled:opacity-50"
       >
         {isAdding ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Plus className="h-3.5 w-3.5" />}
         Посадити за стіл

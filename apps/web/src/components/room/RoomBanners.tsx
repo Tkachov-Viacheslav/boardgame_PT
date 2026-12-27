@@ -1,6 +1,6 @@
 'use client';
 
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, motion } from 'motion/react';
 import {
   AlertTriangle,
   Eye,
@@ -46,7 +46,7 @@ export function RoomBanners({
   onResumeGame,
   onRespondDraw,
   onJoinActiveGame,
-}: RoomBannersProps): React.JSX.Element {
+}: RoomBannersProps) {
   const showSpectatorRibbon =
     roomState !== null &&
     roomState.status !== 'lobby' &&
@@ -129,7 +129,7 @@ export function RoomBanners({
             <button
               type="button"
               onClick={onJoinActiveGame}
-              className="inline-flex items-center gap-1 rounded-lg bg-olive px-2.5 py-0.5 text-xs font-semibold text-onAccent shadow-sm transition hover:bg-oliveHover"
+              className="inline-flex items-center gap-1 rounded-lg bg-olive px-2.5 py-0.5 text-xs font-semibold text-onAccent shadow-xs transition hover:bg-oliveHover"
             >
               <UserPlus className="h-3 w-3" />
               Вступити в гру

@@ -17,7 +17,7 @@ export function SmishnoWinnerShowcase({
   isFinished,
   isBusy,
   onNextRound,
-}: SmishnoWinnerShowcaseProps): React.JSX.Element {
+}: SmishnoWinnerShowcaseProps) {
   const winnerEntry = summary.entries.find((e) => e.entryId === summary.winnerEntryId);
   const combination = formatSmishnoCombination(
     summary.blackCard.text,
@@ -50,7 +50,7 @@ export function SmishnoWinnerShowcase({
                 seg.isAnswer ? (
                   <span
                     key={idx}
-                    className="rounded-md bg-[#FFFDF8] px-1.5 py-[1px] text-[#1F1A17] shadow-sm [-webkit-box-decoration-break:clone] [box-decoration-break:clone] dark:bg-[#F5EFE2]"
+                    className="rounded-md bg-[#FFFDF8] px-1.5 py-[1px] text-[#1F1A17] shadow-xs [-webkit-box-decoration-break:clone] [box-decoration-break:clone] dark:bg-[#F5EFE2]"
                   >
                     {seg.text}
                   </span>
@@ -64,7 +64,7 @@ export function SmishnoWinnerShowcase({
               <p className="font-serif text-lg font-semibold leading-snug text-[#EFE3CE] sm:text-xl">
                 {combination.question}
               </p>
-              <div className="mt-4 rounded-2xl bg-[#FFFDF8] p-4 font-serif text-lg font-bold leading-snug text-[#1F1A17] shadow-sm dark:bg-[#F5EFE2] sm:text-xl">
+              <div className="mt-4 rounded-2xl bg-[#FFFDF8] p-4 font-serif text-lg font-bold leading-snug text-[#1F1A17] shadow-xs dark:bg-[#F5EFE2] sm:text-xl">
                 {combination.answer}
               </div>
             </div>
@@ -84,7 +84,7 @@ export function SmishnoWinnerShowcase({
                 type="button"
                 disabled={isBusy}
                 onClick={onNextRound}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-olive px-4 py-2 text-xs font-bold text-onAccent shadow-sm transition hover:bg-oliveHover disabled:opacity-60 sm:text-sm"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-olive px-4 py-2 text-xs font-bold text-onAccent shadow-xs transition hover:bg-oliveHover disabled:opacity-60 sm:text-sm"
               >
                 Наступний раунд
                 <ArrowRight className="h-4 w-4" />

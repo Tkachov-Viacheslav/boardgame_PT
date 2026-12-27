@@ -1,6 +1,6 @@
 'use client';
 
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, motion } from 'motion/react';
 import { X } from 'lucide-react';
 import { useEffect } from 'react';
 import { ChessPieceIcon, OWL_PIECE_LIST } from './ChessPieceIcon';
@@ -13,7 +13,7 @@ export interface OwlPiecesLegendModalProps {
 export function OwlPiecesLegendModal({
   isOpen,
   onClose,
-}: OwlPiecesLegendModalProps): React.JSX.Element {
+}: OwlPiecesLegendModalProps) {
   useEffect(() => {
     if (!isOpen) return;
     const handleKey = (event: KeyboardEvent): void => {

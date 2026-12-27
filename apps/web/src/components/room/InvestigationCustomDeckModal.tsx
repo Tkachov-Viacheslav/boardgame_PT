@@ -213,7 +213,7 @@ export function InvestigationCustomDeckModal({
                 value={title}
                 onChange={(e) => setTitle(e.currentTarget.value)}
                 placeholder="Назва справи (наприклад, Загадка годинника)"
-                className="w-full rounded-xl border border-borderWarm bg-canvas px-3 py-2 text-sm text-textPrimary placeholder:text-textMuted focus:border-terracotta focus:outline-none"
+                className="w-full rounded-xl border border-borderWarm bg-canvas px-3 py-2 text-sm text-textPrimary placeholder:text-textMuted focus:border-terracotta focus:outline-hidden"
               />
               <textarea
                 rows={3}
@@ -221,7 +221,7 @@ export function InvestigationCustomDeckModal({
                 value={question}
                 onChange={(e) => setQuestion(e.currentTarget.value)}
                 placeholder="Умова справи (Enter додає новий рядок або абзац)…"
-                className="w-full resize-y rounded-xl border border-borderWarm bg-canvas px-3 py-2 text-sm text-textPrimary placeholder:text-textMuted focus:border-terracotta focus:outline-none"
+                className="w-full resize-y rounded-xl border border-borderWarm bg-canvas px-3 py-2 text-sm text-textPrimary placeholder:text-textMuted focus:border-terracotta focus:outline-hidden"
               />
               <textarea
                 rows={2}
@@ -229,7 +229,7 @@ export function InvestigationCustomDeckModal({
                 value={answer}
                 onChange={(e) => setAnswer(e.currentTarget.value)}
                 placeholder="Розгадка (бачить лише ведучий до відкриття)…"
-                className="w-full resize-y rounded-xl border border-borderWarm bg-canvas px-3 py-2 text-sm text-textPrimary placeholder:text-textMuted focus:border-terracotta focus:outline-none"
+                className="w-full resize-y rounded-xl border border-borderWarm bg-canvas px-3 py-2 text-sm text-textPrimary placeholder:text-textMuted focus:border-terracotta focus:outline-hidden"
               />
               <button
                 type="submit"
@@ -267,7 +267,7 @@ export function InvestigationCustomDeckModal({
                 value={importText}
                 onChange={(e) => setImportText(e.currentTarget.value)}
                 placeholder={'Або вставте текст сюди:\nНазва: ...\nПитання: ...\nВідповідь: ...\n---'}
-                className="w-full resize-y rounded-xl border border-borderWarm bg-canvas px-3 py-2 font-mono text-xs text-textPrimary placeholder:text-textMuted focus:border-terracotta focus:outline-none"
+                className="w-full resize-y rounded-xl border border-borderWarm bg-canvas px-3 py-2 font-mono text-xs text-textPrimary placeholder:text-textMuted focus:border-terracotta focus:outline-hidden"
               />
               <button
                 type="button"
@@ -367,7 +367,7 @@ export function InvestigationCustomDeckModal({
             type="button"
             onClick={handleSave}
             disabled={cards.length === 0}
-            className="rounded-xl bg-terracotta px-4 py-2 text-xs font-bold text-onAccent shadow-sm transition hover:bg-terracottaHover disabled:cursor-not-allowed disabled:opacity-50 sm:text-sm"
+            className="rounded-xl bg-terracotta px-4 py-2 text-xs font-bold text-onAccent shadow-xs transition hover:bg-terracottaHover disabled:cursor-not-allowed disabled:opacity-50 sm:text-sm"
           >
             Застосувати на 1 гру ({cards.length})
           </button>

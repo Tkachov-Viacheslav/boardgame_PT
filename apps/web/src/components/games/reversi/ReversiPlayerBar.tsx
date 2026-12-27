@@ -12,14 +12,14 @@ export interface ReversiPlayerBarProps {
   reaction?: RoomReactionEvent;
 }
 
-function DiscColorDot({ color }: { color: ReversiColor }): React.JSX.Element {
+function DiscColorDot({ color }: { color: ReversiColor }) {
   const isWhite = color === 'white';
   return (
     <span
       aria-label={isWhite ? 'Білі фішки' : 'Чорні фішки'}
       title={isWhite ? 'Білі' : 'Чорні'}
       className={cn(
-        'inline-block h-3.5 w-3.5 shrink-0 rounded-full border shadow-sm',
+        'inline-block h-3.5 w-3.5 shrink-0 rounded-full border shadow-xs',
         isWhite
           ? 'border-[#C4AE8E] bg-[#F6EFE2] dark:border-[#A69276] dark:bg-[#EAE0CE]'
           : 'border-[#181614] bg-[#252220] dark:border-[#6A635B]',
@@ -33,7 +33,7 @@ export function ReversiPlayerBar({
   isActiveTurn,
   isOnline,
   isMe,
-}: ReversiPlayerBarProps): React.JSX.Element {
+}: ReversiPlayerBarProps) {
   return (
     <div className="relative flex items-center justify-center">
       <div

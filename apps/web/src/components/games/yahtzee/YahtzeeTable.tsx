@@ -30,7 +30,7 @@ function YahtzeeTableContent({
   roomState,
   isMuted,
   onMove,
-}: GameTableSlotProps & { view: YahtzeeView }): React.JSX.Element {
+}: GameTableSlotProps & { view: YahtzeeView }) {
   const selfId = roomState.me.id;
   const isSpectator = roomState.me.role === 'spectator';
 
@@ -311,7 +311,7 @@ function YahtzeeTableContent({
   );
 }
 
-export function YahtzeeTable(props: GameTableSlotProps): React.JSX.Element {
+export function YahtzeeTable(props: GameTableSlotProps) {
   const rawView = props.roomState.gameView;
   if (
     rawView !== null &&

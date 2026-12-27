@@ -14,11 +14,11 @@ import {
 } from '@/lib/gameCatalog';
 import { resolveActiveServerUrl } from '@/lib/serverUrl';
 
-function PublicRoomSkeleton(): React.JSX.Element {
+function PublicRoomSkeleton() {
   return (
     <div
       aria-hidden="true"
-      className="flex animate-pulse items-center justify-between gap-3 rounded-2xl border border-borderWarm bg-surface px-4 py-3 shadow-sm"
+      className="flex animate-pulse items-center justify-between gap-3 rounded-2xl border border-borderWarm bg-surface px-4 py-3 shadow-xs"
     >
       <div className="flex min-w-0 flex-1 items-center gap-3">
         <div className="h-10 w-10 shrink-0 rounded-xl bg-table" />
@@ -39,12 +39,12 @@ function PublicRoomSkeleton(): React.JSX.Element {
   );
 }
 
-function PublicRoomCard({ room }: { room: PublicRoomSummary }): React.JSX.Element {
+function PublicRoomCard({ room }: { room: PublicRoomSummary }) {
   const game = CATALOG_GAMES[room.gameId];
   const badges = getRoomModeBadgesUk(room.gameId, room.gameConfig);
 
   return (
-    <div className="flex items-center justify-between gap-3 rounded-2xl border border-borderWarm bg-surface px-4 py-3 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-textMuted/45 hover:shadow-md">
+    <div className="flex items-center justify-between gap-3 rounded-2xl border border-borderWarm bg-surface px-4 py-3 shadow-xs transition duration-200 hover:-translate-y-0.5 hover:border-textMuted/45 hover:shadow-md">
       <div className="flex min-w-0 items-center gap-3">
         <AdaptiveImage
           src={GAME_ICON_SRC[room.gameId]}
@@ -100,7 +100,7 @@ export interface PublicRoomsSectionProps {
   onReload?: () => Promise<void>;
 }
 
-export function PublicRoomsSection(props: PublicRoomsSectionProps = {}): React.JSX.Element {
+export function PublicRoomsSection(props: PublicRoomsSectionProps = {}) {
   const isControlled = props.rooms !== undefined;
   const [internalRooms, setInternalRooms] = useState<PublicRoomSummary[]>([]);
   const [internalLoading, setInternalLoading] = useState<boolean>(!isControlled);

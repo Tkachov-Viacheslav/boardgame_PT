@@ -64,7 +64,7 @@ function PipHalf({
   value: number;
   isHorizontal: boolean;
   size: 'sm' | 'md' | 'lg';
-}): React.JSX.Element {
+}) {
   const active = getActivePips(value, isHorizontal);
 
   return (
@@ -93,7 +93,7 @@ export function DominoTile({
   isDimmed = false,
   className,
   style,
-}: DominoTileProps): React.JSX.Element {
+}: DominoTileProps) {
   const isHorizontal = orientation === 'horizontal';
 
   return (

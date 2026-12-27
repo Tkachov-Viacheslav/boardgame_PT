@@ -103,7 +103,7 @@ const DurakCheatPenaltySchema = z.enum(DURAK_CHEAT_PENALTIES, {
 });
 
 export const DurakConfigSchema: z.ZodType<DurakConfig> = z
-  .object(
+  .looseObject(
     {
       transferable: z
         .boolean({ error: 'Параметр перевідного дурня має бути булевим' })
@@ -125,7 +125,6 @@ export const DurakConfigSchema: z.ZodType<DurakConfig> = z
     },
     { error: 'Некоректні налаштування гри' },
   )
-  .passthrough()
   .optional()
   .transform((val): DurakConfig => {
     const deckSize = val?.deckSize ?? 36;

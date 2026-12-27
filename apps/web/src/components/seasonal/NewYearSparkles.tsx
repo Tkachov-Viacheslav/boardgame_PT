@@ -14,7 +14,7 @@ const SPARKLES: readonly SparkleSpec[] = Array.from({ length: 14 }, (_, i) => ({
   delay: `${((i * 0.63) % 3.5).toFixed(2)}s`,
 }));
 
-export function NewYearSparkles(): React.JSX.Element {
+export function NewYearSparkles() {
   return (
     <div
       aria-hidden="true"

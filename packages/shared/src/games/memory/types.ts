@@ -58,14 +58,13 @@ export const DEFAULT_MEMORY_CONFIG: MemoryConfig = {
 };
 
 export const MemoryConfigSchema = z
-  .object(
+  .looseObject(
     {
       boardSize: z.enum(MEMORY_BOARD_SIZES).optional(),
       comboBonus: z.boolean().optional(),
     },
     { error: 'Некоректні налаштування гри Меморі із совами' },
   )
-  .passthrough()
   .optional()
   .transform(
     (raw): MemoryConfig => ({

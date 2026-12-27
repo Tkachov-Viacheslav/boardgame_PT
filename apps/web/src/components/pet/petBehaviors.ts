@@ -1,5 +1,7 @@
+import { startCardGnaw } from './petCardGnawer';
 import { startCardShred } from './petCardShredder';
 import {
+  pickGameCardToGnaw,
   pickGameCardToShred,
   pickNearestPerchSpot,
   pickRandomPerchSpot,
@@ -8,6 +10,7 @@ import {
 import {
   PET_PADDING_BOTTOM,
   type PetEntity,
+  type PetGnawTarget,
   type PetPerchRef,
   type PetPointerState,
   type PetShredTarget,
@@ -19,13 +22,17 @@ import {
   clamp,
   clampX,
   clampY,
+  DAM_BUILD_DURATION_MS,
+  GNAW_DURATION_MS,
   GUITAR_DURATION_MS,
   isPointerChaseable,
   MAX_STROLL_PX,
   MIN_STROLL_PX,
   randomRange,
   READ_DURATION_MS,
+  releaseActiveGnaw,
   releaseActiveShred,
+  releaseBuildingDam,
   setBehavior,
   SHOOT_DURATION_MS,
   SHRED_DURATION_MS,
@@ -93,6 +100,79 @@ export function tryJumpToShredCard(
   };
   startJumpTo(pet, card.startX, card.startY, null, bounds);
   return true;
+}
+
+export function startGnawOnCard(pet: PetEntity, target: PetGnawTarget): void {
+  pet.jump = null;
+  pet.targetPerch = null;
+  pet.perchedOn = null;
+  pet.targetGnaw = null;
+  pet.activeGnaw = target;
+  pet.gnawElapsedMs = 0;
+  pet.gnawParticleCooldownMs = 100;
+  pet.facing = target.side === 'left' ? 'right' : 'left';
+  startCardGnaw(target.element, target.side, target.biteRatioY);
+  setBehavior(pet, 'gnaw', GNAW_DURATION_MS);
+}
+
+export function tryJumpToGnawCard(
+  pet: PetEntity,
+  bounds: PetWorldBounds,
+  preferViewport: boolean,
+  ignoreDistance = false,
+): boolean {
+  const card = pickGameCardToGnaw(pet.x, pet.y, bounds, preferViewport, ignoreDistance);
+  if (!card) return false;
+
+  releaseActiveGnaw(pet);
+  releaseBuildingDam(pet);
+  pet.targetBuildDam = false;
+  pet.targetGnaw = {
+    element: card.element,
+    side: card.side,
+    biteRatioY: card.biteRatioY,
+  };
+  startJumpTo(pet, card.standX, card.standY, null, bounds);
+  return true;
+}
+
+export function startBuildDam(pet: PetEntity, drawSize: number): void {
+  pet.jump = null;
+  pet.targetPerch = null;
+  pet.perchedOn = null;
+  pet.targetBuildDam = false;
+  pet.damElapsedMs = 0;
+  pet.damParticleCooldownMs = 140;
+  const dir = pet.facing === 'right' ? 1 : -1;
+  pet.dam = {
+    x: pet.x + dir * Math.round(drawSize * 0.78),
+    y: pet.y,
+    progress: 0,
+    phase: 'building',
+    ageMs: 0,
+    fadeElapsedMs: 0,
+  };
+  setBehavior(pet, 'buildDam', DAM_BUILD_DURATION_MS);
+  spawnParticle(pet, 'woodchip', dir * 18, drawSize);
+}
+
+export function tryJumpToBuildDam(pet: PetEntity, bounds: PetWorldBounds): void {
+  releaseActiveShred(pet);
+  releaseActiveGnaw(pet);
+  releaseBuildingDam(pet);
+  pet.targetShred = null;
+  pet.targetGnaw = null;
+  pet.perchedOn = null;
+  pet.targetBuildDam = true;
+  const damX = clampX(
+    window.scrollX + window.innerWidth * (0.24 + Math.random() * 0.52),
+    bounds,
+  );
+  const damY = clampY(
+    window.scrollY + window.innerHeight - PET_PADDING_BOTTOM,
+    bounds,
+  );
+  startJumpTo(pet, damX, damY, null, bounds);
 }
 
 export function startRead(pet: PetEntity): void {
@@ -281,6 +361,8 @@ export function pickNextAutonomousState(
   canBow: boolean,
   canPlayGuitar: boolean,
   canShred: boolean,
+  canGnaw: boolean,
+  canBuildDam: boolean,
 ): void {
   const roll = Math.random();
 
@@ -335,6 +417,17 @@ export function pickNextAutonomousState(
     if (tryJumpToShredCard(pet, bounds, false)) {
       return;
     }
+  }
+
+  if (canGnaw && pet.gnawCooldownMs <= 0 && roll < 0.22) {
+    if (tryJumpToGnawCard(pet, bounds, false)) {
+      return;
+    }
+  }
+
+  if (canBuildDam && pet.damCooldownMs <= 0 && !pet.dam && roll < 0.34) {
+    tryJumpToBuildDam(pet, bounds);
+    return;
   }
 
   if (NEW_YEAR_THEME_ENABLED && pet.snowPlayCooldownMs <= 0 && roll < 0.16) {

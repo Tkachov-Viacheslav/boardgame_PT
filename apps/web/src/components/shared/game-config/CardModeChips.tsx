@@ -12,7 +12,7 @@ export function DurakModeChips({
   cfg: Record<string, unknown>;
   tournamentMode: boolean;
   onPatchConfig: (nextConfig: Record<string, unknown>) => void;
-}): React.JSX.Element {
+}) {
   const transferable = readBool(cfg, 'transferable');
   const deckSize = cfg.deckSize === 52 ? 52 : 36;
   const teamMode = readBool(cfg, 'teamMode');
@@ -76,7 +76,7 @@ export function UnoModeChips({
 }: {
   cfg: Record<string, unknown>;
   onPatchConfig: (nextConfig: Record<string, unknown>) => void;
-}): React.JSX.Element {
+}) {
   const stacking = readBool(cfg, 'stacking', true);
   const sevenZero = readBool(cfg, 'sevenZero');
   const drawUntilPlayable = readBool(cfg, 'drawUntilPlayable');

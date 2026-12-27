@@ -7,7 +7,7 @@ import { AlertCircle, Loader2 } from 'lucide-react';
 import { consumeAuthReturnPath } from '@/components/auth/AuthProvider';
 import { getSupabaseBrowserClient } from '@/lib/supabaseClient';
 
-export default function AuthCallbackPage(): React.JSX.Element {
+export default function AuthCallbackPage() {
   const router = useRouter();
   const [errorUk, setErrorUk] = useState<string | null>(null);
 
@@ -56,7 +56,7 @@ export default function AuthCallbackPage(): React.JSX.Element {
   if (errorUk) {
     return (
       <div className="flex min-h-[100dvh] items-center justify-center bg-canvas p-4">
-        <div className="w-full max-w-md rounded-3xl border border-borderWarm bg-surface p-7 text-center shadow-sm">
+        <div className="w-full max-w-md rounded-3xl border border-borderWarm bg-surface p-7 text-center shadow-xs">
           <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-terracotta/12 text-terracotta">
             <AlertCircle className="h-6 w-6" />
           </div>

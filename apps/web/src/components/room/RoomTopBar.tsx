@@ -39,7 +39,7 @@ function TimerPauseButton({
 }: {
   isPaused: boolean;
   onToggle: () => void;
-}): React.JSX.Element {
+}) {
   const label = isPaused ? 'Продовжити гру' : 'Поставити на паузу';
   return (
     <button
@@ -50,7 +50,7 @@ function TimerPauseButton({
       className={cn(
         'inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border transition',
         isPaused
-          ? 'border-olive bg-olive text-onAccent shadow-sm hover:bg-oliveHover'
+          ? 'border-olive bg-olive text-onAccent shadow-xs hover:bg-oliveHover'
           : 'border-borderWarm bg-surface text-textPrimary hover:bg-table',
       )}
     >
@@ -73,7 +73,7 @@ export function RoomTopBar({
   onLeaveRoom,
   onCopiedCode,
   onTogglePause,
-}: RoomTopBarProps): React.JSX.Element {
+}: RoomTopBarProps) {
   const [copied, setCopied] = useState<boolean>(false);
   const copiedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -109,7 +109,7 @@ export function RoomTopBar({
   };
 
   return (
-    <header className="relative z-30 flex h-14 shrink-0 items-center justify-between gap-2 border-b border-borderWarm bg-surface/95 px-2.5 backdrop-blur-sm sm:h-16 sm:gap-3 sm:px-5">
+    <header className="relative z-30 flex h-14 shrink-0 items-center justify-between gap-2 border-b border-borderWarm bg-surface/95 px-2.5 backdrop-blur-xs sm:h-16 sm:gap-3 sm:px-5">
       <div className="flex min-w-0 items-center gap-2 sm:gap-3">
         <button
           type="button"
@@ -169,7 +169,7 @@ export function RoomTopBar({
             className={cn(
               'inline-flex h-9 items-center gap-1.5 rounded-xl border px-2.5 text-xs font-semibold transition sm:px-3 sm:text-sm',
               meWantsNextGame
-                ? 'border-olive bg-olive text-onAccent shadow-sm hover:bg-oliveHover'
+                ? 'border-olive bg-olive text-onAccent shadow-xs hover:bg-oliveHover'
                 : 'border-borderWarm bg-surface text-textPrimary hover:bg-table',
             )}
           >
@@ -221,7 +221,7 @@ export function RoomTopBar({
           aria-label="Меню кімнати"
           title="Меню кімнати"
           className={cn(
-            'inline-flex h-9 items-center gap-1.5 rounded-xl px-2.5 text-xs font-semibold shadow-sm transition sm:px-3 sm:text-sm',
+            'inline-flex h-9 items-center gap-1.5 rounded-xl px-2.5 text-xs font-semibold shadow-xs transition sm:px-3 sm:text-sm',
             roomState.me.isHost
               ? 'bg-[#C59B5F] text-onAccent hover:bg-[#B48A4E] dark:bg-[#B68D52] dark:hover:bg-[#A47C43]'
               : 'border border-borderWarm bg-surface text-textPrimary hover:bg-table',

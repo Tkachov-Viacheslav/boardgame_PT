@@ -5,7 +5,7 @@ import type {
   UnoColor,
   UnoDirection,
 } from '@boardgame/shared';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, motion } from 'motion/react';
 import { OwlCardBackSvg } from '@/components/games/durak/OwlCardBackSvg';
 import { cn } from '@/lib/cn';
 import { UnoCard } from './UnoCard';
@@ -28,7 +28,7 @@ interface DrawPileStackProps {
   onDraw: () => void;
 }
 
-function DrawPileStack({ count, canDraw, onDraw }: DrawPileStackProps): React.JSX.Element {
+function DrawPileStack({ count, canDraw, onDraw }: DrawPileStackProps) {
   return (
     <motion.button
       type="button"
@@ -38,7 +38,7 @@ function DrawPileStack({ count, canDraw, onDraw }: DrawPileStackProps): React.JS
       whileTap={canDraw ? { scale: 0.96 } : undefined}
       aria-label={`Колода добору: ${count} карт${canDraw ? '. Натисніть, щоб взяти карту' : ''}`}
       className={cn(
-        'group relative flex flex-col items-center focus:outline-none',
+        'group relative flex flex-col items-center focus:outline-hidden',
         canDraw ? 'cursor-pointer' : 'cursor-default',
       )}
     >
@@ -46,7 +46,7 @@ function DrawPileStack({ count, canDraw, onDraw }: DrawPileStackProps): React.JS
         {count > 2 && (
           <div
             aria-hidden="true"
-            className="absolute left-1.5 top-1.5 h-full w-full rounded-[11px] border border-[#FFFDF8] bg-[#FFFDF8] p-[3px] opacity-70 shadow-sm dark:border-[#DFD4BF] dark:bg-[#F5EFE2] sm:rounded-[13px]"
+            className="absolute left-1.5 top-1.5 h-full w-full rounded-[11px] border border-[#FFFDF8] bg-[#FFFDF8] p-[3px] opacity-70 shadow-xs dark:border-[#DFD4BF] dark:bg-[#F5EFE2] sm:rounded-[13px]"
           >
             <OwlCardBackSvg compact className="rounded-[8px]" />
           </div>
@@ -54,7 +54,7 @@ function DrawPileStack({ count, canDraw, onDraw }: DrawPileStackProps): React.JS
         {count > 1 && (
           <div
             aria-hidden="true"
-            className="absolute left-0.5 top-0.5 h-full w-full rounded-[11px] border border-[#FFFDF8] bg-[#FFFDF8] p-[3px] opacity-85 shadow-sm dark:border-[#DFD4BF] dark:bg-[#F5EFE2] sm:rounded-[13px]"
+            className="absolute left-0.5 top-0.5 h-full w-full rounded-[11px] border border-[#FFFDF8] bg-[#FFFDF8] p-[3px] opacity-85 shadow-xs dark:border-[#DFD4BF] dark:bg-[#F5EFE2] sm:rounded-[13px]"
           >
             <OwlCardBackSvg compact className="rounded-[8px]" />
           </div>
@@ -88,7 +88,7 @@ function PileStatusPills({
   activeColor,
   direction,
   pendingDrawCount,
-}: PileStatusPillsProps): React.JSX.Element {
+}: PileStatusPillsProps) {
   const colorMeta = UNO_COLOR_META[activeColor];
   const directionGlyph = direction === 1 ? '↻' : '↺';
   const directionLabel = direction === 1 ? 'За годинниковою' : 'Проти годинникової';
@@ -97,7 +97,7 @@ function PileStatusPills({
     <div className="flex flex-wrap items-center justify-center gap-1.5 sm:gap-2">
       <span
         className={cn(
-          'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-bold shadow-sm sm:text-xs',
+          'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-bold shadow-xs sm:text-xs',
           colorMeta.pillBg,
           colorMeta.pillText,
         )}
@@ -105,7 +105,7 @@ function PileStatusPills({
         <span
           aria-hidden="true"
           style={{ backgroundColor: colorMeta.hex }}
-          className="h-2.5 w-2.5 rounded-full border border-[#FFFDF8]/80 shadow-sm"
+          className="h-2.5 w-2.5 rounded-full border border-[#FFFDF8]/80 shadow-xs"
         />
         {colorMeta.labelUk}
       </span>
@@ -113,7 +113,7 @@ function PileStatusPills({
       <span
         title={directionLabel}
         aria-label={`Напрямок ходу: ${directionLabel}`}
-        className="inline-flex items-center gap-1 rounded-full border border-borderWarm bg-surface/90 px-2.5 py-0.5 text-xs font-extrabold text-textPrimary shadow-sm"
+        className="inline-flex items-center gap-1 rounded-full border border-borderWarm bg-surface/90 px-2.5 py-0.5 text-xs font-extrabold text-textPrimary shadow-xs"
       >
         <span aria-hidden="true" className="text-sm leading-none">
           {directionGlyph}
@@ -143,7 +143,7 @@ export function UnoCenterPile({
   canDraw,
   statusMessage,
   onDraw,
-}: UnoCenterPileProps): React.JSX.Element {
+}: UnoCenterPileProps) {
   return (
     <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-2.5 px-3 py-1 sm:gap-3.5">
       <div className="flex items-center justify-center gap-6 sm:gap-10">
@@ -172,7 +172,7 @@ export function UnoCenterPile({
 
       <p
         aria-live="polite"
-        className="max-w-md truncate rounded-full border border-borderWarm/80 bg-surface/85 px-3.5 py-1 text-center text-[11px] font-semibold text-textPrimary shadow-sm sm:text-xs"
+        className="max-w-md truncate rounded-full border border-borderWarm/80 bg-surface/85 px-3.5 py-1 text-center text-[11px] font-semibold text-textPrimary shadow-xs sm:text-xs"
       >
         {statusMessage}
       </p>

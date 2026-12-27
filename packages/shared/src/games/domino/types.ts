@@ -12,8 +12,7 @@ export type DominoSide = (typeof DOMINO_SIDES)[number];
 export type DominoConfig = Record<string, never>;
 
 export const DominoConfigSchema = z
-  .object({}, { error: 'Некоректні налаштування гри Доміно' })
-  .passthrough()
+  .looseObject({}, { error: 'Некоректні налаштування гри Доміно' })
   .optional()
   .transform((): DominoConfig => ({}));
 

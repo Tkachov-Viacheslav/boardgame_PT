@@ -42,7 +42,7 @@ function getPalette(color: ChessColor): PiecePalette {
   };
 }
 
-function PawnGlyph({ palette }: { palette: PiecePalette }): React.JSX.Element {
+function PawnGlyph({ palette }: { palette: PiecePalette }) {
   return (
     <path
       d="M22.5 9a4 4 0 1 0 0 8 4 4 0 0 0 0-8Zm-4.2 9.5c-1.8 1.5-2.8 3.6-2.8 6 0 2 1 3.7 2.5 4.8-3 1.2-6 4.1-6 8.2h21c0-4.1-3-7-6-8.2 1.5-1.1 2.5-2.8 2.5-4.8 0-2.4-1-4.5-2.8-6h-8.4Z"
@@ -55,7 +55,7 @@ function PawnGlyph({ palette }: { palette: PiecePalette }): React.JSX.Element {
   );
 }
 
-function RookGlyph({ palette }: { palette: PiecePalette }): React.JSX.Element {
+function RookGlyph({ palette }: { palette: PiecePalette }) {
   return (
     <g
       fill={palette.fill}
@@ -74,7 +74,7 @@ function RookGlyph({ palette }: { palette: PiecePalette }): React.JSX.Element {
   );
 }
 
-function KnightGlyph({ palette }: { palette: PiecePalette }): React.JSX.Element {
+function KnightGlyph({ palette }: { palette: PiecePalette }) {
   return (
     <g
       fill={palette.fill}
@@ -96,7 +96,7 @@ function KnightGlyph({ palette }: { palette: PiecePalette }): React.JSX.Element 
   );
 }
 
-function BishopGlyph({ palette }: { palette: PiecePalette }): React.JSX.Element {
+function BishopGlyph({ palette }: { palette: PiecePalette }) {
   return (
     <g
       fill={palette.fill}
@@ -118,7 +118,7 @@ function BishopGlyph({ palette }: { palette: PiecePalette }): React.JSX.Element 
   );
 }
 
-function QueenGlyph({ palette }: { palette: PiecePalette }): React.JSX.Element {
+function QueenGlyph({ palette }: { palette: PiecePalette }) {
   return (
     <g
       fill={palette.fill}
@@ -144,7 +144,7 @@ function QueenGlyph({ palette }: { palette: PiecePalette }): React.JSX.Element {
   );
 }
 
-function KingGlyph({ palette }: { palette: PiecePalette }): React.JSX.Element {
+function KingGlyph({ palette }: { palette: PiecePalette }) {
   return (
     <g
       fill={palette.fill}
@@ -170,7 +170,7 @@ export function ChessPieceSvg({
   type,
   color,
   className,
-}: ChessPieceSvgProps): React.JSX.Element {
+}: ChessPieceSvgProps) {
   const palette = getPalette(color);
 
   return (

@@ -11,7 +11,7 @@ function formatUptime(totalSec: number): string {
   return `${secs}с`;
 }
 
-export function AdminOverviewCards({ data }: { data: AdminOverviewData }): React.JSX.Element {
+export function AdminOverviewCards({ data }: { data: AdminOverviewData }) {
   const { server, counts } = data;
   const cards = [
     {
@@ -41,7 +41,7 @@ export function AdminOverviewCards({ data }: { data: AdminOverviewData }): React
       {cards.map((card) => (
         <div
           key={card.label}
-          className="rounded-2xl border border-borderWarm bg-surface p-4 shadow-sm"
+          className="rounded-2xl border border-borderWarm bg-surface p-4 shadow-xs"
         >
           <p className="text-xs font-medium uppercase tracking-wide text-textMuted">{card.label}</p>
           <p className="mt-1 font-serif text-2xl font-bold text-textPrimary">{card.value}</p>

@@ -17,7 +17,7 @@ export function LobbyNicknameEditor({
   compact = false,
   showSelfBadge = false,
   onSave,
-}: LobbyNicknameEditorProps): React.JSX.Element {
+}: LobbyNicknameEditorProps) {
   const [isEditing, setIsEditing] = useState<boolean>(false);
   const [draft, setDraft] = useState<string>(nickname);
   const [isSaving, setIsSaving] = useState<boolean>(false);
@@ -99,7 +99,7 @@ export function LobbyNicknameEditor({
           }
         }}
         className={cn(
-          'min-w-0 rounded-lg border border-terracotta/70 bg-canvas px-2 font-medium text-textPrimary focus:border-terracotta focus:outline-none',
+          'min-w-0 rounded-lg border border-terracotta/70 bg-canvas px-2 font-medium text-textPrimary focus:border-terracotta focus:outline-hidden',
           compact ? 'h-6 w-28 text-xs' : 'h-7 w-36 text-sm',
         )}
       />

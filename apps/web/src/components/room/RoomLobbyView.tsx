@@ -72,7 +72,7 @@ export function RoomLobbyView({
   onUpdateBot,
   onUpdateSettings,
   onCopied,
-}: RoomLobbyViewProps): React.JSX.Element {
+}: RoomLobbyViewProps) {
   const [pendingAction, setPendingAction] = useState<'start' | 'role' | null>(null);
 
   const runLobbyAction = async (
@@ -141,7 +141,7 @@ export function RoomLobbyView({
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-1.5 sm:justify-end">
-            <span className="inline-flex items-center gap-1 rounded-lg border border-borderWarm bg-surface/90 px-2.5 py-1 text-[11px] font-semibold text-textPrimary shadow-sm sm:gap-1.5 sm:rounded-xl sm:px-3 sm:py-1.5 sm:text-xs">
+            <span className="inline-flex items-center gap-1 rounded-lg border border-borderWarm bg-surface/90 px-2.5 py-1 text-[11px] font-semibold text-textPrimary shadow-xs sm:gap-1.5 sm:rounded-xl sm:px-3 sm:py-1.5 sm:text-xs">
               {roomState.isPublic ? (
                 <Globe className="h-3 w-3 text-olive sm:h-3.5 sm:w-3.5" />
               ) : (

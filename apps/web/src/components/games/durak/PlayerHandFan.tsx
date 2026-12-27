@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type TouchEvent } from 'react';
 import type { DurakCard, DurakSuit } from '@boardgame/shared';
-import { motion, type PanInfo } from 'framer-motion';
+import { motion, type PanInfo } from 'motion/react';
 import { cn } from '@/lib/cn';
 import { formatCardAriaLabel } from './cardMeta';
 import { PlayingCard } from './PlayingCard';
@@ -144,7 +144,7 @@ function DurakHandCardButton({
   onDragStart,
   onDragMove,
   onDragEnd,
-}: DurakHandCardButtonProps): React.JSX.Element {
+}: DurakHandCardButtonProps) {
   const { rotate, translateY } = getFanTransform(index, total);
   const restY = isSelected ? -16 : isPeeked ? translateY - 22 : translateY;
   const restRotate = isSelected || isPeeked || isDragging ? 0 : rotate;
@@ -166,13 +166,13 @@ function DurakHandCardButton({
         <div
           onPointerDown={(e) => e.stopPropagation()}
           onClick={(e) => e.stopPropagation()}
-          className="absolute -top-14 left-1/2 z-[80] flex -translate-x-1/2 items-center gap-1 rounded-full border border-borderWarm bg-surface/95 p-1 shadow-lg backdrop-blur-sm"
+          className="absolute -top-14 left-1/2 z-[80] flex -translate-x-1/2 items-center gap-1 rounded-full border border-borderWarm bg-surface/95 p-1 shadow-lg backdrop-blur-xs"
         >
           {singleDefendPairIndex !== null && (
             <button
               type="button"
               onClick={() => onDefendSingle(singleDefendPairIndex)}
-              className="whitespace-nowrap rounded-full bg-olive px-2.5 py-1 text-[11px] font-bold text-onAccent shadow-sm transition hover:bg-oliveHover active:scale-95 sm:text-xs"
+              className="whitespace-nowrap rounded-full bg-olive px-2.5 py-1 text-[11px] font-bold text-onAccent shadow-xs transition hover:bg-oliveHover active:scale-95 sm:text-xs"
             >
               Побити
             </button>
@@ -180,7 +180,7 @@ function DurakHandCardButton({
           <button
             type="button"
             onClick={onTransferSelected}
-            className="whitespace-nowrap rounded-full bg-[#B57B3E] px-2.5 py-1 text-[11px] font-bold text-onAccent shadow-sm transition hover:bg-[#9D6832] active:scale-95 sm:text-xs"
+            className="whitespace-nowrap rounded-full bg-[#B57B3E] px-2.5 py-1 text-[11px] font-bold text-onAccent shadow-xs transition hover:bg-[#9D6832] active:scale-95 sm:text-xs"
           >
             ⇄ Перевести
           </button>
@@ -203,7 +203,7 @@ function DurakHandCardButton({
         whileDrag={isPlayable ? { scale: 1.06 } : undefined}
         whileTap={isPlayable ? { scale: 0.97 } : undefined}
         className={cn(
-          'relative rounded-[11px] focus:outline-none focus-visible:ring-2 focus-visible:ring-terracotta',
+          'relative rounded-[11px] focus:outline-hidden focus-visible:ring-2 focus-visible:ring-terracotta',
           needsScroll ? 'touch-pan-x' : 'touch-none',
           isPlayable ? 'cursor-grab active:cursor-grabbing' : 'cursor-default',
         )}
@@ -237,7 +237,7 @@ export function PlayerHandFan({
   onCardDragStart,
   onCardDragMove,
   onCardDragEnd,
-}: PlayerHandFanProps): React.JSX.Element {
+}: PlayerHandFanProps) {
   const draggedCardIdRef = useRef<{ id: string; at: number } | null>(null);
   const touchStartRef = useRef<{ x: number; y: number } | null>(null);
   const isScrubbingRef = useRef<boolean>(false);

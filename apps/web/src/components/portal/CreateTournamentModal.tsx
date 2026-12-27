@@ -160,7 +160,7 @@ export function CreateTournamentModal({
                     className={cn(
                       'flex items-center gap-2 rounded-2xl border p-2 text-left transition',
                       active
-                        ? 'border-terracotta bg-terracotta/10 text-textPrimary shadow-sm'
+                        ? 'border-terracotta bg-terracotta/10 text-textPrimary shadow-xs'
                         : 'border-borderWarm bg-canvas/60 text-textPrimary hover:bg-table/70',
                     )}
                   >

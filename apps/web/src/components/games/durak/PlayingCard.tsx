@@ -63,7 +63,7 @@ export interface PlayingCardProps {
   className?: string;
 }
 
-function JokerCrownSvg({ isRed, size }: { isRed: boolean; size: CardSize }): React.JSX.Element {
+function JokerCrownSvg({ isRed, size }: { isRed: boolean; size: CardSize }) {
   const mainFill = isRed ? '#C45D3E' : '#3A2C20';
   const dimClass =
     size === 'xs'
@@ -101,7 +101,7 @@ export function PlayingCard({
   isPlayable = false,
   isDimmed = false,
   className,
-}: PlayingCardProps): React.JSX.Element {
+}: PlayingCardProps) {
   const tokens = SIZE_TOKENS[size];
   const joker = isJokerCard(card);
   const redTone = joker ? isRedJoker(card) : SUIT_META[card.suit].isRed;
@@ -172,7 +172,7 @@ export function PlayingCard({
         <span
           aria-hidden="true"
           title="Можна перевести"
-          className="pointer-events-none absolute right-1 top-1 flex h-4 w-4 items-center justify-center rounded-full bg-[#B57B3E] text-[9px] font-bold leading-none text-onAccent shadow-sm sm:h-[18px] sm:w-[18px] sm:text-[10px]"
+          className="pointer-events-none absolute right-1 top-1 flex h-4 w-4 items-center justify-center rounded-full bg-[#B57B3E] text-[9px] font-bold leading-none text-onAccent shadow-xs sm:h-[18px] sm:w-[18px] sm:text-[10px]"
         >
           ⇄
         </span>
@@ -194,7 +194,7 @@ export interface CardBackProps {
   className?: string;
 }
 
-export function CardBack({ size = 'md', compact = false, className }: CardBackProps): React.JSX.Element {
+export function CardBack({ size = 'md', compact = false, className }: CardBackProps) {
   const tokens = SIZE_TOKENS[size];
 
   return (

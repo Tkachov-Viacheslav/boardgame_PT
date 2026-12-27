@@ -28,7 +28,7 @@ function DieFace({
   used: boolean;
   tumble?: boolean;
   delayMs?: number;
-}): React.JSX.Element {
+}) {
   const pips = PIP_MAP[value] ?? [];
   return (
     <div
@@ -139,13 +139,13 @@ export function BackgammonDiceBar({
   borneOff,
   statusText,
   onRoll,
-}: BackgammonDiceBarProps): React.JSX.Element {
+}: BackgammonDiceBarProps) {
   const isPendingRoll = canRoll && isSubmitting;
   const { isRolling, rollId, previewFaces } = useDiceRollAnimation(dice, isPendingRoll);
   const displayDice = buildDisplayDice(dice, remainingDice);
 
   return (
-    <div className="ml-12 mt-2 flex shrink-0 flex-wrap items-center justify-between gap-2 rounded-2xl border border-borderWarm bg-surface/90 px-3 py-2 shadow-sm sm:ml-0 sm:px-4">
+    <div className="ml-12 mt-2 flex shrink-0 flex-wrap items-center justify-between gap-2 rounded-2xl border border-borderWarm bg-surface/90 px-3 py-2 shadow-xs sm:ml-0 sm:px-4">
       <div className="flex items-center gap-2 text-xs font-semibold text-textPrimary/80 sm:text-sm">
         <span className="rounded-lg border border-borderWarm bg-table/70 px-2 py-0.5 text-textPrimary dark:bg-table">
           Білі: {borneOff.white}/15

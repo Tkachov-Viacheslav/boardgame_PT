@@ -20,7 +20,7 @@ export interface ImageQualityControlProps {
 
 export function ImageQualityControl({
   className,
-}: ImageQualityControlProps): React.JSX.Element {
+}: ImageQualityControlProps) {
   const { preset, resolvedQuality, setPreset } = useImageQuality();
   const activeOption =
     IMAGE_QUALITY_OPTIONS.find((option) => option.id === preset) ??
@@ -59,7 +59,7 @@ export function ImageQualityControl({
               className={cn(
                 'rounded-lg px-2 py-1.5 text-xs font-semibold transition',
                 isActive
-                  ? 'bg-terracotta text-onAccent shadow-sm'
+                  ? 'bg-terracotta text-onAccent shadow-xs'
                   : 'text-textMuted hover:bg-table/70 hover:text-textPrimary',
               )}
             >

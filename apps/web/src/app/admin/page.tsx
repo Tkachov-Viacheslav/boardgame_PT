@@ -39,7 +39,7 @@ const TABS: Array<{ id: AdminTab; label: string }> = [
   { id: 'users', label: 'Гравці' },
 ];
 
-export default function AdminPage(): React.JSX.Element {
+export default function AdminPage() {
   const { isLoading: authLoading, profile } = useAuth();
   const [tab, setTab] = useState<AdminTab>('overview');
   const [data, setData] = useState<AdminOverviewData | null>(null);

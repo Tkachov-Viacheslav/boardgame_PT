@@ -90,9 +90,9 @@ function ClientIssueRow({
   issue: AdminErrorItem;
   busy: boolean;
   onUpdateStatus: (issueId: string, status: AdminErrorStatus) => void;
-}): React.JSX.Element {
+}) {
   return (
-    <li className="rounded-xl border border-borderWarm/80 bg-surface p-3 shadow-sm">
+    <li className="rounded-xl border border-borderWarm/80 bg-surface p-3 shadow-xs">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0 flex-1 space-y-1">
           <div className="flex flex-wrap items-center gap-1.5">
@@ -168,11 +168,11 @@ function ClientIssueRow({
   );
 }
 
-function ServerErrorRow({ entry }: { entry: AdminServerErrorEntry }): React.JSX.Element {
+function ServerErrorRow({ entry }: { entry: AdminServerErrorEntry }) {
   const [showStack, setShowStack] = useState(false);
 
   return (
-    <li className="rounded-xl border border-borderWarm/80 bg-surface p-3 shadow-sm">
+    <li className="rounded-xl border border-borderWarm/80 bg-surface p-3 shadow-xs">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0 flex-1 space-y-1">
           <div className="flex flex-wrap items-center gap-1.5">
@@ -226,7 +226,7 @@ export function AdminBugLogSection({
   serverErrors,
   onClearServerErrors,
   actionErrorUk,
-}: AdminBugLogSectionProps): React.JSX.Element {
+}: AdminBugLogSectionProps) {
   const [activeTab, setActiveTab] = useState<'client' | 'server'>('client');
   const [envFilter, setEnvFilter] = useState<'all' | 'prod' | 'local'>('all');
   const [busyIssueId, setBusyIssueId] = useState<string | null>(null);
@@ -257,7 +257,7 @@ export function AdminBugLogSection({
   };
 
   return (
-    <section className="rounded-2xl border border-borderWarm bg-surface p-4 shadow-sm">
+    <section className="rounded-2xl border border-borderWarm bg-surface p-4 shadow-xs">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
           <AlertTriangle className="h-4 w-4 text-terracotta" />
@@ -342,7 +342,7 @@ export function AdminBugLogSection({
                     onClick={() => setEnvFilter(item.id)}
                     className={`rounded-md px-2 py-0.5 font-semibold transition ${
                       envFilter === item.id
-                        ? 'bg-surface text-textPrimary shadow-sm'
+                        ? 'bg-surface text-textPrimary shadow-xs'
                         : 'text-textMuted hover:text-textPrimary'
                     }`}
                   >

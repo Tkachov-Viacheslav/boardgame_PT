@@ -1,6 +1,14 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  allowedDevOrigins: ['127.0.0.1'],
+  allowedDevOrigins: [
+    '127.0.0.1',
+    'localhost',
+    '192.168.*',
+    '192.168.*.*',
+    '10.*',
+    '10.*.*.*',
+    '*.local',
+  ],
   images: {
     formats: ['image/avif', 'image/webp'],
     minimumCacheTTL: 2678400,
@@ -10,7 +18,7 @@ const nextConfig = {
     localPatterns: [{ pathname: '/**' }],
   },
   experimental: {
-    optimizePackageImports: ['lucide-react', 'framer-motion'],
+    optimizePackageImports: ['lucide-react', 'motion/react'],
   },
   async headers() {
     return [

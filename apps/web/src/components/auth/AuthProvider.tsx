@@ -89,7 +89,7 @@ function fallbackProfileFromUser(user: User): UserProfile {
   };
 }
 
-export function AuthProvider({ children }: { children: ReactNode }): React.JSX.Element {
+export function AuthProvider({ children }: { children: ReactNode }) {
   const configured = isSupabaseConfigured();
   const [isLoading, setIsLoading] = useState<boolean>(configured);
   const [profile, setProfile] = useState<UserProfile | null>(null);

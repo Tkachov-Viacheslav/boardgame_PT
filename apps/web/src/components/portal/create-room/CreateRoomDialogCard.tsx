@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
-import { motion } from 'framer-motion';
+import { motion } from 'motion/react';
 import { Clock, Globe, X } from 'lucide-react';
 import {
   NicknameSchema,
@@ -29,7 +29,7 @@ export function CreateRoomDialogCard({
 }: {
   game: CatalogGameItem;
   onClose: () => void;
-}): React.JSX.Element {
+}) {
   const router = useRouter();
   const { profile } = useAuth();
   const [nickname, setNickname] = useState<string>(

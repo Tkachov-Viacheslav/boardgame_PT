@@ -7,7 +7,7 @@ export interface OwlCardBackSvgProps {
   className?: string;
 }
 
-function CardFiligreeFrame({ compact }: { compact: boolean }): React.JSX.Element {
+function CardFiligreeFrame({ compact }: { compact: boolean }) {
   return (
     <g>
       <rect width="100" height="140" rx="6" fill="#526B4B" />
@@ -46,7 +46,7 @@ function CardFiligreeFrame({ compact }: { compact: boolean }): React.JSX.Element
   );
 }
 
-function OwlWingsAndTails(): React.JSX.Element {
+function OwlWingsAndTails() {
   return (
     <g stroke="#1F1915" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
       {/* Left wing */}
@@ -80,7 +80,7 @@ function OwlWingsAndTails(): React.JSX.Element {
   );
 }
 
-function OwlBodyAndFace({ compact }: { compact: boolean }): React.JSX.Element {
+function OwlBodyAndFace({ compact }: { compact: boolean }) {
   return (
     <g>
       {/* Plump body & head */}
@@ -133,7 +133,7 @@ function OwlBodyAndFace({ compact }: { compact: boolean }): React.JSX.Element {
   );
 }
 
-export function OwlCardBackSvg({ compact = false, className }: OwlCardBackSvgProps): React.JSX.Element {
+export function OwlCardBackSvg({ compact = false, className }: OwlCardBackSvgProps) {
   return (
     <svg
       viewBox="0 0 100 140"

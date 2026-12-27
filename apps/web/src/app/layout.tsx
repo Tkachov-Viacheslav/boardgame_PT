@@ -63,7 +63,7 @@ export default function RootLayout({
   children,
 }: Readonly<{
   children: ReactNode;
-}>): React.JSX.Element {
+}>) {
   const posthogKey = process.env.NEXT_PUBLIC_POSTHOG_KEY?.trim();
   const posthogHost = (
     process.env.NEXT_PUBLIC_POSTHOG_HOST?.trim() || 'https://eu.i.posthog.com'
@@ -78,10 +78,10 @@ export default function RootLayout({
       suppressHydrationWarning
       className={`${literata.variable} ${manrope.variable}`}
     >
-      <head>
-        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
-      </head>
       <body className="min-h-[100dvh] bg-canvas font-sans text-textPrimary antialiased">
+        <Script id="theme-init" strategy="beforeInteractive">
+          {THEME_INIT_SCRIPT}
+        </Script>
         <AuthProvider>{children}</AuthProvider>
         <SpeedInsights />
         <Analytics />

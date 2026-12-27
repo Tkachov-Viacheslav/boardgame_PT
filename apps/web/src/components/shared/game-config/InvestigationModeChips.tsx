@@ -16,7 +16,7 @@ export function InvestigationModeChips({
 }: {
   cfg: Record<string, unknown>;
   onPatchConfig: (nextConfig: Record<string, unknown>) => void;
-}): React.JSX.Element {
+}) {
   const [modalOpen, setModalOpen] = useState<boolean>(false);
   const targetScore = typeof cfg.targetScore === 'number' ? cfg.targetScore : 30;
   const caseTimerSec = typeof cfg.caseTimerSec === 'number' ? cfg.caseTimerSec : 0;

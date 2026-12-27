@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { DominoPlacedTile, DominoSide } from '@boardgame/shared';
-import { motion } from 'framer-motion';
+import { motion } from 'motion/react';
 import { cn } from '@/lib/cn';
 import { DominoTile } from './DominoTile';
 import { computeDominoSnakeLayout, type SnakeEndCap } from './dominoSnakeLayout';
@@ -46,7 +46,7 @@ function SideDropButton({
   side: DominoSide;
   endValue: number;
   onClick: () => void;
-}): React.JSX.Element {
+}) {
   const label = side === 'left' ? `← Ліворуч (${endValue})` : `Праворуч (${endValue}) →`;
 
   return (
@@ -82,7 +82,7 @@ function SnakeEndCapBadge({
   value: number;
   isInteractive: boolean;
   onClick?: () => void;
-}): React.JSX.Element {
+}) {
   const posClass = cn('absolute z-10', getCapTransformClass(cap.anchor));
 
   if (isInteractive && onClick) {
@@ -110,7 +110,7 @@ function SnakeEndCapBadge({
       style={{ left: cap.x, top: cap.y }}
       className={cn(
         posClass,
-        'inline-flex h-7 min-w-[28px] items-center justify-center rounded-lg border border-borderWarm bg-surface/85 px-1.5 text-xs font-extrabold text-textMuted shadow-sm',
+        'inline-flex h-7 min-w-[28px] items-center justify-center rounded-lg border border-borderWarm bg-surface/85 px-1.5 text-xs font-extrabold text-textMuted shadow-xs',
       )}
     >
       {value}
@@ -124,13 +124,13 @@ function ChainStatusHeader({
 }: {
   boneyardCount: number;
   statusText: string;
-}): React.JSX.Element {
+}) {
   return (
     <div className="flex flex-wrap items-center justify-center gap-1.5 sm:gap-2">
-      <span className="rounded-full border border-borderWarm bg-surface/90 px-3 py-1 text-xs font-bold text-textPrimary shadow-sm">
+      <span className="rounded-full border border-borderWarm bg-surface/90 px-3 py-1 text-xs font-bold text-textPrimary shadow-xs">
         Базар: {boneyardCount}
       </span>
-      <span className="max-w-[260px] truncate rounded-full border border-borderWarm/90 bg-table/80 px-3 py-1 text-xs font-semibold text-textPrimary/80 shadow-sm dark:bg-surface/85 sm:max-w-[420px]">
+      <span className="max-w-[260px] truncate rounded-full border border-borderWarm/90 bg-table/80 px-3 py-1 text-xs font-semibold text-textPrimary/80 shadow-xs dark:bg-surface/85 sm:max-w-[420px]">
         {statusText}
       </span>
     </div>
@@ -147,7 +147,7 @@ function ChainSnakeCanvas({
 }: Pick<
   DominoChainAreaProps,
   'chain' | 'leftEnd' | 'rightEnd' | 'isChoosingSide' | 'onChooseSide'
-> & { containerWidth: number }): React.JSX.Element {
+> & { containerWidth: number }) {
   const isWide = containerWidth >= 640;
   const unitPx = isWide ? (chain.length > 18 ? 28 : 34) : chain.length > 16 ? 22 : 26;
   const tileSize = unitPx >= 30 ? 'md' : 'sm';
@@ -207,7 +207,7 @@ function ChainSnakeCanvas({
   );
 }
 
-export function DominoChainArea(props: DominoChainAreaProps): React.JSX.Element {
+export function DominoChainArea(props: DominoChainAreaProps) {
   const { ref, width } = useContainerWidth();
 
   return (

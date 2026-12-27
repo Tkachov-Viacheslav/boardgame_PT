@@ -48,7 +48,7 @@ function ResignConfirmDialog({
   isSingleGameSeries: boolean;
   onCancel: () => void;
   onConfirm: () => void;
-}): React.JSX.Element {
+}) {
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent): void => {
       if (event.key === 'Escape') {
@@ -102,7 +102,7 @@ function ResignConfirmDialog({
           <button
             type="button"
             onClick={onConfirm}
-            className="h-10 rounded-xl bg-terracotta px-4 text-sm font-semibold text-onAccent shadow-sm transition hover:bg-terracottaHover active:scale-95"
+            className="h-10 rounded-xl bg-terracotta px-4 text-sm font-semibold text-onAccent shadow-xs transition hover:bg-terracottaHover active:scale-95"
           >
             Здатися
           </button>
@@ -125,7 +125,7 @@ export function TournamentMatchView({
   onRespondDraw,
   onStopWatching,
   onSwitchMatch,
-}: TournamentMatchViewProps): React.JSX.Element {
+}: TournamentMatchViewProps) {
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
   const [resignConfirmOpen, setResignConfirmOpen] = useState<boolean>(false);
   const isPlayerInMatch = roomState.me.role === 'player';
@@ -273,7 +273,7 @@ export function TournamentMatchView({
 
         {roomState.status === 'finished' && roomState.result && (
           <div className="pointer-events-none absolute inset-x-0 bottom-4 z-30 flex justify-center px-3 sm:bottom-6">
-            <div className="flex max-w-md items-center gap-3 rounded-2xl border border-olive/40 bg-surface/95 px-4 py-3 shadow-xl backdrop-blur-sm">
+            <div className="flex max-w-md items-center gap-3 rounded-2xl border border-olive/40 bg-surface/95 px-4 py-3 shadow-xl backdrop-blur-xs">
               <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-olive/15 text-olive">
                 <Trophy className="h-5 w-5" />
               </div>

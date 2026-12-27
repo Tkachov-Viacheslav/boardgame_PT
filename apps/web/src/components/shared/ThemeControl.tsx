@@ -14,7 +14,7 @@ export interface ThemeControlProps {
   className?: string;
 }
 
-export function ThemeControl({ className }: ThemeControlProps): React.JSX.Element {
+export function ThemeControl({ className }: ThemeControlProps) {
   const { preference, resolvedTheme, mounted, setPreference } = useTheme();
   const activePreference = mounted ? preference : 'system';
   const activeOption =
@@ -54,7 +54,7 @@ export function ThemeControl({ className }: ThemeControlProps): React.JSX.Elemen
               className={cn(
                 'rounded-lg px-2 py-1.5 text-xs font-semibold transition',
                 isActive
-                  ? 'bg-terracotta text-onAccent shadow-sm'
+                  ? 'bg-terracotta text-onAccent shadow-xs'
                   : 'text-textMuted hover:bg-table/70 hover:text-textPrimary',
               )}
             >
