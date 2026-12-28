@@ -44,6 +44,8 @@ export interface SupabaseBackendService {
     gameId?: GameId;
   }): Promise<AdminMatchHistoryResponse>;
   getAdminUserDetails?(userId: string): Promise<AdminUserDetails | null>;
+  getRuntimeSetting?<T = unknown>(key: string): Promise<T | null>;
+  setRuntimeSetting?(key: string, value: unknown): Promise<void>;
 }
 
 function extractAvatarUrl(userMetadata: unknown): string | null {
@@ -493,6 +495,51 @@ export function createSupabaseBackendService(env: NodeJS.ProcessEnv = process.en
           playedAt: String(row.played_at ?? ''),
         })),
       };
+    },
+
+    async getRuntimeSetting<T = unknown>(key: string): Promise<T | null> {
+      if (!client || !canWriteStats) {
+        return null;
+      }
+      try {
+        const { data, error } = await withTimeout(
+          Promise.resolve(
+            client
+              .from('app_runtime_settings')
+              .select('value')
+              .eq('key', key)
+              .maybeSingle(),
+          ),
+          AUTH_VERIFY_TIMEOUT_MS,
+        );
+        if (error || !data) {
+          return null;
+        }
+        return (data.value as T) ?? null;
+      } catch {
+        return null;
+      }
+    },
+
+    async setRuntimeSetting(key: string, value: unknown): Promise<void> {
+      if (!client || !canWriteStats) {
+        return;
+      }
+      try {
+        await withTimeout(
+          Promise.resolve(
+            client
+              .from('app_runtime_settings')
+              .upsert(
+                { key, value, updated_at: new Date().toISOString() },
+                { onConflict: 'key' },
+              ),
+          ),
+          AUTH_VERIFY_TIMEOUT_MS,
+        );
+      } catch {
+        // Збій запису в БД не має блокувати роботу RAM-сервера
+      }
     },
   };
 }

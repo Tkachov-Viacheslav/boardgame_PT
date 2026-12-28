@@ -1,31 +1,30 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { useAuth } from '@/components/auth/AuthProvider';
-import { checkAdminAccess } from '@/lib/adminClient';
+import { useAuth, useFeatureFlag } from '@/components/auth/AuthProvider';
 import { PetAdminPanel } from './PetAdminPanel';
-import { PET_CATALOG } from './petCatalog';
+import { PET_CATALOG, type PetId } from './petCatalog';
 import { PET_DRAW_SIZE_DESKTOP } from './petTypes';
 import { usePetCanvas } from './usePetCanvas';
 
-export function HomePetWidget() {
-  const { profile, selectedPet } = useAuth();
-  const [isAdmin, setIsAdmin] = useState<boolean>(false);
-  const petConfig = PET_CATALOG[selectedPet];
+interface HomePetStageProps {
+  isAdmin: boolean;
+  selectedPet: PetId;
+  petSpeechEnabled: boolean;
+  petTreatsEnabled: boolean;
+  limitMischief: boolean;
+  customName?: string;
+}
 
-  useEffect(() => {
-    if (!profile) {
-      setIsAdmin(false);
-      return;
-    }
-    let cancelled = false;
-    void checkAdminAccess().then((ok) => {
-      if (!cancelled) setIsAdmin(ok);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [profile]);
+function HomePetStage({
+  isAdmin,
+  selectedPet,
+  petSpeechEnabled,
+  petTreatsEnabled,
+  limitMischief,
+  customName,
+}: HomePetStageProps) {
+  const petConfig = PET_CATALOG[selectedPet];
+  const displayName = customName || petConfig.nameUk;
 
   const {
     canvasRef,
@@ -39,7 +38,11 @@ export function HomePetWidget() {
     handlePetPointerCancel,
     triggerAdminCommand,
     toggleAutoBehavior,
-  } = usePetCanvas(isAdmin, selectedPet);
+  } = usePetCanvas(isAdmin, selectedPet, {
+    petSpeechEnabled,
+    petTreatsEnabled,
+    limitMischief,
+  });
 
   return (
     <div
@@ -56,8 +59,8 @@ export function HomePetWidget() {
         onPointerMove={handlePetPointerMove}
         onPointerUp={handlePetPointerUp}
         onPointerCancel={handlePetPointerCancel}
-        aria-label={`Погладити або перетягнути: ${petConfig.nameUk}`}
-        title={`Погладити або перетягнути: ${petConfig.nameUk}`}
+        aria-label={`Погладити або перетягнути: ${displayName}`}
+        title={`Погладити або перетягнути: ${displayName}`}
         style={{ width: PET_DRAW_SIZE_DESKTOP, height: PET_DRAW_SIZE_DESKTOP }}
         className={`pointer-events-auto absolute left-0 top-0 touch-none rounded-full bg-transparent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-terracotta/60 ${
           isDragging ? 'cursor-grabbing' : 'cursor-grab'
@@ -70,13 +73,35 @@ export function HomePetWidget() {
           canShoot={petConfig.canShoot}
           canBow={petConfig.canBow}
           canPlayGuitar={petConfig.canPlayGuitar}
-          canShred={petConfig.canShred}
-          canGnaw={petConfig.canGnaw}
+          canShred={petConfig.canShred && !limitMischief}
+          canGnaw={petConfig.canGnaw && !limitMischief}
           canBuildDam={petConfig.canBuildDam}
           onCommand={triggerAdminCommand}
           onToggleAuto={toggleAutoBehavior}
         />
       )}
     </div>
+  );
+}
+
+export function HomePetWidget() {
+  const { isAdmin, selectedPet, petPreferences } = useAuth();
+  const petSpeechEnabled = useFeatureFlag('pet_speech');
+  const petTreatsEnabled = useFeatureFlag('pet_treats');
+  const petCustomNameEnabled = useFeatureFlag('pet_custom_name');
+
+  if (!petPreferences.showOnHome) {
+    return null;
+  }
+
+  return (
+    <HomePetStage
+      isAdmin={isAdmin}
+      selectedPet={selectedPet}
+      petSpeechEnabled={petSpeechEnabled}
+      petTreatsEnabled={petTreatsEnabled}
+      limitMischief={petPreferences.limitMischief}
+      customName={petCustomNameEnabled ? petPreferences.customNames[selectedPet] : undefined}
+    />
   );
 }

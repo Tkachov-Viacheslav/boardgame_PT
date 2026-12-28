@@ -1,13 +1,19 @@
 'use client';
 
-import type {
-  GameId,
-  NoticeSeverity,
-  ParticipantRole,
-  RoomStatus,
-  TournamentBestOf,
-  TournamentGameId,
-  TournamentStatus,
+import {
+  createDefaultFeatureFlagModes,
+  resolveFeatureFlags,
+  type FeatureFlagId,
+  type FeatureFlagMode,
+  type FeatureFlagModesMap,
+  type GameId,
+  type NoticeSeverity,
+  type ParticipantRole,
+  type ResolvedFeatureFlags,
+  type RoomStatus,
+  type TournamentBestOf,
+  type TournamentGameId,
+  type TournamentStatus,
 } from '@boardgame/shared';
 import { resolveActiveServerUrl } from '@/lib/serverUrl';
 import { getCurrentAuthToken } from '@/lib/authToken';
@@ -78,6 +84,7 @@ export interface AdminOverviewData {
     connectedSockets: number;
     maintenanceMode: boolean;
     disabledGames: GameId[];
+    featureFlags: FeatureFlagModesMap;
     timestamp: string;
   };
   counts: {
@@ -374,4 +381,53 @@ export function fetchAdminServerErrors(): Promise<{ ok: true; errors: AdminServe
 
 export function clearAdminServerErrors(): Promise<{ ok: true }> {
   return adminFetch('/admin/errors/server', { method: 'DELETE' });
+}
+
+export function updateAdminFeatureFlag(
+  flagId: FeatureFlagId,
+  mode: FeatureFlagMode,
+): Promise<{
+  ok: true;
+  flagId: FeatureFlagId;
+  mode: FeatureFlagMode;
+  featureFlags: FeatureFlagModesMap;
+}> {
+  return adminFetch(`/admin/features/${encodeURIComponent(flagId)}`, {
+    method: 'POST',
+    body: JSON.stringify({ mode }),
+  });
+}
+
+export interface ClientFeaturesResponse {
+  isAdmin: boolean;
+  flags: ResolvedFeatureFlags;
+}
+
+export async function fetchClientFeatures(): Promise<ClientFeaturesResponse> {
+  const fallback: ClientFeaturesResponse = {
+    isAdmin: false,
+    flags: resolveFeatureFlags(createDefaultFeatureFlagModes(), false),
+  };
+  try {
+    const baseUrl = await resolveActiveServerUrl();
+    const token = getCurrentAuthToken();
+    const headers: Record<string, string> = {};
+    if (token) {
+      headers.Authorization = `Bearer ${token}`;
+    }
+    const response = await fetch(`${baseUrl}/features`, {
+      headers,
+      cache: 'no-store',
+    });
+    if (!response.ok) {
+      return fallback;
+    }
+    const data = (await response.json()) as Partial<ClientFeaturesResponse>;
+    return {
+      isAdmin: Boolean(data.isAdmin),
+      flags: data.flags ?? fallback.flags,
+    };
+  } catch {
+    return fallback;
+  }
 }

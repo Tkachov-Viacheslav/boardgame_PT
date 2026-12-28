@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { createPortal } from 'react-dom';
 import {
   BarChart3,
@@ -11,7 +11,6 @@ import {
   LogOut,
   PawPrint,
   Pencil,
-  RefreshCw,
   Trophy,
   X,
 } from 'lucide-react';
@@ -80,7 +79,6 @@ export function ProfileModal({ isOpen, onClose }: ProfileModalProps): React.JSX.
     stats,
     matchHistory,
     trophies,
-    statsLoading,
     authErrorUk,
     signInWithDiscord,
     signOut,
@@ -95,16 +93,19 @@ export function ProfileModal({ isOpen, onClose }: ProfileModalProps): React.JSX.
   const [nameMessage, setNameMessage] = useState<{ ok: boolean; text: string } | null>(null);
 
   const currentDisplayName = profile?.displayName ?? (guestNickname || 'Гість');
+  const wasOpenRef = useRef<boolean>(false);
 
   useEffect(() => {
-    if (isOpen) {
-      setNameInput(profile?.displayName ?? guestNickname);
-      setIsEditingName(false);
-      setNameMessage(null);
-      setActiveTab(profile ? 'stats' : 'pet');
-      if (profile) {
-        void refreshStats();
-      }
+    const justOpened = isOpen && !wasOpenRef.current;
+    wasOpenRef.current = isOpen;
+    if (!justOpened) return;
+
+    setNameInput(profile?.displayName ?? guestNickname);
+    setIsEditingName(false);
+    setNameMessage(null);
+    setActiveTab(profile ? 'stats' : 'pet');
+    if (profile) {
+      void refreshStats();
     }
   }, [isOpen, profile, guestNickname, refreshStats]);
 
@@ -277,18 +278,6 @@ export function ProfileModal({ isOpen, onClose }: ProfileModalProps): React.JSX.
           </div>
 
           <div className="flex shrink-0 items-center gap-1.5">
-            {profile && activeTab !== 'pet' && (
-              <button
-                type="button"
-                onClick={() => void refreshStats()}
-                disabled={statsLoading}
-                aria-label="Оновити дані профілю"
-                title="Оновити"
-                className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-borderWarm bg-canvas text-textMuted transition hover:bg-table hover:text-textPrimary disabled:opacity-50"
-              >
-                <RefreshCw className={`h-4 w-4 ${statsLoading ? 'animate-spin' : ''}`} />
-              </button>
-            )}
             {profile && (
               <button
                 type="button"

@@ -1,7 +1,9 @@
 import {
   BEAVER_REACTION_IDS,
+  CAPYBARA_REACTION_IDS,
   CAT_REACTION_IDS,
   HORSE_REACTION_IDS,
+  LOON_REACTION_IDS,
   OWL_REACTION_IDS,
   ROYAL_OWL_REACTION_IDS,
   STICKER_PACK_IDS,
@@ -59,6 +61,20 @@ export const STICKER_PACKS: readonly StickerPackMeta[] = [
     labelUk: 'Рудий кіт',
     iconSrc: '/stickers/cat/gg.png',
     emojis: CAT_REACTION_IDS,
+    columns: 3,
+  },
+  {
+    id: 'capybara',
+    labelUk: 'Капібара',
+    iconSrc: '/stickers/capybara/chill.png',
+    emojis: CAPYBARA_REACTION_IDS,
+    columns: 3,
+  },
+  {
+    id: 'loon',
+    labelUk: 'Гагара',
+    iconSrc: '/stickers/loon/cards.png',
+    emojis: LOON_REACTION_IDS,
     columns: 3,
   },
 ];
@@ -225,6 +241,61 @@ export const REACTION_STICKERS: Record<ReactionEmoji, ReactionStickerInfo> = {
     emoji: 'cat:hiss',
     src: '/stickers/cat/hiss.png',
     labelUk: 'Шиплю!',
+  },
+  'capybara:chill': {
+    emoji: 'capybara:chill',
+    src: '/stickers/capybara/chill.png',
+    labelUk: 'Повний чіл',
+  },
+  'capybara:gg': {
+    emoji: 'capybara:gg',
+    src: '/stickers/capybara/gg.png?v=3',
+    labelUk: 'Клас / GG!',
+  },
+  'capybara:think': {
+    emoji: 'capybara:think',
+    src: '/stickers/capybara/think.png',
+    labelUk: 'Думаю хід…',
+  },
+  'capybara:shock': {
+    emoji: 'capybara:shock',
+    src: '/stickers/capybara/shock.png',
+    labelUk: 'Ого?!',
+  },
+  'capybara:tea': {
+    emoji: 'capybara:tea',
+    src: '/stickers/capybara/tea.png',
+    labelUk: 'Чайочок',
+  },
+  'capybara:sleep': {
+    emoji: 'capybara:sleep',
+    src: '/stickers/capybara/sleep.png',
+    labelUk: 'Чекаю хід…',
+  },
+  'loon:cards': {
+    emoji: 'loon:cards',
+    src: '/stickers/loon/cards.png',
+    labelUk: 'Карти на стіл!',
+  },
+  'loon:gg': {
+    emoji: 'loon:gg',
+    src: '/stickers/loon/gg.png',
+    labelUk: 'Гарна гра / GG!',
+  },
+  'loon:bluff': {
+    emoji: 'loon:bluff',
+    src: '/stickers/loon/bluff.png',
+    labelUk: 'Блефую…',
+  },
+  'loon:shock': {
+    emoji: 'loon:shock',
+    src: '/stickers/loon/shock.png',
+    labelUk: 'Що за хід?!',
+  },
+  'loon:chill': {
+    emoji: 'loon:chill',
+    src: '/stickers/loon/chill.png',
+    labelUk: 'Спокійно пливу',
   },
 };
 

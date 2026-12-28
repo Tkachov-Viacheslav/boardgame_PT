@@ -1,4 +1,5 @@
 import type {
+  FeatureFlagModesMap,
   GameId,
   NoticeSeverity,
   ParticipantRole,
@@ -88,6 +89,7 @@ export interface AdminOverviewResponse {
     connectedSockets: number;
     maintenanceMode: boolean;
     disabledGames: GameId[];
+    featureFlags: FeatureFlagModesMap;
     timestamp: string;
   };
   counts: {

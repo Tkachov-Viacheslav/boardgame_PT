@@ -4,9 +4,16 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
 import { ArrowLeft, RefreshCw, Shield } from 'lucide-react';
-import type { GameId, NoticeSeverity } from '@boardgame/shared';
+import {
+  FEATURE_FLAG_CATALOG,
+  type FeatureFlagId,
+  type FeatureFlagMode,
+  type GameId,
+  type NoticeSeverity,
+} from '@boardgame/shared';
 import { AdminActivityPanel } from '@/components/admin/AdminActivityPanel';
 import { AdminControlsBar } from '@/components/admin/AdminControlsBar';
+import { AdminFeatureFlagsPanel } from '@/components/admin/AdminFeatureFlagsPanel';
 import { AdminGamesTogglePanel } from '@/components/admin/AdminGamesTogglePanel';
 import { AdminMatchHistoryPanel } from '@/components/admin/AdminMatchHistoryPanel';
 import { AdminOverviewCards } from '@/components/admin/AdminOverviewCards';
@@ -24,23 +31,25 @@ import {
   setAdminMaintenance,
   toggleAdminGame,
   transferAdminRoomHost,
+  updateAdminFeatureFlag,
   type AdminOverviewData,
 } from '@/lib/adminClient';
 
 const REFRESH_INTERVAL_MS = 10_000;
-type AdminTab = 'overview' | 'history' | 'stats' | 'games' | 'events' | 'users';
+type AdminTab = 'overview' | 'history' | 'stats' | 'games' | 'features' | 'events' | 'users';
 
 const TABS: Array<{ id: AdminTab; label: string }> = [
   { id: 'overview', label: 'Огляд і кімнати' },
   { id: 'history', label: 'Історія ігор' },
   { id: 'stats', label: 'Статистика' },
   { id: 'games', label: 'Ігри' },
+  { id: 'features', label: 'Функції' },
   { id: 'events', label: 'Події' },
   { id: 'users', label: 'Гравці' },
 ];
 
 export default function AdminPage() {
-  const { isLoading: authLoading, profile } = useAuth();
+  const { isLoading: authLoading, profile, refreshFeatureFlags } = useAuth();
   const [tab, setTab] = useState<AdminTab>('overview');
   const [data, setData] = useState<AdminOverviewData | null>(null);
   const [loading, setLoading] = useState(true);
@@ -252,6 +261,23 @@ export default function AdminPage() {
               runAction(async () => {
                 await toggleAdminGame(gameId, enabled);
                 return enabled ? `Гру ${gameId} увімкнено` : `Гру ${gameId} вимкнено`;
+              })
+            }
+          />
+        )}
+
+        {tab === 'features' && (
+          <AdminFeatureFlagsPanel
+            featureFlags={data.server.featureFlags}
+            busy={busy}
+            onChangeFlag={(flagId: FeatureFlagId, mode: FeatureFlagMode) =>
+              runAction(async () => {
+                await updateAdminFeatureFlag(flagId, mode);
+                await refreshFeatureFlags();
+                const title = FEATURE_FLAG_CATALOG[flagId].titleUk;
+                const label =
+                  mode === 'all' ? 'Для всіх' : mode === 'admin' ? 'Тільки адміни' : 'Вимкнено';
+                return `Функцію "${title}" перемкнуто: ${label}`;
               })
             }
           />

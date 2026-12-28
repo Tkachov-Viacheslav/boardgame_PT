@@ -10,7 +10,21 @@ import {
   type ReactNode,
 } from 'react';
 import type { Session, User } from '@supabase/supabase-js';
+import {
+  createDefaultFeatureFlagModes,
+  resolveFeatureFlags,
+  type FeatureFlagId,
+  type ResolvedFeatureFlags,
+} from '@boardgame/shared';
 import { DEFAULT_PET_ID, isValidPetId, type PetId } from '@/components/pet/petCatalog';
+import {
+  DEFAULT_PET_PREFERENCES,
+  normalizePetPreferences,
+  readPetPreferences,
+  writePetPreferences,
+  type PetPreferences,
+} from '@/components/pet/petPreferences';
+import { fetchClientFeatures } from '@/lib/adminClient';
 import { setCurrentAuthToken } from '@/lib/authToken';
 import {
   getStoredNickname,
@@ -38,14 +52,18 @@ export interface UserProfile {
   displayName: string;
   avatarUrl: string | null;
   selectedPet: PetId;
+  petPreferences: PetPreferences;
 }
 
 export interface AuthContextValue {
   isConfigured: boolean;
   isLoading: boolean;
+  isAdmin: boolean;
+  featureFlags: ResolvedFeatureFlags;
   profile: UserProfile | null;
   guestNickname: string;
   selectedPet: PetId;
+  petPreferences: PetPreferences;
   stats: PlayerGameStat[];
   matchHistory: MatchHistoryItem[];
   trophies: TournamentTrophy[];
@@ -55,7 +73,9 @@ export interface AuthContextValue {
   signOut: () => Promise<void>;
   updateDisplayName: (rawName: string) => Promise<{ ok: boolean; errorUk?: string }>;
   updateSelectedPet: (petId: PetId) => Promise<{ ok: boolean; errorUk?: string }>;
+  updatePetPreferences: (next: PetPreferences) => Promise<{ ok: boolean; errorUk?: string }>;
   refreshStats: () => Promise<void>;
+  refreshFeatureFlags: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -86,6 +106,7 @@ function fallbackProfileFromUser(user: User): UserProfile {
     displayName: rawDisplay.trim().slice(0, 24) || 'Гравець',
     avatarUrl: rawAvatar && rawAvatar.startsWith('https://') ? rawAvatar : null,
     selectedPet: DEFAULT_PET_ID,
+    petPreferences: DEFAULT_PET_PREFERENCES,
   };
 }
 
@@ -93,8 +114,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const configured = isSupabaseConfigured();
   const [isLoading, setIsLoading] = useState<boolean>(configured);
   const [profile, setProfile] = useState<UserProfile | null>(null);
+  const [isAdmin, setIsAdmin] = useState<boolean>(false);
+  const [featureFlags, setFeatureFlags] = useState<ResolvedFeatureFlags>(() =>
+    resolveFeatureFlags(createDefaultFeatureFlagModes(), false),
+  );
   const [guestNickname, setGuestNickname] = useState<string>('');
   const [localPet, setLocalPet] = useState<PetId>(DEFAULT_PET_ID);
+  const [localPetPreferences, setLocalPetPreferences] =
+    useState<PetPreferences>(DEFAULT_PET_PREFERENCES);
   const [authErrorUk, setAuthErrorUk] = useState<string | null>(null);
 
   const {
@@ -112,6 +139,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (storedPet && isValidPetId(storedPet)) {
       setLocalPet(storedPet);
     }
+    setLocalPetPreferences(readPetPreferences());
   }, []);
 
   const syncSession = useCallback(
@@ -129,13 +157,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       let resolvedProfile = fallback;
 
       if (client) {
-        const { data } = await client
+        const primary = await client
           .from('profiles')
-          .select('id, discord_username, display_name, avatar_url, selected_pet')
+          .select('id, discord_username, display_name, avatar_url, selected_pet, pet_preferences')
           .eq('id', session.user.id)
           .maybeSingle();
 
+        const data = primary.error
+          ? (
+              await client
+                .from('profiles')
+                .select('id, discord_username, display_name, avatar_url, selected_pet')
+                .eq('id', session.user.id)
+                .maybeSingle()
+            ).data
+          : primary.data;
+
         if (data) {
+          const rawPrefs =
+            'pet_preferences' in data ? data.pet_preferences : readPetPreferences();
           resolvedProfile = {
             id: String(data.id),
             discordUsername:
@@ -153,6 +193,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             selectedPet: isValidPetId(data.selected_pet)
               ? data.selected_pet
               : DEFAULT_PET_ID,
+            petPreferences: normalizePetPreferences(rawPrefs),
           };
         } else {
           await client.from('profiles').upsert({
@@ -170,6 +211,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setGuestNickname(resolvedProfile.displayName);
       setLocalPet(resolvedProfile.selectedPet);
       setStoredPetId(resolvedProfile.selectedPet);
+      setLocalPetPreferences(resolvedProfile.petPreferences);
+      writePetPreferences(resolvedProfile.petPreferences);
       setIsLoading(false);
       await loadStatsForUser(session.user.id);
     },
@@ -307,20 +350,71 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [profile],
   );
 
+  const updatePetPreferences = useCallback(
+    async (next: PetPreferences): Promise<{ ok: boolean; errorUk?: string }> => {
+      const normalized = normalizePetPreferences(next);
+      setLocalPetPreferences(normalized);
+      writePetPreferences(normalized);
+
+      if (!profile) {
+        return { ok: true };
+      }
+
+      const client = await loadSupabaseBrowserClient();
+      if (!client) {
+        return { ok: false, errorUk: 'Потрібна авторизація' };
+      }
+
+      const { error } = await client
+        .from('profiles')
+        .update({ pet_preferences: normalized, updated_at: new Date().toISOString() })
+        .eq('id', profile.id);
+      if (error) {
+        return { ok: false, errorUk: 'Не вдалося зберегти налаштування улюбленця' };
+      }
+      setProfile((prev) => (prev ? { ...prev, petPreferences: normalized } : prev));
+      return { ok: true };
+    },
+    [profile],
+  );
+
   const refreshStats = useCallback(async (): Promise<void> => {
     if (!profile) return;
     await loadStatsForUser(profile.id);
   }, [loadStatsForUser, profile]);
 
+  const refreshFeatureFlags = useCallback(async (): Promise<void> => {
+    const res = await fetchClientFeatures();
+    setIsAdmin(res.isAdmin);
+    setFeatureFlags(res.flags);
+  }, []);
+
+  useEffect(() => {
+    if (isLoading) return;
+    let active = true;
+    void fetchClientFeatures().then((res) => {
+      if (!active) return;
+      setIsAdmin(res.isAdmin);
+      setFeatureFlags(res.flags);
+    });
+    return () => {
+      active = false;
+    };
+  }, [isLoading, profile?.id]);
+
   const selectedPet = profile?.selectedPet ?? localPet;
+  const petPreferences = profile?.petPreferences ?? localPetPreferences;
 
   const value = useMemo<AuthContextValue>(
     () => ({
       isConfigured: configured,
       isLoading,
+      isAdmin,
+      featureFlags,
       profile,
       guestNickname,
       selectedPet,
+      petPreferences,
       stats,
       matchHistory,
       trophies,
@@ -330,15 +424,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       signOut,
       updateDisplayName,
       updateSelectedPet,
+      updatePetPreferences,
       refreshStats,
+      refreshFeatureFlags,
     }),
     [
       authErrorUk,
       configured,
+      featureFlags,
       guestNickname,
+      isAdmin,
       isLoading,
       matchHistory,
+      petPreferences,
       profile,
+      refreshFeatureFlags,
       refreshStats,
       selectedPet,
       signInWithDiscord,
@@ -347,6 +447,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       statsLoading,
       trophies,
       updateDisplayName,
+      updatePetPreferences,
       updateSelectedPet,
     ],
   );
@@ -360,6 +461,11 @@ export function useAuth(): AuthContextValue {
     throw new Error('useAuth must be used inside AuthProvider');
   }
   return ctx;
+}
+
+export function useFeatureFlag(flagId: FeatureFlagId): boolean {
+  const { featureFlags } = useAuth();
+  return Boolean(featureFlags[flagId]);
 }
 
 export function consumeAuthReturnPath(): string {

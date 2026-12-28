@@ -57,10 +57,25 @@ interface DragSession {
   active: boolean;
 }
 
-export function usePetCanvas(enableSnapshot: boolean, petId: PetId) {
+export interface PetCanvasFeatureOptions {
+  petSpeechEnabled?: boolean;
+  petTreatsEnabled?: boolean;
+  limitMischief?: boolean;
+}
+
+export function usePetCanvas(
+  isAdmin: boolean,
+  petId: PetId,
+  featureOptions?: PetCanvasFeatureOptions,
+) {
+  const petSpeechEnabled = featureOptions?.petSpeechEnabled ?? isAdmin;
+  const petTreatsEnabled = featureOptions?.petTreatsEnabled ?? isAdmin;
+  const limitMischief = featureOptions?.limitMischief ?? false;
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const hitboxRef = useRef<HTMLButtonElement | null>(null);
   const petRef = useRef<PetEntity | null>(null);
+  const petSpeechEnabledRef = useRef<boolean>(petSpeechEnabled);
+  const petTreatsEnabledRef = useRef<boolean>(petTreatsEnabled);
   const dragSessionRef = useRef<DragSession | null>(null);
   const suppressNextClickRef = useRef<boolean>(false);
   const [isDragging, setIsDragging] = useState<boolean>(false);
@@ -80,8 +95,8 @@ export function usePetCanvas(enableSnapshot: boolean, petId: PetId) {
   const canShootRef = useRef<boolean>(PET_CATALOG[petId].canShoot);
   const canBowRef = useRef<boolean>(PET_CATALOG[petId].canBow);
   const canPlayGuitarRef = useRef<boolean>(PET_CATALOG[petId].canPlayGuitar);
-  const canShredRef = useRef<boolean>(PET_CATALOG[petId].canShred);
-  const canGnawRef = useRef<boolean>(PET_CATALOG[petId].canGnaw);
+  const canShredRef = useRef<boolean>(PET_CATALOG[petId].canShred && !limitMischief);
+  const canGnawRef = useRef<boolean>(PET_CATALOG[petId].canGnaw && !limitMischief);
   const canBuildDamRef = useRef<boolean>(PET_CATALOG[petId].canBuildDam);
   const hasJumpRowRef = useRef<boolean>(PET_CATALOG[petId].hasJumpRow);
   const sitDangleRatioRef = useRef<number>(PET_CATALOG[petId].sitDangleRatio);
@@ -94,14 +109,24 @@ export function usePetCanvas(enableSnapshot: boolean, petId: PetId) {
   });
 
   useEffect(() => {
+    const config = PET_CATALOG[petId];
+    canShredRef.current = config.canShred && !limitMischief;
+    canGnawRef.current = config.canGnaw && !limitMischief;
+    if (limitMischief) {
+      clearAllShreddedCards();
+      clearAllGnawedCards();
+    }
+  }, [petId, limitMischief]);
+
+  useEffect(() => {
     petIdRef.current = petId;
     const config = PET_CATALOG[petId];
     canReadRef.current = config.canRead;
     canShootRef.current = config.canShoot;
     canBowRef.current = config.canBow;
     canPlayGuitarRef.current = config.canPlayGuitar;
-    canShredRef.current = config.canShred;
-    canGnawRef.current = config.canGnaw;
+    canShredRef.current = config.canShred && !limitMischief;
+    canGnawRef.current = config.canGnaw && !limitMischief;
     canBuildDamRef.current = config.canBuildDam;
     hasJumpRowRef.current = config.hasJumpRow;
     sitDangleRatioRef.current = config.sitDangleRatio;
@@ -149,6 +174,7 @@ export function usePetCanvas(enableSnapshot: boolean, petId: PetId) {
       };
     };
     const onDblClick = (e: MouseEvent): void => {
+      if (!petTreatsEnabledRef.current) return;
       const target = e.target;
       if (
         target instanceof Element &&
@@ -306,7 +332,18 @@ export function usePetCanvas(enableSnapshot: boolean, petId: PetId) {
   }, []);
 
   useEffect(() => {
-    if (!enableSnapshot) return;
+    petSpeechEnabledRef.current = petSpeechEnabled;
+    petTreatsEnabledRef.current = petTreatsEnabled;
+    if (!petSpeechEnabled && petRef.current) {
+      petRef.current.speech = null;
+    }
+    if (!petTreatsEnabled && petRef.current) {
+      petRef.current.treat = null;
+    }
+  }, [petSpeechEnabled, petTreatsEnabled]);
+
+  useEffect(() => {
+    if (!isAdmin) return;
     const interval = window.setInterval(() => {
       const pet = petRef.current;
       if (!pet) return;
@@ -331,7 +368,7 @@ export function usePetCanvas(enableSnapshot: boolean, petId: PetId) {
       );
     }, 220);
     return () => window.clearInterval(interval);
-  }, [enableSnapshot]);
+  }, [isAdmin]);
 
   const handlePetClick = useCallback(() => {
     if (suppressNextClickRef.current) {
@@ -339,7 +376,10 @@ export function usePetCanvas(enableSnapshot: boolean, petId: PetId) {
       return;
     }
     if (petRef.current) {
-      triggerPetHappy(petRef.current, petIdRef.current);
+      triggerPetHappy(
+        petRef.current,
+        petSpeechEnabledRef.current ? petIdRef.current : undefined,
+      );
     }
   }, []);
 
@@ -378,7 +418,13 @@ export function usePetCanvas(enableSnapshot: boolean, petId: PetId) {
       if (moved < DRAG_THRESHOLD_PX) return;
       session.active = true;
       setIsDragging(true);
-      startPetDrag(pet, targetX, targetY, measureWorldBounds(), petIdRef.current);
+      startPetDrag(
+        pet,
+        targetX,
+        targetY,
+        measureWorldBounds(),
+        petSpeechEnabledRef.current ? petIdRef.current : undefined,
+      );
       return;
     }
 

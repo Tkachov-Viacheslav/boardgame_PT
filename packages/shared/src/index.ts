@@ -1,4 +1,5 @@
 export * from './bot-types';
+export * from './feature-flags';
 export * from './types';
 export * from './protocol';
 export * from './tournament/types';

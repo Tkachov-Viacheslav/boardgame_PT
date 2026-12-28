@@ -3,9 +3,14 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { Server as SocketIOServer } from 'socket.io';
 import { z } from 'zod';
 import {
+  FEATURE_FLAG_CATALOG,
+  FEATURE_FLAG_IDS,
+  FeatureFlagModeSchema,
   GAME_IDS,
   RoomCodeSchema,
   TournamentCodeSchema,
+  type FeatureFlagId,
+  type FeatureFlagMode,
   type GameId,
   type NoticeSeverity,
 } from '@boardgame/shared';
@@ -13,6 +18,7 @@ import type { AdminActivityLog } from './admin-activity-log';
 import { AdminErrorLog } from './admin-error-log';
 import type { AdminStatsCollector } from './admin-stats-collector';
 import type { AdminOverviewResponse } from './admin-types';
+import { FeatureFlagStore } from './feature-flag-store';
 import {
   fetchPostHogTrafficStats,
   updatePostHogIssueStatus,
@@ -42,6 +48,16 @@ const GameToggleSchema = z.object({
   enabled: z.boolean(),
 });
 
+const FeatureFlagUpdateSchema = z.object({
+  mode: FeatureFlagModeSchema,
+});
+
+const FEATURE_MODE_LABELS_UK: Record<FeatureFlagMode, string> = {
+  off: 'Вимкнено',
+  admin: 'Тільки адміни',
+  all: 'Для всіх',
+};
+
 const PostHogIssueStatusSchema = z.object({
   status: z.enum(['active', 'resolved', 'suppressed']),
 });
@@ -55,6 +71,7 @@ export interface AdminRoutesDeps {
   activityLog: AdminActivityLog;
   errorLog?: AdminErrorLog;
   statsCollector: AdminStatsCollector;
+  featureFlagStore?: FeatureFlagStore;
   adminUserIds?: string | readonly string[];
 }
 
@@ -101,6 +118,7 @@ export function registerAdminRoutes(deps: AdminRoutesDeps): void {
     statsCollector,
   } = deps;
   const errorLog = deps.errorLog ?? new AdminErrorLog();
+  const featureFlags = deps.featureFlagStore ?? new FeatureFlagStore();
   const adminIds = parseAdminUserIds(deps.adminUserIds ?? process.env.ADMIN_USER_IDS);
   const tokenCache = new Map<string, { userId: string; expiresAtMs: number }>();
 
@@ -188,6 +206,7 @@ export function registerAdminRoutes(deps: AdminRoutesDeps): void {
           connectedSockets: io.engine.clientsCount,
           maintenanceMode: roomManager.isMaintenanceMode(),
           disabledGames: roomManager.getDisabledGames(),
+          featureFlags: featureFlags.getModes(),
           timestamp: new Date().toISOString(),
         },
         counts: {
@@ -314,11 +333,34 @@ export function registerAdminRoutes(deps: AdminRoutesDeps): void {
         const disabled = !parsed.data.enabled;
         roomManager.setGameDisabled(gameId, disabled);
         tournamentManager.setGameDisabled(gameId, disabled);
+        const disabledGames = roomManager.getDisabledGames();
+        await supabaseService.setRuntimeSetting?.('disabled_games', disabledGames);
         activityLog.record(
           'admin',
           disabled ? `Вимкнено гру ${gameId}` : `Увімкнено гру ${gameId}`,
         );
-        return { ok: true, gameId, disabled, disabledGames: roomManager.getDisabledGames() };
+        return { ok: true, gameId, disabled, disabledGames };
+      },
+    );
+
+    adminScope.post<{ Params: { flagId: string } }>(
+      '/features/:flagId',
+      async (request, reply) => {
+        const flagId = request.params.flagId as FeatureFlagId;
+        if (!FEATURE_FLAG_IDS.includes(flagId)) {
+          return reply.code(400).send({ ok: false, errorUk: 'Невідома функція' });
+        }
+        const parsed = FeatureFlagUpdateSchema.safeParse(request.body);
+        if (!parsed.success) {
+          return reply.code(400).send({ ok: false, errorUk: 'Некоректний режим функції' });
+        }
+        const mode = parsed.data.mode;
+        featureFlags.setMode(flagId, mode);
+        const allModes = featureFlags.getModes();
+        await supabaseService.setRuntimeSetting?.('feature_flags', allModes);
+        const title = FEATURE_FLAG_CATALOG[flagId].titleUk;
+        activityLog.record('admin', `Функція "${title}": ${FEATURE_MODE_LABELS_UK[mode]}`);
+        return { ok: true, flagId, mode, featureFlags: allModes };
       },
     );
 

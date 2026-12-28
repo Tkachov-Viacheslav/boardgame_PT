@@ -14,8 +14,9 @@ import {
 } from '@boardgame/shared';
 import { AdminActivityLog } from './admin-activity-log';
 import { AdminErrorLog } from './admin-error-log';
-import { registerAdminRoutes } from './admin-routes';
+import { parseAdminUserIds, registerAdminRoutes } from './admin-routes';
 import { AdminStatsCollector } from './admin-stats-collector';
+import { FeatureFlagStore } from './feature-flag-store';
 import { registerHttpRateLimit } from './http-rate-limit';
 import { loadInvestigationDeckFromDisk } from './investigation-deck';
 import { RoomManager, type RoomManagerOptions } from './room-manager';
@@ -90,6 +91,8 @@ export async function createServer(
   const supabaseService = options.supabaseService ?? createSupabaseBackendService();
   const activityLog = new AdminActivityLog();
   const errorLog = new AdminErrorLog();
+  const featureFlagStore = new FeatureFlagStore();
+  const adminIds = parseAdminUserIds(options.adminUserIds ?? process.env.ADMIN_USER_IDS);
 
   fastify.setErrorHandler((err, request, reply) => {
     const statusCode =
@@ -126,6 +129,43 @@ export async function createServer(
     supabaseService,
     activityLog,
     onTournamentCreated: () => statsCollectorRef?.recordTournamentCreated(),
+  });
+
+  if (supabaseService.getRuntimeSetting) {
+    const [savedDisabledGames, savedFeatureFlags] = await Promise.all([
+      supabaseService.getRuntimeSetting<unknown>('disabled_games'),
+      supabaseService.getRuntimeSetting<unknown>('feature_flags'),
+    ]);
+    if (Array.isArray(savedDisabledGames)) {
+      for (const entry of savedDisabledGames) {
+        if (typeof entry === 'string' && GAME_IDS.includes(entry as (typeof GAME_IDS)[number])) {
+          const gameId = entry as (typeof GAME_IDS)[number];
+          roomManager.setGameDisabled(gameId, true);
+          tournamentManager.setGameDisabled(gameId, true);
+        }
+      }
+    }
+    if (savedFeatureFlags) {
+      featureFlagStore.hydrate(savedFeatureFlags);
+    }
+  }
+
+  fastify.get('/features', async (request, reply) => {
+    reply.header('Cache-Control', 'no-store');
+    let isAdmin = false;
+    const authHeader = request.headers.authorization;
+    const match = typeof authHeader === 'string' ? /^Bearer\s+(.+)$/i.exec(authHeader.trim()) : null;
+    const token = match?.[1]?.trim();
+    if (token && adminIds.size > 0 && supabaseService.isEnabled()) {
+      const verified = await supabaseService.verifyAuthToken(token);
+      if (verified && adminIds.has(verified.userId)) {
+        isAdmin = true;
+      }
+    }
+    return {
+      isAdmin,
+      flags: featureFlagStore.resolveForUser(isAdmin),
+    };
   });
 
   fastify.get('/health', async (_request, reply) => {
@@ -205,6 +245,7 @@ export async function createServer(
     activityLog,
     errorLog,
     statsCollector,
+    featureFlagStore,
     adminUserIds: options.adminUserIds,
   });
 
