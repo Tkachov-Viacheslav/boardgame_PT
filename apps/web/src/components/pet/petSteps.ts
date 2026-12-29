@@ -84,13 +84,10 @@ export function stepSnowPlay(
   pet.snowPlayElapsedMs += dtMs;
 
   if (petId === 'horse') {
-    const cycleMs = 600;
+    const cycleMs = 740;
     const frame = Math.floor(((pet.snowPlayElapsedMs % cycleMs) / cycleMs) * 4) % 4;
     pet.frameIndex = frame;
-    pet.y = Math.max(
-      bounds.minY,
-      pet.snowPlayBaseY - (frame === 1 || frame === 2 ? 3 : 0),
-    );
+    pet.y = pet.snowPlayBaseY;
 
     pet.snowParticleCooldownMs -= dtMs;
     if (pet.snowParticleCooldownMs <= 0 && (frame === 1 || frame === 2)) {
@@ -117,28 +114,37 @@ export function stepSnowPlay(
         0.16,
         bounds.drawSize,
       );
-      pet.snowParticleCooldownMs = randomRange(105, 155);
+      pet.snowParticleCooldownMs = randomRange(130, 185);
     }
   } else if (petId === 'snowy-owl' || petId === 'royal-owl') {
-    const cycleMs = 540;
-    const frame = Math.floor(((pet.snowPlayElapsedMs % cycleMs) / cycleMs) * 4) % 4;
+    const cycleMs = 1040;
+    const frame = Math.floor(((pet.snowPlayElapsedMs % cycleMs) / cycleMs) * 8) % 8;
     pet.frameIndex = frame;
-    pet.y = Math.max(bounds.minY, pet.snowPlayBaseY - (frame % 2 === 1 ? 2 : 0));
+    pet.y = pet.snowPlayBaseY;
 
     pet.snowParticleCooldownMs -= dtMs;
-    if (pet.snowParticleCooldownMs <= 0) {
-      const frontDir = pet.facing === 'right' ? 1 : -1;
+    if (pet.snowParticleCooldownMs <= 0 && frame >= 2 && frame <= 5) {
       spawnDirectionalSnow(
         pet,
-        frontDir * randomRange(10, 28),
-        -75,
-        75,
-        -105,
-        -38,
-        0.18,
+        -randomRange(16, 30),
+        -135,
+        -48,
+        -125,
+        -44,
+        0.26,
         bounds.drawSize,
       );
-      pet.snowParticleCooldownMs = randomRange(115, 170);
+      spawnDirectionalSnow(
+        pet,
+        randomRange(16, 30),
+        48,
+        135,
+        -125,
+        -44,
+        0.26,
+        bounds.drawSize,
+      );
+      pet.snowParticleCooldownMs = randomRange(145, 200);
     }
   } else {
     const cyclePos = (pet.snowPlayElapsedMs % SNOW_PLAY_CYCLE_MS) / SNOW_PLAY_CYCLE_MS;

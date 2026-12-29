@@ -51,8 +51,8 @@ export class PetSnowTracker {
           return;
         }
         if (petId === 'snowy-owl' || petId === 'royal-owl') {
-          const frontDir = facing === 'left' ? -1 : 1;
-          pile.dig(x + frontDir * 12, 24, 2.0, (Math.random() - 0.5) * 8, 8);
+          pile.dig(x - 16, 22, 1.9, -10, 6);
+          pile.dig(x + 16, 22, 1.9, 10, 6);
           return;
         }
       }
