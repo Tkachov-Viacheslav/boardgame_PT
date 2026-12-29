@@ -15,6 +15,8 @@ export class PetSnowTracker {
   private lastBottom = 0;
   private lastVy = 0;
 
+  private digTick = 0;
+
   update(pile: SnowPile, canvasHeight: number): void {
     const rect = this.readRect();
     if (!rect) {
@@ -29,12 +31,33 @@ export class PetSnowTracker {
     const dx = centerX - this.lastX;
     const vy = rect.bottom - this.lastBottom;
     const feetY = rect.bottom - (window.innerHeight - canvasHeight);
-    const inSnow = feetY > canvasHeight - pile.heightAt(centerX) - 4;
+    const inSnow = feetY > canvasHeight - pile.heightAt(centerX) - 6;
     this.react(pile, centerX, dx, vy, inSnow);
     this.remember(centerX, rect.bottom, vy);
   }
 
   private react(pile: SnowPile, x: number, dx: number, vy: number, inSnow: boolean): void {
+    const el = this.element instanceof HTMLElement ? this.element : null;
+    const behavior = el?.dataset.petBehavior;
+    const petId = el?.dataset.petId;
+    const facing = el?.dataset.petFacing;
+
+    if (inSnow && behavior === 'snowPlay') {
+      this.digTick = (this.digTick + 1) % 4;
+      if (this.digTick === 0) {
+        if (petId === 'horse') {
+          const backDir = facing === 'left' ? 1 : -1;
+          pile.dig(x + backDir * 18, 26, 2.5, backDir * 12, 10);
+          return;
+        }
+        if (petId === 'snowy-owl' || petId === 'royal-owl') {
+          const frontDir = facing === 'left' ? -1 : 1;
+          pile.dig(x + frontDir * 12, 24, 2.0, (Math.random() - 0.5) * 8, 8);
+          return;
+        }
+      }
+    }
+
     if (inSnow && this.lastVy > LANDING_SPEED && vy < 1) {
       pile.dig(x, 42, Math.min(15, this.lastVy * 3), dx * 3, 28);
     } else if (inSnow && vy < TAKEOFF_SPEED && this.lastVy > TAKEOFF_SPEED) {

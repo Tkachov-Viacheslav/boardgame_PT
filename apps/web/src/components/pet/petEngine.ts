@@ -6,10 +6,19 @@ import {
   BEHAVIOR_FRAME_MS,
   SPRITE_COLS,
   type PetAdminCommand,
+  type PetCapabilities,
   type PetEntity,
   type PetPointerState,
   type PetWorldBounds,
 } from './petTypes';
+import {
+  releaseActiveThrone,
+  startRoyalThrone,
+  startThrowMoney,
+  stepRoyalThrone,
+  stepThrowMoney,
+  updateFadingThrone,
+} from './petRoyalActions';
 import {
   pickNextAutonomousState,
   startBow,
@@ -107,6 +116,12 @@ export function createInitialPet(bounds: PetWorldBounds): PetEntity {
     damParticleCooldownMs: 0,
     targetBuildDam: false,
     dam: null,
+    moneyCooldownMs: 5500,
+    moneyElapsedMs: 0,
+    moneyParticleCooldownMs: 0,
+    throneCooldownMs: 8500,
+    throneSparkleCooldownMs: 0,
+    throne: null,
     speech: null,
     treat: null,
     snowPlayCooldownMs: 7000,
@@ -147,6 +162,8 @@ export function resumePetAutoBehavior(pet: PetEntity): void {
     pet.behavior !== 'shred' &&
     pet.behavior !== 'gnaw' &&
     pet.behavior !== 'buildDam' &&
+    pet.behavior !== 'throwMoney' &&
+    pet.behavior !== 'throne' &&
     pet.behavior !== 'fetchTreat' &&
     pet.behavior !== 'snowPlay' &&
     pet.behavior !== 'drag'
@@ -160,6 +177,7 @@ export function triggerPetHappy(pet: PetEntity, petId?: PetId): void {
   releaseActiveShred(pet);
   releaseActiveGnaw(pet);
   releaseBuildingDam(pet);
+  releaseActiveThrone(pet);
   pet.targetShred = null;
   pet.targetGnaw = null;
   pet.targetBuildDam = false;
@@ -185,6 +203,7 @@ export function throwPetTreat(
   releaseActiveShred(pet);
   releaseActiveGnaw(pet);
   releaseBuildingDam(pet);
+  releaseActiveThrone(pet);
   pet.targetShred = null;
   pet.targetGnaw = null;
   pet.targetBuildDam = false;
@@ -214,6 +233,7 @@ export function startPetDrag(
   releaseActiveShred(pet);
   releaseActiveGnaw(pet);
   releaseBuildingDam(pet);
+  releaseActiveThrone(pet);
   pet.targetShred = null;
   pet.targetGnaw = null;
   pet.targetBuildDam = false;
@@ -295,17 +315,12 @@ export function runPetAdminCommand(
   command: PetAdminCommand,
   bounds: PetWorldBounds,
   pointer: PetPointerState | null,
-  canRead: boolean,
-  canShoot: boolean,
-  canBow: boolean,
-  canPlayGuitar: boolean,
-  canShred: boolean,
-  canGnaw: boolean,
-  canBuildDam: boolean,
+  caps: PetCapabilities,
 ): void {
   releaseActiveShred(pet);
   releaseActiveGnaw(pet);
   releaseBuildingDam(pet);
+  releaseActiveThrone(pet);
   pet.targetShred = null;
   pet.targetGnaw = null;
   pet.targetBuildDam = false;
@@ -335,31 +350,43 @@ export function runPetAdminCommand(
     return;
   }
 
-  if (command === 'read' && canRead) {
+  if (command === 'read' && caps.canRead) {
     pet.readCooldownMs = 0;
     startRead(pet);
     return;
   }
 
-  if (command === 'guitar' && canPlayGuitar) {
+  if (command === 'guitar' && caps.canPlayGuitar) {
     pet.guitarCooldownMs = 0;
     startGuitar(pet);
     return;
   }
 
-  if (command === 'bow' && canBow) {
+  if (command === 'bow' && caps.canBow) {
     pet.bowCooldownMs = 0;
     startBow(pet, bounds.drawSize);
     return;
   }
 
-  if (command === 'shoot' && canShoot) {
+  if (command === 'shoot' && caps.canShoot) {
     pet.shootCooldownMs = 0;
     startShoot(pet, bounds);
     return;
   }
 
-  if (command === 'shred' && canShred) {
+  if (command === 'money' && caps.canThrowMoney) {
+    pet.moneyCooldownMs = 0;
+    startThrowMoney(pet, bounds.drawSize, Boolean(caps.speechEnabled));
+    return;
+  }
+
+  if (command === 'throne' && caps.canSitThrone) {
+    pet.throneCooldownMs = 0;
+    startRoyalThrone(pet, bounds);
+    return;
+  }
+
+  if (command === 'shred' && caps.canShred) {
     pet.shredCooldownMs = 0;
     if (!tryJumpToShredCard(pet, bounds, true, true)) {
       tryJumpToShredCard(pet, bounds, false, true);
@@ -367,7 +394,7 @@ export function runPetAdminCommand(
     return;
   }
 
-  if (command === 'gnaw' && canGnaw) {
+  if (command === 'gnaw' && caps.canGnaw) {
     pet.gnawCooldownMs = 0;
     if (!tryJumpToGnawCard(pet, bounds, true, true)) {
       tryJumpToGnawCard(pet, bounds, false, true);
@@ -375,7 +402,7 @@ export function runPetAdminCommand(
     return;
   }
 
-  if (command === 'buildDam' && canBuildDam) {
+  if (command === 'buildDam' && caps.canBuildDam) {
     pet.damCooldownMs = 0;
     tryJumpToBuildDam(pet, bounds);
     return;
@@ -432,16 +459,11 @@ export function stepPet(
   nowMs: number,
   reducedMotion: boolean,
   autoBehavior: boolean,
-  canRead: boolean,
-  canShoot: boolean,
-  canBow: boolean,
-  canPlayGuitar: boolean,
-  canShred: boolean,
-  canGnaw: boolean,
-  canBuildDam: boolean,
+  caps: PetCapabilities,
 ): void {
   updateParticlesAndArrows(pet, dtMs, bounds);
   updatePetDam(pet, dtMs);
+  updateFadingThrone(pet, dtMs);
   updatePetSpeechAndTreat(pet, dtMs);
   if (pet.chaseCooldownMs > 0) {
     pet.chaseCooldownMs = Math.max(0, pet.chaseCooldownMs - dtMs);
@@ -470,6 +492,12 @@ export function stepPet(
   if (pet.damCooldownMs > 0) {
     pet.damCooldownMs = Math.max(0, pet.damCooldownMs - dtMs);
   }
+  if (pet.moneyCooldownMs > 0) {
+    pet.moneyCooldownMs = Math.max(0, pet.moneyCooldownMs - dtMs);
+  }
+  if (pet.throneCooldownMs > 0) {
+    pet.throneCooldownMs = Math.max(0, pet.throneCooldownMs - dtMs);
+  }
   if (pet.snowPlayCooldownMs > 0) {
     pet.snowPlayCooldownMs = Math.max(0, pet.snowPlayCooldownMs - dtMs);
   }
@@ -483,6 +511,7 @@ export function stepPet(
     releaseActiveShred(pet);
     releaseActiveGnaw(pet);
     releaseBuildingDam(pet);
+    releaseActiveThrone(pet);
     pet.targetSnowPlay = false;
     pet.targetBuildDam = false;
     pet.behavior = pet.perchedOn ? 'sit' : 'idle';
@@ -496,12 +525,12 @@ export function stepPet(
   }
 
   if (pet.behavior === 'snowPlay') {
-    stepSnowPlay(pet, dtMs, bounds);
+    stepSnowPlay(pet, petId, dtMs, bounds);
     return;
   }
 
   if (pet.behavior === 'shred') {
-    if (!canShred) {
+    if (!caps.canShred) {
       releaseActiveShred(pet);
       setBehavior(pet, pet.perchedOn ? 'sit' : 'idle', 1200);
       return;
@@ -511,7 +540,7 @@ export function stepPet(
   }
 
   if (pet.behavior === 'gnaw') {
-    if (!canGnaw) {
+    if (!caps.canGnaw) {
       releaseActiveGnaw(pet);
       setBehavior(pet, pet.perchedOn ? 'sit' : 'idle', 1200);
       return;
@@ -521,7 +550,7 @@ export function stepPet(
   }
 
   if (pet.behavior === 'buildDam') {
-    if (!canBuildDam) {
+    if (!caps.canBuildDam) {
       releaseBuildingDam(pet);
       setBehavior(pet, pet.perchedOn ? 'sit' : 'idle', 1200);
       return;
@@ -530,8 +559,27 @@ export function stepPet(
     return;
   }
 
+  if (pet.behavior === 'throwMoney') {
+    if (!caps.canThrowMoney) {
+      setBehavior(pet, pet.perchedOn ? 'sit' : 'idle', 1200);
+      return;
+    }
+    stepThrowMoney(pet, dtMs, bounds);
+    return;
+  }
+
+  if (pet.behavior === 'throne') {
+    if (!caps.canSitThrone) {
+      releaseActiveThrone(pet);
+      setBehavior(pet, pet.perchedOn ? 'sit' : 'idle', 1200);
+      return;
+    }
+    stepRoyalThrone(pet, dtMs, bounds, Boolean(caps.speechEnabled));
+    return;
+  }
+
   if (pet.behavior === 'read') {
-    if (!canRead) {
+    if (!caps.canRead) {
       setBehavior(pet, pet.perchedOn ? 'sit' : 'idle', 1200);
       return;
     }
@@ -540,7 +588,7 @@ export function stepPet(
   }
 
   if (pet.behavior === 'guitar') {
-    if (!canPlayGuitar) {
+    if (!caps.canPlayGuitar) {
       setBehavior(pet, pet.perchedOn ? 'sit' : 'idle', 1200);
       return;
     }
@@ -549,7 +597,7 @@ export function stepPet(
   }
 
   if (pet.behavior === 'bow') {
-    if (!canBow) {
+    if (!caps.canBow) {
       setBehavior(pet, pet.perchedOn ? 'sit' : 'idle', 1200);
       return;
     }
@@ -558,7 +606,7 @@ export function stepPet(
   }
 
   if (pet.behavior === 'shoot') {
-    if (!canShoot) {
+    if (!caps.canShoot) {
       setBehavior(pet, pet.perchedOn ? 'sit' : 'idle', 1200);
       return;
     }
@@ -567,7 +615,7 @@ export function stepPet(
   }
 
   if (pet.behavior === 'jump') {
-    stepJump(pet, dtMs, bounds, canRead);
+    stepJump(pet, dtMs, bounds, caps.canRead);
     return;
   }
 
@@ -584,7 +632,7 @@ export function stepPet(
   }
 
   if (pet.behavior === 'walk') {
-    stepWalk(pet, dtMs, bounds, autoBehavior, canRead);
+    stepWalk(pet, dtMs, bounds, autoBehavior, caps.canRead);
     return;
   }
 
@@ -610,19 +658,7 @@ export function stepPet(
     if (pet.behavior === 'happy') {
       setBehavior(pet, pet.perchedOn ? 'sit' : 'idle', randomRange(1800, 3400));
     } else {
-      pickNextAutonomousState(
-        pet,
-        bounds,
-        pointer,
-        nowMs,
-        canRead,
-        canShoot,
-        canBow,
-        canPlayGuitar,
-        canShred,
-        canGnaw,
-        canBuildDam,
-      );
+      pickNextAutonomousState(pet, bounds, pointer, nowMs, caps);
     }
   }
 }

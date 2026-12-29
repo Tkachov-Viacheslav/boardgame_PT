@@ -9,6 +9,7 @@ import {
 } from './petPerches';
 import {
   PET_PADDING_BOTTOM,
+  type PetCapabilities,
   type PetEntity,
   type PetGnawTarget,
   type PetPerchRef,
@@ -16,6 +17,11 @@ import {
   type PetShredTarget,
   type PetWorldBounds,
 } from './petTypes';
+import {
+  releaseActiveThrone,
+  startRoyalThrone,
+  startThrowMoney,
+} from './petRoyalActions';
 import { NEW_YEAR_THEME_ENABLED } from '@/lib/seasonalTheme';
 import {
   BOW_DURATION_MS,
@@ -55,6 +61,7 @@ export function startSnowPlay(pet: PetEntity, drawSize: number): void {
 
 export function tryJumpToSnowPlay(pet: PetEntity, bounds: PetWorldBounds): void {
   releaseActiveShred(pet);
+  releaseActiveThrone(pet);
   pet.targetShred = null;
   const diveX = clampX(
     window.scrollX + window.innerWidth * (0.2 + Math.random() * 0.6),
@@ -160,6 +167,7 @@ export function tryJumpToBuildDam(pet: PetEntity, bounds: PetWorldBounds): void 
   releaseActiveShred(pet);
   releaseActiveGnaw(pet);
   releaseBuildingDam(pet);
+  releaseActiveThrone(pet);
   pet.targetShred = null;
   pet.targetGnaw = null;
   pet.perchedOn = null;
@@ -356,39 +364,41 @@ export function pickNextAutonomousState(
   bounds: PetWorldBounds,
   pointer: PetPointerState | null,
   nowMs: number,
-  canRead: boolean,
-  canShoot: boolean,
-  canBow: boolean,
-  canPlayGuitar: boolean,
-  canShred: boolean,
-  canGnaw: boolean,
-  canBuildDam: boolean,
+  caps: PetCapabilities,
 ): void {
   const roll = Math.random();
 
   if (pet.perchedOn) {
-    if (canRead && pet.readCooldownMs <= 0 && roll < 0.36) {
+    if (caps.canRead && pet.readCooldownMs <= 0 && roll < 0.36) {
       startRead(pet);
       return;
     }
-    if (canPlayGuitar && pet.guitarCooldownMs <= 0 && roll < 0.24) {
+    if (caps.canPlayGuitar && pet.guitarCooldownMs <= 0 && roll < 0.24) {
       startGuitar(pet);
       return;
     }
-    if (canBow && pet.bowCooldownMs <= 0 && roll < 0.16) {
+    if (caps.canThrowMoney && pet.moneyCooldownMs <= 0 && roll < 0.16) {
+      startThrowMoney(pet, bounds.drawSize, Boolean(caps.speechEnabled));
+      return;
+    }
+    if (caps.canBow && pet.bowCooldownMs <= 0 && roll < 0.26) {
       startBow(pet, bounds.drawSize);
       return;
     }
-    if (canShoot && pet.shootCooldownMs <= 0 && roll < 0.32) {
+    if (caps.canShoot && pet.shootCooldownMs <= 0 && roll < 0.38) {
       startShoot(pet, bounds);
       return;
     }
-    if (pet.behavior === 'sit' && roll < 0.48) {
+    if (caps.canSitThrone && pet.throneCooldownMs <= 0 && !pet.throne && roll < 0.46) {
+      startRoyalThrone(pet, bounds);
+      return;
+    }
+    if (pet.behavior === 'sit' && roll < 0.56) {
       pet.sleepParticleCooldownMs = 450;
       setBehavior(pet, 'sleep', randomRange(4500, 7500));
       return;
     }
-    if (roll < 0.56) {
+    if (roll < 0.64) {
       if (tryApproachPerch(pet, bounds, pet.perchedOn.element, false)) {
         return;
       }
@@ -398,34 +408,44 @@ export function pickNextAutonomousState(
     return;
   }
 
-  if (canPlayGuitar && pet.guitarCooldownMs <= 0 && roll < 0.22) {
+  if (caps.canPlayGuitar && pet.guitarCooldownMs <= 0 && roll < 0.22) {
     startGuitar(pet);
     return;
   }
 
-  if (canBow && pet.bowCooldownMs <= 0 && roll < 0.14) {
+  if (caps.canSitThrone && pet.throneCooldownMs <= 0 && !pet.throne && roll < 0.15) {
+    startRoyalThrone(pet, bounds);
+    return;
+  }
+
+  if (caps.canThrowMoney && pet.moneyCooldownMs <= 0 && roll < 0.27) {
+    startThrowMoney(pet, bounds.drawSize, Boolean(caps.speechEnabled));
+    return;
+  }
+
+  if (caps.canBow && pet.bowCooldownMs <= 0 && roll < 0.35) {
     startBow(pet, bounds.drawSize);
     return;
   }
 
-  if (canShoot && pet.shootCooldownMs <= 0 && roll < 0.28) {
+  if (caps.canShoot && pet.shootCooldownMs <= 0 && roll < 0.46) {
     startShoot(pet, bounds);
     return;
   }
 
-  if (canShred && pet.shredCooldownMs <= 0 && roll < 0.24) {
+  if (caps.canShred && pet.shredCooldownMs <= 0 && roll < 0.24) {
     if (tryJumpToShredCard(pet, bounds, false)) {
       return;
     }
   }
 
-  if (canGnaw && pet.gnawCooldownMs <= 0 && roll < 0.22) {
+  if (caps.canGnaw && pet.gnawCooldownMs <= 0 && roll < 0.22) {
     if (tryJumpToGnawCard(pet, bounds, false)) {
       return;
     }
   }
 
-  if (canBuildDam && pet.damCooldownMs <= 0 && !pet.dam && roll < 0.34) {
+  if (caps.canBuildDam && pet.damCooldownMs <= 0 && !pet.dam && roll < 0.34) {
     tryJumpToBuildDam(pet, bounds);
     return;
   }

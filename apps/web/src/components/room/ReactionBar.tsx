@@ -234,7 +234,7 @@ function StickerGrid({
       role="tabpanel"
       aria-label={`Стікери: ${pack.labelUk}`}
       className={cn(
-        'grid max-h-[55vh] justify-items-center gap-1.5 overflow-y-auto sm:gap-2',
+        'grid max-h-[55vh] justify-items-center gap-1.5 overflow-x-hidden overflow-y-auto sm:gap-2',
         pack.columns === 4 ? 'grid-cols-4' : 'grid-cols-3',
       )}
     >
@@ -249,8 +249,8 @@ function StickerGrid({
             title={sticker.labelUk}
             aria-label={`Надіслати стікер: ${sticker.labelUk}`}
             className={cn(
-              'flex h-[62px] w-[62px] items-center justify-center rounded-xl transition hover:scale-110 hover:bg-table/80 active:scale-95 sm:h-[72px] sm:w-[72px]',
-              isCoolingDown && 'cursor-not-allowed opacity-45 hover:scale-100',
+              'group flex aspect-square w-full max-w-[62px] items-center justify-center overflow-hidden rounded-xl transition hover:bg-table/80 active:scale-95 sm:max-w-[72px]',
+              isCoolingDown && 'cursor-not-allowed opacity-45',
             )}
           >
             <AdaptiveImage
@@ -259,7 +259,10 @@ function StickerGrid({
               width={64}
               height={64}
               sizes="(max-width: 640px) 54px, 64px"
-              className="h-[54px] w-[54px] object-contain sm:h-16 sm:w-16"
+              className={cn(
+                'h-[54px] w-[54px] object-contain transition-transform sm:h-16 sm:w-16',
+                !isCoolingDown && 'group-hover:scale-110',
+              )}
             />
           </button>
         );

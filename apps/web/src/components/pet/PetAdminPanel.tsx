@@ -2,6 +2,8 @@
 
 import { useState } from 'react';
 import {
+  Armchair,
+  Banknote,
   BookOpen,
   ChevronDown,
   Cookie,
@@ -34,6 +36,8 @@ interface PetAdminPanelProps {
   canShred: boolean;
   canGnaw: boolean;
   canBuildDam: boolean;
+  canThrowMoney: boolean;
+  canSitThrone: boolean;
   onCommand: (command: PetAdminCommand) => void;
   onToggleAuto: () => void;
 }
@@ -53,6 +57,8 @@ const BEHAVIOR_LABELS_UK: Record<PetBehavior, string> = {
   shred: 'Дере картку',
   gnaw: 'Гризе картку',
   buildDam: 'Будує греблю',
+  throwMoney: 'Розкидає гроші',
+  throne: 'Сидить на троні',
   fetchTreat: 'Біжить за ласощами',
   snowPlay: 'Грається в снігу',
   drag: 'Перетягують',
@@ -82,6 +88,8 @@ export function PetAdminPanel({
   canShred,
   canGnaw,
   canBuildDam,
+  canThrowMoney,
+  canSitThrone,
   onCommand,
   onToggleAuto,
 }: PetAdminPanelProps) {
@@ -172,6 +180,26 @@ export function PetAdminPanel({
           >
             <Crown className="h-3.5 w-3.5 shrink-0" />
             <span className="truncate">Реверанс</span>
+          </button>
+        )}
+        {canThrowMoney && (
+          <button
+            type="button"
+            onClick={() => onCommand('money')}
+            className="flex items-center gap-1.5 rounded-xl border border-olive/50 bg-olive/10 px-2.5 py-1.5 font-semibold text-olive transition hover:bg-olive/20"
+          >
+            <Banknote className="h-3.5 w-3.5 shrink-0" />
+            <span className="truncate">Гроші</span>
+          </button>
+        )}
+        {canSitThrone && (
+          <button
+            type="button"
+            onClick={() => onCommand('throne')}
+            className="flex items-center gap-1.5 rounded-xl border border-terracotta/50 bg-terracotta/10 px-2.5 py-1.5 font-semibold text-terracotta transition hover:bg-terracotta/20"
+          >
+            <Armchair className="h-3.5 w-3.5 shrink-0" />
+            <span className="truncate">На трон</span>
           </button>
         )}
         {canPlayGuitar && (

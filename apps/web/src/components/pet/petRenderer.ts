@@ -8,6 +8,11 @@ import {
   type PetTreat,
 } from './petTypes';
 import { DAM_FADE_DURATION_MS } from './petEngineCore';
+import {
+  drawMoneyParticle,
+  drawThroneSprite,
+  isOwlMergedWithThrone,
+} from './petRoyalActions';
 
 export interface PetRenderCamera {
   viewportWidth: number;
@@ -24,6 +29,8 @@ export interface PetPropSprites {
   drag: HTMLImageElement | null;
   gnaw: HTMLImageElement | null;
   dam: HTMLImageElement | null;
+  money: HTMLImageElement | null;
+  throne: HTMLImageElement | null;
 }
 
 function isImgReady(img: HTMLImageElement | null): img is HTMLImageElement {
@@ -117,6 +124,8 @@ function drawParticle(
     const h = 3 + (p.id % 2) * 1.5;
     ctx.fillRect(-w / 2, -h / 2, w, h);
     ctx.strokeRect(-w / 2, -h / 2, w, h);
+  } else if (p.kind === 'coin' || p.kind === 'bill') {
+    drawMoneyParticle(ctx, p);
   } else if (p.kind === 'snow') {
     if (p.id % 3 === 0) {
       ctx.fillStyle = isDark ? '#e6f4ff' : '#7cb8e8';
@@ -523,18 +532,35 @@ export function drawPetScene(
     drawDam(ctx, pet.dam, isDark);
   }
 
+  const mergedOnThrone = isOwlMergedWithThrone(pet) && isImgReady(props.throne);
+  if (pet.throne && !mergedOnThrone) {
+    drawThroneSprite(ctx, pet.throne, props.throne, camera.drawSize, isDark);
+  }
+
   if (pet.treat) {
     drawTreat(ctx, pet.treat, isDark);
   }
 
-  drawShadow(ctx, pet, isDark);
+  if (mergedOnThrone && pet.throne) {
+    drawThroneSprite(ctx, pet.throne, props.throne, camera.drawSize, isDark);
+  } else {
+    drawShadow(ctx, pet, isDark);
+  }
 
-  if (isImgReady(spriteSheet)) {
+  if (!mergedOnThrone && isImgReady(spriteSheet)) {
     const drawSize = camera.drawSize;
     const isChasePausedAtCursor =
       pet.behavior === 'chase' &&
       Math.hypot(pet.targetX - pet.x, pet.targetY - pet.y) <= 32;
     let row = isChasePausedAtCursor ? BEHAVIOR_ROW.idle : BEHAVIOR_ROW[pet.behavior];
+    if (pet.behavior === 'throne') {
+      row =
+        pet.throne?.phase === 'approaching'
+          ? BEHAVIOR_ROW.walk
+          : pet.throne?.phase === 'appearing'
+            ? BEHAVIOR_ROW.idle
+            : BEHAVIOR_ROW.sit;
+    }
     if (!hasJumpRow && pet.behavior === 'jump') {
       row = BEHAVIOR_ROW.happy;
     } else if (!hasJumpRow && pet.behavior === 'drag') {
@@ -620,6 +646,18 @@ export function drawPetScene(
     } else if (pet.behavior === 'buildDam' && isImgReady(props.dam)) {
       ctx.drawImage(
         props.dam,
+        sx,
+        0,
+        SPRITE_CELL_SIZE,
+        SPRITE_CELL_SIZE,
+        -drawSize / 2,
+        drawY - pet.y,
+        drawSize,
+        drawSize,
+      );
+    } else if (pet.behavior === 'throwMoney' && isImgReady(props.money)) {
+      ctx.drawImage(
+        props.money,
         sx,
         0,
         SPRITE_CELL_SIZE,

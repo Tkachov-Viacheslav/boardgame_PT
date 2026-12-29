@@ -1,4 +1,11 @@
-export type PetId = 'snowy-owl' | 'royal-owl' | 'beaver' | 'horse' | 'cat';
+export type PetId =
+  | 'snowy-owl'
+  | 'royal-owl'
+  | 'beaver'
+  | 'horse'
+  | 'cat'
+  | 'capybara'
+  | 'loon';
 
 export interface PetCatalogEntry {
   id: PetId;
@@ -15,9 +22,13 @@ export interface PetCatalogEntry {
   canShred: boolean;
   canGnaw: boolean;
   canBuildDam: boolean;
+  canThrowMoney: boolean;
+  canSitThrone: boolean;
   guitarSpriteSrc?: string;
   gnawSpriteSrc?: string;
   damSpriteSrc?: string;
+  moneySpriteSrc?: string;
+  throneSpriteSrc?: string;
   hasJumpRow: boolean;
   sitDangleRatio: number;
 }
@@ -30,6 +41,8 @@ export const PET_CATALOG_ORDER: readonly PetId[] = [
   'beaver',
   'horse',
   'cat',
+  'capybara',
+  'loon',
 ];
 
 export const PET_CATALOG: Record<PetId, PetCatalogEntry> = {
@@ -37,10 +50,10 @@ export const PET_CATALOG: Record<PetId, PetCatalogEntry> = {
     id: 'snowy-owl',
     nameUk: 'Полярна сова',
     descriptionUk: 'Унікальне: дістає окуляри й книгу та читає сидячи',
-    spriteSrc: '/pet/owl-sprites.png?v=4',
-    previewSrc: '/pet/snowy-owl-preview.png?v=2',
-    snowSpriteSrc: '/pet/snowy-owl-snow.png?v=1',
-    dragSpriteSrc: '/pet/snowy-owl-drag.png?v=1',
+    spriteSrc: '/pet/snowy-owl/sprites.png',
+    previewSrc: '/pet/snowy-owl/preview.png',
+    snowSpriteSrc: '/pet/snowy-owl/snow.png?v=2',
+    dragSpriteSrc: '/pet/snowy-owl/drag.png',
     canRead: true,
     canShoot: false,
     canBow: false,
@@ -48,17 +61,22 @@ export const PET_CATALOG: Record<PetId, PetCatalogEntry> = {
     canShred: false,
     canGnaw: false,
     canBuildDam: false,
+    canThrowMoney: false,
+    canSitThrone: false,
     hasJumpRow: true,
     sitDangleRatio: 0.165,
   },
   'royal-owl': {
     id: 'royal-owl',
     nameUk: 'Сова "Дмитрик"',
-    descriptionUk: 'Унікальне: стріляє з лука та робить реверанс зі зняттям корони',
-    spriteSrc: '/pet/royal-owl-sprites.png?v=5',
-    previewSrc: '/pet/royal-owl-preview.png?v=2',
-    snowSpriteSrc: '/pet/royal-owl-snow.png?v=1',
-    dragSpriteSrc: '/pet/royal-owl-drag.png?v=1',
+    descriptionUk:
+      'Унікальне: стріляє з лука, робить реверанс, розкидає гроші та велично сідає на золотий трон',
+    spriteSrc: '/pet/royal-owl/sprites.png',
+    previewSrc: '/pet/royal-owl/preview.png',
+    snowSpriteSrc: '/pet/royal-owl/snow.png?v=2',
+    dragSpriteSrc: '/pet/royal-owl/drag.png?v=3',
+    moneySpriteSrc: '/pet/royal-owl/money.png?v=1',
+    throneSpriteSrc: '/pet/royal-owl/throne.png?v=1',
     canRead: false,
     canShoot: true,
     canBow: true,
@@ -66,6 +84,8 @@ export const PET_CATALOG: Record<PetId, PetCatalogEntry> = {
     canShred: false,
     canGnaw: false,
     canBuildDam: false,
+    canThrowMoney: true,
+    canSitThrone: true,
     hasJumpRow: true,
     sitDangleRatio: 0.165,
   },
@@ -73,10 +93,10 @@ export const PET_CATALOG: Record<PetId, PetCatalogEntry> = {
     id: 'beaver',
     nameUk: 'Бобер',
     descriptionUk: 'Унікальне: гризе краї карток ігор і будує грандіозну греблю з прапорцем',
-    spriteSrc: '/pet/beaver-sprites.png?v=4',
-    previewSrc: '/pet/beaver-preview.png?v=2',
-    snowSpriteSrc: '/pet/beaver-snow.png?v=1',
-    dragSpriteSrc: '/pet/beaver-drag.png?v=1',
+    spriteSrc: '/pet/beaver/sprites.png',
+    previewSrc: '/pet/beaver/preview.png',
+    snowSpriteSrc: '/pet/beaver/snow.png',
+    dragSpriteSrc: '/pet/beaver/drag.png',
     canRead: false,
     canShoot: false,
     canBow: false,
@@ -84,8 +104,10 @@ export const PET_CATALOG: Record<PetId, PetCatalogEntry> = {
     canShred: false,
     canGnaw: true,
     canBuildDam: true,
-    gnawSpriteSrc: '/pet/beaver-gnaw.png?v=1',
-    damSpriteSrc: '/pet/beaver-dam.png?v=1',
+    canThrowMoney: false,
+    canSitThrone: false,
+    gnawSpriteSrc: '/pet/beaver/gnaw.png',
+    damSpriteSrc: '/pet/beaver/dam.png',
     hasJumpRow: false,
     sitDangleRatio: 0.21,
   },
@@ -93,10 +115,10 @@ export const PET_CATALOG: Record<PetId, PetCatalogEntry> = {
     id: 'horse',
     nameUk: 'Кінь',
     descriptionUk: 'Унікальне: дістає бас-гітару з-за спини й грає на чілі',
-    spriteSrc: '/pet/horse-sprites.png?v=3',
-    previewSrc: '/pet/horse-preview.png?v=2',
-    snowSpriteSrc: '/pet/horse-snow.png?v=1',
-    dragSpriteSrc: '/pet/horse-drag.png?v=1',
+    spriteSrc: '/pet/horse/sprites.png',
+    previewSrc: '/pet/horse/preview.png',
+    snowSpriteSrc: '/pet/horse/snow.png?v=2',
+    dragSpriteSrc: '/pet/horse/drag.png',
     canRead: false,
     canShoot: false,
     canBow: false,
@@ -104,7 +126,9 @@ export const PET_CATALOG: Record<PetId, PetCatalogEntry> = {
     canShred: false,
     canGnaw: false,
     canBuildDam: false,
-    guitarSpriteSrc: '/pet/horse-guitar.png?v=2',
+    canThrowMoney: false,
+    canSitThrone: false,
+    guitarSpriteSrc: '/pet/horse/guitar.png',
     hasJumpRow: false,
     sitDangleRatio: 0.04,
   },
@@ -112,9 +136,9 @@ export const PET_CATALOG: Record<PetId, PetCatalogEntry> = {
     id: 'cat',
     nameUk: 'Рудий кіт',
     descriptionUk: 'Унікальне: чіпляється кігтями за картки ігор і рве їх на клапті, як штори',
-    spriteSrc: '/pet/cat-sprites.png?v=3',
-    previewSrc: '/pet/cat-preview.png?v=1',
-    dragSpriteSrc: '/pet/cat-drag.png?v=1',
+    spriteSrc: '/pet/cat/sprites.png',
+    previewSrc: '/pet/cat/preview.png',
+    dragSpriteSrc: '/pet/cat/drag.png',
     canRead: false,
     canShoot: false,
     canBow: false,
@@ -122,6 +146,46 @@ export const PET_CATALOG: Record<PetId, PetCatalogEntry> = {
     canShred: true,
     canGnaw: false,
     canBuildDam: false,
+    canThrowMoney: false,
+    canSitThrone: false,
+    hasJumpRow: true,
+    sitDangleRatio: 0.165,
+  },
+  capybara: {
+    id: 'capybara',
+    nameUk: 'Капібара',
+    descriptionUk: 'Повний чіл із мандаринкою на голові — спокійно гуляє, сидить на кнопках і ловить ласощі',
+    spriteSrc: '/pet/capybara/sprites.png?v=2',
+    previewSrc: '/pet/capybara/preview.png',
+    dragSpriteSrc: '/pet/capybara/drag.png',
+    canRead: false,
+    canShoot: false,
+    canBow: false,
+    canPlayGuitar: false,
+    canShred: false,
+    canGnaw: false,
+    canBuildDam: false,
+    canThrowMoney: false,
+    canSitThrone: false,
+    hasJumpRow: true,
+    sitDangleRatio: 0.165,
+  },
+  loon: {
+    id: 'loon',
+    nameUk: 'Гагара',
+    descriptionUk: 'Стильний водоплавний птах — спокійно крокує, змахує крилами та пильнує за партією',
+    spriteSrc: '/pet/loon/sprites.png?v=2',
+    previewSrc: '/pet/loon/preview.png',
+    dragSpriteSrc: '/pet/loon/drag.png',
+    canRead: false,
+    canShoot: false,
+    canBow: false,
+    canPlayGuitar: false,
+    canShred: false,
+    canGnaw: false,
+    canBuildDam: false,
+    canThrowMoney: false,
+    canSitThrone: false,
     hasJumpRow: true,
     sitDangleRatio: 0.165,
   },
@@ -133,6 +197,8 @@ export function isValidPetId(value: unknown): value is PetId {
     value === 'royal-owl' ||
     value === 'beaver' ||
     value === 'horse' ||
-    value === 'cat'
+    value === 'cat' ||
+    value === 'capybara' ||
+    value === 'loon'
   );
 }

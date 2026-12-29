@@ -13,6 +13,8 @@ export type PetBehavior =
   | 'shred'
   | 'gnaw'
   | 'buildDam'
+  | 'throwMoney'
+  | 'throne'
   | 'fetchTreat'
   | 'snowPlay'
   | 'drag';
@@ -26,7 +28,9 @@ export type PetParticleKind =
   | 'note'
   | 'shred'
   | 'woodchip'
-  | 'snow';
+  | 'snow'
+  | 'coin'
+  | 'bill';
 
 export type PetAdminCommand =
   | 'idle'
@@ -43,6 +47,8 @@ export type PetAdminCommand =
   | 'shred'
   | 'gnaw'
   | 'buildDam'
+  | 'money'
+  | 'throne'
   | 'treat'
   | 'summon'
   | 'snow';
@@ -84,6 +90,22 @@ export interface PetGnawTarget {
   element: HTMLElement;
   side: 'left' | 'right';
   biteRatioY: number;
+}
+
+export type PetThronePhase =
+  | 'appearing'
+  | 'approaching'
+  | 'mounting'
+  | 'sitting'
+  | 'dismounting'
+  | 'fading';
+
+export interface PetThroneState {
+  x: number;
+  y: number;
+  phase: PetThronePhase;
+  elapsedMs: number;
+  frameIndex: number;
 }
 
 export interface PetDamState {
@@ -130,6 +152,19 @@ export interface PetPointerState {
   x: number;
   y: number;
   lastMoveMs: number;
+}
+
+export interface PetCapabilities {
+  canRead: boolean;
+  canShoot: boolean;
+  canBow: boolean;
+  canPlayGuitar: boolean;
+  canShred: boolean;
+  canGnaw: boolean;
+  canBuildDam: boolean;
+  canThrowMoney: boolean;
+  canSitThrone: boolean;
+  speechEnabled?: boolean;
 }
 
 export interface PetSnapshot {
@@ -182,6 +217,12 @@ export interface PetEntity {
   damParticleCooldownMs: number;
   targetBuildDam: boolean;
   dam: PetDamState | null;
+  moneyCooldownMs: number;
+  moneyElapsedMs: number;
+  moneyParticleCooldownMs: number;
+  throneCooldownMs: number;
+  throneSparkleCooldownMs: number;
+  throne: PetThroneState | null;
   speech: PetSpeechBubble | null;
   treat: PetTreat | null;
   snowPlayCooldownMs: number;
@@ -227,6 +268,8 @@ export const BEHAVIOR_ROW: Record<PetBehavior, number> = {
   shred: 6,
   gnaw: 2,
   buildDam: 1,
+  throwMoney: 2,
+  throne: 4,
   fetchTreat: 1,
   snowPlay: 0,
   drag: 5,
@@ -247,6 +290,8 @@ export const BEHAVIOR_FRAME_MS: Record<PetBehavior, number> = {
   shred: 170,
   gnaw: 125,
   buildDam: 130,
+  throwMoney: 220,
+  throne: 340,
   fetchTreat: 95,
   snowPlay: 195,
   drag: 340,

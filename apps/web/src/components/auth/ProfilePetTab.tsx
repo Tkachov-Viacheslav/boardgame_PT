@@ -29,6 +29,8 @@ function getPetAbilityBadges(entry: PetCatalogEntry): PetAbilityBadge[] {
   if (entry.canRead) badges.push({ id: 'read', labelUk: '📖 Читає' });
   if (entry.canShoot) badges.push({ id: 'shoot', labelUk: '🏹 Лук' });
   if (entry.canBow) badges.push({ id: 'bow', labelUk: '👑 Реверанс' });
+  if (entry.canThrowMoney) badges.push({ id: 'money', labelUk: '💸 Розкидає гроші' });
+  if (entry.canSitThrone) badges.push({ id: 'throne', labelUk: '🪑 Золотий трон' });
   if (entry.canPlayGuitar) badges.push({ id: 'guitar', labelUk: '🎸 Гітара' });
   if (entry.canBuildDam) badges.push({ id: 'dam', labelUk: '🪵 Гребля' });
   if (entry.canGnaw) badges.push({ id: 'gnaw', labelUk: '🦷 Гризе картки', isMischief: true });

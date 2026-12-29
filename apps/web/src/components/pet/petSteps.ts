@@ -53,31 +53,117 @@ import {
   WALK_SPEED_PX_PER_SEC,
 } from './petEngineCore';
 
-export function stepSnowPlay(pet: PetEntity, dtMs: number, bounds: PetWorldBounds): void {
+function spawnDirectionalSnow(
+  pet: PetEntity,
+  offsetX: number,
+  vxMin: number,
+  vxMax: number,
+  vyMin: number,
+  vyMax: number,
+  heightFactor: number,
+  drawSize: number,
+): void {
+  pet.particles.push({
+    id: pet.nextParticleId++,
+    kind: 'snow',
+    x: pet.x + offsetX,
+    y: pet.y - Math.round(drawSize * heightFactor) + randomRange(-8, 8),
+    vx: randomRange(vxMin, vxMax),
+    vy: randomRange(vyMin, vyMax),
+    ageMs: 0,
+    maxAgeMs: randomRange(720, 1150),
+  });
+}
+
+export function stepSnowPlay(
+  pet: PetEntity,
+  petId: PetId,
+  dtMs: number,
+  bounds: PetWorldBounds,
+): void {
   pet.snowPlayElapsedMs += dtMs;
-  const cyclePos = (pet.snowPlayElapsedMs % SNOW_PLAY_CYCLE_MS) / SNOW_PLAY_CYCLE_MS;
 
-  if (cyclePos < 0.22) {
-    pet.frameIndex = 0;
-    pet.y = pet.snowPlayBaseY;
-  } else if (cyclePos < 0.5) {
-    pet.frameIndex = 1;
-    const up = (cyclePos - 0.22) / 0.28;
-    pet.y = Math.max(bounds.minY, pet.snowPlayBaseY - Math.sin(up * Math.PI * 0.5) * 24);
-  } else if (cyclePos < 0.78) {
-    pet.frameIndex = 2;
-    const down = (cyclePos - 0.5) / 0.28;
-    pet.y = Math.max(bounds.minY, pet.snowPlayBaseY - Math.cos(down * Math.PI * 0.5) * 24);
+  if (petId === 'horse') {
+    const cycleMs = 600;
+    const frame = Math.floor(((pet.snowPlayElapsedMs % cycleMs) / cycleMs) * 4) % 4;
+    pet.frameIndex = frame;
+    pet.y = Math.max(
+      bounds.minY,
+      pet.snowPlayBaseY - (frame === 1 || frame === 2 ? 3 : 0),
+    );
+
+    pet.snowParticleCooldownMs -= dtMs;
+    if (pet.snowParticleCooldownMs <= 0 && (frame === 1 || frame === 2)) {
+      const backDir = pet.facing === 'right' ? -1 : 1;
+      const vxA = backDir > 0 ? 68 : -165;
+      const vxB = backDir > 0 ? 165 : -68;
+      spawnDirectionalSnow(
+        pet,
+        backDir * randomRange(18, 36),
+        vxA,
+        vxB,
+        -125,
+        -42,
+        0.22,
+        bounds.drawSize,
+      );
+      spawnDirectionalSnow(
+        pet,
+        backDir * randomRange(22, 42),
+        vxA,
+        vxB,
+        -95,
+        -28,
+        0.16,
+        bounds.drawSize,
+      );
+      pet.snowParticleCooldownMs = randomRange(105, 155);
+    }
+  } else if (petId === 'snowy-owl' || petId === 'royal-owl') {
+    const cycleMs = 540;
+    const frame = Math.floor(((pet.snowPlayElapsedMs % cycleMs) / cycleMs) * 4) % 4;
+    pet.frameIndex = frame;
+    pet.y = Math.max(bounds.minY, pet.snowPlayBaseY - (frame % 2 === 1 ? 2 : 0));
+
+    pet.snowParticleCooldownMs -= dtMs;
+    if (pet.snowParticleCooldownMs <= 0) {
+      const frontDir = pet.facing === 'right' ? 1 : -1;
+      spawnDirectionalSnow(
+        pet,
+        frontDir * randomRange(10, 28),
+        -75,
+        75,
+        -105,
+        -38,
+        0.18,
+        bounds.drawSize,
+      );
+      pet.snowParticleCooldownMs = randomRange(115, 170);
+    }
   } else {
-    pet.frameIndex = 3;
-    pet.y = pet.snowPlayBaseY;
-  }
+    const cyclePos = (pet.snowPlayElapsedMs % SNOW_PLAY_CYCLE_MS) / SNOW_PLAY_CYCLE_MS;
+    if (cyclePos < 0.22) {
+      pet.frameIndex = 0;
+      pet.y = pet.snowPlayBaseY;
+    } else if (cyclePos < 0.5) {
+      pet.frameIndex = 1;
+      const up = (cyclePos - 0.22) / 0.28;
+      pet.y = Math.max(bounds.minY, pet.snowPlayBaseY - Math.sin(up * Math.PI * 0.5) * 24);
+    } else if (cyclePos < 0.78) {
+      pet.frameIndex = 2;
+      const down = (cyclePos - 0.5) / 0.28;
+      pet.y = Math.max(bounds.minY, pet.snowPlayBaseY - Math.cos(down * Math.PI * 0.5) * 24);
+    } else {
+      pet.frameIndex = 3;
+      pet.y = pet.snowPlayBaseY;
+    }
 
-  pet.snowParticleCooldownMs -= dtMs;
-  if (pet.snowParticleCooldownMs <= 0 && (pet.frameIndex === 1 || pet.frameIndex === 2)) {
-    spawnParticle(pet, 'snow', -randomRange(8, 24), bounds.drawSize);
-    spawnParticle(pet, 'snow', randomRange(8, 24), bounds.drawSize);
-    pet.snowParticleCooldownMs = randomRange(135, 200);
+    pet.snowParticleCooldownMs -= dtMs;
+    if (pet.snowParticleCooldownMs <= 0 && (pet.frameIndex === 1 || pet.frameIndex === 2)) {
+      spawnParticle(pet, 'snow', -randomRange(8, 24), bounds.drawSize);
+      spawnParticle(pet, 'snow', randomRange(8, 24), bounds.drawSize);
+      pet.snowParticleCooldownMs = randomRange(135, 200);
+    }
   }
 
   if (pet.snowPlayElapsedMs >= SNOW_PLAY_DURATION_MS) {

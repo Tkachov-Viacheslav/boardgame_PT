@@ -73,7 +73,7 @@ export const STICKER_PACKS: readonly StickerPackMeta[] = [
   {
     id: 'loon',
     labelUk: 'Гагара',
-    iconSrc: '/stickers/loon/cards.png',
+    iconSrc: '/stickers/loon/focus.png',
     emojis: LOON_REACTION_IDS,
     columns: 3,
   },
@@ -249,7 +249,7 @@ export const REACTION_STICKERS: Record<ReactionEmoji, ReactionStickerInfo> = {
   },
   'capybara:gg': {
     emoji: 'capybara:gg',
-    src: '/stickers/capybara/gg.png?v=3',
+    src: '/stickers/capybara/gg.png?v=4',
     labelUk: 'Клас / GG!',
   },
   'capybara:think': {
@@ -272,10 +272,10 @@ export const REACTION_STICKERS: Record<ReactionEmoji, ReactionStickerInfo> = {
     src: '/stickers/capybara/sleep.png',
     labelUk: 'Чекаю хід…',
   },
-  'loon:cards': {
-    emoji: 'loon:cards',
-    src: '/stickers/loon/cards.png',
-    labelUk: 'Карти на стіл!',
+  'loon:focus': {
+    emoji: 'loon:focus',
+    src: '/stickers/loon/focus.png',
+    labelUk: 'Слідкую!',
   },
   'loon:gg': {
     emoji: 'loon:gg',
@@ -284,13 +284,18 @@ export const REACTION_STICKERS: Record<ReactionEmoji, ReactionStickerInfo> = {
   },
   'loon:bluff': {
     emoji: 'loon:bluff',
-    src: '/stickers/loon/bluff.png',
-    labelUk: 'Блефую…',
+    src: '/stickers/loon/bluff.png?v=2',
+    labelUk: 'Підозріло…',
   },
   'loon:shock': {
     emoji: 'loon:shock',
-    src: '/stickers/loon/shock.png',
+    src: '/stickers/loon/shock.png?v=2',
     labelUk: 'Що за хід?!',
+  },
+  'loon:laugh': {
+    emoji: 'loon:laugh',
+    src: '/stickers/loon/laugh.png',
+    labelUk: 'Ха-ха!',
   },
   'loon:chill': {
     emoji: 'loon:chill',

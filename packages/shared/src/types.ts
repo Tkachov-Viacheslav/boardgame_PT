@@ -102,10 +102,11 @@ export const CAPYBARA_REACTION_IDS = [
 ] as const;
 
 export const LOON_REACTION_IDS = [
-  'loon:cards',
+  'loon:focus',
   'loon:gg',
   'loon:bluff',
   'loon:shock',
+  'loon:laugh',
   'loon:chill',
 ] as const;
 

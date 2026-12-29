@@ -21,6 +21,7 @@ import { drawPetScene, type PetPropSprites } from './petRenderer';
 import {
   getPetDrawSize,
   type PetAdminCommand,
+  type PetCapabilities,
   type PetEntity,
   type PetPointerState,
   type PetSnapshot,
@@ -86,18 +87,25 @@ export function usePetCanvas(
     drag: null,
     gnaw: null,
     dam: null,
+    money: null,
+    throne: null,
   });
   const pointerRef = useRef<PetPointerState | null>(null);
   const isDarkRef = useRef<boolean>(false);
   const autoBehaviorRef = useRef<boolean>(true);
   const petIdRef = useRef<PetId>(petId);
-  const canReadRef = useRef<boolean>(PET_CATALOG[petId].canRead);
-  const canShootRef = useRef<boolean>(PET_CATALOG[petId].canShoot);
-  const canBowRef = useRef<boolean>(PET_CATALOG[petId].canBow);
-  const canPlayGuitarRef = useRef<boolean>(PET_CATALOG[petId].canPlayGuitar);
-  const canShredRef = useRef<boolean>(PET_CATALOG[petId].canShred && !limitMischief);
-  const canGnawRef = useRef<boolean>(PET_CATALOG[petId].canGnaw && !limitMischief);
-  const canBuildDamRef = useRef<boolean>(PET_CATALOG[petId].canBuildDam);
+  const capsRef = useRef<PetCapabilities>({
+    canRead: PET_CATALOG[petId].canRead,
+    canShoot: PET_CATALOG[petId].canShoot,
+    canBow: PET_CATALOG[petId].canBow,
+    canPlayGuitar: PET_CATALOG[petId].canPlayGuitar,
+    canShred: PET_CATALOG[petId].canShred && !limitMischief,
+    canGnaw: PET_CATALOG[petId].canGnaw && !limitMischief,
+    canBuildDam: PET_CATALOG[petId].canBuildDam,
+    canThrowMoney: PET_CATALOG[petId].canThrowMoney,
+    canSitThrone: PET_CATALOG[petId].canSitThrone,
+    speechEnabled: petSpeechEnabled,
+  });
   const hasJumpRowRef = useRef<boolean>(PET_CATALOG[petId].hasJumpRow);
   const sitDangleRatioRef = useRef<number>(PET_CATALOG[petId].sitDangleRatio);
   const [snapshot, setSnapshot] = useState<PetSnapshot>({
@@ -110,8 +118,8 @@ export function usePetCanvas(
 
   useEffect(() => {
     const config = PET_CATALOG[petId];
-    canShredRef.current = config.canShred && !limitMischief;
-    canGnawRef.current = config.canGnaw && !limitMischief;
+    capsRef.current.canShred = config.canShred && !limitMischief;
+    capsRef.current.canGnaw = config.canGnaw && !limitMischief;
     if (limitMischief) {
       clearAllShreddedCards();
       clearAllGnawedCards();
@@ -121,13 +129,18 @@ export function usePetCanvas(
   useEffect(() => {
     petIdRef.current = petId;
     const config = PET_CATALOG[petId];
-    canReadRef.current = config.canRead;
-    canShootRef.current = config.canShoot;
-    canBowRef.current = config.canBow;
-    canPlayGuitarRef.current = config.canPlayGuitar;
-    canShredRef.current = config.canShred && !limitMischief;
-    canGnawRef.current = config.canGnaw && !limitMischief;
-    canBuildDamRef.current = config.canBuildDam;
+    capsRef.current = {
+      canRead: config.canRead,
+      canShoot: config.canShoot,
+      canBow: config.canBow,
+      canPlayGuitar: config.canPlayGuitar,
+      canShred: config.canShred && !limitMischief,
+      canGnaw: config.canGnaw && !limitMischief,
+      canBuildDam: config.canBuildDam,
+      canThrowMoney: config.canThrowMoney,
+      canSitThrone: config.canSitThrone,
+      speechEnabled: petSpeechEnabledRef.current,
+    };
     hasJumpRowRef.current = config.hasJumpRow;
     sitDangleRatioRef.current = config.sitDangleRatio;
     const img = new Image();
@@ -148,6 +161,8 @@ export function usePetCanvas(
       drag: config.dragSpriteSrc ? loadProp(config.dragSpriteSrc) : null,
       gnaw: config.gnawSpriteSrc ? loadProp(config.gnawSpriteSrc) : null,
       dam: config.damSpriteSrc ? loadProp(config.damSpriteSrc) : null,
+      money: config.moneySpriteSrc ? loadProp(config.moneySpriteSrc) : null,
+      throne: config.throneSpriteSrc ? loadProp(config.throneSpriteSrc) : null,
     };
   }, [petId]);
 
@@ -275,13 +290,7 @@ export function usePetCanvas(
           now,
           reducedMotion,
           autoBehaviorRef.current,
-          canReadRef.current,
-          canShootRef.current,
-          canBowRef.current,
-          canPlayGuitarRef.current,
-          canShredRef.current,
-          canGnawRef.current,
-          canBuildDamRef.current,
+          capsRef.current,
         );
         updateShreddedCards(dtMs);
         updateGnawedCards(dtMs);
@@ -312,6 +321,9 @@ export function usePetCanvas(
             viewX < viewportWidth &&
             viewY + size > clipTop &&
             viewY < viewportHeight;
+          hitboxRef.current.dataset.petId = petIdRef.current;
+          hitboxRef.current.dataset.petBehavior = pet.behavior;
+          hitboxRef.current.dataset.petFacing = pet.facing;
           hitboxRef.current.style.width = `${size}px`;
           hitboxRef.current.style.height = `${size}px`;
           hitboxRef.current.style.visibility = visible ? 'visible' : 'hidden';
@@ -334,6 +346,7 @@ export function usePetCanvas(
   useEffect(() => {
     petSpeechEnabledRef.current = petSpeechEnabled;
     petTreatsEnabledRef.current = petTreatsEnabled;
+    capsRef.current.speechEnabled = petSpeechEnabled;
     if (!petSpeechEnabled && petRef.current) {
       petRef.current.speech = null;
     }
@@ -456,13 +469,7 @@ export function usePetCanvas(
       command,
       measureWorldBounds(),
       pointerRef.current,
-      canReadRef.current,
-      canShootRef.current,
-      canBowRef.current,
-      canPlayGuitarRef.current,
-      canShredRef.current,
-      canGnawRef.current,
-      canBuildDamRef.current,
+      capsRef.current,
     );
   }, []);
 

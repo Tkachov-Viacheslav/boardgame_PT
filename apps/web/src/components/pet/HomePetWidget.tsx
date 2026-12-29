@@ -76,6 +76,8 @@ function HomePetStage({
           canShred={petConfig.canShred && !limitMischief}
           canGnaw={petConfig.canGnaw && !limitMischief}
           canBuildDam={petConfig.canBuildDam}
+          canThrowMoney={petConfig.canThrowMoney}
+          canSitThrone={petConfig.canSitThrone}
           onCommand={triggerAdminCommand}
           onToggleAuto={toggleAutoBehavior}
         />

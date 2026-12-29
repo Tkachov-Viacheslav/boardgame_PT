@@ -230,6 +230,11 @@ export function updateParticlesAndArrows(pet: PetEntity, dtMs: number, bounds: P
       p.vy += 240 * dtSec;
     } else if (p.kind === 'snow') {
       p.vy += 185 * dtSec;
+    } else if (p.kind === 'coin') {
+      p.vy += 260 * dtSec;
+    } else if (p.kind === 'bill') {
+      p.vy = Math.min(58, p.vy + 105 * dtSec);
+      p.vx += Math.sin(p.ageMs * 0.012 + p.id) * 95 * dtSec;
     }
     p.x += p.vx * dtSec;
     p.y += p.vy * dtSec;
