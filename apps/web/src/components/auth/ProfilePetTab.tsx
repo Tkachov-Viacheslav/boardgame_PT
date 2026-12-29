@@ -27,6 +27,8 @@ interface PetAbilityBadge {
 function getPetAbilityBadges(entry: PetCatalogEntry): PetAbilityBadge[] {
   const badges: PetAbilityBadge[] = [];
   if (entry.canRead) badges.push({ id: 'read', labelUk: '📖 Читає' });
+  if (entry.canFly) badges.push({ id: 'fly', labelUk: '🦉 Політ із листом' });
+  if (entry.canCastMagic) badges.push({ id: 'wizard', labelUk: '🪄 Чарівник' });
   if (entry.canShoot) badges.push({ id: 'shoot', labelUk: '🏹 Лук' });
   if (entry.canBow) badges.push({ id: 'bow', labelUk: '👑 Реверанс' });
   if (entry.canThrowMoney) badges.push({ id: 'money', labelUk: '💸 Розкидає гроші' });

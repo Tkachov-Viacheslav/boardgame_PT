@@ -26,7 +26,22 @@ import {
   stepLoonPool,
   updateFadingPool,
 } from '@/components/pet/petPoolActions';
-import { pickPoolActionSpeech, pickRoyalActionSpeech } from '@/components/pet/petSpeech';
+import {
+  getFlyShadowParams,
+  startSnowyOwlFly,
+  stepSnowyOwlFly,
+} from '@/components/pet/petFlyActions';
+import {
+  startOwlWizardMagic,
+  stepOwlWizardMagic,
+  WIZARD_DURATION_MS,
+} from '@/components/pet/petWizardActions';
+import {
+  pickOwlFlySpeech,
+  pickOwlWizardSpeech,
+  pickPoolActionSpeech,
+  pickRoyalActionSpeech,
+} from '@/components/pet/petSpeech';
 import { stepSnowPlay } from '@/components/pet/petSteps';
 import type { PetWorldBounds } from '@/components/pet/petTypes';
 
@@ -230,5 +245,79 @@ describe('pet new behaviors & snow animations', () => {
     expect(pet.pool?.phase).toBe('fading');
     updateFadingPool(pet, POOL_FADE_MS + 10);
     expect(pet.pool).toBeNull();
+  });
+
+  it('enables letter flight exclusively for snowy-owl', () => {
+    for (const petId of PET_CATALOG_ORDER) {
+      const entry = PET_CATALOG[petId];
+      expect(entry.canFly).toBe(petId === 'snowy-owl');
+      if (petId === 'snowy-owl') {
+        expect(entry.flySpriteSrc).toContain('/pet/snowy-owl/fly.png');
+      }
+    }
+    expect(pickOwlFlySpeech().length).toBeGreaterThan(3);
+  });
+
+  it('runs full 6-frame flight arc with shadow scaling and returns to idle', () => {
+    const pet = createInitialPet(TEST_BOUNDS);
+    pet.x = 220;
+    pet.y = 700;
+
+    startSnowyOwlFly(pet, TEST_BOUNDS, true);
+    expect(pet.behavior).toBe('fly');
+    expect(pet.fly).not.toBeNull();
+    expect(pet.speech?.text.length).toBeGreaterThan(0);
+
+    const seenFrames = new Set<number>([pet.frameIndex]);
+    const totalMs = pet.fly?.durationMs ?? 3000;
+    stepSnowyOwlFly(pet, totalMs * 0.5, TEST_BOUNDS);
+    const midShadow = getFlyShadowParams(pet);
+    expect(midShadow).not.toBeNull();
+    expect(midShadow?.scale ?? 1).toBeLessThan(0.6);
+
+    for (let i = 0; i < 40 && pet.behavior === 'fly'; i++) {
+      stepSnowyOwlFly(pet, 120, TEST_BOUNDS);
+      if (pet.behavior === 'fly') {
+        seenFrames.add(pet.frameIndex);
+      }
+    }
+
+    expect(seenFrames.size).toBeGreaterThanOrEqual(5);
+    expect(pet.fly).toBeNull();
+    expect(pet.behavior).toBe('idle');
+    expect(pet.particles.some((p) => p.kind === 'sparkle')).toBe(true);
+  });
+
+  it('enables wizard magic exclusively for snowy-owl', () => {
+    for (const petId of PET_CATALOG_ORDER) {
+      const entry = PET_CATALOG[petId];
+      expect(entry.canCastMagic).toBe(petId === 'snowy-owl');
+      if (petId === 'snowy-owl') {
+        expect(entry.wizardSpriteSrc).toContain('/pet/snowy-owl/wizard.png');
+      }
+    }
+    expect(pickOwlWizardSpeech().length).toBeGreaterThan(3);
+  });
+
+  it('cycles all 8 wizard frames, spawns sparkles, and returns to idle', () => {
+    const pet = createInitialPet(TEST_BOUNDS);
+    pet.x = 500;
+    pet.y = 700;
+
+    startOwlWizardMagic(pet, TEST_BOUNDS.drawSize, true);
+    expect(pet.behavior).toBe('wizard');
+    expect(pet.speech?.text.length).toBeGreaterThan(0);
+
+    const seenFrames = new Set<number>([pet.frameIndex]);
+    for (let elapsed = 0; elapsed < WIZARD_DURATION_MS + 100; elapsed += 150) {
+      stepOwlWizardMagic(pet, 150, TEST_BOUNDS);
+      if (pet.behavior === 'wizard') {
+        seenFrames.add(pet.frameIndex);
+      }
+    }
+
+    expect(seenFrames.size).toBe(8);
+    expect(pet.behavior).toBe('idle');
+    expect(pet.particles.some((p) => p.kind === 'sparkle')).toBe(true);
   });
 });

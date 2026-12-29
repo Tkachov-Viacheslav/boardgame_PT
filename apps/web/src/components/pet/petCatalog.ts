@@ -25,11 +25,15 @@ export interface PetCatalogEntry {
   canThrowMoney: boolean;
   canSitThrone: boolean;
   canSwimPool: boolean;
+  canFly: boolean;
+  canCastMagic: boolean;
   guitarSpriteSrc?: string;
   gnawSpriteSrc?: string;
   damSpriteSrc?: string;
   moneySpriteSrc?: string;
   throneSpriteSrc?: string;
+  flySpriteSrc?: string;
+  wizardSpriteSrc?: string;
   giftSpriteSrc?: string;
   hasJumpRow: boolean;
   sitDangleRatio: number;
@@ -57,6 +61,8 @@ export const PET_CATALOG: Record<PetId, PetCatalogEntry> = {
     giftSpriteSrc: '/pet/snowy-owl/gift.png?v=2',
     snowSpriteSrc: '/pet/snowy-owl/snow.png?v=4',
     dragSpriteSrc: '/pet/snowy-owl/drag.png',
+    flySpriteSrc: '/pet/snowy-owl/fly.png?v=1',
+    wizardSpriteSrc: '/pet/snowy-owl/wizard.png?v=1',
     canRead: true,
     canShoot: false,
     canBow: false,
@@ -67,6 +73,8 @@ export const PET_CATALOG: Record<PetId, PetCatalogEntry> = {
     canThrowMoney: false,
     canSitThrone: false,
     canSwimPool: false,
+    canFly: true,
+    canCastMagic: true,
     hasJumpRow: true,
     sitDangleRatio: 0.165,
   },
@@ -92,6 +100,8 @@ export const PET_CATALOG: Record<PetId, PetCatalogEntry> = {
     canThrowMoney: true,
     canSitThrone: true,
     canSwimPool: false,
+    canFly: false,
+    canCastMagic: false,
     hasJumpRow: true,
     sitDangleRatio: 0.165,
   },
@@ -114,6 +124,8 @@ export const PET_CATALOG: Record<PetId, PetCatalogEntry> = {
     canThrowMoney: false,
     canSitThrone: false,
     canSwimPool: false,
+    canFly: false,
+    canCastMagic: false,
     gnawSpriteSrc: '/pet/beaver/gnaw.png',
     damSpriteSrc: '/pet/beaver/dam.png',
     hasJumpRow: false,
@@ -138,6 +150,8 @@ export const PET_CATALOG: Record<PetId, PetCatalogEntry> = {
     canThrowMoney: false,
     canSitThrone: false,
     canSwimPool: false,
+    canFly: false,
+    canCastMagic: false,
     guitarSpriteSrc: '/pet/horse/guitar.png',
     hasJumpRow: false,
     sitDangleRatio: 0.04,
@@ -160,6 +174,8 @@ export const PET_CATALOG: Record<PetId, PetCatalogEntry> = {
     canThrowMoney: false,
     canSitThrone: false,
     canSwimPool: false,
+    canFly: false,
+    canCastMagic: false,
     hasJumpRow: true,
     sitDangleRatio: 0.165,
   },
@@ -181,6 +197,8 @@ export const PET_CATALOG: Record<PetId, PetCatalogEntry> = {
     canThrowMoney: false,
     canSitThrone: false,
     canSwimPool: false,
+    canFly: false,
+    canCastMagic: false,
     hasJumpRow: true,
     sitDangleRatio: 0.165,
   },
@@ -202,6 +220,8 @@ export const PET_CATALOG: Record<PetId, PetCatalogEntry> = {
     canThrowMoney: false,
     canSitThrone: false,
     canSwimPool: true,
+    canFly: false,
+    canCastMagic: false,
     hasJumpRow: true,
     sitDangleRatio: 0.165,
   },

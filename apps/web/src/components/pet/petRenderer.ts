@@ -21,6 +21,7 @@ import {
   isLoonFlappingInPool,
   isLoonSwimmingInPool,
 } from './petPoolActions';
+import { getFlyShadowParams } from './petFlyActions';
 
 export interface PetRenderCamera {
   viewportWidth: number;
@@ -39,6 +40,8 @@ export interface PetPropSprites {
   dam: HTMLImageElement | null;
   money: HTMLImageElement | null;
   throne: HTMLImageElement | null;
+  fly?: HTMLImageElement | null;
+  wizard?: HTMLImageElement | null;
   gift?: HTMLImageElement | null;
 }
 
@@ -68,6 +71,15 @@ function drawShadow(
     rx = 16;
     ry = 3;
     alpha *= 0.85;
+  } else if (pet.behavior === 'fly') {
+    const flyShadow = getFlyShadowParams(pet);
+    if (flyShadow) {
+      sx = flyShadow.x;
+      sy = flyShadow.y;
+      rx *= flyShadow.scale;
+      ry *= flyShadow.scale;
+      alpha *= flyShadow.alphaScale;
+    }
   } else if (pet.behavior === 'jump' && pet.jump) {
     const t = Math.min(1, pet.jump.elapsedMs / pet.jump.durationMs);
     const liftRatio = 4 * t * (1 - t);
@@ -721,7 +733,34 @@ export function drawPetScene(
       ctx.scale(-1, 1);
     }
 
-    if (gift?.carried && isImgReady(props.gift ?? null) && props.gift) {
+    if (pet.behavior === 'fly' && isImgReady(props.fly ?? null) && props.fly) {
+      const flySize = Math.round(drawSize * 1.48);
+      const flyOffsetY = drawY - pet.y - Math.round((flySize - drawSize) * 0.62);
+      ctx.drawImage(
+        props.fly,
+        sx,
+        0,
+        SPRITE_CELL_SIZE,
+        SPRITE_CELL_SIZE,
+        -flySize / 2,
+        flyOffsetY,
+        flySize,
+        flySize,
+      );
+    } else if (pet.behavior === 'wizard' && isImgReady(props.wizard ?? null) && props.wizard) {
+      const wizardSize = Math.round(drawSize * 1.12);
+      ctx.drawImage(
+        props.wizard,
+        sx,
+        0,
+        SPRITE_CELL_SIZE,
+        SPRITE_CELL_SIZE,
+        -wizardSize / 2,
+        3 - wizardSize,
+        wizardSize,
+        wizardSize,
+      );
+    } else if (gift?.carried && isImgReady(props.gift ?? null) && props.gift) {
       ctx.drawImage(
         props.gift,
         sx,

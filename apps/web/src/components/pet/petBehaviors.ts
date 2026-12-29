@@ -23,6 +23,8 @@ import {
   startThrowMoney,
 } from './petRoyalActions';
 import { releaseActivePool, startLoonPool } from './petPoolActions';
+import { startSnowyOwlFly } from './petFlyActions';
+import { startOwlWizardMagic } from './petWizardActions';
 import { NEW_YEAR_THEME_ENABLED } from '@/lib/seasonalTheme';
 import {
   BOW_DURATION_MS,
@@ -400,6 +402,14 @@ export function pickNextAutonomousState(
       startLoonPool(pet, bounds);
       return;
     }
+    if (caps.canFly && pet.flyCooldownMs <= 0 && roll < 0.5) {
+      startSnowyOwlFly(pet, bounds, Boolean(caps.speechEnabled));
+      return;
+    }
+    if (caps.canCastMagic && pet.wizardCooldownMs <= 0 && roll < 0.62) {
+      startOwlWizardMagic(pet, bounds.drawSize, Boolean(caps.speechEnabled));
+      return;
+    }
     if (pet.behavior === 'sit' && roll < 0.56) {
       pet.sleepParticleCooldownMs = 450;
       setBehavior(pet, 'sleep', randomRange(4500, 7500));
@@ -427,6 +437,16 @@ export function pickNextAutonomousState(
 
   if (caps.canSwimPool && pet.poolCooldownMs <= 0 && !pet.pool && roll < 0.24) {
     startLoonPool(pet, bounds);
+    return;
+  }
+
+  if (caps.canFly && pet.flyCooldownMs <= 0 && roll < 0.2) {
+    startSnowyOwlFly(pet, bounds, Boolean(caps.speechEnabled));
+    return;
+  }
+
+  if (caps.canCastMagic && pet.wizardCooldownMs <= 0 && roll < 0.34) {
+    startOwlWizardMagic(pet, bounds.drawSize, Boolean(caps.speechEnabled));
     return;
   }
 

@@ -9,6 +9,7 @@ import {
   Cookie,
   Crosshair,
   Crown,
+  Feather,
   Footprints,
   Hammer,
   Handshake,
@@ -23,6 +24,7 @@ import {
   Sparkles,
   Target,
   Trees,
+  Wand2,
   Waves,
   Wrench,
 } from 'lucide-react';
@@ -41,6 +43,8 @@ interface PetAdminPanelProps {
   canThrowMoney: boolean;
   canSitThrone: boolean;
   canSwimPool: boolean;
+  canFly: boolean;
+  canCastMagic: boolean;
   onCommand: (command: PetAdminCommand) => void;
   onToggleAuto: () => void;
   onTestVisit?: () => void;
@@ -66,6 +70,8 @@ const BEHAVIOR_LABELS_UK: Record<PetBehavior, string> = {
   pool: 'Плаває в басейні',
   fetchTreat: 'Біжить за ласощами',
   snowPlay: 'Грається в снігу',
+  fly: 'Летить із листом',
+  wizard: 'Чаклує',
   drag: 'Перетягують',
 };
 
@@ -96,6 +102,8 @@ export function PetAdminPanel({
   canThrowMoney,
   canSitThrone,
   canSwimPool,
+  canFly,
+  canCastMagic,
   onCommand,
   onToggleAuto,
   onTestVisit,
@@ -177,6 +185,26 @@ export function PetAdminPanel({
           >
             <BookOpen className="h-3.5 w-3.5 shrink-0" />
             <span>Читати книгу</span>
+          </button>
+        )}
+        {canFly && (
+          <button
+            type="button"
+            onClick={() => onCommand('fly')}
+            className="flex items-center gap-1.5 rounded-xl border border-terracotta/50 bg-terracotta/10 px-2.5 py-1.5 font-semibold text-terracotta transition hover:bg-terracotta/20"
+          >
+            <Feather className="h-3.5 w-3.5 shrink-0" />
+            <span className="truncate">Політ</span>
+          </button>
+        )}
+        {canCastMagic && (
+          <button
+            type="button"
+            onClick={() => onCommand('wizard')}
+            className="flex items-center gap-1.5 rounded-xl border border-olive/50 bg-olive/10 px-2.5 py-1.5 font-semibold text-olive transition hover:bg-olive/20"
+          >
+            <Wand2 className="h-3.5 w-3.5 shrink-0" />
+            <span className="truncate">Чаклувати</span>
           </button>
         )}
         {canShoot && (

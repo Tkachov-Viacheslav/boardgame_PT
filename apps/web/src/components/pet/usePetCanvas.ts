@@ -97,6 +97,8 @@ export function usePetCanvas(
     dam: null,
     money: null,
     throne: null,
+    fly: null,
+    wizard: null,
     gift: null,
   });
   const pointerRef = useRef<PetPointerState | null>(null);
@@ -114,6 +116,8 @@ export function usePetCanvas(
     canThrowMoney: PET_CATALOG[petId].canThrowMoney,
     canSitThrone: PET_CATALOG[petId].canSitThrone,
     canSwimPool: PET_CATALOG[petId].canSwimPool,
+    canFly: PET_CATALOG[petId].canFly,
+    canCastMagic: PET_CATALOG[petId].canCastMagic,
     speechEnabled: petSpeechEnabled,
   });
   const hasJumpRowRef = useRef<boolean>(PET_CATALOG[petId].hasJumpRow);
@@ -150,6 +154,8 @@ export function usePetCanvas(
       canThrowMoney: config.canThrowMoney,
       canSitThrone: config.canSitThrone,
       canSwimPool: config.canSwimPool,
+      canFly: config.canFly,
+      canCastMagic: config.canCastMagic,
       speechEnabled: petSpeechEnabledRef.current,
     };
     hasJumpRowRef.current = config.hasJumpRow;
@@ -174,6 +180,8 @@ export function usePetCanvas(
       dam: config.damSpriteSrc ? loadProp(config.damSpriteSrc) : null,
       money: config.moneySpriteSrc ? loadProp(config.moneySpriteSrc) : null,
       throne: config.throneSpriteSrc ? loadProp(config.throneSpriteSrc) : null,
+      fly: config.flySpriteSrc ? loadProp(config.flySpriteSrc) : null,
+      wizard: config.wizardSpriteSrc ? loadProp(config.wizardSpriteSrc) : null,
       gift: config.giftSpriteSrc ? loadProp(config.giftSpriteSrc) : null,
     };
   }, [petId]);

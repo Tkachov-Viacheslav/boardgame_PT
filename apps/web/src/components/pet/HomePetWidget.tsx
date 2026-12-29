@@ -128,6 +128,8 @@ function HomePetStage({
           canThrowMoney={petConfig.canThrowMoney}
           canSitThrone={petConfig.canSitThrone}
           canSwimPool={petConfig.canSwimPool}
+          canFly={petConfig.canFly}
+          canCastMagic={petConfig.canCastMagic}
           onCommand={triggerAdminCommand}
           onToggleAuto={toggleAutoBehavior}
           onTestVisit={handleTestVisit}

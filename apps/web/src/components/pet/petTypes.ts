@@ -18,6 +18,8 @@ export type PetBehavior =
   | 'pool'
   | 'fetchTreat'
   | 'snowPlay'
+  | 'fly'
+  | 'wizard'
   | 'drag';
 
 export type PetFacing = 'left' | 'right';
@@ -54,7 +56,9 @@ export type PetAdminCommand =
   | 'pool'
   | 'treat'
   | 'summon'
-  | 'snow';
+  | 'snow'
+  | 'fly'
+  | 'wizard';
 
 export interface PetParticle {
   id: number;
@@ -154,6 +158,16 @@ export interface PetTreat {
   ageMs: number;
 }
 
+export interface PetFlyState {
+  startX: number;
+  startY: number;
+  targetX: number;
+  targetY: number;
+  elapsedMs: number;
+  durationMs: number;
+  cruiseHeight: number;
+}
+
 export interface PetJumpState {
   startX: number;
   startY: number;
@@ -189,6 +203,8 @@ export interface PetCapabilities {
   canThrowMoney: boolean;
   canSitThrone: boolean;
   canSwimPool: boolean;
+  canFly: boolean;
+  canCastMagic: boolean;
   speechEnabled?: boolean;
 }
 
@@ -251,6 +267,12 @@ export interface PetEntity {
   poolCooldownMs: number;
   poolSplashCooldownMs: number;
   pool: PetPoolState | null;
+  flyCooldownMs: number;
+  flySparkleCooldownMs: number;
+  fly: PetFlyState | null;
+  wizardCooldownMs: number;
+  wizardElapsedMs: number;
+  wizardSparkleCooldownMs: number;
   speech: PetSpeechBubble | null;
   treat: PetTreat | null;
   snowPlayCooldownMs: number;
@@ -301,6 +323,8 @@ export const BEHAVIOR_ROW: Record<PetBehavior, number> = {
   pool: 0,
   fetchTreat: 1,
   snowPlay: 0,
+  fly: 5,
+  wizard: 0,
   drag: 5,
 };
 
@@ -324,5 +348,7 @@ export const BEHAVIOR_FRAME_MS: Record<PetBehavior, number> = {
   pool: 260,
   fetchTreat: 95,
   snowPlay: 195,
+  fly: 115,
+  wizard: 240,
   drag: 340,
 };

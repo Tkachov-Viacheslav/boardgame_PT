@@ -353,6 +353,28 @@ export function pickPoolActionSpeech(): string {
   return LOON_POOL_SPEECH[Math.floor(Math.random() * LOON_POOL_SPEECH.length)];
 }
 
+const OWL_FLY_SPEECH: readonly string[] = [
+  'Пошта прибула! Пугу-у!',
+  'Лечу з листом!',
+  'Запрошення на партію!',
+  'Шарфик не заважає польоту!',
+];
+
+export function pickOwlFlySpeech(): string {
+  return OWL_FLY_SPEECH[Math.floor(Math.random() * OWL_FLY_SPEECH.length)];
+}
+
+const OWL_WIZARD_SPEECH: readonly string[] = [
+  'Абракадабра! Усім удачі!',
+  'Чаклую на красиву перемогу!',
+  'Вінгардіум на хороший хід!',
+  'Магія вечора за столом!',
+];
+
+export function pickOwlWizardSpeech(): string {
+  return OWL_WIZARD_SPEECH[Math.floor(Math.random() * OWL_WIZARD_SPEECH.length)];
+}
+
 export function pickPetTreatEmoji(petId: PetId): string {
   const list = PET_TREAT_EMOJIS[petId];
   return list[Math.floor(Math.random() * list.length)];

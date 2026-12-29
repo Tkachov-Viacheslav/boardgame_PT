@@ -25,6 +25,8 @@ import {
   stepLoonPool,
   updateFadingPool,
 } from './petPoolActions';
+import { startSnowyOwlFly, stepSnowyOwlFly } from './petFlyActions';
+import { startOwlWizardMagic, stepOwlWizardMagic } from './petWizardActions';
 import {
   pickNextAutonomousState,
   startBow,
@@ -131,6 +133,12 @@ export function createInitialPet(bounds: PetWorldBounds): PetEntity {
     poolCooldownMs: 7500,
     poolSplashCooldownMs: 0,
     pool: null,
+    flyCooldownMs: 8000,
+    flySparkleCooldownMs: 0,
+    fly: null,
+    wizardCooldownMs: 6500,
+    wizardElapsedMs: 0,
+    wizardSparkleCooldownMs: 0,
     speech: null,
     treat: null,
     snowPlayCooldownMs: 7000,
@@ -176,6 +184,8 @@ export function resumePetAutoBehavior(pet: PetEntity): void {
     pet.behavior !== 'pool' &&
     pet.behavior !== 'fetchTreat' &&
     pet.behavior !== 'snowPlay' &&
+    pet.behavior !== 'fly' &&
+    pet.behavior !== 'wizard' &&
     pet.behavior !== 'drag'
   ) {
     pet.stateTimerMs = 200;
@@ -194,6 +204,7 @@ export function triggerPetHappy(pet: PetEntity, petId?: PetId): void {
   pet.targetBuildDam = false;
   pet.targetSnowPlay = false;
   pet.targetPerch = null;
+  pet.fly = null;
   pet.treat = null;
   setBehavior(pet, 'happy', 1750);
   spawnParticle(pet, 'heart', -12);
@@ -223,6 +234,7 @@ export function throwPetTreat(
   pet.targetPerch = null;
   pet.perchedOn = null;
   pet.jump = null;
+  pet.fly = null;
 
   const tx = clampX(x, bounds);
   const ty = clampY(y, bounds);
@@ -255,6 +267,7 @@ export function startPetDrag(
   pet.targetPerch = null;
   pet.perchedOn = null;
   pet.jump = null;
+  pet.fly = null;
   pet.dragTargetX = clampX(x, bounds);
   pet.dragTargetY = clampY(y, bounds);
   pet.dragVx = 0;
@@ -341,6 +354,7 @@ export function runPetAdminCommand(
   pet.targetSnowPlay = false;
   pet.treat = null;
   pet.jump = null;
+  pet.fly = null;
   pet.targetPerch = null;
 
   if (command === 'treat') {
@@ -403,6 +417,18 @@ export function runPetAdminCommand(
   if (command === 'pool' && caps.canSwimPool) {
     pet.poolCooldownMs = 0;
     startLoonPool(pet, bounds);
+    return;
+  }
+
+  if (command === 'fly' && caps.canFly) {
+    pet.flyCooldownMs = 0;
+    startSnowyOwlFly(pet, bounds, Boolean(caps.speechEnabled));
+    return;
+  }
+
+  if (command === 'wizard' && caps.canCastMagic) {
+    pet.wizardCooldownMs = 0;
+    startOwlWizardMagic(pet, bounds.drawSize, Boolean(caps.speechEnabled));
     return;
   }
 
@@ -522,6 +548,12 @@ export function stepPet(
   if (pet.poolCooldownMs > 0) {
     pet.poolCooldownMs = Math.max(0, pet.poolCooldownMs - dtMs);
   }
+  if (pet.flyCooldownMs > 0) {
+    pet.flyCooldownMs = Math.max(0, pet.flyCooldownMs - dtMs);
+  }
+  if (pet.wizardCooldownMs > 0) {
+    pet.wizardCooldownMs = Math.max(0, pet.wizardCooldownMs - dtMs);
+  }
   if (pet.snowPlayCooldownMs > 0) {
     pet.snowPlayCooldownMs = Math.max(0, pet.snowPlayCooldownMs - dtMs);
   }
@@ -538,6 +570,7 @@ export function stepPet(
     releaseActiveThrone(pet);
     pet.targetSnowPlay = false;
     pet.targetBuildDam = false;
+    pet.fly = null;
     pet.behavior = pet.perchedOn ? 'sit' : 'idle';
     pet.frameIndex = 0;
     return;
@@ -609,6 +642,25 @@ export function stepPet(
       return;
     }
     stepLoonPool(pet, dtMs, bounds, Boolean(caps.speechEnabled));
+    return;
+  }
+
+  if (pet.behavior === 'fly') {
+    if (!caps.canFly) {
+      pet.fly = null;
+      setBehavior(pet, pet.perchedOn ? 'sit' : 'idle', 1200);
+      return;
+    }
+    stepSnowyOwlFly(pet, dtMs, bounds);
+    return;
+  }
+
+  if (pet.behavior === 'wizard') {
+    if (!caps.canCastMagic) {
+      setBehavior(pet, pet.perchedOn ? 'sit' : 'idle', 1200);
+      return;
+    }
+    stepOwlWizardMagic(pet, dtMs, bounds);
     return;
   }
 
