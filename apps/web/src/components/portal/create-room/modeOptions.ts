@@ -3,6 +3,7 @@ import type {
   ChessVariant,
   CitiesLivesOption,
   CitiesScope,
+  CodenamesPackId,
   DiceGameMode,
   DurakCheatPenalty,
   DurakDeckSize,
@@ -56,6 +57,7 @@ export interface ModeOptionsState {
   citiesScope: CitiesScope;
   citiesAllowSmall: boolean;
   citiesLives: CitiesLivesOption;
+  codenamesPacks: CodenamesPackId[];
 }
 
 export const DEFAULT_MODE_OPTIONS: ModeOptionsState = {
@@ -96,6 +98,7 @@ export const DEFAULT_MODE_OPTIONS: ModeOptionsState = {
   citiesScope: 'world',
   citiesAllowSmall: true,
   citiesLives: 3,
+  codenamesPacks: ['base'],
 };
 
 export function validateModeOptions(gameId: GameId, opts: ModeOptionsState): string | null {
@@ -139,6 +142,10 @@ export function buildGameConfig(
         scope: o.citiesScope,
         allowSmallSettlements: o.citiesAllowSmall,
         lives: o.citiesLives,
+      };
+    case 'codenames':
+      return {
+        packs: o.codenamesPacks.length > 0 ? o.codenamesPacks : ['base'],
       };
     case 'yahtzee':
       return {

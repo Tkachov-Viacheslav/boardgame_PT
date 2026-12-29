@@ -5,18 +5,19 @@ import { createPortal } from 'react-dom';
 import {
   BarChart3,
   Check,
-  ExternalLink,
   History,
   Loader2,
   Lock,
   LogOut,
   PawPrint,
   Pencil,
+  Share2,
   Trophy,
   Users,
   X,
 } from 'lucide-react';
 import { AvatarBadge } from '@/components/ui/AvatarBadge';
+import { copyTextToClipboard } from '@/lib/clipboard';
 import { cn } from '@/lib/cn';
 import { buildPublicProfilePath } from '@/lib/publicProfile';
 import { useAuth } from './AuthProvider';
@@ -97,6 +98,7 @@ export function ProfileModal({ isOpen, onClose }: ProfileModalProps): React.JSX.
   const [nameInput, setNameInput] = useState<string>(profile?.displayName ?? guestNickname);
   const [savingName, setSavingName] = useState<boolean>(false);
   const [nameMessage, setNameMessage] = useState<{ ok: boolean; text: string } | null>(null);
+  const [linkCopied, setLinkCopied] = useState<boolean>(false);
 
   const currentDisplayName = profile?.displayName ?? (guestNickname || 'Гість');
   const wasOpenRef = useRef<boolean>(false);
@@ -109,6 +111,7 @@ export function ProfileModal({ isOpen, onClose }: ProfileModalProps): React.JSX.
     setNameInput(profile?.displayName ?? guestNickname);
     setIsEditingName(false);
     setNameMessage(null);
+    setLinkCopied(false);
     setActiveTab(profile ? 'stats' : 'pet');
     if (profile) {
       void refreshStats();
@@ -164,6 +167,16 @@ export function ProfileModal({ isOpen, onClose }: ProfileModalProps): React.JSX.
   const handleSignOut = async (): Promise<void> => {
     await signOut();
     onClose();
+  };
+
+  const handleCopyProfileLink = async (): Promise<void> => {
+    if (!profile || typeof window === 'undefined') return;
+    const path = buildPublicProfilePath(profile.handle || profile.id);
+    const ok = await copyTextToClipboard(`${window.location.origin}${path}`);
+    if (ok) {
+      setLinkCopied(true);
+      window.setTimeout(() => setLinkCopied(false), 2000);
+    }
   };
 
   const tabs: Array<{
@@ -282,15 +295,23 @@ export function ProfileModal({ isOpen, onClose }: ProfileModalProps): React.JSX.
                   {profile.discordUsername && (
                     <span className="truncate">Discord · @{profile.discordUsername}</span>
                   )}
-                  <a
-                    href={buildPublicProfilePath(profile.handle || profile.id)}
-                    target="_blank"
-                    rel="noopener noreferrer"
+                  <button
+                    type="button"
+                    onClick={() => void handleCopyProfileLink()}
                     className="inline-flex items-center gap-1 text-terracotta transition hover:underline"
                   >
-                    Публічний профіль
-                    <ExternalLink className="h-3 w-3" />
-                  </a>
+                    {linkCopied ? (
+                      <>
+                        <Check className="h-3 w-3 text-olive" />
+                        <span className="text-olive">Скопійовано</span>
+                      </>
+                    ) : (
+                      <>
+                        <Share2 className="h-3 w-3" />
+                        <span>Поділитися</span>
+                      </>
+                    )}
+                  </button>
                 </div>
               ) : (
                 <p className="truncate text-xs font-medium text-textMuted">

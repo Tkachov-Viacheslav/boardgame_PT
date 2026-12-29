@@ -12,7 +12,6 @@ import { createPortal } from 'react-dom';
 import {
   BarChart3,
   Check,
-  ExternalLink,
   History,
   Loader2,
   Share2,
@@ -175,16 +174,6 @@ function PublicProfileDialog({
                     <Share2 className="h-3.5 w-3.5" />
                   )}
                 </button>
-                <a
-                  href={profilePath}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  title="Відкрити повну сторінку профілю в новій вкладці"
-                  className="inline-flex h-8 items-center gap-1 rounded-xl border border-borderWarm bg-canvas/70 px-2.5 text-[11px] font-semibold text-textPrimary transition hover:bg-felt"
-                >
-                  <span className="hidden sm:inline">Сторінка</span>
-                  <ExternalLink className="h-3.5 w-3.5" />
-                </a>
               </>
             )}
             <button

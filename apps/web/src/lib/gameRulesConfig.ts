@@ -96,6 +96,9 @@ export function getActiveRuleModeIds(gameId: GameId, gameConfig?: unknown): Read
       active.add(cfg.scope === 'ukraine' ? 'ukraine' : 'world');
       if (readBool(cfg, 'allowSmallSettlements', true)) active.add('all-settlements');
       break;
+    case 'codenames':
+      if (Array.isArray(cfg.packs) && cfg.packs.length > 1) active.add('packs');
+      break;
     default:
       break;
   }

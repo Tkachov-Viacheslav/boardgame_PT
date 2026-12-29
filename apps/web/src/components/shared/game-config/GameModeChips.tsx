@@ -9,6 +9,7 @@ import {
 } from './BoardAndDiceModeChips';
 import { DurakModeChips, UnoModeChips } from './CardModeChips';
 import { CitiesModeChips } from './CitiesModeChips';
+import { CodenamesModeChips } from './CodenamesModeChips';
 import { asConfigRecord, readBool } from './configHelpers';
 import { InvestigationModeChips } from './InvestigationModeChips';
 import { MathBlitzModeChips } from './MathBlitzModeChips';
@@ -122,6 +123,8 @@ export function GameModeChips({
       return <MathBlitzModeChips cfg={cfg} onPatchConfig={onPatchConfig} />;
     case 'cities':
       return <CitiesModeChips cfg={cfg} onPatchConfig={onPatchConfig} />;
+    case 'codenames':
+      return <CodenamesModeChips cfg={cfg} onPatchConfig={onPatchConfig} />;
     case 'yahtzee':
       return <YahtzeeModeChips cfg={cfg} onPatchConfig={onPatchConfig} />;
     case 'tetris':

@@ -393,7 +393,7 @@ export class RoomSession {
 
   private clearEphemeralGameConfig(): void {
     if (!this.plugin.onMatchEndedConfig) return;
-    const nextConfig = this.plugin.onMatchEndedConfig(this.gameConfig);
+    const nextConfig = this.plugin.onMatchEndedConfig(this.gameConfig, this.match.getGameState());
     this.gameConfig = nextConfig;
     this.match.setGameConfig(nextConfig);
   }

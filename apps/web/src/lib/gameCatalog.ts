@@ -29,6 +29,7 @@ export const GAME_ICON_SRC: Record<GameId, string> = {
   corners: '/games/corners.webp',
   tetris: '/games/tetris.webp?v=2',
   cities: '/games/cities.webp',
+  codenames: '/games/codenames.webp',
 };
 
 export const CATALOG_GAMES: Record<GameId, CatalogGameItem> = {
@@ -284,6 +285,20 @@ export const CATALOG_GAMES: Record<GameId, CatalogGameItem> = {
       'Невідомі міста зберігаються на сервері для поповнення словника; підтримка соло та AI-ботів',
     ],
   },
+  codenames: {
+    id: 'codenames',
+    titleUk: 'Кодові імена',
+    playersPillUk: '4–12 гравців',
+    minPlayers: 4,
+    maxPlayers: 12,
+    summaryUk:
+      'Командна шпигунська гра на асоціації: капітани дають підказку одним словом, оперативники відкривають своїх агентів серед 25 карток.',
+    rulesHighlightsUk: [
+      'Ключ-карта 5×5 (9/8/7/1) прихована від оперативників на рівні сервера',
+      'Мітки для обговорення вибору до фінального кліку та бонусна +1 спроба',
+      '3 тематичні паки слів (Базовий, IT, Кіно) із захистом від повторів між партіями',
+    ],
+  },
 };
 
 function compareCatalogGames(a: CatalogGameItem, b: CatalogGameItem): number {
@@ -515,6 +530,21 @@ export function getRoomModeBadgesUk(gameId: GameId, gameConfig: unknown): string
     const lives =
       cfg.lives === 0 || cfg.lives === 1 || cfg.lives === 2 || cfg.lives === 3 ? cfg.lives : 3;
     badges.push(lives === 0 ? 'Безкінечний' : `${lives} життя`);
+  } else if (gameId === 'codenames') {
+    const cfg =
+      gameConfig !== null && typeof gameConfig === 'object'
+        ? (gameConfig as Record<string, unknown>)
+        : {};
+    const packs = Array.isArray(cfg.packs) ? cfg.packs : ['base'];
+    if (packs.length > 1) {
+      badges.push(`Паки: ${packs.length}`);
+    } else if (packs[0] === 'it') {
+      badges.push('IT та Гік');
+    } else if (packs[0] === 'cinema') {
+      badges.push('Кіно');
+    } else {
+      badges.push('Базовий');
+    }
   }
   return badges;
 }

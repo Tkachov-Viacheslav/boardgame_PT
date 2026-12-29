@@ -24,6 +24,7 @@ export const GAME_IDS = [
   'corners',
   'tetris',
   'cities',
+  'codenames',
 ] as const;
 export type GameId = (typeof GAME_IDS)[number];
 
@@ -224,7 +225,7 @@ export interface GamePlugin<
   readonly supportsBots?: boolean;
   getMinPlayers?(config: TConfig): number;
   sanitizeConfigForClient?(config: TConfig): unknown;
-  onMatchEndedConfig?(config: TConfig): TConfig;
+  onMatchEndedConfig?(config: TConfig, lastState?: TState): TConfig;
   createInitialState(players: PlayerInfo[], config: TConfig, rng?: RngFn): TState;
   getTransitionDelayMs?(previousState: TState, nextState: TState): number;
   getTimerDurationMs?(

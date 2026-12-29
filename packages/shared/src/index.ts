@@ -123,3 +123,4 @@ export * from './games/reversi';
 export * from './games/corners';
 export * from './games/tetris';
 export * from './games/cities';
+export * from './games/codenames';
