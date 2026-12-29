@@ -48,6 +48,7 @@ export type { MatchHistoryItem, PlayerGameStat, TournamentTrophy };
 
 export interface UserProfile {
   id: string;
+  handle?: string | null;
   discordUsername: string | null;
   displayName: string;
   avatarUrl: string | null;
@@ -159,7 +160,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (client) {
         const primary = await client
           .from('profiles')
-          .select('id, discord_username, display_name, avatar_url, selected_pet, pet_preferences')
+          .select('id, handle, discord_username, display_name, avatar_url, selected_pet, pet_preferences')
           .eq('id', session.user.id)
           .maybeSingle();
 
@@ -178,6 +179,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             'pet_preferences' in data ? data.pet_preferences : readPetPreferences();
           resolvedProfile = {
             id: String(data.id),
+            handle:
+              'handle' in data && typeof data.handle === 'string'
+                ? data.handle
+                : null,
             discordUsername:
               typeof data.discord_username === 'string'
                 ? data.discord_username

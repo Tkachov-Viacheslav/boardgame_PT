@@ -283,7 +283,7 @@ export function ProfileModal({ isOpen, onClose }: ProfileModalProps): React.JSX.
                     <span className="truncate">Discord · @{profile.discordUsername}</span>
                   )}
                   <a
-                    href={buildPublicProfilePath(profile.discordUsername || profile.id)}
+                    href={buildPublicProfilePath(profile.handle || profile.id)}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-1 text-terracotta transition hover:underline"

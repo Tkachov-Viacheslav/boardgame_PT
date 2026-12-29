@@ -104,7 +104,7 @@ function PublicProfileDialog({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [onClose]);
 
-  const profileHandle = data?.profile.discordUsername || data?.profile.id || targetId;
+  const profileHandle = data?.profile.handle || data?.profile.id || targetId;
   const profilePath = buildPublicProfilePath(profileHandle);
 
   const handleCopyLink = async (): Promise<void> => {
@@ -226,8 +226,8 @@ function PublicProfileDialog({
                       : 'text-textMuted hover:text-textPrimary',
                   )}
                 >
-                  <BarChart3 className="h-3.5 w-3.5" />
-                  Статистика
+                  <BarChart3 className="h-3.5 w-3.5 shrink-0" />
+                  <span className="truncate">Статистика</span>
                 </button>
                 <button
                   type="button"
@@ -239,8 +239,8 @@ function PublicProfileDialog({
                       : 'text-textMuted hover:text-textPrimary',
                   )}
                 >
-                  <History className="h-3.5 w-3.5" />
-                  Історія
+                  <History className="h-3.5 w-3.5 shrink-0" />
+                  <span className="truncate">Історія</span>
                 </button>
                 <button
                   type="button"
@@ -252,8 +252,8 @@ function PublicProfileDialog({
                       : 'text-textMuted hover:text-textPrimary',
                   )}
                 >
-                  <Trophy className="h-3.5 w-3.5" />
-                  Кубки
+                  <Trophy className="h-3.5 w-3.5 shrink-0" />
+                  <span className="truncate">Кубки</span>
                   {data.trophies.length > 0 && (
                     <span className="rounded-full bg-terracotta/15 px-1.5 py-0.5 text-[10px] font-bold text-terracotta">
                       {data.trophies.length}

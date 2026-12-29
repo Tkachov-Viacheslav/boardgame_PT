@@ -7,6 +7,7 @@ import type { PlayerGameStat } from './AuthProvider';
 export interface ProfileStatsTabProps {
   stats: readonly PlayerGameStat[];
   trophiesCount: number;
+  fullHeight?: boolean;
 }
 
 function formatGamesCountUk(count: number): string {
@@ -21,6 +22,7 @@ function formatGamesCountUk(count: number): string {
 export function ProfileStatsTab({
   stats,
   trophiesCount,
+  fullHeight = false,
 }: ProfileStatsTabProps) {
   const totalGames = stats.reduce((acc, s) => acc + s.gamesPlayed, 0);
   const totalWins = stats.reduce((acc, s) => acc + s.wins, 0);
@@ -59,7 +61,7 @@ export function ProfileStatsTab({
           Поки немає завершених партій. Зіграйте першу гру — перемоги збережуться автоматично!
         </p>
       ) : (
-        <div className="max-h-72 space-y-2 overflow-y-auto pr-1">
+        <div className={fullHeight ? 'space-y-2' : 'max-h-72 space-y-2 overflow-y-auto pr-1'}>
           {stats.map((row) => {
             const title = CATALOG_GAMES[row.gameId]?.titleUk ?? row.gameId;
             const rowWinRate =

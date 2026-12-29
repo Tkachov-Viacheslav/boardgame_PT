@@ -42,8 +42,10 @@ function outcomeBadgeMeta(outcome: MatchHistoryItem['outcome']): {
 
 export function ProfileHistoryList({
   items,
+  fullHeight = false,
 }: {
   items: readonly MatchHistoryItem[];
+  fullHeight?: boolean;
 }) {
   if (items.length === 0) {
     return (
@@ -54,7 +56,13 @@ export function ProfileHistoryList({
   }
 
   return (
-    <div className="mt-2.5 max-h-64 space-y-2 overflow-y-auto pr-1">
+    <div
+      className={
+        fullHeight
+          ? 'mt-2.5 space-y-2'
+          : 'mt-2.5 max-h-64 space-y-2 overflow-y-auto pr-1'
+      }
+    >
       {items.map((item) => {
         const title = CATALOG_GAMES[item.gameId]?.titleUk ?? item.gameId;
         const badge = outcomeBadgeMeta(item.outcome);
@@ -101,8 +109,10 @@ export function ProfileHistoryList({
 
 export function ProfileTrophiesList({
   trophies,
+  fullHeight = false,
 }: {
   trophies: readonly TournamentTrophy[];
+  fullHeight?: boolean;
 }) {
   if (trophies.length === 0) {
     return (
@@ -113,7 +123,13 @@ export function ProfileTrophiesList({
   }
 
   return (
-    <div className="mt-2.5 max-h-64 space-y-2 overflow-y-auto pr-1">
+    <div
+      className={
+        fullHeight
+          ? 'mt-2.5 space-y-2'
+          : 'mt-2.5 max-h-64 space-y-2 overflow-y-auto pr-1'
+      }
+    >
       {trophies.map((trophy) => {
         const title = CATALOG_GAMES[trophy.gameId]?.titleUk ?? trophy.gameId;
         return (

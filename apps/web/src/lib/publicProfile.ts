@@ -8,6 +8,7 @@ import { loadSupabaseBrowserClient } from './supabaseLazy';
 
 export interface PublicProfileHeader {
   id: string;
+  handle: string | null;
   discordUsername: string | null;
   displayName: string;
   avatarUrl: string | null;
@@ -76,6 +77,7 @@ function mapTrophyRows(rows: readonly Record<string, unknown>[]): TournamentTrop
 function mapProfileRow(row: Record<string, unknown>): PublicProfileHeader {
   return {
     id: String(row.id),
+    handle: typeof row.handle === 'string' ? row.handle : null,
     discordUsername: typeof row.discord_username === 'string' ? row.discord_username : null,
     displayName: typeof row.display_name === 'string' ? row.display_name : 'Гравець',
     avatarUrl: typeof row.avatar_url === 'string' ? row.avatar_url : null,
@@ -93,13 +95,20 @@ export async function fetchPublicProfileClient(
   const client = await loadSupabaseBrowserClient();
   if (!client) return null;
 
-  const query = client
-    .from('profiles')
-    .select('id, discord_username, display_name, avatar_url, selected_pet, created_at');
+  const selectCols = 'id, handle, discord_username, display_name, avatar_url, selected_pet, created_at';
 
-  const profileRes = isUuid(trimmed)
-    ? await query.eq('id', trimmed).maybeSingle()
-    : await query.ilike('discord_username', trimmed).limit(1).maybeSingle();
+  let profileRes = isUuid(trimmed)
+    ? await client.from('profiles').select(selectCols).eq('id', trimmed).maybeSingle()
+    : await client.from('profiles').select(selectCols).ilike('handle', trimmed).limit(1).maybeSingle();
+
+  if (!isUuid(trimmed) && (profileRes.error || !profileRes.data)) {
+    profileRes = await client
+      .from('profiles')
+      .select(selectCols)
+      .ilike('discord_username', trimmed)
+      .limit(1)
+      .maybeSingle();
+  }
 
   if (profileRes.error || !profileRes.data) return null;
   const profile = mapProfileRow(profileRes.data as Record<string, unknown>);
@@ -168,13 +177,20 @@ export async function fetchPublicProfileServer(
   const trimmed = decodeURIComponent(handleOrId).trim();
   if (!trimmed) return null;
 
-  const filter = isUuid(trimmed)
-    ? `id=eq.${encodeURIComponent(trimmed)}`
-    : `discord_username=ilike.${encodeURIComponent(trimmed)}`;
+  const selectCols = 'id,handle,discord_username,display_name,avatar_url,selected_pet,created_at';
+  let profileRows = isUuid(trimmed)
+    ? await fetchSupabaseRest<Record<string, unknown>[]>(
+        `profiles?select=${selectCols}&id=eq.${encodeURIComponent(trimmed)}&limit=1`,
+      )
+    : await fetchSupabaseRest<Record<string, unknown>[]>(
+        `profiles?select=${selectCols}&handle=ilike.${encodeURIComponent(trimmed)}&limit=1`,
+      );
 
-  const profileRows = await fetchSupabaseRest<Record<string, unknown>[]>(
-    `profiles?select=id,discord_username,display_name,avatar_url,selected_pet,created_at&${filter}&limit=1`,
-  );
+  if (!isUuid(trimmed) && (!profileRows || profileRows.length === 0)) {
+    profileRows = await fetchSupabaseRest<Record<string, unknown>[]>(
+      `profiles?select=${selectCols}&discord_username=ilike.${encodeURIComponent(trimmed)}&limit=1`,
+    );
+  }
   const first = profileRows?.[0];
   if (!first) return null;
 
