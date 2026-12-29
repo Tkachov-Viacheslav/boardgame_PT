@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom';
 import {
   BarChart3,
   Check,
+  ExternalLink,
   History,
   Loader2,
   Lock,
@@ -12,16 +13,20 @@ import {
   PawPrint,
   Pencil,
   Trophy,
+  Users,
   X,
 } from 'lucide-react';
 import { AvatarBadge } from '@/components/ui/AvatarBadge';
 import { cn } from '@/lib/cn';
+import { buildPublicProfilePath } from '@/lib/publicProfile';
 import { useAuth } from './AuthProvider';
+import { useFriendsPresence } from './FriendsPresenceProvider';
 import { ProfileHistoryList, ProfileTrophiesList } from './ProfileActivityTabs';
+import { ProfileFriendsTab } from './ProfileFriendsTab';
 import { ProfilePetTab } from './ProfilePetTab';
 import { ProfileStatsTab } from './ProfileStatsTab';
 
-type ProfileTab = 'stats' | 'history' | 'trophies' | 'pet';
+type ProfileTab = 'stats' | 'history' | 'trophies' | 'friends' | 'pet';
 
 export interface ProfileModalProps {
   isOpen: boolean;
@@ -86,6 +91,7 @@ export function ProfileModal({ isOpen, onClose }: ProfileModalProps): React.JSX.
     updateSelectedPet,
     refreshStats,
   } = useAuth();
+  const { incomingRequests } = useFriendsPresence();
   const [activeTab, setActiveTab] = useState<ProfileTab>(profile ? 'stats' : 'pet');
   const [isEditingName, setIsEditingName] = useState<boolean>(false);
   const [nameInput, setNameInput] = useState<string>(profile?.displayName ?? guestNickname);
@@ -179,6 +185,12 @@ export function ProfileModal({ isOpen, onClose }: ProfileModalProps): React.JSX.
       badge: profile ? trophies.length : undefined,
       icon: <Trophy className="h-3.5 w-3.5 text-terracotta" />,
     },
+    {
+      id: 'friends',
+      label: 'Друзі',
+      badge: profile && incomingRequests.length > 0 ? incomingRequests.length : undefined,
+      icon: <Users className="h-3.5 w-3.5 text-olive" />,
+    },
     { id: 'pet', label: 'Улюбленець', icon: <PawPrint className="h-3.5 w-3.5" /> },
   ];
 
@@ -265,15 +277,26 @@ export function ProfileModal({ isOpen, onClose }: ProfileModalProps): React.JSX.
                 >
                   {nameMessage.text}
                 </p>
-              ) : profile?.discordUsername ? (
-                <p className="truncate text-xs font-medium text-textMuted">
-                  Discord · @{profile.discordUsername}
-                </p>
-              ) : !profile ? (
+              ) : profile ? (
+                <div className="mt-0.5 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-xs font-medium text-textMuted">
+                  {profile.discordUsername && (
+                    <span className="truncate">Discord · @{profile.discordUsername}</span>
+                  )}
+                  <a
+                    href={buildPublicProfilePath(profile.discordUsername || profile.id)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 text-terracotta transition hover:underline"
+                  >
+                    Публічний профіль
+                    <ExternalLink className="h-3 w-3" />
+                  </a>
+                </div>
+              ) : (
                 <p className="truncate text-xs font-medium text-textMuted">
                   Гість · локальний профіль
                 </p>
-              ) : null}
+              )}
             </div>
           </div>
 
@@ -361,6 +384,16 @@ export function ProfileModal({ isOpen, onClose }: ProfileModalProps): React.JSX.
             ) : (
               <DiscordOnlyNotice
                 sectionLabel="Турнірні кубки"
+                authErrorUk={authErrorUk}
+                onSignIn={signInWithDiscord}
+              />
+            ))}
+          {activeTab === 'friends' &&
+            (profile ? (
+              <ProfileFriendsTab />
+            ) : (
+              <DiscordOnlyNotice
+                sectionLabel="Друзі та запрошення"
                 authErrorUk={authErrorUk}
                 onSignIn={signInWithDiscord}
               />

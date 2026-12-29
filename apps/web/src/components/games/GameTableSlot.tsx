@@ -84,6 +84,9 @@ const CornersTable = loadTable(() =>
 const TetrisTable = loadTable(() =>
   import('./tetris').then((m) => m.TetrisTable),
 );
+const CitiesTable = loadTable(() =>
+  import('./cities').then((m) => m.CitiesTable),
+);
 
 function renderTable(props: GameTableSlotProps) {
   switch (props.roomState.gameId) {
@@ -121,6 +124,8 @@ function renderTable(props: GameTableSlotProps) {
       return <CornersTable {...props} />;
     case 'tetris':
       return <TetrisTable {...props} />;
+    case 'cities':
+      return <CitiesTable {...props} />;
   }
 }
 

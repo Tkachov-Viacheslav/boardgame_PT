@@ -92,6 +92,10 @@ export function getActiveRuleModeIds(gameId: GameId, gameConfig?: unknown): Read
       else if (cfg.mode === 'ultra') active.add('ultra');
       else active.add('marathon');
       break;
+    case 'cities':
+      active.add(cfg.scope === 'ukraine' ? 'ukraine' : 'world');
+      if (readBool(cfg, 'allowSmallSettlements', true)) active.add('all-settlements');
+      break;
     default:
       break;
   }

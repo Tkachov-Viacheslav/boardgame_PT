@@ -104,6 +104,7 @@ export function usePetCanvas(
     canBuildDam: PET_CATALOG[petId].canBuildDam,
     canThrowMoney: PET_CATALOG[petId].canThrowMoney,
     canSitThrone: PET_CATALOG[petId].canSitThrone,
+    canSwimPool: PET_CATALOG[petId].canSwimPool,
     speechEnabled: petSpeechEnabled,
   });
   const hasJumpRowRef = useRef<boolean>(PET_CATALOG[petId].hasJumpRow);
@@ -139,6 +140,7 @@ export function usePetCanvas(
       canBuildDam: config.canBuildDam,
       canThrowMoney: config.canThrowMoney,
       canSitThrone: config.canSitThrone,
+      canSwimPool: config.canSwimPool,
       speechEnabled: petSpeechEnabledRef.current,
     };
     hasJumpRowRef.current = config.hasJumpRow;

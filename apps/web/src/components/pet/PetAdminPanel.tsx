@@ -22,6 +22,7 @@ import {
   Sparkles,
   Target,
   Trees,
+  Waves,
   Wrench,
 } from 'lucide-react';
 import type { PetAdminCommand, PetBehavior, PetSnapshot } from './petTypes';
@@ -38,6 +39,7 @@ interface PetAdminPanelProps {
   canBuildDam: boolean;
   canThrowMoney: boolean;
   canSitThrone: boolean;
+  canSwimPool: boolean;
   onCommand: (command: PetAdminCommand) => void;
   onToggleAuto: () => void;
 }
@@ -59,6 +61,7 @@ const BEHAVIOR_LABELS_UK: Record<PetBehavior, string> = {
   buildDam: 'Будує греблю',
   throwMoney: 'Розкидає гроші',
   throne: 'Сидить на троні',
+  pool: 'Плаває в басейні',
   fetchTreat: 'Біжить за ласощами',
   snowPlay: 'Грається в снігу',
   drag: 'Перетягують',
@@ -90,6 +93,7 @@ export function PetAdminPanel({
   canBuildDam,
   canThrowMoney,
   canSitThrone,
+  canSwimPool,
   onCommand,
   onToggleAuto,
 }: PetAdminPanelProps) {
@@ -200,6 +204,16 @@ export function PetAdminPanel({
           >
             <Armchair className="h-3.5 w-3.5 shrink-0" />
             <span className="truncate">На трон</span>
+          </button>
+        )}
+        {canSwimPool && (
+          <button
+            type="button"
+            onClick={() => onCommand('pool')}
+            className="col-span-2 flex items-center justify-center gap-1.5 rounded-xl border border-olive/50 bg-olive/10 px-2.5 py-1.5 font-semibold text-olive transition hover:bg-olive/20"
+          >
+            <Waves className="h-3.5 w-3.5 shrink-0" />
+            <span>Надути басейн</span>
           </button>
         )}
         {canPlayGuitar && (

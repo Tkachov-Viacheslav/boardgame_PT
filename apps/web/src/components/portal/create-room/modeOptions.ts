@@ -1,6 +1,8 @@
 import type {
   BackgammonVariant,
   ChessVariant,
+  CitiesLivesOption,
+  CitiesScope,
   DiceGameMode,
   DurakCheatPenalty,
   DurakDeckSize,
@@ -51,6 +53,9 @@ export interface ModeOptionsState {
   cornersDiagonal: boolean;
   tetrisMode: TetrisMode;
   tetrisStartLevel: TetrisStartLevel;
+  citiesScope: CitiesScope;
+  citiesAllowSmall: boolean;
+  citiesLives: CitiesLivesOption;
 }
 
 export const DEFAULT_MODE_OPTIONS: ModeOptionsState = {
@@ -88,6 +93,9 @@ export const DEFAULT_MODE_OPTIONS: ModeOptionsState = {
   cornersDiagonal: false,
   tetrisMode: 'marathon',
   tetrisStartLevel: 1,
+  citiesScope: 'world',
+  citiesAllowSmall: true,
+  citiesLives: 3,
 };
 
 export function validateModeOptions(gameId: GameId, opts: ModeOptionsState): string | null {
@@ -126,6 +134,12 @@ export function buildGameConfig(
       return { diagonal: o.cornersDiagonal };
     case 'tetris':
       return { mode: o.tetrisMode, startLevel: o.tetrisStartLevel };
+    case 'cities':
+      return {
+        scope: o.citiesScope,
+        allowSmallSettlements: o.citiesAllowSmall,
+        lives: o.citiesLives,
+      };
     case 'yahtzee':
       return {
         gameMode: o.diceGameMode,

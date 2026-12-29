@@ -279,6 +279,50 @@ export interface RoomKickedEvent {
   reasonUk: string;
 }
 
+export interface UserPresenceView {
+  online: boolean;
+  roomCode?: string | null;
+  gameId?: GameId | null;
+  roomStatus?: 'lobby' | 'playing' | 'finished' | null;
+}
+
+export interface PresenceUpdateEvent {
+  userId: string;
+  presence: UserPresenceView;
+}
+
+export interface RoomInviteEvent {
+  inviteId: string;
+  fromUserId: string;
+  fromNickname: string;
+  fromAvatarUrl: string | null;
+  roomCode: string;
+  gameId: GameId;
+  createdAtMs: number;
+}
+
+export const PresenceAuthPayloadSchema = z.object({
+  authToken: z.string().trim().min(1, 'Не передано токен авторизації').max(4096),
+  nickname: z.string().trim().max(24).optional(),
+});
+export type PresenceAuthPayload = z.infer<typeof PresenceAuthPayloadSchema>;
+
+export const PresenceSubscribePayloadSchema = z.object({
+  userIds: z.array(z.string().trim().min(1).max(64)).max(100),
+});
+export type PresenceSubscribePayload = z.infer<typeof PresenceSubscribePayloadSchema>;
+
+export const InviteSendPayloadSchema = z.object({
+  toUserId: createRequiredIdSchema('Не вказано отримувача запрошення'),
+  roomCode: RoomCodeSchema,
+  nickname: z.string().trim().max(24).optional(),
+});
+export type InviteSendPayload = z.infer<typeof InviteSendPayloadSchema>;
+
+export interface PresenceSubscribeAckData {
+  statuses: Record<string, UserPresenceView>;
+}
+
 export interface ClientToServerEvents {
   'room:create': (
     payload: RoomCreatePayload,
@@ -358,6 +402,12 @@ export interface ClientToServerEvents {
     ack: AckCallback,
   ) => void;
   'tournament:reaction': (payload: RoomReactionPayload, ack: AckCallback) => void;
+  'presence:auth': (payload: PresenceAuthPayload, ack: AckCallback) => void;
+  'presence:subscribe': (
+    payload: PresenceSubscribePayload,
+    ack: AckCallback<PresenceSubscribeAckData>,
+  ) => void;
+  'invite:send': (payload: InviteSendPayload, ack: AckCallback) => void;
 }
 
 export interface ServerToClientEvents {
@@ -371,6 +421,8 @@ export interface ServerToClientEvents {
   'tournament:notice': (event: RoomNoticeEvent) => void;
   'tournament:error': (event: RoomErrorEvent) => void;
   'tournament:kicked': (event: RoomKickedEvent) => void;
+  'presence:update': (event: PresenceUpdateEvent) => void;
+  'invite:received': (event: RoomInviteEvent) => void;
 }
 
 export const CLIENT_EVENT_SCHEMAS = {
@@ -416,4 +468,7 @@ export const CLIENT_EVENT_SCHEMAS = {
   'tournament:respondDraw': TournamentRespondDrawPayloadSchema,
   'tournament:hostForfeitMatch': TournamentHostForfeitMatchPayloadSchema,
   'tournament:reaction': RoomReactionPayloadSchema,
+  'presence:auth': PresenceAuthPayloadSchema,
+  'presence:subscribe': PresenceSubscribePayloadSchema,
+  'invite:send': InviteSendPayloadSchema,
 } as const;

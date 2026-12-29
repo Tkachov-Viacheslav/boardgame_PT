@@ -122,3 +122,4 @@ export * from './games/yahtzee';
 export * from './games/reversi';
 export * from './games/corners';
 export * from './games/tetris';
+export * from './games/cities';

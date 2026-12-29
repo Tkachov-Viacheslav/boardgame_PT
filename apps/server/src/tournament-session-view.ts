@@ -107,6 +107,7 @@ export function buildTournamentSharedViewData(params: {
       nickname: p.nickname,
       avatarSeed: p.avatarSeed,
       avatarUrl: p.avatarUrl,
+      ...(p.userId ? { userId: p.userId } : {}),
       role: p.role,
       isHost: p.id === hostId,
       isConnected: p.sockets.size > 0,

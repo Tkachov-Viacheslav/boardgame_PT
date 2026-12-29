@@ -18,6 +18,8 @@ import type { AdminActivityLog } from './admin-activity-log';
 import { AdminErrorLog } from './admin-error-log';
 import type { AdminStatsCollector } from './admin-stats-collector';
 import type { AdminOverviewResponse } from './admin-types';
+import type { MissingCitiesStore } from './cities-dictionary';
+import { lookupCityInWikidata } from './cities-lookup';
 import { FeatureFlagStore } from './feature-flag-store';
 import {
   fetchPostHogTrafficStats,
@@ -62,6 +64,17 @@ const PostHogIssueStatusSchema = z.object({
   status: z.enum(['active', 'resolved', 'suppressed']),
 });
 
+const ApproveCitySchema = z.object({
+  nameUk: z.string().trim().min(2, 'Введіть назву міста').max(80),
+  countryCode: z.string().trim().min(2).max(2).optional().default('UA'),
+  population: z.number().int().min(0).max(50_000_000).optional().default(5000),
+  aliases: z.array(z.string().trim().min(1).max(80)).max(10).optional(),
+});
+
+const DismissMissingCitySchema = z.object({
+  normalized: z.string().trim().min(1).max(80),
+});
+
 export interface AdminRoutesDeps {
   fastify: FastifyInstance;
   io: SocketIOServer;
@@ -72,6 +85,7 @@ export interface AdminRoutesDeps {
   errorLog?: AdminErrorLog;
   statsCollector: AdminStatsCollector;
   featureFlagStore?: FeatureFlagStore;
+  missingCitiesStore?: MissingCitiesStore;
   adminUserIds?: string | readonly string[];
 }
 
@@ -474,6 +488,49 @@ export function registerAdminRoutes(deps: AdminRoutesDeps): void {
       errorLog.clear();
       activityLog.record('admin', 'Очищено лог серверних помилок');
       return { ok: true };
+    });
+
+    adminScope.get('/cities/missing', async () => ({
+      ok: true,
+      items: deps.missingCitiesStore ? deps.missingCitiesStore.list(300) : [],
+    }));
+
+    adminScope.get<{ Querystring: { q?: string } }>('/cities/lookup', async (request, reply) => {
+      const q = (request.query.q ?? '').trim();
+      if (q.length < 2 || q.length > 80) {
+        return reply.code(400).send({ errorUk: 'Введіть назву міста (від 2 символів)' });
+      }
+      const result = await lookupCityInWikidata(q);
+      return { ok: true, result };
+    });
+
+    adminScope.post<{ Body: unknown }>('/cities/approve', async (request, reply) => {
+      if (!deps.missingCitiesStore) {
+        return reply.code(503).send({ errorUk: 'Сховище міст недоступне' });
+      }
+      const parsed = ApproveCitySchema.safeParse(request.body);
+      if (!parsed.success) {
+        return reply.code(400).send({ errorUk: 'Некоректні дані міста' });
+      }
+      const added = deps.missingCitiesStore.approve(parsed.data);
+      await deps.missingCitiesStore.syncRemote();
+      activityLog.record('admin', `Додано місто «${added.nameUk}» (${added.countryCode}) до бази`);
+      return { ok: true, city: added };
+    });
+
+    adminScope.delete<{ Body: unknown }>('/cities/missing', async (request, reply) => {
+      if (!deps.missingCitiesStore) {
+        return reply.code(503).send({ errorUk: 'Сховище міст недоступне' });
+      }
+      const parsed = DismissMissingCitySchema.safeParse(request.body);
+      if (!parsed.success) {
+        return reply.code(400).send({ errorUk: 'Не вказано назву для видалення' });
+      }
+      const removed = deps.missingCitiesStore.dismiss(parsed.data.normalized);
+      if (removed) {
+        await deps.missingCitiesStore.syncRemote();
+      }
+      return { ok: true, removed };
     });
   }, { prefix: '/admin' });
 }

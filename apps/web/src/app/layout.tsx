@@ -5,6 +5,8 @@ import type { ReactNode } from 'react';
 import { SpeedInsights } from '@vercel/speed-insights/next';
 import { Analytics } from '@vercel/analytics/next';
 import { AuthProvider } from '@/components/auth/AuthProvider';
+import { FriendsPresenceProvider } from '@/components/auth/FriendsPresenceProvider';
+import { PublicProfileModalProvider } from '@/components/auth/PublicProfileModal';
 import './globals.css';
 
 const literata = Literata({
@@ -82,7 +84,11 @@ export default function RootLayout({
         <Script id="theme-init" strategy="beforeInteractive">
           {THEME_INIT_SCRIPT}
         </Script>
-        <AuthProvider>{children}</AuthProvider>
+        <AuthProvider>
+          <FriendsPresenceProvider>
+            <PublicProfileModalProvider>{children}</PublicProfileModalProvider>
+          </FriendsPresenceProvider>
+        </AuthProvider>
         <SpeedInsights />
         <Analytics />
         {posthogSnippet && (

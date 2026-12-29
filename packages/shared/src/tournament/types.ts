@@ -20,6 +20,7 @@ export const TOURNAMENT_GAME_IDS = [
   'reversi',
   'corners',
   'tetris',
+  'cities',
 ] as const;
 
 export type TournamentGameId = (typeof TOURNAMENT_GAME_IDS)[number];
@@ -51,6 +52,7 @@ export interface TournamentParticipantView {
   nickname: string;
   avatarSeed: string;
   avatarUrl?: string | null;
+  userId?: string | null;
   role: ParticipantRole;
   isHost: boolean;
   isConnected: boolean;

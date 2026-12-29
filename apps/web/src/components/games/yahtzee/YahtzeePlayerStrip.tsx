@@ -39,11 +39,18 @@ function PlayerChip({
   onSelect: () => void;
 }) {
   return (
-    <button
-      type="button"
+    <div
+      role="button"
+      tabIndex={0}
       onClick={onSelect}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          onSelect();
+        }
+      }}
       className={cn(
-        'flex shrink-0 items-center gap-1.5 rounded-2xl border px-2 py-1 text-left transition-all sm:gap-2 sm:px-3 sm:py-1.5',
+        'flex shrink-0 cursor-pointer items-center gap-1.5 rounded-2xl border px-2 py-1 text-left transition-all sm:gap-2 sm:px-3 sm:py-1.5',
         isActive && !player.isRemoved
           ? 'border-terracotta bg-surface shadow-xs ring-2 ring-terracotta/25'
           : 'border-borderWarm/90 bg-surface/85',
@@ -55,6 +62,7 @@ function PlayerChip({
         nickname={player.nickname}
         avatarSeed={participant?.avatarSeed ?? player.avatarSeed}
         avatarUrl={participant?.avatarUrl}
+        profileUserId={participant?.userId}
         isOnline={participant?.isConnected ?? true}
         size={compact ? 'sm' : 'md'}
       />
@@ -81,7 +89,7 @@ function PlayerChip({
           </span>
         </div>
       </div>
-    </button>
+    </div>
   );
 }
 

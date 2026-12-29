@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { GAME_IDS, REACTION_EMOJIS } from '@boardgame/shared';
+import { GAME_IDS, REACTION_EMOJIS, STICKER_PACK_IDS } from '@boardgame/shared';
 import {
   TELEGRAM_AVATAR_SRC,
   TELEGRAM_CHANNEL_HANDLE,
@@ -180,6 +180,16 @@ describe('gameCatalog & gameRules', () => {
     ]);
     expect(getRoomModeBadgesUk('reversi', { anti: true })).toEqual(['Антиреверсі']);
     expect(getRoomModeBadgesUk('reversi', { anti: false })).toEqual([]);
+    expect(getRoomModeBadgesUk('cities', { scope: 'ukraine', allowSmallSettlements: true, lives: 3 })).toEqual([
+      'Тільки Україна',
+      'Міста і села',
+      '3 життя',
+    ]);
+    expect(getRoomModeBadgesUk('cities', { scope: 'world', allowSmallSettlements: false, lives: 0 })).toEqual([
+      'Увесь світ',
+      'Великі міста',
+      'Безкінечний',
+    ]);
   });
 });
 
@@ -191,7 +201,7 @@ describe('reactionStickers', () => {
       expect(info.src).toBeTruthy();
     }
     expect(getStickerPackMeta('beaver').id).toBe('beaver');
-    expect(STICKER_PACKS.length).toBe(5);
+    expect(STICKER_PACKS.length).toBe(STICKER_PACK_IDS.length);
 
     // SSR fallback when window is undefined
     expect(getStoredStickerPack()).toBe('owls');

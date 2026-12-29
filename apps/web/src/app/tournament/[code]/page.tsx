@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { NicknameSchema, type ParticipantRole } from '@boardgame/shared';
 import { useAuth } from '@/components/auth/AuthProvider';
+import { useRegisterProfileParticipants } from '@/components/auth/PublicProfileModal';
 import { ProfileNicknameField } from '@/components/auth/ProfileNicknameField';
 import { StickerPlugin } from '@/components/stickers';
 import { TournamentLobbyView } from '@/components/tournament/TournamentLobbyView';
@@ -170,6 +171,7 @@ export default function TournamentPage() {
   };
 
   const state = tournament.state;
+  useRegisterProfileParticipants(state?.participants);
   const activeMatchId = state?.activeMatchId ?? null;
   const activeMatchRoom = state?.activeMatchRoom ?? null;
   useRoomAudioCues(activeMatchRoom);

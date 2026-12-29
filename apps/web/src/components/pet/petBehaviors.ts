@@ -22,6 +22,7 @@ import {
   startRoyalThrone,
   startThrowMoney,
 } from './petRoyalActions';
+import { releaseActivePool, startLoonPool } from './petPoolActions';
 import { NEW_YEAR_THEME_ENABLED } from '@/lib/seasonalTheme';
 import {
   BOW_DURATION_MS,
@@ -62,6 +63,7 @@ export function startSnowPlay(pet: PetEntity, drawSize: number): void {
 export function tryJumpToSnowPlay(pet: PetEntity, bounds: PetWorldBounds): void {
   releaseActiveShred(pet);
   releaseActiveThrone(pet);
+  releaseActivePool(pet);
   pet.targetShred = null;
   const diveX = clampX(
     window.scrollX + window.innerWidth * (0.2 + Math.random() * 0.6),
@@ -168,6 +170,7 @@ export function tryJumpToBuildDam(pet: PetEntity, bounds: PetWorldBounds): void 
   releaseActiveGnaw(pet);
   releaseBuildingDam(pet);
   releaseActiveThrone(pet);
+  releaseActivePool(pet);
   pet.targetShred = null;
   pet.targetGnaw = null;
   pet.perchedOn = null;
@@ -393,6 +396,10 @@ export function pickNextAutonomousState(
       startRoyalThrone(pet, bounds);
       return;
     }
+    if (caps.canSwimPool && pet.poolCooldownMs <= 0 && !pet.pool && roll < 0.34) {
+      startLoonPool(pet, bounds);
+      return;
+    }
     if (pet.behavior === 'sit' && roll < 0.56) {
       pet.sleepParticleCooldownMs = 450;
       setBehavior(pet, 'sleep', randomRange(4500, 7500));
@@ -415,6 +422,11 @@ export function pickNextAutonomousState(
 
   if (caps.canSitThrone && pet.throneCooldownMs <= 0 && !pet.throne && roll < 0.15) {
     startRoyalThrone(pet, bounds);
+    return;
+  }
+
+  if (caps.canSwimPool && pet.poolCooldownMs <= 0 && !pet.pool && roll < 0.24) {
+    startLoonPool(pet, bounds);
     return;
   }
 

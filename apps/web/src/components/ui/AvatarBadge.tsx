@@ -1,6 +1,7 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, type KeyboardEvent, type MouseEvent } from 'react';
+import { usePublicProfileModal } from '@/components/auth/PublicProfileModal';
 import { cn } from '@/lib/cn';
 
 interface AvatarPalette {
@@ -43,6 +44,7 @@ export interface AvatarBadgeProps {
   nickname: string;
   avatarSeed: string;
   avatarUrl?: string | null;
+  profileUserId?: string | null;
   isOnline?: boolean;
   size?: 'sm' | 'md' | 'lg';
   className?: string;
@@ -70,20 +72,56 @@ export function AvatarBadge({
   nickname,
   avatarSeed,
   avatarUrl,
+  profileUserId,
   isOnline,
   size = 'md',
   className,
 }: AvatarBadgeProps) {
   const [imgFailed, setImgFailed] = useState<boolean>(false);
+  const { openPublicProfile, resolveProfileUserId } = usePublicProfileModal();
   const hash = hashSeed(`${avatarSeed}:${nickname}`);
   const palette = EARTHY_PALETTES[hash % EARTHY_PALETTES.length] ?? EARTHY_PALETTES[0];
   const hairVariant = (hash >>> 3) % 3;
   const initial = extractInitial(nickname);
   const safeAvatarUrl = sanitizeAvatarUrl(avatarUrl);
   const showExternalAvatar = Boolean(safeAvatarUrl && !imgFailed);
+  const cleanProfileId =
+    profileUserId === null
+      ? null
+      : profileUserId?.trim() || resolveProfileUserId(avatarSeed);
+
+  const handleOpenProfile = (event: MouseEvent<HTMLDivElement>): void => {
+    if (!cleanProfileId) return;
+    event.stopPropagation();
+    event.preventDefault();
+    openPublicProfile(cleanProfileId);
+  };
+
+  const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>): void => {
+    if (!cleanProfileId) return;
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.stopPropagation();
+      event.preventDefault();
+      openPublicProfile(cleanProfileId);
+    }
+  };
 
   return (
-    <div className={cn('relative inline-flex shrink-0 select-none', SIZE_CLASSES[size], className)}>
+    <div
+      role={cleanProfileId ? 'button' : undefined}
+      tabIndex={cleanProfileId ? 0 : undefined}
+      title={cleanProfileId ? `Переглянути профіль ${nickname}` : undefined}
+      aria-label={cleanProfileId ? `Переглянути профіль ${nickname}` : undefined}
+      onClick={cleanProfileId ? handleOpenProfile : undefined}
+      onKeyDown={cleanProfileId ? handleKeyDown : undefined}
+      className={cn(
+        'relative inline-flex shrink-0 select-none rounded-full',
+        cleanProfileId &&
+          'cursor-pointer transition hover:ring-2 hover:ring-terracotta/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracotta',
+        SIZE_CLASSES[size],
+        className,
+      )}
+    >
       {showExternalAvatar ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img

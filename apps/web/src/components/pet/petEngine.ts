@@ -20,6 +20,12 @@ import {
   updateFadingThrone,
 } from './petRoyalActions';
 import {
+  releaseActivePool,
+  startLoonPool,
+  stepLoonPool,
+  updateFadingPool,
+} from './petPoolActions';
+import {
   pickNextAutonomousState,
   startBow,
   startChase,
@@ -122,6 +128,9 @@ export function createInitialPet(bounds: PetWorldBounds): PetEntity {
     throneCooldownMs: 8500,
     throneSparkleCooldownMs: 0,
     throne: null,
+    poolCooldownMs: 7500,
+    poolSplashCooldownMs: 0,
+    pool: null,
     speech: null,
     treat: null,
     snowPlayCooldownMs: 7000,
@@ -164,6 +173,7 @@ export function resumePetAutoBehavior(pet: PetEntity): void {
     pet.behavior !== 'buildDam' &&
     pet.behavior !== 'throwMoney' &&
     pet.behavior !== 'throne' &&
+    pet.behavior !== 'pool' &&
     pet.behavior !== 'fetchTreat' &&
     pet.behavior !== 'snowPlay' &&
     pet.behavior !== 'drag'
@@ -178,6 +188,7 @@ export function triggerPetHappy(pet: PetEntity, petId?: PetId): void {
   releaseActiveGnaw(pet);
   releaseBuildingDam(pet);
   releaseActiveThrone(pet);
+  releaseActivePool(pet);
   pet.targetShred = null;
   pet.targetGnaw = null;
   pet.targetBuildDam = false;
@@ -204,6 +215,7 @@ export function throwPetTreat(
   releaseActiveGnaw(pet);
   releaseBuildingDam(pet);
   releaseActiveThrone(pet);
+  releaseActivePool(pet);
   pet.targetShred = null;
   pet.targetGnaw = null;
   pet.targetBuildDam = false;
@@ -234,6 +246,7 @@ export function startPetDrag(
   releaseActiveGnaw(pet);
   releaseBuildingDam(pet);
   releaseActiveThrone(pet);
+  releaseActivePool(pet);
   pet.targetShred = null;
   pet.targetGnaw = null;
   pet.targetBuildDam = false;
@@ -321,6 +334,7 @@ export function runPetAdminCommand(
   releaseActiveGnaw(pet);
   releaseBuildingDam(pet);
   releaseActiveThrone(pet);
+  releaseActivePool(pet);
   pet.targetShred = null;
   pet.targetGnaw = null;
   pet.targetBuildDam = false;
@@ -383,6 +397,12 @@ export function runPetAdminCommand(
   if (command === 'throne' && caps.canSitThrone) {
     pet.throneCooldownMs = 0;
     startRoyalThrone(pet, bounds);
+    return;
+  }
+
+  if (command === 'pool' && caps.canSwimPool) {
+    pet.poolCooldownMs = 0;
+    startLoonPool(pet, bounds);
     return;
   }
 
@@ -464,6 +484,7 @@ export function stepPet(
   updateParticlesAndArrows(pet, dtMs, bounds);
   updatePetDam(pet, dtMs);
   updateFadingThrone(pet, dtMs);
+  updateFadingPool(pet, dtMs);
   updatePetSpeechAndTreat(pet, dtMs);
   if (pet.chaseCooldownMs > 0) {
     pet.chaseCooldownMs = Math.max(0, pet.chaseCooldownMs - dtMs);
@@ -497,6 +518,9 @@ export function stepPet(
   }
   if (pet.throneCooldownMs > 0) {
     pet.throneCooldownMs = Math.max(0, pet.throneCooldownMs - dtMs);
+  }
+  if (pet.poolCooldownMs > 0) {
+    pet.poolCooldownMs = Math.max(0, pet.poolCooldownMs - dtMs);
   }
   if (pet.snowPlayCooldownMs > 0) {
     pet.snowPlayCooldownMs = Math.max(0, pet.snowPlayCooldownMs - dtMs);
@@ -575,6 +599,16 @@ export function stepPet(
       return;
     }
     stepRoyalThrone(pet, dtMs, bounds, Boolean(caps.speechEnabled));
+    return;
+  }
+
+  if (pet.behavior === 'pool') {
+    if (!caps.canSwimPool) {
+      releaseActivePool(pet);
+      setBehavior(pet, pet.perchedOn ? 'sit' : 'idle', 1200);
+      return;
+    }
+    stepLoonPool(pet, dtMs, bounds, Boolean(caps.speechEnabled));
     return;
   }
 

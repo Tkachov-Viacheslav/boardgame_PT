@@ -32,6 +32,7 @@ import {
 } from '@/lib/gameCatalog';
 import { AddBotBar } from './AddBotBar';
 import { DurakTeamLobbyGrid } from './DurakTeamLobbyGrid';
+import { InviteFriendsSection } from './InviteFriendsSection';
 import { LobbySettingsPanel } from './LobbySettingsPanel';
 import { LobbySpectatorsSection } from './LobbySpectatorsSection';
 import { SeatedPlayerCard } from './SeatedPlayerCard';
@@ -286,6 +287,8 @@ export function RoomLobbyView({
                 </>
               )}
             </div>
+
+            <InviteFriendsSection roomCode={roomState.code} />
 
             <LobbySpectatorsSection
               spectators={spectators}

@@ -16,7 +16,17 @@ import {
   THRONE_SIT_MS,
   updateFadingThrone,
 } from '@/components/pet/petRoyalActions';
-import { pickRoyalActionSpeech } from '@/components/pet/petSpeech';
+import {
+  POOL_APPEAR_MS,
+  POOL_ENTER_MS,
+  POOL_EXIT_MS,
+  POOL_FADE_MS,
+  releaseActivePool,
+  startLoonPool,
+  stepLoonPool,
+  updateFadingPool,
+} from '@/components/pet/petPoolActions';
+import { pickPoolActionSpeech, pickRoyalActionSpeech } from '@/components/pet/petSpeech';
 import { stepSnowPlay } from '@/components/pet/petSteps';
 import type { PetWorldBounds } from '@/components/pet/petTypes';
 
@@ -164,5 +174,61 @@ describe('pet new behaviors & snow animations', () => {
     expect(pet.throne?.phase).toBe('fading');
     updateFadingThrone(pet, THRONE_FADE_MS + 10);
     expect(pet.throne).toBeNull();
+  });
+
+  it('enables inflatable pool swimming exclusively for loon', () => {
+    for (const petId of PET_CATALOG_ORDER) {
+      const entry = PET_CATALOG[petId];
+      expect(entry.canSwimPool).toBe(petId === 'loon');
+    }
+    expect(pickPoolActionSpeech().length).toBeGreaterThan(3);
+  });
+
+  it('runs full inflatable pool lifecycle with swimming movement and splashes', () => {
+    const pet = createInitialPet(TEST_BOUNDS);
+    pet.x = 420;
+    pet.y = 700;
+
+    startLoonPool(pet, TEST_BOUNDS);
+    expect(pet.behavior).toBe('pool');
+    expect(pet.pool?.phase).toBe('appearing');
+
+    stepLoonPool(pet, POOL_APPEAR_MS + 10, TEST_BOUNDS, true);
+    expect(pet.pool?.phase).toBe('approaching');
+
+    for (let i = 0; i < 60 && pet.pool?.phase === 'approaching'; i++) {
+      stepLoonPool(pet, 120, TEST_BOUNDS, true);
+    }
+    expect(pet.pool?.phase).toBe('entering');
+
+    stepLoonPool(pet, POOL_ENTER_MS + 10, TEST_BOUNDS, true);
+    expect(pet.pool?.phase).toBe('swimming');
+    expect(pet.speech?.text.length).toBeGreaterThan(0);
+
+    const swimPositions = new Set<number>();
+    let safety = 0;
+    while (pet.pool?.phase === 'swimming' && safety++ < 40) {
+      swimPositions.add(Math.round(pet.pool.swimX));
+      stepLoonPool(pet, 250, TEST_BOUNDS, true);
+    }
+    expect(swimPositions.size).toBeGreaterThan(4);
+    expect(pet.particles.some((p) => p.kind === 'splash')).toBe(true);
+    expect(pet.pool?.phase).toBe('exiting');
+
+    stepLoonPool(pet, POOL_EXIT_MS + 10, TEST_BOUNDS, true);
+    expect(pet.behavior).toBe('idle');
+    expect(pet.pool?.phase).toBe('fading');
+
+    updateFadingPool(pet, POOL_FADE_MS + 20);
+    expect(pet.pool).toBeNull();
+  });
+
+  it('gracefully fades inflatable pool if interrupted mid-swim', () => {
+    const pet = createInitialPet(TEST_BOUNDS);
+    startLoonPool(pet, TEST_BOUNDS);
+    releaseActivePool(pet);
+    expect(pet.pool?.phase).toBe('fading');
+    updateFadingPool(pet, POOL_FADE_MS + 10);
+    expect(pet.pool).toBeNull();
   });
 });

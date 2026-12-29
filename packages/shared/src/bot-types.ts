@@ -25,6 +25,7 @@ export const BOT_SUPPORTED_GAME_IDS = [
   'reversi',
   'corners',
   'tetris',
+  'cities',
 ] as const;
 
 export type BotSupportedGameId = (typeof BOT_SUPPORTED_GAME_IDS)[number];

@@ -14,6 +14,7 @@ import {
   SmishnoModeSelector,
   UnoModeSelector,
 } from './CardAndPartyModeSelectors';
+import { CitiesModeSelector } from './CitiesModeSelector';
 import type { ModeOptionsState } from './modeOptions';
 
 export function GameModeSelectors({
@@ -117,6 +118,8 @@ export function GameModeSelectors({
       return <YahtzeeModeSelector opts={opts} onPatch={onPatch} />;
     case 'tetris':
       return <TetrisModeSelector opts={opts} onPatch={onPatch} />;
+    case 'cities':
+      return <CitiesModeSelector opts={opts} onPatch={onPatch} />;
     default:
       return null;
   }

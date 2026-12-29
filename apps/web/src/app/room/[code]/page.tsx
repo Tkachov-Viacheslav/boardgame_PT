@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { AlertCircle, Loader2, LogIn, UserX } from 'lucide-react';
 import { useRoomSocket } from '@/hooks/useRoomSocket';
+import { useRegisterProfileParticipants } from '@/components/auth/PublicProfileModal';
 import { useSoundSettings } from '@/hooks/useSoundSettings';
 import { GameTableSlot } from '@/components/games/GameTableSlot';
 import { RoomTopBar } from '@/components/room/RoomTopBar';
@@ -110,6 +111,7 @@ export default function RoomPage() {
   const [rouletteSpinComplete, setRouletteSpinComplete] = useState<boolean>(false);
 
   const room = useRoomSocket(rawCode);
+  useRegisterProfileParticipants(room.roomState?.participants);
   const { isMuted, toggleMute } = useSoundSettings();
   const prevRoomStatusRef = useRef<string | null>(null);
   const currentRoomStatus = room.roomState?.status ?? null;

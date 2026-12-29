@@ -1,0 +1,1 @@
+export { CitiesTable } from './CitiesTable';

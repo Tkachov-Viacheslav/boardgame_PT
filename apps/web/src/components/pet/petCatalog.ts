@@ -24,6 +24,7 @@ export interface PetCatalogEntry {
   canBuildDam: boolean;
   canThrowMoney: boolean;
   canSitThrone: boolean;
+  canSwimPool: boolean;
   guitarSpriteSrc?: string;
   gnawSpriteSrc?: string;
   damSpriteSrc?: string;
@@ -63,6 +64,7 @@ export const PET_CATALOG: Record<PetId, PetCatalogEntry> = {
     canBuildDam: false,
     canThrowMoney: false,
     canSitThrone: false,
+    canSwimPool: false,
     hasJumpRow: true,
     sitDangleRatio: 0.165,
   },
@@ -86,6 +88,7 @@ export const PET_CATALOG: Record<PetId, PetCatalogEntry> = {
     canBuildDam: false,
     canThrowMoney: true,
     canSitThrone: true,
+    canSwimPool: false,
     hasJumpRow: true,
     sitDangleRatio: 0.165,
   },
@@ -106,6 +109,7 @@ export const PET_CATALOG: Record<PetId, PetCatalogEntry> = {
     canBuildDam: true,
     canThrowMoney: false,
     canSitThrone: false,
+    canSwimPool: false,
     gnawSpriteSrc: '/pet/beaver/gnaw.png',
     damSpriteSrc: '/pet/beaver/dam.png',
     hasJumpRow: false,
@@ -128,6 +132,7 @@ export const PET_CATALOG: Record<PetId, PetCatalogEntry> = {
     canBuildDam: false,
     canThrowMoney: false,
     canSitThrone: false,
+    canSwimPool: false,
     guitarSpriteSrc: '/pet/horse/guitar.png',
     hasJumpRow: false,
     sitDangleRatio: 0.04,
@@ -148,6 +153,7 @@ export const PET_CATALOG: Record<PetId, PetCatalogEntry> = {
     canBuildDam: false,
     canThrowMoney: false,
     canSitThrone: false,
+    canSwimPool: false,
     hasJumpRow: true,
     sitDangleRatio: 0.165,
   },
@@ -167,13 +173,14 @@ export const PET_CATALOG: Record<PetId, PetCatalogEntry> = {
     canBuildDam: false,
     canThrowMoney: false,
     canSitThrone: false,
+    canSwimPool: false,
     hasJumpRow: true,
     sitDangleRatio: 0.165,
   },
   loon: {
     id: 'loon',
     nameUk: 'Гагара',
-    descriptionUk: 'Стильний водоплавний птах — спокійно крокує, змахує крилами та пильнує за партією',
+    descriptionUk: 'Унікальне: надуває басейн і залюбки в ньому плаває, а ще пильнує за партією',
     spriteSrc: '/pet/loon/sprites.png?v=2',
     previewSrc: '/pet/loon/preview.png',
     dragSpriteSrc: '/pet/loon/drag.png',
@@ -186,6 +193,7 @@ export const PET_CATALOG: Record<PetId, PetCatalogEntry> = {
     canBuildDam: false,
     canThrowMoney: false,
     canSitThrone: false,
+    canSwimPool: true,
     hasJumpRow: true,
     sitDangleRatio: 0.165,
   },

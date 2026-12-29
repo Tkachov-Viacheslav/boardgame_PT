@@ -15,6 +15,7 @@ export type PetBehavior =
   | 'buildDam'
   | 'throwMoney'
   | 'throne'
+  | 'pool'
   | 'fetchTreat'
   | 'snowPlay'
   | 'drag';
@@ -30,7 +31,8 @@ export type PetParticleKind =
   | 'woodchip'
   | 'snow'
   | 'coin'
-  | 'bill';
+  | 'bill'
+  | 'splash';
 
 export type PetAdminCommand =
   | 'idle'
@@ -49,6 +51,7 @@ export type PetAdminCommand =
   | 'buildDam'
   | 'money'
   | 'throne'
+  | 'pool'
   | 'treat'
   | 'summon'
   | 'snow';
@@ -108,6 +111,27 @@ export interface PetThroneState {
   frameIndex: number;
 }
 
+export type PetPoolPhase =
+  | 'appearing'
+  | 'approaching'
+  | 'entering'
+  | 'swimming'
+  | 'exiting'
+  | 'fading';
+
+export interface PetPoolState {
+  x: number;
+  y: number;
+  phase: PetPoolPhase;
+  elapsedMs: number;
+  swimX: number;
+  swimDir: -1 | 1;
+  entryStartX: number;
+  entryStartY: number;
+  exitTargetX: number;
+  exitTargetY: number;
+}
+
 export interface PetDamState {
   x: number;
   y: number;
@@ -164,6 +188,7 @@ export interface PetCapabilities {
   canBuildDam: boolean;
   canThrowMoney: boolean;
   canSitThrone: boolean;
+  canSwimPool: boolean;
   speechEnabled?: boolean;
 }
 
@@ -223,6 +248,9 @@ export interface PetEntity {
   throneCooldownMs: number;
   throneSparkleCooldownMs: number;
   throne: PetThroneState | null;
+  poolCooldownMs: number;
+  poolSplashCooldownMs: number;
+  pool: PetPoolState | null;
   speech: PetSpeechBubble | null;
   treat: PetTreat | null;
   snowPlayCooldownMs: number;
@@ -270,6 +298,7 @@ export const BEHAVIOR_ROW: Record<PetBehavior, number> = {
   buildDam: 1,
   throwMoney: 2,
   throne: 4,
+  pool: 0,
   fetchTreat: 1,
   snowPlay: 0,
   drag: 5,
@@ -292,6 +321,7 @@ export const BEHAVIOR_FRAME_MS: Record<PetBehavior, number> = {
   buildDam: 130,
   throwMoney: 220,
   throne: 340,
+  pool: 260,
   fetchTreat: 95,
   snowPlay: 195,
   drag: 340,

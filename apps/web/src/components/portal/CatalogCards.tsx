@@ -125,7 +125,7 @@ export function CatalogCards({
     };
   }, []);
 
-  const orderedGameIds = useMemo(
+  const carouselGameIds = useMemo(
     () => sortGameIdsByPlayFrequency(CATALOG_GAME_ORDER, localCounts, stats),
     [localCounts, stats],
   );
@@ -137,7 +137,7 @@ export function CatalogCards({
     >
       <div className="mx-auto max-w-4xl">
         <MobileSpotlightCarousel
-          gameIds={orderedGameIds}
+          gameIds={carouselGameIds}
           gameIconSrc={GAME_ICON_SRC}
           onSelectGame={onSelectGame}
           onOpenRules={onOpenRules}
@@ -149,7 +149,7 @@ export function CatalogCards({
         id="mobile-all-games"
         className="mt-6 grid grid-cols-1 gap-3 sm:mt-8 sm:grid-cols-2 lg:grid-cols-3"
       >
-        {orderedGameIds.map((gameId) => (
+        {CATALOG_GAME_ORDER.map((gameId) => (
           <GameGridCard
             key={`card-${gameId}`}
             game={CATALOG_GAMES[gameId]}

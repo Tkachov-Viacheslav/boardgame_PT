@@ -28,6 +28,7 @@ export const GAME_ICON_SRC: Record<GameId, string> = {
   reversi: '/games/reversi.webp',
   corners: '/games/corners.webp',
   tetris: '/games/tetris.webp?v=2',
+  cities: '/games/cities.webp',
 };
 
 export const CATALOG_GAMES: Record<GameId, CatalogGameItem> = {
@@ -269,6 +270,20 @@ export const CATALOG_GAMES: Record<GameId, CatalogGameItem> = {
       'Спільна черга фігур для всіх гравців, міні-поля суперників у реальному часі та AI-боти',
     ],
   },
+  cities: {
+    id: 'cities',
+    titleUk: 'Міста',
+    playersPillUk: '1–10 гравців',
+    minPlayers: 1,
+    maxPlayers: 10,
+    summaryUk:
+      'Класична географічна гра: називайте міста на останню літеру попереднього — по всьому світу або тільки в Україні.',
+    rulesHighlightsUk: [
+      'Два масштаби: Увесь світ або Тільки Україна (міста й села чи лише великі міста)',
+      'М’який знак «Ь», «И» та «Й» автоматично пропускаються — береться попередня літера',
+      'Невідомі міста зберігаються на сервері для поповнення словника; підтримка соло та AI-ботів',
+    ],
+  },
 };
 
 function compareCatalogGames(a: CatalogGameItem, b: CatalogGameItem): number {
@@ -486,6 +501,20 @@ export function getRoomModeBadgesUk(gameId: GameId, gameConfig: unknown): string
     if (startLevel > 1) {
       badges.push(`Рівень ${startLevel}+`);
     }
+  } else if (gameId === 'cities') {
+    const cfg =
+      gameConfig !== null && typeof gameConfig === 'object'
+        ? (gameConfig as Record<string, unknown>)
+        : {};
+    badges.push(cfg.scope === 'ukraine' ? 'Тільки Україна' : 'Увесь світ');
+    if (readConfigBool(gameConfig, 'allowSmallSettlements', true)) {
+      badges.push('Міста і села');
+    } else {
+      badges.push('Великі міста');
+    }
+    const lives =
+      cfg.lives === 0 || cfg.lives === 1 || cfg.lives === 2 || cfg.lives === 3 ? cfg.lives : 3;
+    badges.push(lives === 0 ? 'Безкінечний' : `${lives} життя`);
   }
   return badges;
 }

@@ -12,6 +12,7 @@ import {
   type NoticeSeverity,
 } from '@boardgame/shared';
 import { AdminActivityPanel } from '@/components/admin/AdminActivityPanel';
+import { AdminCitiesPanel } from '@/components/admin/AdminCitiesPanel';
 import { AdminControlsBar } from '@/components/admin/AdminControlsBar';
 import { AdminFeatureFlagsPanel } from '@/components/admin/AdminFeatureFlagsPanel';
 import { AdminGamesTogglePanel } from '@/components/admin/AdminGamesTogglePanel';
@@ -36,13 +37,22 @@ import {
 } from '@/lib/adminClient';
 
 const REFRESH_INTERVAL_MS = 10_000;
-type AdminTab = 'overview' | 'history' | 'stats' | 'games' | 'features' | 'events' | 'users';
+type AdminTab =
+  | 'overview'
+  | 'history'
+  | 'stats'
+  | 'games'
+  | 'cities'
+  | 'features'
+  | 'events'
+  | 'users';
 
 const TABS: Array<{ id: AdminTab; label: string }> = [
   { id: 'overview', label: 'Огляд і кімнати' },
   { id: 'history', label: 'Історія ігор' },
   { id: 'stats', label: 'Статистика' },
   { id: 'games', label: 'Ігри' },
+  { id: 'cities', label: 'Словник міст' },
   { id: 'features', label: 'Функції' },
   { id: 'events', label: 'Події' },
   { id: 'users', label: 'Гравці' },
@@ -265,6 +275,8 @@ export default function AdminPage() {
             }
           />
         )}
+
+        {tab === 'cities' && <AdminCitiesPanel />}
 
         {tab === 'features' && (
           <AdminFeatureFlagsPanel

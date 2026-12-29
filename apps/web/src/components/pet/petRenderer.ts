@@ -13,6 +13,14 @@ import {
   drawThroneSprite,
   isOwlMergedWithThrone,
 } from './petRoyalActions';
+import {
+  drawPoolBack,
+  drawPoolFront,
+  drawSplashParticle,
+  getPoolGeometry,
+  isLoonFlappingInPool,
+  isLoonSwimmingInPool,
+} from './petPoolActions';
 
 export interface PetRenderCamera {
   viewportWidth: number;
@@ -126,6 +134,8 @@ function drawParticle(
     ctx.strokeRect(-w / 2, -h / 2, w, h);
   } else if (p.kind === 'coin' || p.kind === 'bill') {
     drawMoneyParticle(ctx, p);
+  } else if (p.kind === 'splash') {
+    drawSplashParticle(ctx, p, isDark);
   } else if (p.kind === 'snow') {
     if (p.id % 3 === 0) {
       ctx.fillStyle = isDark ? '#e6f4ff' : '#7cb8e8';
@@ -532,6 +542,14 @@ export function drawPetScene(
     drawDam(ctx, pet.dam, isDark);
   }
 
+  const swimmingInPool = isLoonSwimmingInPool(pet);
+  if (pet.pool) {
+    drawPoolBack(ctx, pet.pool, camera.drawSize, isDark);
+    if (!swimmingInPool) {
+      drawPoolFront(ctx, pet.pool, camera.drawSize, isDark);
+    }
+  }
+
   const mergedOnThrone = isOwlMergedWithThrone(pet) && isImgReady(props.throne);
   if (pet.throne && !mergedOnThrone) {
     drawThroneSprite(ctx, pet.throne, props.throne, camera.drawSize, isDark);
@@ -543,7 +561,7 @@ export function drawPetScene(
 
   if (mergedOnThrone && pet.throne) {
     drawThroneSprite(ctx, pet.throne, props.throne, camera.drawSize, isDark);
-  } else {
+  } else if (!swimmingInPool) {
     drawShadow(ctx, pet, isDark);
   }
 
@@ -560,6 +578,16 @@ export function drawPetScene(
           : pet.throne?.phase === 'appearing'
             ? BEHAVIOR_ROW.idle
             : BEHAVIOR_ROW.sit;
+    } else if (pet.behavior === 'pool') {
+      const phase = pet.pool?.phase;
+      row =
+        phase === 'approaching'
+          ? BEHAVIOR_ROW.walk
+          : phase === 'entering' || phase === 'exiting'
+            ? BEHAVIOR_ROW.jump
+            : isLoonFlappingInPool(pet)
+              ? BEHAVIOR_ROW.happy
+              : BEHAVIOR_ROW.idle;
     }
     if (!hasJumpRow && pet.behavior === 'jump') {
       row = BEHAVIOR_ROW.happy;
@@ -588,9 +616,24 @@ export function drawPetScene(
       pet.behavior === 'guitar' && !isGuitarWindup && !isGuitarOutro;
 
     ctx.save();
+    if (swimmingInPool && pet.pool) {
+      const geom = getPoolGeometry(drawSize);
+      const waterClipY = pet.pool.y + geom.waterY + 6;
+      ctx.beginPath();
+      ctx.rect(
+        pet.pool.x - geom.rx - 20,
+        pet.pool.y - drawSize * 1.8,
+        (geom.rx + 20) * 2,
+        waterClipY - (pet.pool.y - drawSize * 1.8),
+      );
+      ctx.clip();
+    }
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = 'high';
     ctx.translate(pet.x, pet.y);
+    if (swimmingInPool && pet.pool) {
+      ctx.rotate(Math.sin(pet.pool.elapsedMs * 0.005) * 0.045);
+    }
 
     if (pet.behavior === 'drag') {
       const liftY = -10 * pet.dragLift;
@@ -707,6 +750,21 @@ export function drawPetScene(
       );
     }
     ctx.restore();
+    if (swimmingInPool && pet.pool) {
+      const geom = getPoolGeometry(drawSize);
+      ctx.save();
+      ctx.strokeStyle = isDark ? 'rgba(224, 242, 254, 0.72)' : 'rgba(255, 255, 255, 0.88)';
+      ctx.lineWidth = 2;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.ellipse(pet.x, pet.pool.y + geom.waterY + 5, 19, 4.2, 0, 0.15, Math.PI - 0.15);
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  if (pet.pool && swimmingInPool) {
+    drawPoolFront(ctx, pet.pool, camera.drawSize, isDark);
   }
 
   for (const arrow of pet.arrows) {

@@ -455,6 +455,7 @@ export class ParticipantRoster {
       nickname: p.nickname,
       avatarSeed: p.avatarSeed,
       avatarUrl: p.avatarUrl,
+      ...(p.userId ? { userId: p.userId } : {}),
       role: p.role,
       isHost: p.id === this.hostId,
       isConnected: p.isBot || p.sockets.size > 0,

@@ -159,6 +159,25 @@ export class RoomManager {
     return this.registry.sessions.get(code.toUpperCase());
   }
 
+  public getUserActiveRoomInfo(
+    userId: string,
+  ): { roomCode: string; gameId: GameId; roomStatus: 'lobby' | 'playing' | 'finished' } | null {
+    for (const room of this.registry.sessions.values()) {
+      const state = room.getAdminSummary();
+      const found = state.participants.some(
+        (p) => !p.isBot && p.connected && p.userId === userId,
+      );
+      if (found) {
+        return {
+          roomCode: room.code,
+          gameId: state.gameId,
+          roomStatus: state.status,
+        };
+      }
+    }
+    return null;
+  }
+
   public listPublicRooms(limit = MAX_PUBLIC_ROOMS_LIST): PublicRoomSummary[] {
     const result: PublicRoomSummary[] = [];
     for (const room of this.registry.sessions.values()) {

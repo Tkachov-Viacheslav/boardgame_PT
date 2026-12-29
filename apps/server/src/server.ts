@@ -7,6 +7,8 @@ import {
   RoomCodeSchema,
   TournamentCodeSchema,
   listGameMetas,
+  setCitiesDictionaryProvider,
+  setCitiesMissingReporter,
   setInvestigationDeckProvider,
   setSmishnoDeckProvider,
   type ClientToServerEvents,
@@ -16,9 +18,14 @@ import { AdminActivityLog } from './admin-activity-log';
 import { AdminErrorLog } from './admin-error-log';
 import { parseAdminUserIds, registerAdminRoutes } from './admin-routes';
 import { AdminStatsCollector } from './admin-stats-collector';
+import {
+  MissingCitiesStore,
+  loadCitiesDictionaryFromDisk,
+} from './cities-dictionary';
 import { FeatureFlagStore } from './feature-flag-store';
 import { registerHttpRateLimit } from './http-rate-limit';
 import { loadInvestigationDeckFromDisk } from './investigation-deck';
+import { PresenceManager } from './presence-manager';
 import { RoomManager, type RoomManagerOptions } from './room-manager';
 import { loadSmishnoDeckFromDisk } from './smishno-deck';
 import { registerSocketHandlers } from './socket-handlers';
@@ -80,8 +87,11 @@ export async function createServer(
   const options = normalizeServerOptions(optionsInput);
   const corsOrigin = parseCorsOrigin(options.corsOrigin ?? process.env.CORS_ORIGIN);
 
+  const missingCitiesStore = new MissingCitiesStore();
   setSmishnoDeckProvider(() => loadSmishnoDeckFromDisk());
   setInvestigationDeckProvider(() => loadInvestigationDeckFromDisk());
+  setCitiesDictionaryProvider(() => loadCitiesDictionaryFromDisk());
+  setCitiesMissingReporter((report) => missingCitiesStore.record(report));
 
   const fastify = Fastify({ logger: false });
   await fastify.register(cors, { origin: corsOrigin });
@@ -132,10 +142,13 @@ export async function createServer(
   });
 
   if (supabaseService.getRuntimeSetting) {
-    const [savedDisabledGames, savedFeatureFlags] = await Promise.all([
-      supabaseService.getRuntimeSetting<unknown>('disabled_games'),
-      supabaseService.getRuntimeSetting<unknown>('feature_flags'),
-    ]);
+    const [savedDisabledGames, savedFeatureFlags, savedMissingCities, savedCustomCities] =
+      await Promise.all([
+        supabaseService.getRuntimeSetting<unknown>('disabled_games'),
+        supabaseService.getRuntimeSetting<unknown>('feature_flags'),
+        supabaseService.getRuntimeSetting<unknown>('cities_missing'),
+        supabaseService.getRuntimeSetting<unknown>('cities_custom'),
+      ]);
     if (Array.isArray(savedDisabledGames)) {
       for (const entry of savedDisabledGames) {
         if (typeof entry === 'string' && GAME_IDS.includes(entry as (typeof GAME_IDS)[number])) {
@@ -148,6 +161,15 @@ export async function createServer(
     if (savedFeatureFlags) {
       featureFlagStore.hydrate(savedFeatureFlags);
     }
+    missingCitiesStore.hydrateFromRemote(savedMissingCities, savedCustomCities);
+  }
+
+  if (supabaseService.setRuntimeSetting) {
+    const setRuntimeSetting = supabaseService.setRuntimeSetting;
+    missingCitiesStore.setRemotePersistence({
+      saveMissing: (items) => setRuntimeSetting('cities_missing', items),
+      saveCustom: (entries) => setRuntimeSetting('cities_custom', entries),
+    });
   }
 
   fastify.get('/features', async (request, reply) => {
@@ -227,7 +249,22 @@ export async function createServer(
     );
   });
 
-  registerSocketHandlers(io, roomManager, supabaseService, tournamentManager);
+  const presenceManager = new PresenceManager({
+    getUserRoomInfo: (userId) => roomManager.getUserActiveRoomInfo(userId),
+    getRoomInfoByCode: (roomCode) => {
+      const room = roomManager.getRoom(roomCode);
+      if (!room) return null;
+      return { code: room.code, gameId: room.getAdminSummary().gameId };
+    },
+  });
+
+  registerSocketHandlers(
+    io,
+    roomManager,
+    supabaseService,
+    tournamentManager,
+    presenceManager,
+  );
 
   const statsCollector = new AdminStatsCollector({
     getConnectedSockets: () => io.engine.clientsCount,
@@ -246,6 +283,7 @@ export async function createServer(
     errorLog,
     statsCollector,
     featureFlagStore,
+    missingCitiesStore,
     adminUserIds: options.adminUserIds,
   });
 

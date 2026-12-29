@@ -78,6 +78,7 @@ function HomePetStage({
           canBuildDam={petConfig.canBuildDam}
           canThrowMoney={petConfig.canThrowMoney}
           canSitThrone={petConfig.canSitThrone}
+          canSwimPool={petConfig.canSwimPool}
           onCommand={triggerAdminCommand}
           onToggleAuto={toggleAutoBehavior}
         />

@@ -383,6 +383,60 @@ export function clearAdminServerErrors(): Promise<{ ok: true }> {
   return adminFetch('/admin/errors/server', { method: 'DELETE' });
 }
 
+export interface AdminMissingCityItem {
+  normalized: string;
+  rawExamples: string[];
+  count: number;
+  lastScope: 'world' | 'ukraine';
+  lastRequiredLetter: string | null;
+  firstSeenAt: string;
+  lastSeenAt: string;
+}
+
+export interface AdminApproveCityPayload {
+  nameUk: string;
+  countryCode?: string;
+  population?: number;
+  aliases?: string[];
+}
+
+export function fetchAdminMissingCities(): Promise<{ ok: true; items: AdminMissingCityItem[] }> {
+  return adminFetch('/admin/cities/missing');
+}
+
+export function approveAdminCity(
+  payload: AdminApproveCityPayload,
+): Promise<{ ok: true; city: { id: string; nameUk: string; countryCode: string; population: number } }> {
+  return adminFetch('/admin/cities/approve', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function dismissAdminMissingCity(
+  normalized: string,
+): Promise<{ ok: true; removed: boolean }> {
+  return adminFetch('/admin/cities/missing', {
+    method: 'DELETE',
+    body: JSON.stringify({ normalized }),
+  });
+}
+
+export interface AdminCityLookupResult {
+  nameUk: string;
+  countryCode: string;
+  population: number;
+  descriptionUk: string | null;
+  aliases: string[];
+  wikidataId: string;
+}
+
+export function lookupAdminCity(
+  query: string,
+): Promise<{ ok: true; result: AdminCityLookupResult | null }> {
+  return adminFetch(`/admin/cities/lookup?q=${encodeURIComponent(query)}`);
+}
+
 export function updateAdminFeatureFlag(
   flagId: FeatureFlagId,
   mode: FeatureFlagMode,

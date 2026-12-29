@@ -342,6 +342,17 @@ export function pickRoyalActionSpeech(action: 'money' | 'throne'): string {
   return list[Math.floor(Math.random() * list.length)];
 }
 
+const LOON_POOL_SPEECH: readonly string[] = [
+  'Час поплавати!',
+  'Водичка — просто супер!',
+  'Буль-буль, повний релакс!',
+  'Оце справжній курорт!',
+];
+
+export function pickPoolActionSpeech(): string {
+  return LOON_POOL_SPEECH[Math.floor(Math.random() * LOON_POOL_SPEECH.length)];
+}
+
 export function pickPetTreatEmoji(petId: PetId): string {
   const list = PET_TREAT_EMOJIS[petId];
   return list[Math.floor(Math.random() * list.length)];

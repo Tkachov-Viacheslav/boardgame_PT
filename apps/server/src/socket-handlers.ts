@@ -1,4 +1,5 @@
 import { CLIENT_EVENT_SCHEMAS } from '@boardgame/shared';
+import type { PresenceManager } from './presence-manager';
 import type { RoomManager } from './room-manager';
 import type { SupabaseBackendService } from './supabase-service';
 import type { TournamentManager } from './tournament-manager';
@@ -15,6 +16,7 @@ export function registerSocketHandlers(
   roomManager: RoomManager,
   supabaseService?: SupabaseBackendService,
   tournamentManager?: TournamentManager,
+  presenceManager?: PresenceManager,
 ): void {
   io.on('connection', (socket: TypedSocket) => {
     socket.on(
@@ -235,9 +237,56 @@ export function registerSocketHandlers(
       registerTournamentSocketEvents(socket, tournamentManager, supabaseService);
     }
 
+    if (presenceManager) {
+      socket.on(
+        'presence:auth',
+        bindValidatedEvent(
+          socket,
+          'presence:auth',
+          CLIENT_EVENT_SCHEMAS['presence:auth'],
+          (payload) =>
+            withVerifiedAuthUser(socket, payload.authToken, supabaseService, (authUser) => {
+              if (!authUser) {
+                return {
+                  ok: false,
+                  code: 'AUTH_INVALID',
+                  errorUk: 'Не вдалося підтвердити авторизацію',
+                };
+              }
+              return presenceManager.registerAuthenticatedSocket(socket, {
+                userId: authUser.userId,
+                nickname: payload.nickname?.trim() || 'Гравець',
+                avatarUrl: authUser.avatarUrl,
+              });
+            }),
+        ),
+      );
+
+      socket.on(
+        'presence:subscribe',
+        bindValidatedEvent(
+          socket,
+          'presence:subscribe',
+          CLIENT_EVENT_SCHEMAS['presence:subscribe'],
+          (payload) => presenceManager.subscribe(socket, payload.userIds),
+        ),
+      );
+
+      socket.on(
+        'invite:send',
+        bindValidatedEvent(
+          socket,
+          'invite:send',
+          CLIENT_EVENT_SCHEMAS['invite:send'],
+          (payload) => presenceManager.sendRoomInvite(socket.id, payload),
+        ),
+      );
+    }
+
     socket.on('disconnect', () => {
       roomManager.handleDisconnect(socket.id);
       tournamentManager?.handleDisconnect(socket.id);
+      presenceManager?.handleDisconnect(socket.id);
     });
   });
 }
