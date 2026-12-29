@@ -4,7 +4,6 @@ import {
   buildTournamentMetadata,
   getMetadataServerUrls,
 } from '@/lib/roomMetadata';
-import { GAME_ICON_SRC } from '@/lib/gameCatalog';
 
 describe('getMetadataServerUrls', () => {
   it('повертає primary та fallback без дублікатів і слешів у кінці', () => {
@@ -39,15 +38,8 @@ describe('buildRoomMetadata', () => {
       expect.objectContaining({ method: 'GET', cache: 'no-store' }),
     );
     expect(metadata.title).toBe('Шахи — Кімната ABC123 | PIXEL TABLE SPACE');
-    expect(metadata.openGraph?.images).toEqual([
-      {
-        url: GAME_ICON_SRC.chess,
-        width: 1024,
-        height: 1024,
-        alt: 'Шахи',
-      },
-    ]);
-    expect(metadata.twitter?.images).toEqual([GAME_ICON_SRC.chess]);
+    expect(metadata.openGraph?.title).toBe('Шахи — Кімната ABC123');
+    expect(metadata.twitter?.title).toBe('Шахи — Кімната ABC123');
   });
 
   it('переходить на fallback-сервер, якщо primary недоступний', async () => {
@@ -67,14 +59,7 @@ describe('buildRoomMetadata', () => {
     });
 
     expect(mockFetch).toHaveBeenCalledTimes(2);
-    expect(metadata.openGraph?.images).toEqual([
-      {
-        url: GAME_ICON_SRC.durak,
-        width: 1024,
-        height: 1024,
-        alt: 'Дурень',
-      },
-    ]);
+    expect(metadata.openGraph?.title).toBe('Дурень — Кімната XYZ789');
   });
 
   it('залишає стандартні OpenGraph-метадані, якщо кімната не знайдена', async () => {
@@ -120,13 +105,6 @@ describe('buildTournamentMetadata', () => {
       expect.objectContaining({ method: 'GET', cache: 'no-store' }),
     );
     expect(metadata.title).toBe('Турнір: Нарди (TRN123) | PIXEL TABLE SPACE');
-    expect(metadata.openGraph?.images).toEqual([
-      {
-        url: GAME_ICON_SRC.backgammon,
-        width: 1024,
-        height: 1024,
-        alt: 'Нарди',
-      },
-    ]);
+    expect(metadata.openGraph?.title).toBe('Турнір: Нарди — TRN123');
   });
 });

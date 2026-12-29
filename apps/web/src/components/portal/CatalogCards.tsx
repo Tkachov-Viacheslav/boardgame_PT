@@ -130,6 +130,14 @@ export function CatalogCards({
     [localCounts, stats],
   );
 
+  const alphabeticalGameIds = useMemo(
+    () =>
+      [...CATALOG_GAME_ORDER].sort((a, b) =>
+        CATALOG_GAMES[a].titleUk.localeCompare(CATALOG_GAMES[b].titleUk, 'uk'),
+      ),
+    [],
+  );
+
   return (
     <section
       aria-label="Каталог настільних ігор"
@@ -149,7 +157,7 @@ export function CatalogCards({
         id="mobile-all-games"
         className="mt-6 grid grid-cols-1 gap-3 sm:mt-8 sm:grid-cols-2 lg:grid-cols-3"
       >
-        {CATALOG_GAME_ORDER.map((gameId) => (
+        {alphabeticalGameIds.map((gameId) => (
           <GameGridCard
             key={`card-${gameId}`}
             game={CATALOG_GAMES[gameId]}

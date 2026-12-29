@@ -7,6 +7,7 @@ import { Analytics } from '@vercel/analytics/next';
 import { AuthProvider } from '@/components/auth/AuthProvider';
 import { FriendsPresenceProvider } from '@/components/auth/FriendsPresenceProvider';
 import { PublicProfileModalProvider } from '@/components/auth/PublicProfileModal';
+import { formatGamesCountUk } from '@/lib/ogCard';
 import './globals.css';
 
 const literata = Literata({
@@ -23,29 +24,20 @@ const manrope = Manrope({
 
 export const metadata: Metadata = {
   title: 'PIXEL TABLE SPACE — Онлайн-настілки з друзями',
-  description:
-    'Грайте онлайн у 17 настільних і карткових ігор українською: створюйте кімнати без реєстрації, запрошуйте друзів або грайте з AI-ботами.',
+  description: `Грайте онлайн у ${formatGamesCountUk()} українською: створюйте кімнати без реєстрації, запрошуйте друзів або грайте з AI-ботами.`,
   metadataBase: new URL(
     process.env.NEXT_PUBLIC_SITE_URL ?? 'https://pixel-table-space.vercel.app',
   ),
   openGraph: {
     title: 'PIXEL TABLE SPACE — Онлайн-настілки з друзями',
+    description: `Грайте онлайн у ${formatGamesCountUk()} українською: кімнати без реєстрації, AI-боти та турніри 1 на 1.`,
     type: 'website',
     locale: 'uk_UA',
     siteName: 'PIXEL TABLE SPACE',
-    images: [
-      {
-        url: '/games/checkers.webp',
-        width: 1024,
-        height: 1024,
-        alt: 'Сова грає в шашки на дерев’яній дошці',
-      },
-    ],
   },
   twitter: {
     card: 'summary_large_image',
     title: 'PIXEL TABLE SPACE — Онлайн-настілки з друзями',
-    images: ['/games/checkers.webp'],
   },
 };
 
