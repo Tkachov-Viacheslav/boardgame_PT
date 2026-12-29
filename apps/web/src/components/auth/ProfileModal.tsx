@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { createPortal } from 'react-dom';
 import {
+  Award,
   BarChart3,
   Check,
   History,
@@ -22,12 +23,13 @@ import { cn } from '@/lib/cn';
 import { buildPublicProfilePath } from '@/lib/publicProfile';
 import { useAuth } from './AuthProvider';
 import { useFriendsPresence } from './FriendsPresenceProvider';
+import { ProfileAchievementsTab } from './ProfileAchievementsTab';
 import { ProfileHistoryList, ProfileTrophiesList } from './ProfileActivityTabs';
 import { ProfileFriendsTab } from './ProfileFriendsTab';
 import { ProfilePetTab } from './ProfilePetTab';
 import { ProfileStatsTab } from './ProfileStatsTab';
 
-type ProfileTab = 'stats' | 'history' | 'trophies' | 'friends' | 'pet';
+type ProfileTab = 'stats' | 'history' | 'trophies' | 'achievements' | 'friends' | 'pet';
 
 export interface ProfileModalProps {
   isOpen: boolean;
@@ -82,6 +84,8 @@ export function ProfileModal({ isOpen, onClose }: ProfileModalProps): React.JSX.
     profile,
     guestNickname,
     selectedPet,
+    avatarFrame,
+    petPreferences,
     stats,
     matchHistory,
     trophies,
@@ -90,6 +94,7 @@ export function ProfileModal({ isOpen, onClose }: ProfileModalProps): React.JSX.
     signOut,
     updateDisplayName,
     updateSelectedPet,
+    updateAvatarFrame,
     refreshStats,
   } = useAuth();
   const { incomingRequests } = useFriendsPresence();
@@ -199,6 +204,11 @@ export function ProfileModal({ isOpen, onClose }: ProfileModalProps): React.JSX.
       icon: <Trophy className="h-3.5 w-3.5 text-terracotta" />,
     },
     {
+      id: 'achievements',
+      label: 'Ачівки',
+      icon: <Award className="h-3.5 w-3.5 text-terracotta" />,
+    },
+    {
       id: 'friends',
       label: 'Друзі',
       badge: profile && incomingRequests.length > 0 ? incomingRequests.length : undefined,
@@ -221,6 +231,7 @@ export function ProfileModal({ isOpen, onClose }: ProfileModalProps): React.JSX.
               nickname={currentDisplayName}
               avatarSeed={profile?.id ?? (guestNickname || 'guest')}
               avatarUrl={profile?.avatarUrl ?? null}
+              frameId={avatarFrame}
               size="lg"
             />
             <div className="min-w-0 flex-1">
@@ -348,7 +359,7 @@ export function ProfileModal({ isOpen, onClose }: ProfileModalProps): React.JSX.
         <div
           role="tablist"
           aria-label="Розділи профілю"
-          className="mt-4 grid grid-cols-4 gap-1 rounded-2xl border border-borderWarm bg-canvas p-1"
+          className="mt-4 grid grid-cols-3 gap-1 rounded-2xl border border-borderWarm bg-canvas p-1"
         >
           {tabs.map((tab) => {
             const isActive = activeTab === tab.id;
@@ -405,6 +416,26 @@ export function ProfileModal({ isOpen, onClose }: ProfileModalProps): React.JSX.
             ) : (
               <DiscordOnlyNotice
                 sectionLabel="Турнірні кубки"
+                authErrorUk={authErrorUk}
+                onSignIn={signInWithDiscord}
+              />
+            ))}
+          {activeTab === 'achievements' &&
+            (profile ? (
+              <ProfileAchievementsTab
+                stats={stats}
+                trophiesCount={trophies.length}
+                hasHandle={Boolean(profile.handle)}
+                hasPetCustomName={Boolean(petPreferences.customNames[selectedPet]?.trim())}
+                ownerUserId={profile.id}
+                avatarDisplayName={currentDisplayName}
+                avatarUrl={profile.avatarUrl}
+                selectedFrame={avatarFrame}
+                onSelectFrame={updateAvatarFrame}
+              />
+            ) : (
+              <DiscordOnlyNotice
+                sectionLabel="Досягнення"
                 authErrorUk={authErrorUk}
                 onSignIn={signInWithDiscord}
               />

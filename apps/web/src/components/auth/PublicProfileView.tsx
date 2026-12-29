@@ -4,6 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import {
   ArrowLeft,
+  Award,
   BarChart3,
   Check,
   History,
@@ -15,10 +16,11 @@ import { copyTextToClipboard } from '@/lib/clipboard';
 import { cn } from '@/lib/cn';
 import type { PublicProfileData } from '@/lib/publicProfile';
 import { FriendActionButton } from './FriendActionButton';
+import { ProfileAchievementsTab } from './ProfileAchievementsTab';
 import { ProfileHistoryList, ProfileTrophiesList } from './ProfileActivityTabs';
 import { ProfileStatsTab } from './ProfileStatsTab';
 
-type PublicProfileTab = 'stats' | 'history' | 'trophies';
+type PublicProfileTab = 'stats' | 'history' | 'trophies' | 'achievements';
 
 export interface PublicProfileViewProps {
   data: PublicProfileData;
@@ -105,7 +107,7 @@ export function PublicProfileView({ data }: PublicProfileViewProps) {
             </div>
           </div>
 
-          <div className="mt-5 grid grid-cols-3 gap-1 rounded-2xl border border-borderWarm bg-canvas/70 p-1">
+          <div className="mt-5 grid grid-cols-4 gap-1 rounded-2xl border border-borderWarm bg-canvas/70 p-1">
             <button
               type="button"
               onClick={() => setActiveTab('stats')}
@@ -155,6 +157,19 @@ export function PublicProfileView({ data }: PublicProfileViewProps) {
                 </span>
               )}
             </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab('achievements')}
+              className={cn(
+                'inline-flex min-w-0 items-center justify-center gap-1.5 rounded-xl px-2 py-2 text-xs font-semibold transition',
+                activeTab === 'achievements'
+                  ? 'bg-surface text-textPrimary shadow-xs'
+                  : 'text-textMuted hover:text-textPrimary',
+              )}
+            >
+              <Award className="h-3.5 w-3.5 shrink-0" />
+              <span className="truncate">Ачівки</span>
+            </button>
           </div>
 
           <div className="mt-5">
@@ -166,6 +181,13 @@ export function PublicProfileView({ data }: PublicProfileViewProps) {
             )}
             {activeTab === 'trophies' && (
               <ProfileTrophiesList trophies={trophies} fullHeight />
+            )}
+            {activeTab === 'achievements' && (
+              <ProfileAchievementsTab
+                stats={stats}
+                trophiesCount={trophies.length}
+                hasHandle={Boolean(profile.discordUsername)}
+              />
             )}
           </div>
         </section>

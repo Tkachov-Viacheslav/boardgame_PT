@@ -10,6 +10,7 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 import {
+  Award,
   BarChart3,
   Check,
   History,
@@ -28,10 +29,11 @@ import {
   type PublicProfileData,
 } from '@/lib/publicProfile';
 import { FriendActionButton } from './FriendActionButton';
+import { ProfileAchievementsTab } from './ProfileAchievementsTab';
 import { ProfileHistoryList, ProfileTrophiesList } from './ProfileActivityTabs';
 import { ProfileStatsTab } from './ProfileStatsTab';
 
-type ModalTab = 'stats' | 'history' | 'trophies';
+type ModalTab = 'stats' | 'history' | 'trophies' | 'achievements';
 
 interface ProfileParticipantEntry {
   avatarSeed: string;
@@ -204,7 +206,7 @@ function PublicProfileDialog({
             </div>
           ) : (
             <div className="space-y-4">
-              <div className="grid grid-cols-3 gap-1 rounded-2xl border border-borderWarm bg-canvas/70 p-1">
+              <div className="grid grid-cols-4 gap-1 rounded-2xl border border-borderWarm bg-canvas/70 p-1">
                 <button
                   type="button"
                   onClick={() => setActiveTab('stats')}
@@ -249,6 +251,19 @@ function PublicProfileDialog({
                     </span>
                   )}
                 </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('achievements')}
+                  className={cn(
+                    'inline-flex items-center justify-center gap-1.5 rounded-xl px-2 py-1.5 text-xs font-semibold transition',
+                    activeTab === 'achievements'
+                      ? 'bg-surface text-textPrimary shadow-xs'
+                      : 'text-textMuted hover:text-textPrimary',
+                  )}
+                >
+                  <Award className="h-3.5 w-3.5 shrink-0" />
+                  <span className="truncate">Ачівки</span>
+                </button>
               </div>
 
               {activeTab === 'stats' && (
@@ -262,6 +277,13 @@ function PublicProfileDialog({
               )}
               {activeTab === 'trophies' && (
                 <ProfileTrophiesList trophies={data.trophies} />
+              )}
+              {activeTab === 'achievements' && (
+                <ProfileAchievementsTab
+                  stats={data.stats}
+                  trophiesCount={data.trophies.length}
+                  hasHandle={Boolean(data.profile.discordUsername)}
+                />
               )}
             </div>
           )}

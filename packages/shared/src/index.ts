@@ -1,3 +1,5 @@
+export * from './achievements';
+export * from './avatar-frames';
 export * from './bot-types';
 export * from './feature-flags';
 export * from './types';

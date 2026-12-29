@@ -12,7 +12,9 @@ import {
 import type { Session, User } from '@supabase/supabase-js';
 import {
   createDefaultFeatureFlagModes,
+  getAvatarFrameById,
   resolveFeatureFlags,
+  type AvatarFrameId,
   type FeatureFlagId,
   type ResolvedFeatureFlags,
 } from '@boardgame/shared';
@@ -53,6 +55,7 @@ export interface UserProfile {
   displayName: string;
   avatarUrl: string | null;
   selectedPet: PetId;
+  avatarFrame: AvatarFrameId;
   petPreferences: PetPreferences;
 }
 
@@ -64,6 +67,7 @@ export interface AuthContextValue {
   profile: UserProfile | null;
   guestNickname: string;
   selectedPet: PetId;
+  avatarFrame: AvatarFrameId;
   petPreferences: PetPreferences;
   stats: PlayerGameStat[];
   matchHistory: MatchHistoryItem[];
@@ -74,6 +78,7 @@ export interface AuthContextValue {
   signOut: () => Promise<void>;
   updateDisplayName: (rawName: string) => Promise<{ ok: boolean; errorUk?: string }>;
   updateSelectedPet: (petId: PetId) => Promise<{ ok: boolean; errorUk?: string }>;
+  updateAvatarFrame: (frameId: AvatarFrameId) => Promise<{ ok: boolean; errorUk?: string }>;
   updatePetPreferences: (next: PetPreferences) => Promise<{ ok: boolean; errorUk?: string }>;
   refreshStats: () => Promise<void>;
   refreshFeatureFlags: () => Promise<void>;
@@ -107,6 +112,7 @@ function fallbackProfileFromUser(user: User): UserProfile {
     displayName: rawDisplay.trim().slice(0, 24) || 'Гравець',
     avatarUrl: rawAvatar && rawAvatar.startsWith('https://') ? rawAvatar : null,
     selectedPet: DEFAULT_PET_ID,
+    avatarFrame: 'none',
     petPreferences: DEFAULT_PET_PREFERENCES,
   };
 }
@@ -160,7 +166,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (client) {
         const primary = await client
           .from('profiles')
-          .select('id, handle, discord_username, display_name, avatar_url, selected_pet, pet_preferences')
+          .select('id, handle, discord_username, display_name, avatar_url, selected_pet, avatar_frame, pet_preferences')
           .eq('id', session.user.id)
           .maybeSingle();
 
@@ -198,6 +204,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             selectedPet: isValidPetId(data.selected_pet)
               ? data.selected_pet
               : DEFAULT_PET_ID,
+            avatarFrame:
+              'avatar_frame' in data && typeof data.avatar_frame === 'string'
+                ? getAvatarFrameById(data.avatar_frame).id
+                : 'none',
             petPreferences: normalizePetPreferences(rawPrefs),
           };
         } else {
@@ -355,6 +365,29 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [profile],
   );
 
+  const updateAvatarFrame = useCallback(
+    async (frameId: AvatarFrameId): Promise<{ ok: boolean; errorUk?: string }> => {
+      const normalized = getAvatarFrameById(frameId).id;
+      if (!profile) {
+        return { ok: false, errorUk: 'Потрібна авторизація' };
+      }
+      const client = await loadSupabaseBrowserClient();
+      if (!client) {
+        return { ok: false, errorUk: 'Потрібна авторизація' };
+      }
+      const { error } = await client
+        .from('profiles')
+        .update({ avatar_frame: normalized, updated_at: new Date().toISOString() })
+        .eq('id', profile.id);
+      if (error) {
+        return { ok: false, errorUk: 'Не вдалося зберегти рамку аватара' };
+      }
+      setProfile((prev) => (prev ? { ...prev, avatarFrame: normalized } : prev));
+      return { ok: true };
+    },
+    [profile],
+  );
+
   const updatePetPreferences = useCallback(
     async (next: PetPreferences): Promise<{ ok: boolean; errorUk?: string }> => {
       const normalized = normalizePetPreferences(next);
@@ -408,6 +441,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [isLoading, profile?.id]);
 
   const selectedPet = profile?.selectedPet ?? localPet;
+  const avatarFrame: AvatarFrameId = profile?.avatarFrame ?? 'none';
   const petPreferences = profile?.petPreferences ?? localPetPreferences;
 
   const value = useMemo<AuthContextValue>(
@@ -419,6 +453,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       profile,
       guestNickname,
       selectedPet,
+      avatarFrame,
       petPreferences,
       stats,
       matchHistory,
@@ -429,12 +464,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       signOut,
       updateDisplayName,
       updateSelectedPet,
+      updateAvatarFrame,
       updatePetPreferences,
       refreshStats,
       refreshFeatureFlags,
     }),
     [
       authErrorUk,
+      avatarFrame,
       configured,
       featureFlags,
       guestNickname,
@@ -451,6 +488,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       stats,
       statsLoading,
       trophies,
+      updateAvatarFrame,
       updateDisplayName,
       updatePetPreferences,
       updateSelectedPet,

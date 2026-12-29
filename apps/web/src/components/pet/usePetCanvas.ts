@@ -74,6 +74,14 @@ export function usePetCanvas(
   const limitMischief = featureOptions?.limitMischief ?? false;
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const hitboxRef = useRef<HTMLButtonElement | null>(null);
+  const giftBoxRef = useRef<HTMLButtonElement | null>(null);
+  const giftDeliveryRef = useRef<{
+    targetX: number;
+    targetY: number;
+    delivered: boolean;
+    count: number;
+    onDelivered?: () => void;
+  } | null>(null);
   const petRef = useRef<PetEntity | null>(null);
   const petSpeechEnabledRef = useRef<boolean>(petSpeechEnabled);
   const petTreatsEnabledRef = useRef<boolean>(petTreatsEnabled);
@@ -89,6 +97,7 @@ export function usePetCanvas(
     dam: null,
     money: null,
     throne: null,
+    gift: null,
   });
   const pointerRef = useRef<PetPointerState | null>(null);
   const isDarkRef = useRef<boolean>(false);
@@ -165,6 +174,7 @@ export function usePetCanvas(
       dam: config.damSpriteSrc ? loadProp(config.damSpriteSrc) : null,
       money: config.moneySpriteSrc ? loadProp(config.moneySpriteSrc) : null,
       throne: config.throneSpriteSrc ? loadProp(config.throneSpriteSrc) : null,
+      gift: config.giftSpriteSrc ? loadProp(config.giftSpriteSrc) : null,
     };
   }, [petId]);
 
@@ -291,11 +301,55 @@ export function usePetCanvas(
           pointerRef.current,
           now,
           reducedMotion,
-          autoBehaviorRef.current,
+          autoBehaviorRef.current && !(giftDeliveryRef.current && !giftDeliveryRef.current.delivered),
           capsRef.current,
         );
+
+        const delivery = giftDeliveryRef.current;
+        if (delivery) {
+          if (!delivery.delivered) {
+            const dx = delivery.targetX - pet.x;
+            const dy = delivery.targetY - pet.y;
+            const dist = Math.hypot(dx, dy);
+            const speed = reducedMotion ? 10_000 : 210;
+            const step = (speed * dtMs) / 1000;
+            pet.perchedOn = null;
+            if (dist <= Math.max(8, step)) {
+              pet.x = delivery.targetX;
+              pet.y = delivery.targetY;
+              pet.behavior = 'idle';
+              delivery.delivered = true;
+              delivery.onDelivered?.();
+            } else {
+              pet.x += (dx / dist) * step;
+              pet.y += (dy / dist) * step;
+              pet.facing = dx >= 0 ? 'right' : 'left';
+              pet.behavior = 'walk';
+            }
+          }
+          if (giftBoxRef.current) {
+            if (delivery.delivered) {
+              const gx = Math.round(delivery.targetX - scrollX - 20);
+              const gy = Math.round(delivery.targetY - scrollY - 32);
+              giftBoxRef.current.style.visibility = 'visible';
+              giftBoxRef.current.style.transform = `translate3d(${gx}px, ${gy}px, 0)`;
+            } else {
+              giftBoxRef.current.style.visibility = 'hidden';
+            }
+          }
+        }
         updateShreddedCards(dtMs);
         updateGnawedCards(dtMs);
+        const giftDrawState = delivery
+          ? {
+              x: delivery.delivered
+                ? delivery.targetX
+                : pet.x + (pet.facing === 'right' ? 18 : -18),
+              y: delivery.delivered ? delivery.targetY : pet.y - 6,
+              carried: !delivery.delivered,
+              count: delivery.count,
+            }
+          : null;
         drawPetScene(
           ctx,
           {
@@ -312,6 +366,7 @@ export function usePetCanvas(
           isDarkRef.current,
           hasJumpRowRef.current,
           sitDangleRatioRef.current,
+          giftDrawState,
         );
 
         if (hitboxRef.current) {
@@ -484,9 +539,27 @@ export function usePetCanvas(
     setSnapshot((prev) => ({ ...prev, autoBehavior: next }));
   }, []);
 
+  const deliverGiftTo = useCallback(
+    (targetX: number, targetY: number, count: number, onDelivered?: () => void) => {
+      giftDeliveryRef.current = {
+        targetX,
+        targetY,
+        delivered: false,
+        count,
+        onDelivered,
+      };
+    },
+    [],
+  );
+
+  const clearGiftDelivery = useCallback(() => {
+    giftDeliveryRef.current = null;
+  }, []);
+
   return {
     canvasRef,
     hitboxRef,
+    giftBoxRef,
     snapshot,
     isDragging,
     handlePetClick,
@@ -496,5 +569,7 @@ export function usePetCanvas(
     handlePetPointerCancel: finishDragSession,
     triggerAdminCommand,
     toggleAutoBehavior,
+    deliverGiftTo,
+    clearGiftDelivery,
   };
 }

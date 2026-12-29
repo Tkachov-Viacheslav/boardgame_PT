@@ -30,6 +30,7 @@ export interface PetCatalogEntry {
   damSpriteSrc?: string;
   moneySpriteSrc?: string;
   throneSpriteSrc?: string;
+  giftSpriteSrc?: string;
   hasJumpRow: boolean;
   sitDangleRatio: number;
 }
@@ -53,6 +54,7 @@ export const PET_CATALOG: Record<PetId, PetCatalogEntry> = {
     descriptionUk: 'Унікальне: дістає окуляри й книгу та читає сидячи',
     spriteSrc: '/pet/snowy-owl/sprites.png',
     previewSrc: '/pet/snowy-owl/preview.png',
+    giftSpriteSrc: '/pet/snowy-owl/gift.png?v=2',
     snowSpriteSrc: '/pet/snowy-owl/snow.png?v=4',
     dragSpriteSrc: '/pet/snowy-owl/drag.png',
     canRead: true,
@@ -75,6 +77,7 @@ export const PET_CATALOG: Record<PetId, PetCatalogEntry> = {
       'Унікальне: стріляє з лука, робить реверанс, розкидає гроші та велично сідає на золотий трон',
     spriteSrc: '/pet/royal-owl/sprites.png',
     previewSrc: '/pet/royal-owl/preview.png',
+    giftSpriteSrc: '/pet/royal-owl/gift.png?v=2',
     snowSpriteSrc: '/pet/royal-owl/snow.png?v=4',
     dragSpriteSrc: '/pet/royal-owl/drag.png?v=3',
     moneySpriteSrc: '/pet/royal-owl/money.png?v=1',
@@ -98,6 +101,7 @@ export const PET_CATALOG: Record<PetId, PetCatalogEntry> = {
     descriptionUk: 'Унікальне: гризе краї карток ігор і будує грандіозну греблю з прапорцем',
     spriteSrc: '/pet/beaver/sprites.png',
     previewSrc: '/pet/beaver/preview.png',
+    giftSpriteSrc: '/pet/beaver/gift.png?v=1',
     snowSpriteSrc: '/pet/beaver/snow.png',
     dragSpriteSrc: '/pet/beaver/drag.png',
     canRead: false,
@@ -121,6 +125,7 @@ export const PET_CATALOG: Record<PetId, PetCatalogEntry> = {
     descriptionUk: 'Унікальне: дістає бас-гітару з-за спини й грає на чілі',
     spriteSrc: '/pet/horse/sprites.png',
     previewSrc: '/pet/horse/preview.png',
+    giftSpriteSrc: '/pet/horse/gift.png?v=1',
     snowSpriteSrc: '/pet/horse/snow.png?v=2',
     dragSpriteSrc: '/pet/horse/drag.png',
     canRead: false,
@@ -143,6 +148,7 @@ export const PET_CATALOG: Record<PetId, PetCatalogEntry> = {
     descriptionUk: 'Унікальне: чіпляється кігтями за картки ігор і рве їх на клапті, як штори',
     spriteSrc: '/pet/cat/sprites.png',
     previewSrc: '/pet/cat/preview.png',
+    giftSpriteSrc: '/pet/cat/gift.png?v=2',
     dragSpriteSrc: '/pet/cat/drag.png',
     canRead: false,
     canShoot: false,
@@ -163,6 +169,7 @@ export const PET_CATALOG: Record<PetId, PetCatalogEntry> = {
     descriptionUk: 'Повний чіл із мандаринкою на голові — спокійно гуляє, сидить на кнопках і ловить ласощі',
     spriteSrc: '/pet/capybara/sprites.png?v=2',
     previewSrc: '/pet/capybara/preview.png',
+    giftSpriteSrc: '/pet/capybara/gift.png?v=2',
     dragSpriteSrc: '/pet/capybara/drag.png',
     canRead: false,
     canShoot: false,
@@ -183,6 +190,7 @@ export const PET_CATALOG: Record<PetId, PetCatalogEntry> = {
     descriptionUk: 'Унікальне: надуває басейн і залюбки в ньому плаває, а ще пильнує за партією',
     spriteSrc: '/pet/loon/sprites.png?v=2',
     previewSrc: '/pet/loon/preview.png',
+    giftSpriteSrc: '/pet/loon/gift.png?v=2',
     dragSpriteSrc: '/pet/loon/drag.png',
     canRead: false,
     canShoot: false,

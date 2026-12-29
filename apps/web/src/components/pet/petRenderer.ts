@@ -39,6 +39,7 @@ export interface PetPropSprites {
   dam: HTMLImageElement | null;
   money: HTMLImageElement | null;
   throne: HTMLImageElement | null;
+  gift?: HTMLImageElement | null;
 }
 
 function isImgReady(img: HTMLImageElement | null): img is HTMLImageElement {
@@ -517,6 +518,63 @@ function drawSpeechBubble(
   ctx.restore();
 }
 
+export interface PetGiftDrawState {
+  x: number;
+  y: number;
+  carried: boolean;
+  count: number;
+}
+
+function drawPixelGift(
+  ctx: CanvasRenderingContext2D,
+  gift: PetGiftDrawState,
+  isDark: boolean,
+): void {
+  const x = Math.round(gift.x);
+  const y = Math.round(gift.y);
+  ctx.save();
+  if (!gift.carried) {
+    ctx.fillStyle = isDark ? 'rgba(0,0,0,0.35)' : 'rgba(58,44,32,0.18)';
+    ctx.beginPath();
+    ctx.ellipse(x, y + 2, 13, 3.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.fillStyle = '#c45d3e';
+  ctx.fillRect(x - 12, y - 16, 24, 16);
+  ctx.fillStyle = '#d97654';
+  ctx.fillRect(x - 10, y - 14, 20, 12);
+  ctx.fillStyle = '#a8472b';
+  ctx.fillRect(x - 14, y - 22, 28, 7);
+  ctx.fillStyle = '#e07a5f';
+  ctx.fillRect(x - 12, y - 21, 24, 5);
+  ctx.fillStyle = '#f5cf6b';
+  ctx.fillRect(x - 3, y - 22, 6, 22);
+  ctx.fillRect(x - 12, y - 11, 24, 4);
+  ctx.fillRect(x - 7, y - 26, 6, 4);
+  ctx.fillRect(x + 1, y - 26, 6, 4);
+  ctx.fillStyle = '#d49a1a';
+  ctx.fillRect(x - 2, y - 25, 4, 3);
+  ctx.strokeStyle = isDark ? '#1e1915' : '#4a3121';
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(x - 12, y - 16, 24, 16);
+  ctx.strokeRect(x - 14, y - 22, 28, 7);
+  if (!gift.carried && gift.count > 0) {
+    ctx.fillStyle = '#c45d3e';
+    ctx.beginPath();
+    ctx.arc(x + 13, y - 22, 8.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = isDark ? '#1e1915' : '#fff8f0';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 10px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(String(gift.count), x + 13, y - 21.5);
+  }
+  ctx.restore();
+}
+
 export function drawPetScene(
   ctx: CanvasRenderingContext2D,
   camera: PetRenderCamera,
@@ -526,6 +584,7 @@ export function drawPetScene(
   isDark: boolean,
   hasJumpRow: boolean,
   sitDangleRatio: number,
+  gift: PetGiftDrawState | null = null,
 ): void {
   ctx.clearRect(0, 0, camera.viewportWidth, camera.viewportHeight);
 
@@ -662,7 +721,19 @@ export function drawPetScene(
       ctx.scale(-1, 1);
     }
 
-    if (hasDragSprite && props.drag) {
+    if (gift?.carried && isImgReady(props.gift ?? null) && props.gift) {
+      ctx.drawImage(
+        props.gift,
+        sx,
+        0,
+        SPRITE_CELL_SIZE,
+        SPRITE_CELL_SIZE,
+        -drawSize / 2,
+        drawY - pet.y,
+        drawSize,
+        drawSize,
+      );
+    } else if (hasDragSprite && props.drag) {
       ctx.drawImage(
         props.drag,
         sx,
@@ -776,5 +847,8 @@ export function drawPetScene(
   }
 
   drawSpeechBubble(ctx, pet, camera.drawSize, isDark);
+  if (gift && (!gift.carried || !isImgReady(props.gift ?? null))) {
+    drawPixelGift(ctx, gift, isDark);
+  }
   ctx.restore();
 }

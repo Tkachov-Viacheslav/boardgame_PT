@@ -14,7 +14,7 @@ const ProfileModal = dynamic(
 );
 
 export function AuthHeaderButton() {
-  const { isLoading, profile, guestNickname } = useAuth();
+  const { isLoading, profile, guestNickname, avatarFrame } = useAuth();
   const [profileOpen, setProfileOpen] = useState<boolean>(false);
   const [isAdmin, setIsAdmin] = useState<boolean>(false);
 
@@ -67,6 +67,7 @@ export function AuthHeaderButton() {
             nickname={displayName}
             avatarSeed={avatarSeed}
             avatarUrl={profile?.avatarUrl ?? null}
+            frameId={avatarFrame}
             size="sm"
           />
           <span className="hidden max-w-[110px] truncate sm:inline">

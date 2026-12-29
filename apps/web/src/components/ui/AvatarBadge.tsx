@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, type KeyboardEvent, type MouseEvent } from 'react';
+import type { AvatarFrameId } from '@boardgame/shared';
 import { usePublicProfileModal } from '@/components/auth/PublicProfileModal';
 import { cn } from '@/lib/cn';
 
@@ -45,10 +46,20 @@ export interface AvatarBadgeProps {
   avatarSeed: string;
   avatarUrl?: string | null;
   profileUserId?: string | null;
+  frameId?: AvatarFrameId | null;
   isOnline?: boolean;
   size?: 'sm' | 'md' | 'lg';
   className?: string;
 }
+
+const FRAME_CLASSES: Record<AvatarFrameId, string> = {
+  none: '',
+  olive: 'ring-2 ring-olive ring-offset-2 ring-offset-surface',
+  terracotta: 'ring-2 ring-terracotta ring-offset-2 ring-offset-surface',
+  gold: 'ring-2 ring-amber-500 ring-offset-2 ring-offset-surface shadow-[0_0_10px_rgba(245,158,11,0.45)]',
+  legendary:
+    'ring-[2.5px] ring-amber-400 ring-offset-2 ring-offset-surface shadow-[0_0_14px_rgba(245,158,11,0.65)] animate-pulse',
+};
 
 const SIZE_CLASSES: Record<NonNullable<AvatarBadgeProps['size']>, string> = {
   sm: 'h-7 w-7',
@@ -73,6 +84,7 @@ export function AvatarBadge({
   avatarSeed,
   avatarUrl,
   profileUserId,
+  frameId = 'none',
   isOnline,
   size = 'md',
   className,
@@ -116,6 +128,7 @@ export function AvatarBadge({
       onKeyDown={cleanProfileId ? handleKeyDown : undefined}
       className={cn(
         'relative inline-flex shrink-0 select-none rounded-full',
+        frameId && FRAME_CLASSES[frameId],
         cleanProfileId &&
           'cursor-pointer transition hover:ring-2 hover:ring-terracotta/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracotta',
         SIZE_CLASSES[size],

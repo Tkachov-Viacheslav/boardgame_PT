@@ -5,6 +5,7 @@ import type { PetVisitEvent } from '@boardgame/shared';
 import { useAuth, useFeatureFlag } from '@/components/auth/AuthProvider';
 import { useFriendsPresence } from '@/components/auth/FriendsPresenceProvider';
 import { PetAdminPanel } from './PetAdminPanel';
+import { PetGiftDelivery } from './PetGiftDelivery';
 import { VisitingPetOverlay } from './VisitingPetOverlay';
 import { PET_CATALOG, PET_CATALOG_ORDER, type PetId } from './petCatalog';
 import { PET_DRAW_SIZE_DESKTOP } from './petTypes';
@@ -51,6 +52,7 @@ function HomePetStage({
   const {
     canvasRef,
     hitboxRef,
+    giftBoxRef,
     snapshot,
     isDragging,
     handlePetClick,
@@ -60,6 +62,8 @@ function HomePetStage({
     handlePetPointerCancel,
     triggerAdminCommand,
     toggleAutoBehavior,
+    deliverGiftTo,
+    clearGiftDelivery,
   } = usePetCanvas(isAdmin, selectedPet, {
     petSpeechEnabled,
     petTreatsEnabled,
@@ -105,6 +109,12 @@ function HomePetStage({
           }}
         />
       )}
+      <PetGiftDelivery
+        selectedPet={selectedPet}
+        giftBoxRef={giftBoxRef}
+        deliverGiftTo={deliverGiftTo}
+        clearGiftDelivery={clearGiftDelivery}
+      />
       {isAdmin && (
         <PetAdminPanel
           snapshot={snapshot}
