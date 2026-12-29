@@ -19,7 +19,15 @@ let cachedResolution: CachedResolution | null = null;
 function normalizeUrl(raw: string | undefined): string | null {
   const trimmed = raw?.trim();
   if (!trimmed) return null;
-  return trimmed.replace(/\/+$/, '');
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+      return null;
+    }
+    return trimmed.replace(/\/+$/, '');
+  } catch {
+    return null;
+  }
 }
 
 async function isServerHealthy(baseUrl: string): Promise<boolean> {

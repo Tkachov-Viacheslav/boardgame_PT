@@ -81,18 +81,9 @@ describe('Fastify + Socket.IO Server Integration', () => {
     expect(healthRes.statusCode).toBe(200);
     const healthBody = healthRes.json<{
       status: string;
-      activeRooms: number;
-      revision: string;
-      protocolGames: string[];
-      registeredGames: string[];
       timestamp: string;
     }>();
     expect(healthBody.status).toBe('ok');
-    expect(healthBody.activeRooms).toBe(0);
-    expect(healthBody.protocolGames).toContain('roulette');
-    expect(healthBody.registeredGames).toContain('roulette');
-    expect(healthBody.protocolGames).toContain('smishno');
-    expect(healthBody.registeredGames).toContain('smishno');
     expect(typeof healthBody.timestamp).toBe('string');
 
     const clientA = await connectClient();

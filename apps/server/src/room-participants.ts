@@ -160,10 +160,11 @@ export class ParticipantRoster {
     socket: ParticipantSocket,
     auth?: { userId?: string | null; avatarUrl?: string | null },
   ): void {
-    if (auth?.userId) {
+    const canAttachAuth = !record.userId || record.userId === auth?.userId;
+    if (auth?.userId && !record.userId) {
       record.userId = auth.userId;
     }
-    if (auth?.avatarUrl !== undefined && auth.avatarUrl !== null) {
+    if (canAttachAuth && auth?.avatarUrl !== undefined && auth.avatarUrl !== null) {
       record.avatarUrl = auth.avatarUrl;
     }
     record.sockets.add(socket);
@@ -482,9 +483,8 @@ export class ParticipantRoster {
     userId?: string | null;
     avatarUrl?: string | null;
   }): ParticipantRecord {
-    const candidate = normalizeSessionToken(params.sessionToken);
-    const sessionToken =
-      candidate !== null && this.findByToken(candidate) === null ? candidate : randomUUID();
+    // Always generate sessionToken server-side to prevent weak/predictable client tokens.
+    const sessionToken = randomUUID();
     return {
       id: randomUUID(),
       sessionToken,

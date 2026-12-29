@@ -168,9 +168,9 @@ describe('RoomSession & RoomManager', () => {
       turnTimerSec: 0,
       hostNickname: 'Хост',
       hostSocket: s1.socket,
-      hostSessionToken: 'tok-host',
     });
     const hostId = room.getHostId();
+    const hostToken = room.getHostSessionAck().sessionToken;
     const spec = room.join({ socket: s3.socket, nickname: 'Глядач', preferredRole: 'spectator' });
     const player = room.join({ socket: s2.socket, nickname: 'Гравець2' });
     if (!spec.ok || !player.ok) throw new Error('Join failed');
@@ -179,7 +179,7 @@ describe('RoomSession & RoomManager', () => {
     room.disconnectSocket('s1');
     vi.advanceTimersByTime(89_000);
     expect(room.getHostId()).toBe(hostId);
-    room.join({ socket: s1Re.socket, sessionToken: 'tok-host' });
+    room.join({ socket: s1Re.socket, sessionToken: hostToken });
     vi.advanceTimersByTime(5_000);
     expect(room.getHostId()).toBe(hostId);
 

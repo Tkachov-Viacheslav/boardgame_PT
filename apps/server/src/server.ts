@@ -46,17 +46,30 @@ export interface ServerBundle {
   tournamentManager: TournamentManager;
 }
 
+const FEATURE_TOKEN_CACHE_TTL_MS = 60_000;
+const FEATURE_TOKEN_CACHE_MAX_ENTRIES = 1_000;
+const JWT_SHAPE_RE = /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/;
+
 export function parseCorsOrigin(rawOrigin?: string | boolean): boolean | string | string[] {
   if (typeof rawOrigin === 'boolean') {
     return rawOrigin;
   }
+  const isProd = process.env.NODE_ENV === 'production';
   if (!rawOrigin) {
+    if (isProd) {
+      console.warn('[security] CORS_ORIGIN is not set in production; disabling wildcard CORS');
+      return false;
+    }
     return true;
   }
 
   const trimmed = rawOrigin.trim();
   const normalized = trimmed.toLowerCase();
   if (trimmed.length === 0 || trimmed === '*' || normalized === 'true') {
+    if (isProd) {
+      console.warn('[security] Wildcard CORS_ORIGIN is disabled in production');
+      return false;
+    }
     return true;
   }
   if (normalized === 'false') {
@@ -69,9 +82,9 @@ export function parseCorsOrigin(rawOrigin?: string | boolean): boolean | string 
     .filter((entry) => entry.length > 0);
 
   if (origins.length === 0) {
-    return true;
+    return !isProd;
   }
-  return origins.length === 1 ? (origins[0] ?? true) : origins;
+  return origins.length === 1 ? (origins[0] ?? !isProd) : origins;
 }
 
 function normalizeServerOptions(input?: ServerOptions | string | boolean): ServerOptions {
@@ -172,16 +185,35 @@ export async function createServer(
     });
   }
 
+  const featureTokenCache = new Map<string, { isAdmin: boolean; expiresAtMs: number }>();
+
   fastify.get('/features', async (request, reply) => {
     reply.header('Cache-Control', 'no-store');
     let isAdmin = false;
     const authHeader = request.headers.authorization;
     const match = typeof authHeader === 'string' ? /^Bearer\s+(.+)$/i.exec(authHeader.trim()) : null;
     const token = match?.[1]?.trim();
-    if (token && adminIds.size > 0 && supabaseService.isEnabled()) {
-      const verified = await supabaseService.verifyAuthToken(token);
-      if (verified && adminIds.has(verified.userId)) {
-        isAdmin = true;
+    if (
+      token &&
+      JWT_SHAPE_RE.test(token) &&
+      adminIds.size > 0 &&
+      supabaseService.isEnabled()
+    ) {
+      const now = Date.now();
+      const cached = featureTokenCache.get(token);
+      if (cached && cached.expiresAtMs > now) {
+        isAdmin = cached.isAdmin;
+      } else {
+        const verified = await supabaseService.verifyAuthToken(token);
+        isAdmin = Boolean(verified && adminIds.has(verified.userId));
+        if (featureTokenCache.size >= FEATURE_TOKEN_CACHE_MAX_ENTRIES) {
+          for (const [key, entry] of featureTokenCache.entries()) {
+            if (entry.expiresAtMs <= now) featureTokenCache.delete(key);
+          }
+        }
+        if (featureTokenCache.size < FEATURE_TOKEN_CACHE_MAX_ENTRIES) {
+          featureTokenCache.set(token, { isAdmin, expiresAtMs: now + FEATURE_TOKEN_CACHE_TTL_MS });
+        }
       }
     }
     return {
@@ -194,13 +226,6 @@ export async function createServer(
     reply.header('Cache-Control', 'public, max-age=3, stale-while-revalidate=5');
     return {
       status: 'ok',
-      activeRooms: roomManager.getActiveRoomCount(),
-      activeTournaments: tournamentManager.getActiveCount(),
-      maintenanceMode: roomManager.isMaintenanceMode(),
-      disabledGames: roomManager.getDisabledGames(),
-      revision: process.env.K_REVISION ?? 'local',
-      protocolGames: GAME_IDS,
-      registeredGames: listGameMetas().map((game) => game.id),
       timestamp: new Date().toISOString(),
     };
   });

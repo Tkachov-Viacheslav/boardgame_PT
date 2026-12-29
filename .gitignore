@@ -15,6 +15,7 @@ coverage
 
 playwright-report
 test-results
+.lighthouseci
 .env
 
 apps/server/data/cities/missing-cities.json

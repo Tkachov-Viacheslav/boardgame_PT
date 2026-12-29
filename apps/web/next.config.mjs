@@ -28,7 +28,8 @@ const nextConfig = {
           { key: 'X-Content-Type-Options', value: 'nosniff' },
           {
             key: 'Content-Security-Policy',
-            value: "frame-ancestors 'self' https://us.posthog.com https://eu.posthog.com https://app.posthog.com",
+            value:
+              "frame-ancestors 'self' https://us.posthog.com https://eu.posthog.com https://app.posthog.com; object-src 'none'; base-uri 'self'; form-action 'self'",
           },
           { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
           { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' },
