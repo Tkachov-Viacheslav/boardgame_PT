@@ -281,6 +281,16 @@ export function registerSocketHandlers(
           (payload) => presenceManager.sendRoomInvite(socket.id, payload),
         ),
       );
+
+      socket.on(
+        'pet:visit',
+        bindValidatedEvent(
+          socket,
+          'pet:visit',
+          CLIENT_EVENT_SCHEMAS['pet:visit'],
+          (payload) => presenceManager.sendPetVisit(socket.id, payload),
+        ),
+      );
     }
 
     socket.on('disconnect', () => {

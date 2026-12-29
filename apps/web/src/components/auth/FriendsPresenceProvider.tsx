@@ -15,6 +15,7 @@ import { useRouter } from 'next/navigation';
 import { Gamepad2, X } from 'lucide-react';
 import type {
   AckResponse,
+  PetVisitEvent,
   PresenceSubscribeAckData,
   PresenceUpdateEvent,
   RoomInviteEvent,
@@ -57,6 +58,9 @@ interface FriendsPresenceContextValue {
   acceptFriendRequest: (friendshipId: number) => Promise<{ ok: boolean; errorUk?: string }>;
   removeFriendship: (friendshipId: number) => Promise<{ ok: boolean; errorUk?: string }>;
   sendRoomInvite: (toUserId: string, roomCode: string) => Promise<AckResponse>;
+  sendPetVisit: (toUserId: string, petId: string, petName?: string) => Promise<AckResponse>;
+  incomingPetVisit: PetVisitEvent | null;
+  dismissPetVisit: () => void;
 }
 
 const FriendsPresenceContext = createContext<FriendsPresenceContextValue>({
@@ -72,6 +76,9 @@ const FriendsPresenceContext = createContext<FriendsPresenceContextValue>({
   acceptFriendRequest: async () => ({ ok: false }),
   removeFriendship: async () => ({ ok: false }),
   sendRoomInvite: async () => ({ ok: false, errorUk: 'Недоступно' }),
+  sendPetVisit: async () => ({ ok: false, errorUk: 'Недоступно' }),
+  incomingPetVisit: null,
+  dismissPetVisit: () => {},
 });
 
 export function useFriendsPresence(): FriendsPresenceContextValue {
@@ -164,6 +171,7 @@ export function FriendsPresenceProvider({ children }: { children: ReactNode }) {
     Record<string, UserPresenceView>
   >({});
   const [invites, setInvites] = useState<RoomInviteEvent[]>([]);
+  const [incomingPetVisit, setIncomingPetVisit] = useState<PetVisitEvent | null>(null);
 
   const myUserId = profile?.id ?? null;
   const displayNameRef = useRef<string>(profile?.displayName ?? 'Гравець');
@@ -265,10 +273,15 @@ export function FriendsPresenceProvider({ children }: { children: ReactNode }) {
       }, INVITE_TTL_MS);
     };
 
+    const onPetVisited = (event: PetVisitEvent): void => {
+      setIncomingPetVisit(event);
+    };
+
     const attach = (sock: TypedRoomSocket): void => {
       sock.on('connect', onConnect);
       sock.on('presence:update', onPresenceUpdate);
       sock.on('invite:received', onInviteReceived);
+      sock.on('pet:visited', onPetVisited);
       if (sock.connected) {
         syncSocketPresence(sock);
       } else {
@@ -280,6 +293,7 @@ export function FriendsPresenceProvider({ children }: { children: ReactNode }) {
       sock.off('connect', onConnect);
       sock.off('presence:update', onPresenceUpdate);
       sock.off('invite:received', onInviteReceived);
+      sock.off('pet:visited', onPetVisited);
     };
 
     attach(currentSocket);
@@ -376,6 +390,33 @@ export function FriendsPresenceProvider({ children }: { children: ReactNode }) {
     [],
   );
 
+  const sendPetVisit = useCallback(
+    async (toUserId: string, petId: string, petName?: string): Promise<AckResponse> => {
+      const socket = getRoomSocket();
+      if (!socket.connected) {
+        return { ok: false, errorUk: 'Немає зʼєднання із сервером' };
+      }
+      return new Promise<AckResponse>((resolve) => {
+        const timer = window.setTimeout(() => {
+          resolve({ ok: false, errorUk: 'Сервер не відповів вчасно' });
+        }, 5_000);
+        socket.emit(
+          'pet:visit',
+          { toUserId, petId, petName, nickname: displayNameRef.current },
+          (ack: AckResponse) => {
+            window.clearTimeout(timer);
+            resolve(ack);
+          },
+        );
+      });
+    },
+    [],
+  );
+
+  const dismissPetVisit = useCallback((): void => {
+    setIncomingPetVisit(null);
+  }, []);
+
   const handleDismissInvite = useCallback((inviteId: string): void => {
     setInvites((prev) => prev.filter((i) => i.inviteId !== inviteId));
   }, []);
@@ -402,6 +443,9 @@ export function FriendsPresenceProvider({ children }: { children: ReactNode }) {
       acceptFriendRequest,
       removeFriendship,
       sendRoomInvite,
+      sendPetVisit,
+      incomingPetVisit,
+      dismissPetVisit,
     }),
     [
       friendships,
@@ -416,6 +460,9 @@ export function FriendsPresenceProvider({ children }: { children: ReactNode }) {
       acceptFriendRequest,
       removeFriendship,
       sendRoomInvite,
+      sendPetVisit,
+      incomingPetVisit,
+      dismissPetVisit,
     ],
   );
 

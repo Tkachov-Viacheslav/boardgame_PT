@@ -3,6 +3,8 @@ import type {
   AckResponse,
   GameId,
   InviteSendPayload,
+  PetVisitEvent,
+  PetVisitPayload,
   PresenceSubscribeAckData,
   RoomInviteEvent,
   RoomStatus,
@@ -13,6 +15,7 @@ export interface PresenceSocketLike {
   readonly id: string;
   emit(event: 'presence:update', payload: { userId: string; presence: UserPresenceView }): void;
   emit(event: 'invite:received', payload: RoomInviteEvent): void;
+  emit(event: 'pet:visited', payload: PetVisitEvent): void;
 }
 
 export interface PresenceRoomInfo {
@@ -35,6 +38,7 @@ interface SocketAuthMeta {
 }
 
 const DEFAULT_INVITE_COOLDOWN_MS = 5_000;
+const DEFAULT_PET_VISIT_COOLDOWN_MS = 10_000;
 
 export class PresenceManager {
   private readonly socketsById = new Map<string, PresenceSocketLike>();
@@ -43,6 +47,7 @@ export class PresenceManager {
   private readonly socketSubscriptions = new Map<string, Set<string>>();
   private readonly targetSubscribers = new Map<string, Set<string>>();
   private readonly inviteCooldowns = new Map<string, number>();
+  private readonly petVisitCooldowns = new Map<string, number>();
 
   private readonly getUserRoomInfo: (userId: string) => PresenceRoomInfo | null;
   private readonly getRoomInfoByCode: (
@@ -217,6 +222,66 @@ export class PresenceManager {
     for (const targetSocketId of targetSockets) {
       const targetSocket = this.socketsById.get(targetSocketId);
       targetSocket?.emit('invite:received', event);
+    }
+
+    return { ok: true };
+  }
+
+  public sendPetVisit(
+    senderSocketId: string,
+    payload: PetVisitPayload,
+  ): AckResponse {
+    const sender = this.socketMeta.get(senderSocketId);
+    if (!sender) {
+      return {
+        ok: false,
+        code: 'AUTH_REQUIRED',
+        errorUk: 'Увійдіть через Discord, щоб відправити пета в гості',
+      };
+    }
+
+    if (payload.toUserId === sender.userId) {
+      return {
+        ok: false,
+        code: 'SELF_VISIT',
+        errorUk: 'Пет і так уже вдома',
+      };
+    }
+
+    const targetSockets = this.userSockets.get(payload.toUserId);
+    if (!targetSockets || targetSockets.size === 0) {
+      return {
+        ok: false,
+        code: 'USER_OFFLINE',
+        errorUk: 'Гравець зараз не в мережі',
+      };
+    }
+
+    const cooldownKey = `${sender.userId}:${payload.toUserId}`;
+    const nowMs = this.now();
+    const lastSentMs = this.petVisitCooldowns.get(cooldownKey) ?? 0;
+    if (nowMs - lastSentMs < DEFAULT_PET_VISIT_COOLDOWN_MS) {
+      return {
+        ok: false,
+        code: 'VISIT_COOLDOWN',
+        errorUk: 'Зачекайте трохи, перш ніж знову відправляти пета',
+      };
+    }
+    this.petVisitCooldowns.set(cooldownKey, nowMs);
+
+    const event: PetVisitEvent = {
+      visitId: randomUUID(),
+      fromUserId: sender.userId,
+      fromNickname: payload.nickname?.trim() || sender.nickname || 'Гравець',
+      fromAvatarUrl: sender.avatarUrl,
+      petId: payload.petId,
+      petName: payload.petName?.trim() || 'Улюбленець',
+      createdAtMs: nowMs,
+    };
+
+    for (const targetSocketId of targetSockets) {
+      const targetSocket = this.socketsById.get(targetSocketId);
+      targetSocket?.emit('pet:visited', event);
     }
 
     return { ok: true };

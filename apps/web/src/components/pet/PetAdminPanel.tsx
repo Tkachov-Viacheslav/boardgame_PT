@@ -11,6 +11,7 @@ import {
   Crown,
   Footprints,
   Hammer,
+  Handshake,
   Heart,
   Moon,
   MousePointerClick,
@@ -42,6 +43,7 @@ interface PetAdminPanelProps {
   canSwimPool: boolean;
   onCommand: (command: PetAdminCommand) => void;
   onToggleAuto: () => void;
+  onTestVisit?: () => void;
 }
 
 const BEHAVIOR_LABELS_UK: Record<PetBehavior, string> = {
@@ -96,6 +98,7 @@ export function PetAdminPanel({
   canSwimPool,
   onCommand,
   onToggleAuto,
+  onTestVisit,
 }: PetAdminPanelProps) {
   const [open, setOpen] = useState<boolean>(false);
 
@@ -156,6 +159,16 @@ export function PetAdminPanel({
             <span className="truncate">{label}</span>
           </button>
         ))}
+        {onTestVisit && (
+          <button
+            type="button"
+            onClick={onTestVisit}
+            className="flex items-center gap-1.5 rounded-xl border border-olive/40 bg-olive/10 px-2.5 py-1.5 text-left font-medium text-textPrimary transition hover:border-olive hover:bg-olive/20"
+          >
+            <Handshake className="h-3.5 w-3.5 shrink-0 text-olive" />
+            <span className="truncate">Гість</span>
+          </button>
+        )}
         {canRead && (
           <button
             type="button"

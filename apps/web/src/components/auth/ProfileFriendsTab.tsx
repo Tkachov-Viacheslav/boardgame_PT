@@ -1,12 +1,15 @@
 'use client';
 
 import { useState } from 'react';
-import { Check, Loader2, UserMinus, Users, X } from 'lucide-react';
+import { Check, Loader2, PawPrint, UserMinus, Users, X } from 'lucide-react';
+import { useAuth } from './AuthProvider';
+import { PET_CATALOG } from '@/components/pet/petCatalog';
 import { AvatarBadge } from '@/components/ui/AvatarBadge';
 import { CATALOG_GAMES } from '@/lib/gameCatalog';
 import { useFriendsPresence } from './FriendsPresenceProvider';
 
 export function ProfileFriendsTab() {
+  const { selectedPet, petPreferences } = useAuth();
   const {
     acceptedFriends,
     incomingRequests,
@@ -15,8 +18,27 @@ export function ProfileFriendsTab() {
     presenceByUserId,
     acceptFriendRequest,
     removeFriendship,
+    sendPetVisit,
   } = useFriendsPresence();
   const [busyId, setBusyId] = useState<number | null>(null);
+  const [visitStatus, setVisitStatus] = useState<{
+    friendId: number;
+    text: string;
+    ok: boolean;
+  } | null>(null);
+
+  const handleSendPet = async (friendId: number, peerId: string): Promise<void> => {
+    const petName = petPreferences.customNames[selectedPet] || PET_CATALOG[selectedPet].nameUk;
+    const res = await sendPetVisit(peerId, selectedPet, petName);
+    setVisitStatus({
+      friendId,
+      text: res.ok ? 'Пет уже прямує в гості!' : res.errorUk,
+      ok: res.ok,
+    });
+    window.setTimeout(() => {
+      setVisitStatus((prev) => (prev?.friendId === friendId ? null : prev));
+    }, 3_000);
+  };
 
   const sortedFriends = [...acceptedFriends].sort((a, b) => {
     const aOnline = presenceByUserId[a.peer.id]?.online ? 1 : 0;
@@ -145,23 +167,44 @@ export function ProfileFriendsTab() {
                     </p>
                   </div>
                 </div>
-                <button
-                  type="button"
-                  disabled={busyId === friend.id}
-                  title="Видалити з друзів"
-                  aria-label={`Видалити ${friend.peer.displayName} з друзів`}
-                  onClick={async () => {
-                    setBusyId(friend.id);
-                    try {
-                      await removeFriendship(friend.id);
-                    } finally {
-                      setBusyId(null);
-                    }
-                  }}
+                <div className="flex shrink-0 items-center gap-1">
+                  {isOnline && (
+                    <button
+                      type="button"
+                      title="Відправити пета в гості"
+                      aria-label={`Відправити пета в гості до ${friend.peer.displayName}`}
+                      onClick={() => void handleSendPet(friend.id, friend.peer.id)}
+                      className="inline-flex h-7 items-center gap-1 rounded-lg border border-terracotta/30 bg-terracotta/[0.08] px-2 text-[11px] font-semibold text-terracotta transition hover:bg-terracotta/[0.16]"
+                    >
+                      <PawPrint className="h-3.5 w-3.5" />
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    disabled={busyId === friend.id}
+                    title="Видалити з друзів"
+                    aria-label={`Видалити ${friend.peer.displayName} з друзів`}
+                    onClick={async () => {
+                      setBusyId(friend.id);
+                      try {
+                        await removeFriendship(friend.id);
+                      } finally {
+                        setBusyId(null);
+                      }
+                    }}
                   className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-textMuted transition hover:bg-terracotta/12 hover:text-terracotta"
-                >
-                  <UserMinus className="h-3.5 w-3.5" />
-                </button>
+                  >
+                    <UserMinus className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+                {visitStatus?.friendId === friend.id && (
+                  <p
+                    className={`sr-only ${visitStatus.ok ? 'text-olive' : 'text-terracotta'}`}
+                    role="status"
+                  >
+                    {visitStatus.text}
+                  </p>
+                )}
               </div>
             );
           })}

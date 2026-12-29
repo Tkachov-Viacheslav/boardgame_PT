@@ -319,6 +319,24 @@ export const InviteSendPayloadSchema = z.object({
 });
 export type InviteSendPayload = z.infer<typeof InviteSendPayloadSchema>;
 
+export interface PetVisitEvent {
+  visitId: string;
+  fromUserId: string;
+  fromNickname: string;
+  fromAvatarUrl: string | null;
+  petId: string;
+  petName: string;
+  createdAtMs: number;
+}
+
+export const PetVisitPayloadSchema = z.object({
+  toUserId: createRequiredIdSchema('Не вказано отримувача'),
+  petId: z.string().trim().min(1).max(32),
+  petName: z.string().trim().max(32).optional(),
+  nickname: z.string().trim().max(24).optional(),
+});
+export type PetVisitPayload = z.infer<typeof PetVisitPayloadSchema>;
+
 export interface PresenceSubscribeAckData {
   statuses: Record<string, UserPresenceView>;
 }
@@ -408,6 +426,7 @@ export interface ClientToServerEvents {
     ack: AckCallback<PresenceSubscribeAckData>,
   ) => void;
   'invite:send': (payload: InviteSendPayload, ack: AckCallback) => void;
+  'pet:visit': (payload: PetVisitPayload, ack: AckCallback) => void;
 }
 
 export interface ServerToClientEvents {
@@ -423,6 +442,7 @@ export interface ServerToClientEvents {
   'tournament:kicked': (event: RoomKickedEvent) => void;
   'presence:update': (event: PresenceUpdateEvent) => void;
   'invite:received': (event: RoomInviteEvent) => void;
+  'pet:visited': (event: PetVisitEvent) => void;
 }
 
 export const CLIENT_EVENT_SCHEMAS = {
@@ -471,4 +491,5 @@ export const CLIENT_EVENT_SCHEMAS = {
   'presence:auth': PresenceAuthPayloadSchema,
   'presence:subscribe': PresenceSubscribePayloadSchema,
   'invite:send': InviteSendPayloadSchema,
+  'pet:visit': PetVisitPayloadSchema,
 } as const;
