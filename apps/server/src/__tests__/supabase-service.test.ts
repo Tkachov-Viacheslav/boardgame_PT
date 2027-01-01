@@ -184,4 +184,76 @@ describe('createSupabaseBackendService', () => {
     await svc.recordTournamentTrophy!(trophy);
     expect(console.warn).toHaveBeenCalledTimes(2);
   });
+
+  it('persists gameConfig via extended RPC and falls back to legacy RPC when not yet migrated', async () => {
+    const svc = createSupabaseBackendService({
+      SUPABASE_URL: 'https://example.supabase.co',
+      SUPABASE_SERVICE_ROLE_KEY: 'service-role-key',
+    });
+
+    rpcMock.mockResolvedValueOnce({ error: null });
+    await svc.recordMatchStats([
+      {
+        userId: 'u1',
+        gameId: 'chess',
+        outcome: 'win',
+        source: 'room',
+        roomCode: 'ABC123',
+        opponents: ['Олег'],
+        reasonUk: 'Мат',
+        gameConfig: { variant: 'owl' },
+      },
+    ]);
+    expect(rpcMock).toHaveBeenCalledWith('record_player_match_result', {
+      p_user_id: 'u1',
+      p_game_id: 'chess',
+      p_outcome: 'win',
+      p_source: 'room',
+      p_room_code: 'ABC123',
+      p_opponents: ['Олег'],
+      p_reason_uk: 'Мат',
+      p_game_config: { variant: 'owl' },
+    });
+
+    // Legacy fallback when extended signature with p_game_config is not deployed yet
+    rpcMock
+      .mockResolvedValueOnce({ error: { code: 'PGRST202', message: 'Not found' } })
+      .mockResolvedValueOnce({ error: null });
+    await svc.recordMatchStats([
+      {
+        userId: 'u2',
+        gameId: 'checkers',
+        outcome: 'win',
+        gameConfig: { giveaway: true },
+      },
+    ]);
+    expect(rpcMock).toHaveBeenLastCalledWith('record_player_match_result', {
+      p_user_id: 'u2',
+      p_game_id: 'checkers',
+      p_outcome: 'win',
+      p_source: 'room',
+      p_room_code: null,
+      p_opponents: [],
+      p_reason_uk: null,
+    });
+
+    rpcMock
+      .mockResolvedValueOnce({ error: { code: '42883', message: 'No matching function' } })
+      .mockResolvedValueOnce({ error: null });
+    await svc.recordTournamentTrophy!({
+      userId: 'u1',
+      gameId: 'chess',
+      tournamentCode: 'OWL001',
+      playersCount: 4,
+      bestOf: 3,
+      gameConfig: { variant: 'owl' },
+    });
+    expect(rpcMock).toHaveBeenLastCalledWith('record_tournament_trophy', {
+      p_user_id: 'u1',
+      p_game_id: 'chess',
+      p_tournament_code: 'OWL001',
+      p_players_count: 4,
+      p_best_of: 3,
+    });
+  });
 });

@@ -45,6 +45,13 @@ function mapStatsRows(rows: readonly Record<string, unknown>[]): PlayerGameStat[
   }));
 }
 
+function normalizeGameConfig(value: unknown): Record<string, unknown> | null {
+  if (value !== null && typeof value === 'object' && !Array.isArray(value)) {
+    return value as Record<string, unknown>;
+  }
+  return null;
+}
+
 function mapHistoryRows(rows: readonly Record<string, unknown>[]): MatchHistoryItem[] {
   return rows.map((row) => ({
     id: Number(row.id),
@@ -59,6 +66,7 @@ function mapHistoryRows(rows: readonly Record<string, unknown>[]): MatchHistoryI
       ? row.opponents.filter((v): v is string => typeof v === 'string')
       : [],
     reasonUk: typeof row.reason_uk === 'string' ? row.reason_uk : null,
+    gameConfig: normalizeGameConfig(row.game_config),
     playedAt: String(row.played_at ?? ''),
   }));
 }
@@ -70,6 +78,7 @@ function mapTrophyRows(rows: readonly Record<string, unknown>[]): TournamentTrop
     tournamentCode: String(row.tournament_code ?? ''),
     playersCount: Number(row.players_count ?? 2),
     bestOf: row.best_of === 3 || row.best_of === 5 ? row.best_of : 1,
+    gameConfig: normalizeGameConfig(row.game_config),
     wonAt: String(row.won_at ?? ''),
   }));
 }
@@ -113,7 +122,7 @@ export async function fetchPublicProfileClient(
   if (profileRes.error || !profileRes.data) return null;
   const profile = mapProfileRow(profileRes.data as Record<string, unknown>);
 
-  const [statsRes, historyRes, trophiesRes] = await Promise.all([
+  const [statsRes, historyResInitial, trophiesResInitial] = await Promise.all([
     client
       .from('player_game_stats')
       .select('game_id, games_played, wins, losses, draws, current_streak, best_streak')
@@ -121,17 +130,35 @@ export async function fetchPublicProfileClient(
       .order('games_played', { ascending: false }),
     client
       .from('player_match_history')
-      .select('id, game_id, outcome, source, room_code, opponents, reason_uk, played_at')
+      .select('id, game_id, outcome, source, room_code, opponents, reason_uk, game_config, played_at')
       .eq('user_id', profile.id)
       .order('played_at', { ascending: false })
       .limit(25),
     client
       .from('player_tournament_trophies')
-      .select('id, game_id, tournament_code, players_count, best_of, won_at')
+      .select('id, game_id, tournament_code, players_count, best_of, game_config, won_at')
       .eq('user_id', profile.id)
       .order('won_at', { ascending: false })
       .limit(50),
   ]);
+
+  const historyRes = historyResInitial.error
+    ? await client
+        .from('player_match_history')
+        .select('id, game_id, outcome, source, room_code, opponents, reason_uk, played_at')
+        .eq('user_id', profile.id)
+        .order('played_at', { ascending: false })
+        .limit(25)
+    : historyResInitial;
+
+  const trophiesRes = trophiesResInitial.error
+    ? await client
+        .from('player_tournament_trophies')
+        .select('id, game_id, tournament_code, players_count, best_of, won_at')
+        .eq('user_id', profile.id)
+        .order('won_at', { ascending: false })
+        .limit(50)
+    : trophiesResInitial;
 
   return {
     profile,
@@ -197,17 +224,29 @@ export async function fetchPublicProfileServer(
   const profile = mapProfileRow(first);
   const uid = encodeURIComponent(profile.id);
 
-  const [statsRows, historyRows, trophiesRows] = await Promise.all([
+  const [statsRows, historyRowsInitial, trophiesRowsInitial] = await Promise.all([
     fetchSupabaseRest<Record<string, unknown>[]>(
       `player_game_stats?select=game_id,games_played,wins,losses,draws,current_streak,best_streak&user_id=eq.${uid}&order=games_played.desc`,
     ),
     fetchSupabaseRest<Record<string, unknown>[]>(
-      `player_match_history?select=id,game_id,outcome,source,room_code,opponents,reason_uk,played_at&user_id=eq.${uid}&order=played_at.desc&limit=25`,
+      `player_match_history?select=id,game_id,outcome,source,room_code,opponents,reason_uk,game_config,played_at&user_id=eq.${uid}&order=played_at.desc&limit=25`,
     ),
     fetchSupabaseRest<Record<string, unknown>[]>(
-      `player_tournament_trophies?select=id,game_id,tournament_code,players_count,best_of,won_at&user_id=eq.${uid}&order=won_at.desc&limit=50`,
+      `player_tournament_trophies?select=id,game_id,tournament_code,players_count,best_of,game_config,won_at&user_id=eq.${uid}&order=won_at.desc&limit=50`,
     ),
   ]);
+
+  const historyRows =
+    historyRowsInitial ??
+    (await fetchSupabaseRest<Record<string, unknown>[]>(
+      `player_match_history?select=id,game_id,outcome,source,room_code,opponents,reason_uk,played_at&user_id=eq.${uid}&order=played_at.desc&limit=25`,
+    ));
+
+  const trophiesRows =
+    trophiesRowsInitial ??
+    (await fetchSupabaseRest<Record<string, unknown>[]>(
+      `player_tournament_trophies?select=id,game_id,tournament_code,players_count,best_of,won_at&user_id=eq.${uid}&order=won_at.desc&limit=50`,
+    ));
 
   return {
     profile,

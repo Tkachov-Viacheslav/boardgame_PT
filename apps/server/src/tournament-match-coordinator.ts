@@ -22,6 +22,7 @@ import {
   type TournamentMatchOutcome,
 } from './tournament-match';
 import type { TournamentParticipants } from './tournament-participants';
+import { getClientGameConfig } from './room-session-view';
 import { buildTournamentMatchStatEntries } from './tournament-session-view';
 
 export interface TournamentMatchContext {
@@ -264,6 +265,7 @@ export class TournamentMatchCoordinator {
             tournamentCode: this.deps.code,
             playersCount: seededCount,
             bestOf: ctx.bestOf,
+            gameConfig: getClientGameConfig(ctx.plugin, ctx.gameConfig),
           });
         }
       }
@@ -281,9 +283,11 @@ export class TournamentMatchCoordinator {
     if (!this.deps.onPersistMatchStats || !playerAId || !playerBId) {
       return;
     }
+    const ctx = this.deps.getContext();
     const entries = buildTournamentMatchStatEntries({
       code: this.deps.code,
       gameId,
+      gameConfig: getClientGameConfig(ctx.plugin, ctx.gameConfig),
       playerA: this.deps.roster.get(playerAId),
       playerB: this.deps.roster.get(playerBId),
       outcome,

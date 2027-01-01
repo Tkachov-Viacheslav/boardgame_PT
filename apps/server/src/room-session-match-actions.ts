@@ -6,6 +6,7 @@ import {
   buildRoomMatchStatEntries,
   isDurakTeamModeConfig,
 } from './room-session-helpers';
+import { getClientGameConfig } from './room-session-view';
 import type { MatchStatEntry } from './supabase-service';
 import {
   errorResult,
@@ -142,6 +143,7 @@ export function recordRoomMatchResult(
   ctx: RoomMatchActionsContext,
   result: GameResult,
 ): void {
+  const sanitizedGameConfig = getClientGameConfig(ctx.plugin, ctx.gameConfig);
   ctx.clearEphemeralGameConfig();
   if (result.status === 'win' && result.winnerId) {
     ctx.roster.incrementWins(result.winnerId);
@@ -154,6 +156,7 @@ export function recordRoomMatchResult(
   const entries = buildRoomMatchStatEntries({
     code: ctx.code,
     gameId: ctx.gameId,
+    gameConfig: sanitizedGameConfig,
     seated: seatedForStats,
     result,
   });

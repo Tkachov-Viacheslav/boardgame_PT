@@ -195,11 +195,12 @@ export function buildTournamentStateView(
 export function buildTournamentMatchStatEntries(params: {
   code: string;
   gameId: TournamentGameId;
+  gameConfig?: unknown;
   playerA: TournamentParticipantRecord | undefined;
   playerB: TournamentParticipantRecord | undefined;
   outcome: TournamentMatchOutcome;
 }): MatchStatEntry[] {
-  const { code, gameId, playerA, playerB, outcome } = params;
+  const { code, gameId, gameConfig, playerA, playerB, outcome } = params;
   const entries: MatchStatEntry[] = [];
   for (const [player, opponent] of [
     [playerA, playerB],
@@ -220,6 +221,7 @@ export function buildTournamentMatchStatEntries(params: {
       roomCode: code,
       opponents: opponent ? [opponent.nickname] : [],
       reasonUk: outcome.winReasonUk,
+      ...(gameConfig !== undefined ? { gameConfig } : {}),
     });
   }
   return entries;

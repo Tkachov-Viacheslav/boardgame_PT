@@ -173,6 +173,7 @@ describe('Host kick & Supabase stats persistence', () => {
         roomCode: created.code,
         opponents: ['GuestPlayer'],
         reasonUk: 'GuestPlayer здався',
+        gameConfig: {},
       },
     ]);
 

@@ -554,3 +554,73 @@ export function formatTournamentBestOfUk(bestOf: number): string {
   if (winsNeeded <= 1) return 'До 1 перемоги';
   return `До ${winsNeeded} перемог`;
 }
+
+const CODENAMES_PACK_LABELS_UK: Record<string, string> = {
+  base: 'Базовий',
+  it: 'IT та Гік',
+  cinema: 'Кіно',
+};
+
+function getDurakDetailedModeUk(gameConfig: Record<string, unknown>): string[] {
+  const deckSize = getDurakDeckSize('durak', gameConfig);
+  const details: string[] = [
+    readConfigBool(gameConfig, 'transferable') ? 'Перевідний' : 'Підкидний',
+    deckSize === 52 ? '52 карти' : '36 карт',
+  ];
+  if (readConfigBool(gameConfig, 'teamMode')) details.push('2 на 2');
+  if (readConfigBool(gameConfig, 'neighborsOnly')) details.push('Тільки сусіди');
+  if (deckSize === 52 && readConfigBool(gameConfig, 'jokers')) details.push('2 Джокери');
+  if (readConfigBool(gameConfig, 'cheatMode')) details.push('З хитрощами');
+  return details;
+}
+
+function getCodenamesDetailedModeUk(gameConfig: Record<string, unknown>): string[] {
+  const rawPacks = Array.isArray(gameConfig.packs) ? gameConfig.packs : ['base'];
+  const labels = rawPacks
+    .filter((p): p is string => typeof p === 'string')
+    .map((p) => CODENAMES_PACK_LABELS_UK[p] ?? p);
+  if (labels.length === 0) return ['Пак: Базовий'];
+  return labels.length === 1 ? [`Пак: ${labels[0]}`] : [`Паки: ${labels.join(', ')}`];
+}
+
+export function getProfileGameModeDetailsUk(gameId: GameId, gameConfig: unknown): string[] {
+  if (gameId === 'battleship') return ['Класичний 10×10'];
+  if (gameId === 'domino') return ['Класичне 0–6'];
+  if (!gameConfig || typeof gameConfig !== 'object' || Array.isArray(gameConfig)) {
+    return [];
+  }
+  const cfg = gameConfig as Record<string, unknown>;
+  if (gameId === 'checkers') {
+    return [readConfigBool(cfg, 'giveaway') ? 'Піддавки' : 'Класичні'];
+  }
+  if (gameId === 'chess') {
+    return [cfg.variant === 'owl' ? 'Совині 16×16' : 'Класичні 8×8'];
+  }
+  if (gameId === 'reversi') {
+    return [readConfigBool(cfg, 'anti') ? 'Антиреверсі' : 'Класичне Отелло'];
+  }
+  if (gameId === 'corners') {
+    return [readConfigBool(cfg, 'diagonal') ? 'З діагоналями' : 'Класичні'];
+  }
+  if (gameId === 'durak') return getDurakDetailedModeUk(cfg);
+  if (gameId === 'uno') {
+    const badges = getRoomModeBadgesUk('uno', cfg);
+    return badges.length > 0 ? badges : ['Базові правила'];
+  }
+  if (gameId === 'memory') {
+    const size = cfg.boardSize === '4x5' ? '4×5' : cfg.boardSize === '6x6' ? '6×6' : '4×4';
+    return [size, readConfigBool(cfg, 'comboBonus', true) ? 'З комбо' : 'Без комбо'];
+  }
+  if (gameId === 'codenames') return getCodenamesDetailedModeUk(cfg);
+  if (gameId === 'tetris') {
+    const mode =
+      cfg.mode === 'sprint'
+        ? 'Спринт 40 ліній'
+        : cfg.mode === 'ultra'
+          ? 'Ультра 2 хв'
+          : 'Марафон';
+    const startLevel = typeof cfg.startLevel === 'number' ? cfg.startLevel : 1;
+    return [mode, `Рівень ${startLevel}`];
+  }
+  return getRoomModeBadgesUk(gameId, cfg);
+}

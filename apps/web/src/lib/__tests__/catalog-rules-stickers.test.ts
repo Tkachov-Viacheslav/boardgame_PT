@@ -16,6 +16,7 @@ import {
   formatTurnTimerLabel,
   getDurakDeckSize,
   getEffectiveMinPlayers,
+  getProfileGameModeDetailsUk,
   getRoomModeBadgesUk,
   isTransferableDurakConfig,
   isUnoStackingEnabled,
@@ -189,6 +190,42 @@ describe('gameCatalog & gameRules', () => {
       'Увесь світ',
       'Великі міста',
       'Безкінечний',
+    ]);
+  });
+
+  it('formats detailed profile game mode descriptions for history and tournaments', () => {
+    expect(getProfileGameModeDetailsUk('battleship', null)).toEqual(['Класичний 10×10']);
+    expect(getProfileGameModeDetailsUk('domino', null)).toEqual(['Класичне 0–6']);
+    expect(getProfileGameModeDetailsUk('chess', null)).toEqual([]);
+    expect(getProfileGameModeDetailsUk('chess', { variant: 'classic' })).toEqual(['Класичні 8×8']);
+    expect(getProfileGameModeDetailsUk('chess', { variant: 'owl' })).toEqual(['Совині 16×16']);
+    expect(getProfileGameModeDetailsUk('checkers', { giveaway: false })).toEqual(['Класичні']);
+    expect(getProfileGameModeDetailsUk('checkers', { giveaway: true })).toEqual(['Піддавки']);
+    expect(getProfileGameModeDetailsUk('reversi', { anti: false })).toEqual(['Класичне Отелло']);
+    expect(getProfileGameModeDetailsUk('corners', { diagonal: false })).toEqual(['Класичні']);
+    expect(getProfileGameModeDetailsUk('durak', { transferable: false, deckSize: 36 })).toEqual([
+      'Підкидний',
+      '36 карт',
+    ]);
+    expect(
+      getProfileGameModeDetailsUk('durak', {
+        transferable: true,
+        deckSize: 52,
+        teamMode: true,
+        jokers: true,
+      }),
+    ).toEqual(['Перевідний', '52 карти', '2 на 2', '2 Джокери']);
+    expect(getProfileGameModeDetailsUk('uno', { stacking: false })).toEqual(['Базові правила']);
+    expect(getProfileGameModeDetailsUk('memory', { boardSize: '6x6', comboBonus: false })).toEqual([
+      '6×6',
+      'Без комбо',
+    ]);
+    expect(getProfileGameModeDetailsUk('codenames', { packs: ['base', 'it'] })).toEqual([
+      'Паки: Базовий, IT та Гік',
+    ]);
+    expect(getProfileGameModeDetailsUk('tetris', { mode: 'sprint', startLevel: 4 })).toEqual([
+      'Спринт 40 ліній',
+      'Рівень 4',
     ]);
   });
 });

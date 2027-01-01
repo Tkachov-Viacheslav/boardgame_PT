@@ -1,7 +1,11 @@
 'use client';
 
 import { Award, Swords, Trophy } from 'lucide-react';
-import { CATALOG_GAMES } from '@/lib/gameCatalog';
+import {
+  CATALOG_GAMES,
+  formatTournamentBestOfUk,
+  getProfileGameModeDetailsUk,
+} from '@/lib/gameCatalog';
 import { cn } from '@/lib/cn';
 import type { MatchHistoryItem, TournamentTrophy } from './AuthProvider';
 
@@ -66,6 +70,7 @@ export function ProfileHistoryList({
       {items.map((item) => {
         const title = CATALOG_GAMES[item.gameId]?.titleUk ?? item.gameId;
         const badge = outcomeBadgeMeta(item.outcome);
+        const modeDetails = getProfileGameModeDetailsUk(item.gameId, item.gameConfig);
         const opponentsText =
           item.opponents.length > 0 ? `проти ${item.opponents.join(', ')}` : null;
 
@@ -93,6 +98,19 @@ export function ProfileHistoryList({
                 {badge.labelUk}
               </span>
             </div>
+
+            {modeDetails.length > 0 && (
+              <div className="mt-1.5 flex flex-wrap items-center gap-1">
+                {modeDetails.map((detail) => (
+                  <span
+                    key={detail}
+                    className="rounded-md border border-borderWarm/80 bg-surface px-1.5 py-0.5 text-[10px] font-medium text-textMuted"
+                  >
+                    {detail}
+                  </span>
+                ))}
+              </div>
+            )}
 
             <div className="mt-1 flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-[11px] text-textMuted">
               <span className="truncate">
@@ -132,25 +150,43 @@ export function ProfileTrophiesList({
     >
       {trophies.map((trophy) => {
         const title = CATALOG_GAMES[trophy.gameId]?.titleUk ?? trophy.gameId;
+        const modeDetails = getProfileGameModeDetailsUk(trophy.gameId, trophy.gameConfig);
+        const formatLabel = formatTournamentBestOfUk(trophy.bestOf);
         return (
           <div
             key={trophy.id}
-            className="flex items-center justify-between gap-3 rounded-xl border border-terracotta/30 bg-terracotta/8 px-3.5 py-2.5"
+            className="flex items-start justify-between gap-3 rounded-xl border border-terracotta/30 bg-terracotta/8 px-3.5 py-2.5"
           >
-            <div className="flex min-w-0 items-center gap-2.5">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-terracotta/15 text-terracotta">
+            <div className="flex min-w-0 items-start gap-2.5">
+              <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-terracotta/15 text-terracotta">
                 <Trophy className="h-4 w-4" />
               </div>
               <div className="min-w-0">
                 <div className="flex items-center gap-1.5">
                   <span className="truncate text-sm font-semibold text-textPrimary">{title}</span>
-                  <span className="rounded bg-surface px-1.5 py-0.5 font-mono text-[10px] font-semibold text-textMuted">
+                  <span
+                    title={formatLabel}
+                    className="rounded bg-surface px-1.5 py-0.5 font-mono text-[10px] font-semibold text-textMuted"
+                  >
                     Bo{trophy.bestOf}
                   </span>
                 </div>
-                <p className="mt-0.5 flex items-center gap-1 text-[11px] text-textMuted">
+                <div className="mt-1 flex flex-wrap items-center gap-1">
+                  <span className="rounded-md border border-terracotta/25 bg-surface px-1.5 py-0.5 text-[10px] font-medium text-textMuted">
+                    {formatLabel}
+                  </span>
+                  {modeDetails.map((detail) => (
+                    <span
+                      key={detail}
+                      className="rounded-md border border-terracotta/25 bg-surface px-1.5 py-0.5 text-[10px] font-medium text-textMuted"
+                    >
+                      {detail}
+                    </span>
+                  ))}
+                </div>
+                <p className="mt-1 flex items-center gap-1 text-[11px] text-textMuted">
                   <Award className="h-3 w-3 text-terracotta" />
-                  Чемпіон · {trophy.playersCount} учасн. · {trophy.tournamentCode}
+                  Чемпіон · {trophy.playersCount} учасн.
                 </p>
               </div>
             </div>

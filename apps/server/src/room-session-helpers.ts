@@ -32,10 +32,11 @@ export function isDurakTeamModeConfig(gameId: GameId, gameConfig: unknown): bool
 export function buildRoomMatchStatEntries(params: {
   code: string;
   gameId: GameId;
+  gameConfig?: unknown;
   seated: readonly ParticipantRecord[];
   result: GameResult;
 }): MatchStatEntry[] {
-  const { code, gameId, seated, result } = params;
+  const { code, gameId, gameConfig, seated, result } = params;
   const bots = seated.filter((p) => p.isBot);
   const hasBots = bots.length > 0;
   const allBotsHard = hasBots && bots.every((b) => b.botDifficulty === 'hard');
@@ -69,6 +70,7 @@ export function buildRoomMatchStatEntries(params: {
       roomCode: code,
       opponents,
       reasonUk: result.reasonUk,
+      ...(gameConfig !== undefined ? { gameConfig } : {}),
     });
   }
   return entries;

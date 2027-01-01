@@ -20,6 +20,7 @@ export interface MatchStatEntry {
   roomCode?: string;
   opponents?: string[];
   reasonUk?: string;
+  gameConfig?: unknown;
 }
 
 export interface TournamentTrophyEntry {
@@ -28,6 +29,7 @@ export interface TournamentTrophyEntry {
   tournamentCode: string;
   playersCount: number;
   bestOf: 1 | 3 | 5;
+  gameConfig?: unknown;
 }
 
 export interface SupabaseBackendService {
@@ -144,20 +146,40 @@ export function createSupabaseBackendService(env: NodeJS.ProcessEnv = process.en
       await Promise.all(
         entries.map(async (entry) => {
           try {
-            const { error } = await withTimeout(
+            const basePayload = {
+              p_user_id: entry.userId,
+              p_game_id: entry.gameId,
+              p_outcome: entry.outcome,
+              p_source: entry.source ?? 'room',
+              p_room_code: entry.roomCode ?? null,
+              p_opponents: entry.opponents ?? [],
+              p_reason_uk: entry.reasonUk ?? null,
+            };
+            const hasGameConfig = entry.gameConfig !== undefined && entry.gameConfig !== null;
+            let { error } = await withTimeout(
               Promise.resolve(
-                client.rpc('record_player_match_result', {
-                  p_user_id: entry.userId,
-                  p_game_id: entry.gameId,
-                  p_outcome: entry.outcome,
-                  p_source: entry.source ?? 'room',
-                  p_room_code: entry.roomCode ?? null,
-                  p_opponents: entry.opponents ?? [],
-                  p_reason_uk: entry.reasonUk ?? null,
-                }),
+                client.rpc(
+                  'record_player_match_result',
+                  hasGameConfig
+                    ? { ...basePayload, p_game_config: entry.gameConfig }
+                    : basePayload,
+                ),
               ),
               AUTH_VERIFY_TIMEOUT_MS,
             );
+            if (error && hasGameConfig) {
+              const missingExtendedRpc =
+                error.code === '42883' ||
+                error.code === 'PGRST202' ||
+                error.message.includes('record_player_match_result');
+              if (missingExtendedRpc) {
+                const legacyRes = await withTimeout(
+                  Promise.resolve(client.rpc('record_player_match_result', basePayload)),
+                  AUTH_VERIFY_TIMEOUT_MS,
+                );
+                error = legacyRes.error;
+              }
+            }
             if (error) {
               const missingRpc =
                 error.code === '42883' ||
@@ -206,18 +228,36 @@ export function createSupabaseBackendService(env: NodeJS.ProcessEnv = process.en
         return;
       }
       try {
-        const { error } = await withTimeout(
+        const basePayload = {
+          p_user_id: entry.userId,
+          p_game_id: entry.gameId,
+          p_tournament_code: entry.tournamentCode,
+          p_players_count: entry.playersCount,
+          p_best_of: entry.bestOf,
+        };
+        const hasGameConfig = entry.gameConfig !== undefined && entry.gameConfig !== null;
+        let { error } = await withTimeout(
           Promise.resolve(
-            client.rpc('record_tournament_trophy', {
-              p_user_id: entry.userId,
-              p_game_id: entry.gameId,
-              p_tournament_code: entry.tournamentCode,
-              p_players_count: entry.playersCount,
-              p_best_of: entry.bestOf,
-            }),
+            client.rpc(
+              'record_tournament_trophy',
+              hasGameConfig ? { ...basePayload, p_game_config: entry.gameConfig } : basePayload,
+            ),
           ),
           AUTH_VERIFY_TIMEOUT_MS,
         );
+        if (error && hasGameConfig) {
+          const missingExtendedRpc =
+            error.code === '42883' ||
+            error.code === 'PGRST202' ||
+            error.message.includes('record_tournament_trophy');
+          if (missingExtendedRpc) {
+            const legacyRes = await withTimeout(
+              Promise.resolve(client.rpc('record_tournament_trophy', basePayload)),
+              AUTH_VERIFY_TIMEOUT_MS,
+            );
+            error = legacyRes.error;
+          }
+        }
         if (error) {
           console.warn(
             JSON.stringify({
